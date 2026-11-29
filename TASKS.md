@@ -1210,6 +1210,13 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   (undamped Newton re-expansion; damped line search on the floored exact objective recommended; cut the GP profile).
   Resume with its offline t-scan between pass-1 and pass-2 weights. Re-tunes m32_ml288b / msc080 / rsc070 were
   still integrating on the node (results to $W/noise/m32_*/result.npz).
+  [2026-11-29] Re-tunes done (Laplace, pass 1, one library): 3.2e4 ml 2.88 13490.4 (HST 9818.5), mscale 0.80
+  13747.6, rscale 0.70 13997.6; vs 1e4 libraries 13670-13697. Launched retune_m10_ml288 (1e4, ml 2.88,
+  orblib_100_003) for a fair M/L comparison. Offline t-scan (work/t_scan.py, f 1e-3, MUSE+HST+Gaia, no LVM/mass
+  rows) between pass-1 and pass-2 weights, seed4243: monotone increase from t = 0 for both models (HST +9 at
+  t 0.02, +160 at 0.2), t* = 0, so pass 1 is best along the re-expansion direction and damping that direction gains
+  nothing. Pass-2 HST damage: newly zeroed stars +2457 / +1624, the other stars +3018 / +3200 (the +3-per-star
+  account explains about half). Delta(3.2e4-1e4) exact floored, pass 1: -527 (HST+Gaia+MUSE).
 - [ ] Fast-star raw tables along the profile (M 1e4, 1.5e4, 2.5e4, 3.2e4 at the 007 nuisance values); term (a) on the
   raw v2D marginal; term (b) needs Goold's final RVs (102-star table + final A-L).
   [2026-11-26] Running fs_007_005..008 ($W/faststar/table_007_00X.npz). 007_005 (M 1e4) done: term (a) 207.0
