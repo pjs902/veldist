@@ -33,6 +33,7 @@ import scipy.sparse as sp  # noqa: E402
 from scipy.optimize import minimize  # noqa: E402
 
 LAP_SETS = ("veldist", "hst_pm", "gaia_pm")
+GAUGE = 1e2  # curvature of the gauge term along sum(u) (F units at sum(u) = 2T: GAUGE / 2)
 
 
 def load_config(cfg):
@@ -122,6 +123,9 @@ def stars(cfg, cache, tag):
             z = np.load(pack)
             assert len(z["xbin"]) == m["n_ap"]
             out[f"{name}_x"], out[f"{name}_y"] = np.asarray(z["xbin"], float), np.asarray(z["ybin"], float)
+        elif "xbin" in getattr(getattr(k, "data", None), "colnames", []):  # LOS sets: the ECSV table
+            assert len(k.data) == m["n_ap"]
+            out[f"{name}_x"], out[f"{name}_y"] = np.asarray(k.data["xbin"], float), np.asarray(k.data["ybin"], float)
         print(f"{name}: {ap.size} stars, {mass.size} entries, {out[f'{name}_neg']} negative", flush=True)
     np.savez(Path(cache) / f"stars_{tag}.npz", **out)
 
@@ -141,15 +145,39 @@ class Problem:
             M = sp.csr_matrix((S[f"{name}_data"], S[f"{name}_indices"], S[f"{name}_indptr"]),
                               shape=(S[f"{name}_ap"].size, Hs.shape[0]))
             ap = S[f"{name}_ap"]
+            # cells no star's kernel touches enter only through the aperture mass S_a: sum them into one tail
+            # row per aperture (exact: E and its gradient are unchanged)
+            K2, n_ap, nc = m["K2"], m["n_ap"], Hs.shape[0]
+            used = np.bincount(M.indices, minlength=nc) > 0
+            n_used = int(used.sum())
+            new = np.empty(nc, np.int64)
+            new[used] = np.arange(n_used)
+            new[~used] = n_used + np.arange(nc)[~used] // K2
+            R = sp.csr_matrix((np.ones(nc), (new, np.arange(nc))), shape=(n_used + n_ap, nc))
+            nnz0 = Hs.nnz
+            Hs = (R @ Hs).tocsr()
+            ap_row = np.concatenate([np.arange(nc)[used] // K2, np.arange(n_ap)])
+            M = sp.csr_matrix(M[:, used])
+            print(f"{name}: {n_used}/{nc} cells touched by stars; H nnz {nnz0:.3e} -> {Hs.nnz:.3e}", flush=True)
             n_a = np.bincount(ap, minlength=m["n_ap"]).astype(float)
             chunks = np.linspace(0, Hs.shape[0], threads + 1).astype(int)
             self.sets[name] = dict(
                 H=[Hs[chunks[i]:chunks[i + 1]] for i in range(threads)], cuts=chunks, M=M, MT=M.T.tocsr(),
-                ap=ap, n_a=n_a, Ma=np.asarray(m["Ma"]), K2=m["K2"], n_ap=m["n_ap"],
+                ap=ap, n_a=n_a, Ma=np.asarray(m["Ma"]), K2=m["K2"], n_ap=m["n_ap"], ap_row=ap_row, n_used=n_used,
                 mk=np.asarray(M.sum(axis=1)).ravel() / m["K2"],
                 x=S[f"{name}_x"] if f"{name}_x" in S.files else None,
                 y=S[f"{name}_y"] if f"{name}_y" in S.files else None)
             del Hs
+
+    def sub(self, S):
+        """The same problem over orbits S only (columns of H and A); M and the per-set constants are shared."""
+        import copy
+        Q = copy.copy(self)
+        Q.A = np.ascontiguousarray(self.A[:, S])
+        Q.sets = {}
+        for name, s in self.sets.items():
+            Q.sets[name] = dict(s, H=self._map(lambda Hc: Hc[:, S].tocsr(), s["H"]))
+        return Q
 
     def _map(self, fn, items):
         return list(self.pool.map(fn, items)) if self.pool else [fn(x) for x in items]
@@ -157,25 +185,27 @@ class Problem:
     def set_terms(self, name, w, grad=True):
         s = self.sets[name]
         h = np.concatenate(self._map(lambda Hc: Hc @ w, s["H"]))
-        Sa = h.reshape(s["n_ap"], s["K2"]).sum(1)
-        p = s["M"] @ h
+        Sa = np.bincount(s["ap_row"], h, minlength=s["n_ap"])
+        p = s["M"] @ h[:s["n_used"]]
         if self.clip:
             p = np.maximum(p, 0.0)
         pm = (1 - self.f) * p + self.f * Sa[s["ap"]] * s["mk"]
         E = 2.0 * (-np.log(pm).sum() + (s["n_a"] / s["Ma"] * Sa).sum())
+        s["pm_last"] = pm  # hess_vec expands about the last evaluated point
         out = dict(E=E, h=h, p=p, pm=pm, Sa=Sa)
         if grad:
             inv = 1.0 / pm
-            gh = -2.0 * (1 - self.f) * (s["MT"] @ inv)
+            gh = np.zeros(h.size)
+            gh[:s["n_used"]] = -2.0 * (1 - self.f) * (s["MT"] @ inv)
             per_ap = 2.0 * (s["n_a"] / s["Ma"] - self.f * np.bincount(s["ap"], s["mk"] * inv, minlength=s["n_ap"]))
-            gh += np.repeat(per_ap, s["K2"])
+            gh += per_ap[s["ap_row"]]
             parts = self._map(lambda i: s["H"][i].T @ gh[s["cuts"][i]:s["cuts"][i + 1]], range(self.threads))
             out["g"] = np.sum(parts, axis=0)
         return out
 
-    def value_grad(self, w, grad=True):
+    def value_grad(self, w, grad=True, parts=True):
         r = self.A @ w - self.b
-        parts = {t: float((r[self.tags == t] ** 2).sum()) for t in np.unique(self.tags)}
+        parts = {t: float((r[self.tags == t] ** 2).sum()) for t in np.unique(self.tags)} if parts else {}
         F, g = float(r @ r), (2.0 * (self.A.T @ r) if grad else None)
         for name in self.sets:
             t = self.set_terms(name, w, grad)
@@ -185,11 +215,28 @@ class Problem:
                 g += t["g"]
         return F, g, parts
 
+    def hess_vec(self, v):
+        """Exact Hessian of F times v, about the point of the last value_grad (F is quadratic in A w and a sum of
+        -2 ln p_s with p linear in w: H v = 2 A'A v + sum_s 2 a_s (a_s . v) / p_s^2)."""
+        out = 2.0 * (self.A.T @ (self.A @ v))
+        for s in self.sets.values():
+            dh = np.concatenate(self._map(lambda Hc: Hc @ v, s["H"]))
+            dSa = np.bincount(s["ap_row"], dh, minlength=s["n_ap"])
+            dpm = (1 - self.f) * (s["M"] @ dh[:s["n_used"]]) + self.f * dSa[s["ap"]] * s["mk"]
+            r = dpm / s["pm_last"] ** 2
+            gh = np.zeros(dh.size)
+            gh[:s["n_used"]] = 2.0 * (1 - self.f) * (s["MT"] @ r)
+            gh += 2.0 * self.f * np.bincount(s["ap"], s["mk"] * r, minlength=s["n_ap"])[s["ap_row"]]
+            parts = self._map(lambda i: s["H"][i].T @ gh[s["cuts"][i]:s["cuts"][i + 1]], range(self.threads))
+            out += np.sum(parts, axis=0)
+        return out
+
     def diag_hessian(self, w):
         d = 2.0 * np.einsum("ij,ij->j", self.A, self.A)
         for name, s in self.sets.items():
             t = self.set_terms(name, w, grad=False)
-            q = (s["M"].multiply(s["M"])).T @ (1.0 / t["pm"] ** 2) * 2.0 * (1 - self.f) ** 2
+            q = np.zeros(sum(Hc.shape[0] for Hc in s["H"]))
+            q[:s["n_used"]] = (s["M"].multiply(s["M"])).T @ (1.0 / t["pm"] ** 2) * 2.0 * (1 - self.f) ** 2
             for i, Hc in enumerate(s["H"]):
                 d += (Hc.multiply(Hc)).T @ q[s["cuts"][i]:s["cuts"][i + 1]]
         return d
@@ -221,48 +268,167 @@ def kkt(g, w):
                 min_off=float((g[~on] - nu).min()) if (~on).any() else 0.0)
 
 
-def solve(P, w0, maxiter, out):
-    """min F(w) over w >= 0, sum(w) = T, via w = T u / sum(u), u >= 0 (L-BFGS-B on u). The map is a submersion onto
-    the feasible set, so a stationary point in u is a KKT point of the convex problem: a global minimum."""
-    T = P.meta["sum_w"]
-    n = w0.size
-    w = np.maximum(w0, 0.0) * (T / w0.sum())
-    t0 = time.time()
-    F0, g, parts0 = P.value_grad(w)
-    print(f"start: F {F0:.3f}  kkt {kkt(g, w)}  ({time.time() - t0:.1f} s/eval)  {parts0}", flush=True)
-    s = 1.0 / np.sqrt(np.maximum(P.diag_hessian(w), 1e-300))
-    s = np.minimum(s, 10.0 * T / n * 1e3)  # orbits no star or mass row sees: bounded scale
-    cnt, t1 = [0], time.time()
-
-    def fun(x):
-        u = x * s
-        su = u.sum()
-        ww = T * u / su
-        F, gw, _ = P.value_grad(ww)
-        gu = (T / su) * (gw - float(gw @ ww) / T)
-        cnt[0] += 1
-        if cnt[0] % 50 == 0:
-            print(f"  eval {cnt[0]}: F {F:.3f} (start {F0:.3f}), zero orbits {int((u <= 0).sum())}, "
-                  f"{(time.time() - t1) / 60:.1f} min", flush=True)
-        return F, gu * s
-
-    # L-BFGS-B can stop on "relative reduction" far from the optimum here (ill-conditioned): restart with fresh
-    # memory until a restart gains < 1 or the iteration budget is spent
-    x, used, Fprev, runs = w / s, 0, np.inf, []
+def lbfgs(P, w, T, maxiter, chunk, tol, log):
+    """min F(w), w >= 0, sum(w) = T on problem P, by L-BFGS-B on w = T u / sum(u) with a gauge term. Runs in chunks of
+    `chunk` iterations, each with a fresh preconditioner (diagonal Hessian at the current point); stops when a chunk
+    gains < tol or after maxiter iterations."""
+    n, used, runs = w.size, 0, []
+    F = P.value_grad(w, grad=False, parts=False)[0]
     while used < maxiter:
-        r = minimize(fun, x, jac=True, method="L-BFGS-B", bounds=[(0, None)] * n,
-                     options=dict(maxiter=maxiter - used, maxcor=30, ftol=1e-15, gtol=1e-10, maxfun=2 * maxiter))
-        x, used = r.x, used + int(r.nit)
-        runs.append(dict(nit=int(r.nit), F=float(r.fun), msg=str(r.message)))
-        print(f"  restart {len(runs)}: {runs[-1]}", flush=True)
-        if Fprev - r.fun < 1.0 or int(r.nit) == 0:
+        s = 1.0 / np.sqrt(np.maximum(P.diag_hessian(w), 1e-300))
+        s = np.minimum(s, 10.0 * T / n * 1e3)  # orbits no star or mass row sees: bounded scale
+
+        def fun(x):
+            u = x * s
+            su = u.sum()
+            ww = T * u / su
+            Fx, gw, _ = P.value_grad(ww, parts=False)
+            gu = (T / su) * (gw - float(gw @ ww) / T) + GAUGE / T ** 2 * (su - T)
+            return Fx + 0.5 * GAUGE / T ** 2 * (su - T) ** 2, gu * s
+
+        r = minimize(fun, w / s, jac=True, method="L-BFGS-B", bounds=[(0, None)] * n,
+                     options=dict(maxiter=min(chunk, maxiter - used), maxcor=30, ftol=1e-15, gtol=1e-12,
+                                  maxfun=3 * chunk))
+        used += int(r.nit)
+        u = r.x * s
+        w = T * u / u.sum()
+        Fn = P.value_grad(w, grad=False, parts=False)[0]
+        runs.append(dict(nit=int(r.nit), F=Fn, gain=F - Fn))
+        log(f"    chunk {len(runs)}: {int(r.nit)} it, F {Fn:.3f}, gain {F - Fn:.3f}, support {int((w > 0).sum())}")
+        done = F - Fn < tol or int(r.nit) == 0
+        F = Fn
+        if done:
             break
-        Fprev = r.fun
-    u = x * s
-    w = T * u / u.sum()
+    return w, F, used, runs
+
+
+def proj_simplex(y, T):
+    """Euclidean projection onto {w >= 0, sum(w) = T}."""
+    u = np.sort(y)[::-1]
+    css = np.cumsum(u) - T
+    k = np.nonzero(u - css / np.arange(1, y.size + 1) > 0)[0][-1]
+    return np.maximum(y - css[k] / (k + 1), 0.0)
+
+
+def newton(P, w, T, tol, log, max_newton=40, max_cg=150):
+    """Projected Newton-CG for min F, w >= 0, sum(w) = T. Free set: positive weights plus zeros whose reduced
+    gradient is negative. Direction: preconditioned projected CG on H_FF d = -(g_F - nu), sum(d) = 0 (diagonal
+    preconditioner D, projection in the D^-1 metric). Step: Armijo along the projection of w + a d onto the feasible
+    set. Certificate: the Newton decrement lam2 = d' H d estimates 2 (F - F*) near the optimum (F is a sum of
+    -2 ln(linear) and a quadratic). Stops when lam2 / 2 < tol."""
+    D = np.maximum(P.diag_hessian(w), 1e-300)  # preconditioner, once per call (squaring H is costly)
+    F, g, _ = P.value_grad(w, parts=False)  # also sets pm_last for hess_vec
+    hist = []
+    for it in range(max_newton):
+        nu0 = float(g @ w) / T
+        free = (w > 0) | (g - nu0 < 0)
+        Di = np.where(free, 1.0 / D, 0.0)
+        nu = float((Di * g).sum() / Di.sum())
+        rF = np.where(free, g - nu, 0.0)
+
+        def prec(v):  # D^-1 v projected onto sum = 0, restricted to the free set
+            z = Di * v
+            return z - Di * (z.sum() / Di.sum())
+
+        d, res = np.zeros_like(w), -rF
+        z = prec(res)
+        p, rz = z.copy(), float(res @ z)
+        rz0, ncg = rz, 0
+        while ncg < max_cg and rz > 1e-4 * rz0:
+            Hp = np.where(free, P.hess_vec(p), 0.0)
+            pHp = float(p @ Hp)
+            if pHp <= 0:
+                break
+            a = rz / pHp
+            d += a * p
+            res -= a * Hp
+            z = prec(res)
+            rzn = float(res @ z)
+            p, rz = z + (rzn / rz) * p, rzn
+            ncg += 1
+        lam2 = float(-(rF @ d))
+        a, ok = 1.0, False
+        for _ in range(40):
+            wt = proj_simplex(w + a * d, T)
+            Ft = P.value_grad(wt, grad=False, parts=False)[0]
+            if Ft <= F + 1e-4 * float(g @ (wt - w)):
+                ok = True
+                break
+            a *= 0.5
+        hist.append(dict(it=it, F=F, lam2_half=lam2 / 2, cg=ncg, step=a if ok else 0.0, free=int(free.sum())))
+        log(f"    newton {it + 1}: F {F:.3f}, est F-F* {lam2 / 2:.3f}, cg {ncg}, step {a if ok else 0:.3g}, "
+            f"free {int(free.sum())}")
+        if lam2 / 2 < tol or not ok:
+            break
+        w = wt
+        F, g, _ = P.value_grad(w, parts=False)
+    P.value_grad(w, grad=False, parts=False)
+    return w, F, hist
+
+
+def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol=0.1, warm_gain=50.0):
+    """Working set: solve on S = support + the `add` orbits with the most negative reduced gradient g_j - nu (KKT
+    violators: adding mass there lowers F), recompute the full gradient, add the new violators, repeat until a round
+    gains < tol. Without ws: one L-BFGS-B over all orbits."""
+    T = P.meta["sum_w"]
+    t0 = time.time()
+    log = lambda m: print(f"[{(time.time() - t0) / 60:6.1f} min] {m}", flush=True)  # noqa: E731
+    w = np.maximum(w0, 0.0) * (T / w0.sum())
+    F0, g, parts0 = P.value_grad(w)
+    log(f"start: F {F0:.3f}  kkt {kkt(g, w)}  {parts0}")
+    F, used, rounds = F0, 0, []
+    if newton_tol > 0:  # L-BFGS while it gains fast, then Newton-CG on support + violators, rounds until no violators
+        w, F, used, runs = lbfgs(P, w, T, maxiter, chunk, warm_gain, log)
+        rounds.append(dict(phase="lbfgs", runs=runs))
+        for rnd in range(10):
+            Fw, g, _ = P.value_grad(w, parts=False)
+            nu = float(g @ w / T)
+            red = np.where(w > 0, np.inf, g - nu)
+            S = (w > 0)
+            cand = np.argsort(red)[:add]
+            S[cand[red[cand] < 0]] = True
+            idx = np.flatnonzero(S)
+            log(f"newton round {rnd + 1}: |S| {idx.size}, violators added {int((red[cand] < 0).sum())}")
+            Q = P.sub(idx)
+            wS, F, hist = newton(Q, w[idx], T, newton_tol, log)
+            w = np.zeros_like(w)
+            w[idx] = wS
+            rounds.append(dict(phase="newton", m=int(idx.size), hist=hist))
+            del Q
+            Fn, g, _ = P.value_grad(w, parts=False)
+            nviol = int(((g - float(g @ w / T)) < 0)[w <= 0].sum())
+            log(f"newton round {rnd + 1} done: F {Fn:.3f}, zero orbits with negative reduced gradient {nviol}")
+            if Fw - Fn < tol:
+                break
+    elif not ws:
+        w, F, used, runs = lbfgs(P, w, T, maxiter, chunk, tol, log)
+        rounds.append(dict(m=w.size, runs=runs))
+    else:
+        S = np.zeros(w.size, bool)
+        for rnd in range(20):
+            nu = float(g @ w / T)
+            red = np.where(w > 0, np.inf, g - nu)
+            cand = np.argsort(red)[:add]
+            new = cand[(red[cand] < 0) & ~S[cand]]
+            S |= w > 0
+            S[new] = True
+            idx = np.flatnonzero(S)
+            log(f"round {rnd + 1}: |S| {idx.size} (+{new.size} violators; most negative g - nu {red.min():.3e})")
+            Q = P.sub(idx)
+            wS, FS, it, runs = lbfgs(Q, w[idx], T, maxiter - used, chunk, tol, log)
+            used += it
+            w = np.zeros_like(w)
+            w[idx] = wS
+            Fn, g, _ = P.value_grad(w, parts=False)
+            rounds.append(dict(m=int(idx.size), added=int(new.size), it=it, F=Fn, gain=F - Fn))
+            log(f"round {rnd + 1} done: F {Fn:.3f} (gain {F - Fn:.3f}), kkt {kkt(g, w)}")
+            gain, F = F - Fn, Fn
+            del Q
+            if (gain < tol and rnd > 0) or used >= maxiter:
+                break
     F, g, parts = P.value_grad(w)
-    info = dict(nit=used, runs=runs, minutes=(time.time() - t1) / 60, kkt=kkt(g, w))
-    print(f"final: F {F:.3f} (start {F0:.3f}, gain {F0 - F:.3f}); {json.dumps(info)}; {parts}", flush=True)
+    info = dict(it=used, rounds=rounds, minutes=(time.time() - t0) / 60, kkt=kkt(g, w))
+    log(f"final: F {F:.3f} (start {F0:.3f}, gain {F0 - F:.3f}); {json.dumps(info)}; {parts}")
     np.savez(out, w_new=w, F=F, parts=json.dumps(parts), info=json.dumps(info), F0=F0, parts0=json.dumps(parts0))
     return w
 
@@ -283,6 +449,11 @@ if __name__ == "__main__":
     ap.add_argument("--split")
     ap.add_argument("--maxiter", type=int, default=3000)
     ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--no-ws", action="store_true", help="solve: all orbits at once (no working set)")
+    ap.add_argument("--chunk", type=int, default=300, help="solve: L-BFGS-B iterations per restart")
+    ap.add_argument("--tol", type=float, default=0.5, help="solve: stop when a chunk / round gains less")
+    ap.add_argument("--newton-tol", type=float, default=0.1, help="solve: Newton phase until est. F - F* < this (0: off)")
+    ap.add_argument("--warm-gain", type=float, default=50.0, help="solve: L-BFGS warm phase until a chunk gains less")
     ap.add_argument("--fdcheck", action="store_true", help="eval: finite-difference check of the gradient")
     a = ap.parse_args()
     if a.cmd == "capture":
@@ -305,10 +476,17 @@ if __name__ == "__main__":
                 Fp, Fm = P.value_grad(w + eps * d, False)[0], P.value_grad(w - eps * d, False)[0]
                 fd, an = (Fp - Fm) / (2 * eps), float(g @ d)
                 print(f"fdcheck: analytic {an:.6e} numeric {fd:.6e} rel {abs(an - fd) / abs(fd):.2e}", flush=True)
+                P.value_grad(w, grad=False, parts=False)
+                Hd = P.hess_vec(d)
+                gp, gm = P.value_grad(w + eps * d, parts=False)[1], P.value_grad(w - eps * d, parts=False)[1]
+                fdh = float(d @ (gp - gm)) / (2 * eps)
+                print(f"hess fdcheck: d'Hd analytic {float(d @ Hd):.6e} numeric {fdh:.6e} rel {abs(float(d @ Hd) - fdh) / abs(fdh):.2e}", flush=True)
+                assert abs(float(d @ Hd) - fdh) < 1e-3 * abs(fdh)
                 assert abs(an - fd) < 1e-4 * abs(fd) + 1e-3
             if a.split:
                 P.split_file(w, a.split)
         elif a.cmd == "solve":
-            w = solve(P, w, a.maxiter, a.args[3])
+            w = solve(P, w, a.maxiter, a.args[3], ws=not a.no_ws, chunk=a.chunk, tol=a.tol,
+                      newton_tol=a.newton_tol, warm_gain=a.warm_gain)
             if a.split:
                 P.split_file(w, a.split)
