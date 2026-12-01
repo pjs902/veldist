@@ -212,47 +212,58 @@ def fw_gap(g, w, total):
     return float(g @ w - total * g.min())
 
 
+def kkt(g, w):
+    """KKT of min F, w >= 0, sum(w) = T: nu = mass-weighted mean gradient; on the support |g - nu| should vanish,
+    off it g - nu >= 0. Returned in units of F per unit (sum(w) = T) relative weight change."""
+    nu = float(g @ w / w.sum())
+    on = w > 0
+    return dict(nu=nu, supp=int(on.sum()), rms_on=float(np.sqrt(np.average((g[on] - nu) ** 2, weights=w[on]))),
+                min_off=float((g[~on] - nu).min()) if (~on).any() else 0.0)
+
+
 def solve(P, w0, maxiter, out):
-    total = P.meta["sum_w"]
+    """min F(w) over w >= 0, sum(w) = T, via w = T u / sum(u), u >= 0 (L-BFGS-B on u). The map is a submersion onto
+    the feasible set, so a stationary point in u is a KKT point of the convex problem: a global minimum."""
+    T = P.meta["sum_w"]
     n = w0.size
-    w = np.maximum(w0, 0.0) * (total / w0.sum())
+    w = np.maximum(w0, 0.0) * (T / w0.sum())
     t0 = time.time()
     F0, g, parts0 = P.value_grad(w)
-    print(f"start: F {F0:.3f}  gap {fw_gap(g, w, total):.3f}  ({time.time() - t0:.1f} s/eval)  {parts0}", flush=True)
+    print(f"start: F {F0:.3f}  kkt {kkt(g, w)}  ({time.time() - t0:.1f} s/eval)  {parts0}", flush=True)
     s = 1.0 / np.sqrt(np.maximum(P.diag_hessian(w), 1e-300))
-    s = np.minimum(s, 10.0 * total / n * 1e3)  # orbits no star or mass row sees: bounded scale
-    nu = -float(g @ w) / total
-    hist = []
-    for outer in range(8):
-        cnt = [0]
+    s = np.minimum(s, 10.0 * T / n * 1e3)  # orbits no star or mass row sees: bounded scale
+    cnt, t1 = [0], time.time()
 
-        def fun(x):
-            ww = x * s
-            F, gg, _ = P.value_grad(ww)
-            cnt[0] += 1
-            if cnt[0] % 50 == 0:
-                print(f"  eval {cnt[0]}: F {F:.3f} (start {F0:.3f}), sum(w)/total {ww.sum() / total:.8f}, "
-                      f"zero orbits {int((ww <= 0).sum())}, {(time.time() - t1) / 60:.1f} min", flush=True)
-            return F + nu * (ww.sum() - total), (gg + nu) * s
-        t1 = time.time()
-        r = minimize(fun, w / s, jac=True, method="L-BFGS-B", bounds=[(0, None)] * n,
-                     options=dict(maxiter=maxiter, maxcor=30, ftol=1e-15, gtol=1e-10, maxfun=2 * maxiter))
-        w = r.x * s
-        F, g, parts = P.value_grad(w)
-        miss = w.sum() / total - 1
-        free = w > 0
-        hist.append(dict(outer=outer, nu=nu, nit=int(r.nit), nfev=int(r.nfev), msg=str(r.message), F=F,
-                         miss=miss, gap_raw=fw_gap(g, w, total), minutes=(time.time() - t1) / 60))
-        print(json.dumps(hist[-1]), flush=True)
-        np.savez(out, w_new=w, F=F, parts=json.dumps(parts), hist=json.dumps(hist), F0=F0, parts0=json.dumps(parts0))
-        if abs(miss) < 1e-7:
+    def fun(x):
+        u = x * s
+        su = u.sum()
+        ww = T * u / su
+        F, gw, _ = P.value_grad(ww)
+        gu = (T / su) * (gw - float(gw @ ww) / T)
+        cnt[0] += 1
+        if cnt[0] % 50 == 0:
+            print(f"  eval {cnt[0]}: F {F:.3f} (start {F0:.3f}), zero orbits {int((u <= 0).sum())}, "
+                  f"{(time.time() - t1) / 60:.1f} min", flush=True)
+        return F, gu * s
+
+    # L-BFGS-B can stop on "relative reduction" far from the optimum here (ill-conditioned): restart with fresh
+    # memory until a restart gains < 1 or the iteration budget is spent
+    x, used, Fprev, runs = w / s, 0, np.inf, []
+    while used < maxiter:
+        r = minimize(fun, x, jac=True, method="L-BFGS-B", bounds=[(0, None)] * n,
+                     options=dict(maxiter=maxiter - used, maxcor=30, ftol=1e-15, gtol=1e-10, maxfun=2 * maxiter))
+        x, used = r.x, used + int(r.nit)
+        runs.append(dict(nit=int(r.nit), F=float(r.fun), msg=str(r.message)))
+        print(f"  restart {len(runs)}: {runs[-1]}", flush=True)
+        if Fprev - r.fun < 1.0 or int(r.nit) == 0:
             break
-        nu += miss * total / float((s[free] ** 2).sum())
-    w = w * (total / w.sum())  # exact equality; the FW gap is valid only on the feasible set
+        Fprev = r.fun
+    u = x * s
+    w = T * u / u.sum()
     F, g, parts = P.value_grad(w)
-    gap = fw_gap(g, w, total)
-    print(f"final: F {F:.3f} (start {F0:.3f}, gain {F0 - F:.3f}); FW gap {gap:.3f}; {parts}", flush=True)
-    np.savez(out, w_new=w, F=F, gap=gap, parts=json.dumps(parts), hist=json.dumps(hist), F0=F0, parts0=json.dumps(parts0))
+    info = dict(nit=used, runs=runs, minutes=(time.time() - t1) / 60, kkt=kkt(g, w))
+    print(f"final: F {F:.3f} (start {F0:.3f}, gain {F0 - F:.3f}); {json.dumps(info)}; {parts}", flush=True)
+    np.savez(out, w_new=w, F=F, parts=json.dumps(parts), info=json.dumps(info), F0=F0, parts0=json.dumps(parts0))
     return w
 
 
@@ -284,7 +295,7 @@ if __name__ == "__main__":
         if a.cmd == "eval":
             t0 = time.time()
             F, g, parts = P.value_grad(w)
-            print(f"F {F:.3f}  FW gap {fw_gap(g, w, P.meta['sum_w']):.3f}  sum(w)/total {w.sum() / P.meta['sum_w']:.9f}"
+            print(f"F {F:.3f}  kkt {kkt(g, w)}  FW gap {fw_gap(g, w, P.meta['sum_w']):.3f}  sum(w)/total {w.sum() / P.meta['sum_w']:.9f}"
                   f"  ({time.time() - t0:.1f} s)\n{json.dumps(parts, indent=1)}", flush=True)
             if a.fdcheck:  # directional derivative along a feasible direction vs central differences
                 rng = np.random.default_rng(0)

@@ -1191,6 +1191,24 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   room. Pass: exact objective falls every pass -> path A = exact per-star likelihood with nonnegative kernels, Newton
   about the current model, no ridge (or a fixed, stated one), floor = physical field fraction. Open: Sheppard
   sigma bias of unsharpened rows (~0.1-0.24 km/s at 7.2 km/s cells) and whether it is mass-dependent.
+  DIRECT EXACT SOLVER (experiments/fitstat/direct_exact.py, node $W/proto/): one 17-min library read -> sparse H
+  (HST nnz 8.9e8; cache 14 GB), objective+gradient 2-5 s, L-BFGS-B with sum(w)=M via a multiplier. Gate passed: at the
+  pass-1 weights it reproduces hst_split per set to 0.1 (both masses); gradient vs finite differences 1e-7 / 1e-10.
+  Gaia/MUSE unsharpened by rows @ S^-1 (unsharpen_star_rows.py; on HST reproduces the true unsharpened rows to 1.3e-6);
+  inputs $W/prod/input/NGC5139_perstar_xeast_us/, configs noise/*/config_dx.yaml. After 3000 iterations (~50 min,
+  not certified converged, tail ~1/50 evals; sum(w) 5-7e-4 low, multiplier loop still running):
+  total gain 7604 (1e4) / 10187 (3.2e4), mostly intrinsic mass rows (-6477 / -9067); kinematics -1139 / -1135.
+  Delta(3.2e4-1e4), f=1e-3: HST -12.7 (R<30": -199), Gaia +111, MUSE +16, LVM -51; kinematic sum +63.
+  Unsharpened at the old pass-1 weights: HST +47 (R<30" -199). Sharpened old: HST -554 (R<30" -258).
+  So most of the old HST -554 was the sharpened rows; the R<30" Delta ~ -200 is stable across weights and rows.
+  Intrinsic mass rows differ by +13.6k between the masses (not kinematic; check what drives it).
+  Equality now exact by w = T u / sum(u) (multiplier loop dropped: it let sum(w) run off from a far start), L-BFGS-B
+  restarts on false "relative reduction" stops. Convergence: 1e4 continued 18458004.2 vs cross-start (from the 3.2e4
+  weights, start F 3.0e7) 18458007.9 -> agree to 3.7. 3.2e4 continued 18471695.7; its cross-start stopped falsely at
+  +494 and is re-running with restarts (x008b). Converged pair (dxc), Delta(3.2e4-1e4): HST -9 (R<30" -199),
+  Gaia +111, MUSE +16 (whole set: no positions), LVM -51; R<30" HST -206/-199/-175 at f 1e-4/1e-3/1e-2.
+  NEXT: x008b agreement; replica pairs (seed4244, logrp) and matched M/L (m10_ml288, m32_ml288) on the direct solver
+  (17 min capture + ~1 h solve each); outer HST +190 is not null -> nuisance mismatch test via matched M/L.
 - [ ] 2026-11-27 LIBRARY NOISE + STATISTIC SYSTEMATIC (kinematic M_IMBH profile). Noise replicas
   ($W/noise/*/result.npz): 007_005 (1e4) 13696.9 / 13684.6 / 13690.8 / 13670.1 (logrp), sd ~11; 007_008 (3.2e4)
   13975.8 / 13939.6 / 14003.7, sd ~32 (HST); replica-total scatter of the gap ~30 (per-aperture noise is coherent,
