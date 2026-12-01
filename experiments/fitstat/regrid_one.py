@@ -65,4 +65,4 @@ np.savez(out_path, directory=mdir, params=str({k: float(row[k]) for k in row.col
          m_bh=float(row["m-bh"]), kinchi2_v4=float(row["kinchi2"]), w_new=np.asarray(w, float),
          sets_new=str(sets), chi2_tot=float(chi2_tot), chi2_kin=float(chi2_kin),
          E=str(dict(getattr(ws, "laplace_bound", None) or {})), working_set=str(info.get("working_set")),
-         statistic=str(stat), t_solve=t_solve)
+         statistic=str(stat), t_solve=t_solve, w_pass=np.asarray(info["w_pass"], float))

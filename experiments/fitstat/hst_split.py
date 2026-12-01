@@ -91,8 +91,9 @@ for k in kin:
         if pm:
             m0 = M.sum(1)
             s_v.append(np.hypot(M @ P1, M @ P2) / m0)
-    assert np.isclose(lap.sum(), solved[k.name], rtol=1e-6, atol=0.05), (k.name, lap.sum(), solved[k.name])
-    print(f"{k.name}: laplace {lap.sum():.2f} (solve {solved[k.name]:.2f}); exact(p>0) {ex.sum():.2f}; "
+    if k.name in solved:  # per-pass weight files (pass_files.py) carry no solve statistic
+        assert np.isclose(lap.sum(), solved[k.name], rtol=1e-6, atol=0.05), (k.name, lap.sum(), solved[k.name])
+    print(f"{k.name}: laplace {lap.sum():.2f} (solve {solved.get(k.name, float('nan')):.2f}); exact(p>0) {ex.sum():.2f}; "
           f"stars {int(nst.sum())}; p<=0 {int(nonpos.sum())}; captured median {np.median(h.sum(1) / Ma):.4f} "
           f"min {np.min(h.sum(1) / Ma):.4f}", flush=True)
     out.update({f"{k.name}_Ma": Ma, f"{k.name}_capt": h.sum(1) / Ma, f"{k.name}_lap": lap, f"{k.name}_exact": ex,
