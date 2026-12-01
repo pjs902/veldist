@@ -1217,6 +1217,8 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   t 0.02, +160 at 0.2), t* = 0, so pass 1 is best along the re-expansion direction and damping that direction gains
   nothing. Pass-2 HST damage: newly zeroed stars +2457 / +1624, the other stars +3018 / +3200 (the +3-per-star
   account explains about half). Delta(3.2e4-1e4) exact floored, pass 1: -527 (HST+Gaia+MUSE).
+  [2026-12-01] retune_m10_ml288 done: 13645.0 (HST 9917.7, Gaia 1395.6, MUSE 487.0, LVM 1844.7); at matched ml 2.88,
+  3.2e4 beats 1e4 by 155 on the Laplace statistic. Handoff: docs/handoff-imbh-2026-12-01.md.
 - [ ] Fast-star raw tables along the profile (M 1e4, 1.5e4, 2.5e4, 3.2e4 at the 007 nuisance values); term (a) on the
   raw v2D marginal; term (b) needs Goold's final RVs (102-star table + final A-L).
   [2026-11-26] Running fs_007_005..008 ($W/faststar/table_007_00X.npz). 007_005 (M 1e4) done: term (a) 207.0
