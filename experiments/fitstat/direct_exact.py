@@ -368,7 +368,7 @@ def newton(P, w, T, tol, log, max_newton=40, max_cg=150):
     return w, F, hist
 
 
-def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400, max_cg=300):
+def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400, max_cg=300, start_gap=None):
     """Log-barrier interior-point Newton for min F(w), w >= 0, sum(w) = T (F convex on its domain, +inf outside it,
     e.g. sharpened rows where some p_s <= 0). For each mu: minimise Phi = F - mu sum ln w by Newton steps, the
     direction from preconditioned projected CG on (H + mu W^-2) d = -(grad Phi - nu), sum(d) = 0, the step kept
@@ -376,15 +376,31 @@ def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400,
     Certificate: on the central path F(w_mu) - F* <= n mu (n bound constraints), so stopping at n mu < gap_tol is a
     guarantee, given each centring is converged (Newton decrement of Phi small)."""
     n = w.size
-    w = (1 - 1e-6) * w + 1e-6 * T / n  # strictly interior
-    F, g, _ = P.value_grad(w, parts=False)
+    th = 1e-6  # strictly interior; mix in more uniform weight until every p_s > 0 (sharpened rows)
+    while True:
+        wt = (1 - th) * w + th * T / n
+        F = P.value_grad(wt, grad=False, parts=False)[0]
+        if np.isfinite(F) or th >= 0.5:
+            break
+        th *= 4
     if not np.isfinite(F):
-        raise ValueError("start outside the domain of F (some p_s <= 0)")
-    D0 = np.maximum(P.diag_hessian(w), 0.0)
-    P.value_grad(w, grad=False, parts=False)  # hess_vec expands about w
-    mu = float(np.median(np.abs(g - float(g @ w) / T) * w)) if mu0 is None else mu0
+        raise ValueError("no feasible start (some p_s <= 0 even half-way to uniform weights)")
+    if th > 1e-6:
+        log(f"    barrier: feasible start needed {th:.2g} uniform weight")
+    w = wt
+    F, g, _ = P.value_grad(w, parts=False)
+    D0 = np.maximum(P.diag_hessian(w), 0.0)  # (diag_hessian also sets pm_last at w for hess_vec)
+    if mu0 is not None:
+        mu = mu0
+    elif start_gap is not None:  # warm start: begin where n mu matches the expected distance to the optimum
+        mu = start_gap / n
+    else:
+        on = w > 1e-3 * T / n
+        mu = float(np.median(np.abs(g[on] - float(g @ w) / T) * w[on]))
     its, hist = 0, []
     while True:
+        final = n * mu < gap_tol  # last mu: centre tightly (certificate); before: loosely (stay in the basin)
+        cen_tol, cg_tol = (1e-2, 1e-8) if final else (0.25, 1e-4)
         for _ in range(50):  # centring at this mu
             G = g - mu / w
             Dinv = 1.0 / (D0 + mu / w ** 2)
@@ -399,7 +415,7 @@ def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400,
             z = prec(res)
             p, rz = z.copy(), float(res @ z)
             rz0, ncg = rz, 0
-            while ncg < max_cg and rz > 1e-6 * rz0:
+            while ncg < max_cg and rz > cg_tol * rz0:  # rz ~ residual^2: 1e-4 = 1e-2 relative residual
                 Hp = P.hess_vec(p) + mu * p / w ** 2
                 pHp = float(p @ Hp)
                 if pHp <= 0:
@@ -431,18 +447,17 @@ def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400,
             wsum = w.sum()
             w *= T / wsum  # sum(d) = 0 in exact arithmetic; remove round-off drift
             F, g, _ = P.value_grad(w, parts=False)
-            if lam2 / 2 < 1e-3 or its >= max_newton:
+            if lam2 / 2 < cen_tol or its >= max_newton:
                 break
         D0 = np.maximum(P.diag_hessian(w), 0.0)
-        P.value_grad(w, grad=False, parts=False)
         hist.append(dict(mu=mu, F=F, its=its, bound=n * mu, lam2_half=lam2 / 2))
         log(f"    barrier mu {mu:.3g}: F {F:.4f}, bound n*mu {n * mu:.3g}, newton its so far {its}, last cg {ncg}")
-        if n * mu < gap_tol or its >= max_newton:
+        if final or its >= max_newton:
             return w, F, hist
-        mu /= shrink
+        mu = max(mu / shrink, 0.999 * gap_tol / n)  # land exactly on the final mu
 
 
-def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol=0.1, warm_gain=50.0):
+def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol=1.0, warm_gain=50.0, start_gap=None):
     """Working set: solve on S = support + the `add` orbits with the most negative reduced gradient g_j - nu (KKT
     violators: adding mass there lowers F), recompute the full gradient, add the new violators, repeat until a round
     gains < tol. Without ws: one L-BFGS-B over all orbits."""
@@ -457,7 +472,7 @@ def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol
         if not any(s.get("sharpened") for s in P.sets.values()):
             w, F, used, runs = lbfgs(P, w, T, maxiter, chunk, warm_gain, log)
             rounds.append(dict(phase="lbfgs", runs=runs))
-        w, F, hist = barrier_newton(P, w, T, newton_tol, log)
+        w, F, hist = barrier_newton(P, w, T, newton_tol, log, start_gap=start_gap)
         rounds.append(dict(phase="barrier", hist=hist))
         for rnd in range(0):  # the projected-Newton working-set rounds (stalled on the real problem; kept for reference)
             Fw, g, _ = P.value_grad(w, parts=False)
@@ -531,7 +546,8 @@ if __name__ == "__main__":
     ap.add_argument("--no-ws", action="store_true", help="solve: all orbits at once (no working set)")
     ap.add_argument("--chunk", type=int, default=300, help="solve: L-BFGS-B iterations per restart")
     ap.add_argument("--tol", type=float, default=0.5, help="solve: stop when a chunk / round gains less")
-    ap.add_argument("--newton-tol", type=float, default=0.1, help="solve: Newton phase until est. F - F* < this (0: off)")
+    ap.add_argument("--newton-tol", type=float, default=1.0, help="solve: barrier until certified F - F* <= n mu < this (0: off)")
+    ap.add_argument("--start-gap", type=float, default=None, help="solve: warm start, initial n mu (expected F - F*)")
     ap.add_argument("--warm-gain", type=float, default=50.0, help="solve: L-BFGS warm phase until a chunk gains less")
     ap.add_argument("--fdcheck", action="store_true", help="eval: finite-difference check of the gradient")
     a = ap.parse_args()
@@ -566,6 +582,6 @@ if __name__ == "__main__":
                 P.split_file(w, a.split)
         elif a.cmd == "solve":
             w = solve(P, w, a.maxiter, a.args[3], ws=not a.no_ws, chunk=a.chunk, tol=a.tol,
-                      newton_tol=a.newton_tol, warm_gain=a.warm_gain)
+                      newton_tol=a.newton_tol, warm_gain=a.warm_gain, start_gap=a.start_gap)
             if a.split:
                 P.split_file(w, a.split)
