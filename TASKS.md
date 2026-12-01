@@ -1207,6 +1207,14 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   weights, start F 3.0e7) 18458007.9 -> agree to 3.7. 3.2e4 continued 18471695.7; its cross-start stopped falsely at
   +494 and is re-running with restarts (x008b). Converged pair (dxc), Delta(3.2e4-1e4): HST -9 (R<30" -199),
   Gaia +111, MUSE +16 (whole set: no positions), LVM -51; R<30" HST -206/-199/-175 at f 1e-4/1e-3/1e-2.
+  2026-12-01 evening: x008b agreed (1.9). Newton-CG (exact Hessian-vector products, Newton-decrement stop) added,
+  toy-tested (3 its, 1e-9 of SLSQP) and Hessian fd-checked (1e-15); node benchmark n005 running (n008 stopped: keep
+  node use low). Variance equalisation along an M/L ray (extra (smax^2/s^2-1) h^2/12 per star) FAILS in
+  ml_stretch_alias.py: trend 361 per 0.01 (stretch 315, stretch_sh 21), argmin s 0.960 vs exact 0.9775. The
+  unsharpened bias is not an s-artefact but the flat-in-cell Sheppard bias of the fit itself (fresh unsharpened library
+  too: argmin 0.965): sigma^2 + h^2/12 -> s low by ~h^2/(24 sigma^2) ~ 1.5%, Upsilon ~3%. No linear non-negative row
+  or model fix can remove it (any positive reconstruction adds >= h^2/12). Options: finer HST/Gaia PM cells in the
+  library; or accept for Delta(M_BH) at matched nuisance and correct/flag absolute Upsilon.
   NEXT: x008b agreement; replica pairs (seed4244, logrp) and matched M/L (m10_ml288, m32_ml288) on the direct solver
   (17 min capture + ~1 h solve each); outer HST +190 is not null -> nuisance mismatch test via matched M/L.
 - [ ] 2026-11-27 LIBRARY NOISE + STATISTIC SYSTEMATIC (kinematic M_IMBH profile). Noise replicas

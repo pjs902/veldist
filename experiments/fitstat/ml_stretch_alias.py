@@ -50,7 +50,9 @@ def masses(s):
 
 m1 = masses(1.0)
 S = np.linspace(0.95, 1.05, 41)
-res = {k: [] for k in ("exact", "fresh", "stretch", "fresh_sh", "stretch_sh")}
+res = {k: [] for k in ("exact", "fresh", "stretch", "fresh_sh", "stretch_sh", "stretch_eq")}
+SMAX = 1.05  # variance equalisation: each star's kernel gets (SMAX^2/s^2 - 1) h^2/12 extra (native-cell units), so
+# cell + kernel variance (s h)^2/12 + extra*s^2 is (SMAX h)^2/12 at every s: non-negative rows, no s trend at 2nd order
 R_e = rows(e, v, err)
 for s in S:
     tot = [np.hypot(s * sd, err) for sd in S_]
@@ -61,10 +63,12 @@ for s in S:
         Rf, Rs = (R_e @ SH, R_s @ SH) if sh else (R_e, R_s)
         res["fresh" + suf].append(-2 * np.sum(np.log(np.clip(Rf @ ms / h, 1e-300, None))))
         res["stretch" + suf].append(-2 * np.sum(np.log(np.clip(Rs @ m1 / h, 1e-300, None))) + 2 * N * np.log(s))
+    R_q = rows(e, v / s, np.sqrt((err / s) ** 2 + (SMAX ** 2 / s ** 2 - 1) * h ** 2 / 12))
+    res["stretch_eq"].append(-2 * np.sum(np.log(np.clip(R_q @ m1 / h, 1e-300, None))) + 2 * N * np.log(s))
 res = {k: np.array(x) for k, x in res.items()}
 print(f"N = {N} stars (one axis), median err {np.median(err):.2f} km/s, h = {h:.2f}; s in [0.95, 1.05]")
 print("method        offset@s=1   detrended rms   peak-to-peak (detrended)   linear slope per 0.01 in s")
-for k in ("fresh", "stretch", "fresh_sh", "stretch_sh"):
+for k in ("fresh", "stretch", "fresh_sh", "stretch_sh", "stretch_eq"):
     o = res[k] - res["exact"]
     p = np.polyfit(S, o, 1)
     r = o - np.polyval(p, S)
@@ -72,5 +76,5 @@ for k in ("fresh", "stretch", "fresh_sh", "stretch_sh"):
 a = res["exact"]
 print(f"exact: argmin s = {S[np.argmin(a)]:.4f} (truth {S_TRUE}); curvature d2/ds2 ~ {np.polyfit(S, a, 2)[0] * 2:.3g}"
       f" -> Delta(-2lnL) per 0.01 in s near the minimum ~ {np.polyfit(S, a, 2)[0] * 1e-4:.1f}")
-for k in ("fresh_sh", "stretch_sh"):
+for k in ("fresh", "stretch", "fresh_sh", "stretch_sh", "stretch_eq"):
     print(f"{k}: argmin s = {S[np.argmin(res[k])]:.4f}")
