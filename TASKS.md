@@ -1178,6 +1178,19 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   [2026-11-26] Running ($W/noise/, noise_setup.sh + noise_build.py + regrid_one.py), 3 per model: seed4243,
   seed4244, logrp (logrmin -0.4517 / logrmax 3.7483, +1/3 energy step). Results ~2026-11-27 midday; dithering 3->4
   not launched. Compare with originals 13696.9 / 13975.8 and Delta(3.2e4 - 1e4) = 279.
+- [ ] 2026-12-01 HST STATISTIC: SIMPLE EXACT LIKELIHOOD (user: HST must be explainable, full distribution, no
+  moments). Offline on the seed4243 splits (work/dir_deriv.py, grad_mismatch.py): the pass-1 -> pass-2 step is UPHILL
+  for HST at t=0 (d/dt exact +402 at 1e4, +327 at 3.2e4; Gaia -100/-120, MUSE -33/-41); pass 2 also worsened the
+  solver's own quadratic terms (mass rows +282, LVM +16). Re-expansion floor explains only -42/-54. Suspects:
+  ridge_lambda 0.03 (P += 0.03 mean diag P, i.e. shift * sum col_i^2 w_i^2 with col from each pass's Laplace curvature
+  ~1/p0^2: penalises orbits feeding low-p stars) and the sharpened star rows: production HST pack has 6.95M of 13.6M
+  kernel entries NEGATIVE (Gaia 1.4M of 9.6M), so p<0 for h>=0 and the "exact" objective is neither a likelihood nor
+  convex. prod/input/.../hst_veldist_pm_2dhist_unsharpened.npz = same stars/apertures/h0, all entries >= 0.
+  T2 RUNNING (launched 08:53, tmux t2_005/t2_008, work/t2_*.sh): unsharpened HST + ridge 0 + 3 passes, every pass
+  split (split/*_us0_p{1,2,3}.npz); score with work/t1_score.py split us0. T1 (sharpened, ridge 0) was stopped to make
+  room. Pass: exact objective falls every pass -> path A = exact per-star likelihood with nonnegative kernels, Newton
+  about the current model, no ridge (or a fixed, stated one), floor = physical field fraction. Open: Sheppard
+  sigma bias of unsharpened rows (~0.1-0.24 km/s at 7.2 km/s cells) and whether it is mass-dependent.
 - [ ] 2026-11-27 LIBRARY NOISE + STATISTIC SYSTEMATIC (kinematic M_IMBH profile). Noise replicas
   ($W/noise/*/result.npz): 007_005 (1e4) 13696.9 / 13684.6 / 13690.8 / 13670.1 (logrp), sd ~11; 007_008 (3.2e4)
   13975.8 / 13939.6 / 14003.7, sd ~32 (HST); replica-total scatter of the gap ~30 (per-aperture noise is coherent,
