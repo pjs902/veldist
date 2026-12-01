@@ -164,7 +164,7 @@ class Problem:
             self.sets[name] = dict(
                 H=[Hs[chunks[i]:chunks[i + 1]] for i in range(threads)], cuts=chunks, M=M, MT=M.T.tocsr(),
                 ap=ap, n_a=n_a, Ma=np.asarray(m["Ma"]), K2=m["K2"], n_ap=m["n_ap"], ap_row=ap_row, n_used=n_used,
-                mk=np.asarray(M.sum(axis=1)).ravel() / m["K2"],
+                mk=np.asarray(M.sum(axis=1)).ravel() / m["K2"], sharpened=bool(S[f"{name}_neg"] > 0),
                 x=S[f"{name}_x"] if f"{name}_x" in S.files else None,
                 y=S[f"{name}_y"] if f"{name}_y" in S.files else None)
             del Hs
@@ -190,6 +190,8 @@ class Problem:
         if self.clip:
             p = np.maximum(p, 0.0)
         pm = (1 - self.f) * p + self.f * Sa[s["ap"]] * s["mk"]
+        if (pm <= 0).any():  # outside the domain (sharpened rows): F = +inf, the solvers' line searches step back
+            return dict(E=np.inf, h=h, p=p, pm=pm, Sa=Sa, g=np.zeros(sum(Hc.shape[1] for Hc in s["H"][:1])))
         E = 2.0 * (-np.log(pm).sum() + (s["n_a"] / s["Ma"] * Sa).sum())
         s["pm_last"] = pm  # hess_vec expands about the last evaluated point
         out = dict(E=E, h=h, p=p, pm=pm, Sa=Sa)
@@ -366,6 +368,80 @@ def newton(P, w, T, tol, log, max_newton=40, max_cg=150):
     return w, F, hist
 
 
+def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400, max_cg=300):
+    """Log-barrier interior-point Newton for min F(w), w >= 0, sum(w) = T (F convex on its domain, +inf outside it,
+    e.g. sharpened rows where some p_s <= 0). For each mu: minimise Phi = F - mu sum ln w by Newton steps, the
+    direction from preconditioned projected CG on (H + mu W^-2) d = -(grad Phi - nu), sum(d) = 0, the step kept
+    strictly inside w > 0 (fraction to the boundary 0.99) and inside dom F (Armijo rejects +inf). Then mu /= shrink.
+    Certificate: on the central path F(w_mu) - F* <= n mu (n bound constraints), so stopping at n mu < gap_tol is a
+    guarantee, given each centring is converged (Newton decrement of Phi small)."""
+    n = w.size
+    w = (1 - 1e-6) * w + 1e-6 * T / n  # strictly interior
+    F, g, _ = P.value_grad(w, parts=False)
+    if not np.isfinite(F):
+        raise ValueError("start outside the domain of F (some p_s <= 0)")
+    D0 = np.maximum(P.diag_hessian(w), 0.0)
+    P.value_grad(w, grad=False, parts=False)  # hess_vec expands about w
+    mu = float(np.median(np.abs(g - float(g @ w) / T) * w)) if mu0 is None else mu0
+    its, hist = 0, []
+    while True:
+        for _ in range(50):  # centring at this mu
+            G = g - mu / w
+            Dinv = 1.0 / (D0 + mu / w ** 2)
+            nu = float((Dinv * G).sum() / Dinv.sum())
+            r = G - nu
+
+            def prec(v):
+                z = Dinv * v
+                return z - Dinv * (z.sum() / Dinv.sum())
+
+            d, res = np.zeros(n), -r
+            z = prec(res)
+            p, rz = z.copy(), float(res @ z)
+            rz0, ncg = rz, 0
+            while ncg < max_cg and rz > 1e-6 * rz0:
+                Hp = P.hess_vec(p) + mu * p / w ** 2
+                pHp = float(p @ Hp)
+                if pHp <= 0:
+                    break
+                a = rz / pHp
+                d += a * p
+                res -= a * Hp
+                z = prec(res)
+                rzn = float(res @ z)
+                p, rz = z + (rzn / rz) * p, rzn
+                ncg += 1
+            lam2 = float(-(r @ d))
+            neg = d < 0
+            amax = min(1.0, 0.99 * float(np.min(-w[neg] / d[neg]))) if neg.any() else 1.0
+            phi = F - mu * np.log(w).sum()
+            a, ok = amax, False
+            for _ in range(60):
+                wt = w + a * d
+                Ft = P.value_grad(wt, grad=False, parts=False)[0]
+                if np.isfinite(Ft) and Ft - mu * np.log(wt).sum() <= phi - 1e-4 * a * lam2:
+                    ok = True
+                    break
+                a *= 0.5
+            its += 1
+            if not ok:
+                log(f"    barrier: line search failed at mu {mu:.3g} (lam2/2 {lam2 / 2:.3g}); stopping")
+                return w, F, hist
+            w = wt
+            wsum = w.sum()
+            w *= T / wsum  # sum(d) = 0 in exact arithmetic; remove round-off drift
+            F, g, _ = P.value_grad(w, parts=False)
+            if lam2 / 2 < 1e-3 or its >= max_newton:
+                break
+        D0 = np.maximum(P.diag_hessian(w), 0.0)
+        P.value_grad(w, grad=False, parts=False)
+        hist.append(dict(mu=mu, F=F, its=its, bound=n * mu, lam2_half=lam2 / 2))
+        log(f"    barrier mu {mu:.3g}: F {F:.4f}, bound n*mu {n * mu:.3g}, newton its so far {its}, last cg {ncg}")
+        if n * mu < gap_tol or its >= max_newton:
+            return w, F, hist
+        mu /= shrink
+
+
 def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol=0.1, warm_gain=50.0):
     """Working set: solve on S = support + the `add` orbits with the most negative reduced gradient g_j - nu (KKT
     violators: adding mass there lowers F), recompute the full gradient, add the new violators, repeat until a round
@@ -377,10 +453,13 @@ def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol
     F0, g, parts0 = P.value_grad(w)
     log(f"start: F {F0:.3f}  kkt {kkt(g, w)}  {parts0}")
     F, used, rounds = F0, 0, []
-    if newton_tol > 0:  # L-BFGS while it gains fast, then Newton-CG on support + violators, rounds until no violators
-        w, F, used, runs = lbfgs(P, w, T, maxiter, chunk, warm_gain, log)
-        rounds.append(dict(phase="lbfgs", runs=runs))
-        for rnd in range(10):
+    if newton_tol > 0:  # L-BFGS while it gains fast (skipped for sharpened rows: no +inf in L-BFGS-B), then barrier
+        if not any(s.get("sharpened") for s in P.sets.values()):
+            w, F, used, runs = lbfgs(P, w, T, maxiter, chunk, warm_gain, log)
+            rounds.append(dict(phase="lbfgs", runs=runs))
+        w, F, hist = barrier_newton(P, w, T, newton_tol, log)
+        rounds.append(dict(phase="barrier", hist=hist))
+        for rnd in range(0):  # the projected-Newton working-set rounds (stalled on the real problem; kept for reference)
             Fw, g, _ = P.value_grad(w, parts=False)
             nu = float(g @ w / T)
             red = np.where(w > 0, np.inf, g - nu)

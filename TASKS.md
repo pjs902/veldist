@@ -1215,6 +1215,14 @@ SBC in the loop, sigma=7 diagnosis, decision at n_real=100).
   too: argmin 0.965): sigma^2 + h^2/12 -> s low by ~h^2/(24 sigma^2) ~ 1.5%, Upsilon ~3%. No linear non-negative row
   or model fix can remove it (any positive reconstruction adds >= h^2/12). Options: finer HST/Gaia PM cells in the
   library; or accept for Delta(M_BH) at matched nuisance and correct/flag absolute Upsilon.
+  Projected Newton-CG STALLS (toy: steps -> 0 at est gap ~3e3; node n005: step 3e-11 at +57): the Euclidean simplex
+  projection + active set. Replaced by barrier_newton (log-barrier interior point, projected PCG, fraction-to-boundary,
+  +inf outside dom F; certificate F - F* <= n mu): toy fits certified to 0.003, match/beat 20000 EM iterations by
+  0.03-1.2, 50-70 Newton its but CG grows to 100-300 per step near the end (~5000 Hv: ~3 h on the real problem at
+  2 s/Hv) -> needs warm start at small mu + working set + better preconditioner before it is the production default.
+  Fitted-weight toy (sharp_domain_toy.py): Delta(B-A) exact/flat/sharp +4.0/-0.8/-0.7 (20k), +0.7/-0.1/-0.4 (50k):
+  flexible weights absorb the cell bias; the fixed-model mock (bias up to 700) and this bracket reality; decide on real
+  data (one direct solve per mass with sharpened rows on their domain vs the unsharpened dxc solves).
   NEXT: x008b agreement; replica pairs (seed4244, logrp) and matched M/L (m10_ml288, m32_ml288) on the direct solver
   (17 min capture + ~1 h solve each); outer HST +190 is not null -> nuisance mismatch test via matched M/L.
 - [ ] 2026-11-27 LIBRARY NOISE + STATISTIC SYSTEMATIC (kinematic M_IMBH profile). Noise replicas
