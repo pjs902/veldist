@@ -1075,7 +1075,7 @@ class DynamiteTurboEvaluator:
         cfg_path = self.config_path
         code = (
             "import logging, dynamite as dyn\n"
-            "logging.disable(logging.WARNING)\n"
+            "logging.disable(logging.INFO)  # INFO off; WARNING+ (e.g. ADMM did NOT converge) stays visible\n"
             "class _NoOp:\n"
             "    status = {'stop': False}\n"
             "    def generate(self, current_models=None): return\n"
@@ -1499,7 +1499,7 @@ def run_optimal_inference(args) -> Dict[str, Any]:
         print(f"=== SYNTHETIC 7D SCHWARZSCHILD BENCHMARK (noise_sigma={args.synthetic_noise:.1f}) ===", flush=True)
     else:
         import dynamite as dyn
-        logging.disable(logging.WARNING)
+        logging.disable(logging.INFO)  # INFO off; WARNING+ (e.g. ADMM did NOT converge) stays visible
         config = dyn.config_reader.Configuration(
             args.config, reset_logging=False, reset_existing_output=False
         )
