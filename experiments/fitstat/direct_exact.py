@@ -155,18 +155,11 @@ def stars(cfg, cache, tag):
 
 
 class Problem:
-    def __init__(self, cache, tag, f, threads=1, clip=False, quad=None, fallback=None, fallback_rows=None, eq_tag=None):
+    def __init__(self, cache, tag, f, threads=1, clip=False, quad=None, fallback=None, fallback_rows=None):
         cache = Path(cache)
         self.meta = json.loads((cache / "meta.json").read_text())
         Q = np.load(cache / (f"quad_{quad}.npz" if quad else "quad.npz"))
         self.A, self.b, self.tags = Q["A"], Q["b"], Q["tags"]
-        self.C = self.d = None
-        if eq_tag:  # rows tagged eq_tag* become exact equalities C w = d (unit-norm rows) and leave F (barrier_eq)
-            m = np.char.startswith(self.tags.astype(str), eq_tag)
-            nr = np.linalg.norm(self.A[m], axis=1)
-            self.C, self.d = np.ascontiguousarray(self.A[m] / nr[:, None]), self.b[m] / nr
-            self.A, self.b, self.tags = np.ascontiguousarray(self.A[~m]), self.b[~m], self.tags[~m]
-            print(f"equality rows ({eq_tag}): {int(m.sum())}, raw norms {nr.min():.2e}..{nr.max():.2e}", flush=True)
         S = np.load(cache / f"stars_{tag}.npz")
         st = {float(S[k]) for k in S.files if k.endswith("_stretch")}
         assert len(st) <= 1, f"sets stretched differently: {st}"
@@ -609,126 +602,6 @@ def barrier_newton(P, w, T, gap_tol, log, mu0=None, shrink=10.0, max_newton=400,
         mu = max(mu / shrink, 0.999 * gap_tol / n)  # land exactly on the final mu
 
 
-def barrier_eq(P, w, gap_tol, log, mu0=1.0, shrink=10.0, max_newton=400, max_cg=300, feas_tol=1e-9, ridge=1e-14, verbose=False):
-    """Log-barrier Newton for min F(w), w >= 0, C w = d (P.C: unit-norm rows, P.d; sum(w) = T must be implied by C, or
-    be one of its rows). Infeasible start: every Newton step also removes the residual rp = C w - d (a full step makes
-    it 0; the fraction-to-boundary step shrinks it by 1 - a); while ||rp|| / ||d|| > feas_tol the step is not line-
-    searched on Phi (only kept inside w > 0 and dom F), after that Armijo on Phi = F - mu sum ln w.
-    Direction: projected PCG (constraint preconditioner) on (H + mu W^-2) dz = -(r + H d0) over null(C), the projection
-    P v = D^-1 v - D^-1 C' S^-1 C D^-1 v with D = diag(H) + mu W^-2 and S = C D^-1 C' (dense Cholesky, once per step);
-    d0 = -D^-1 C' S^-1 rp. Certificate (feasible, centred): F - F* <= n mu."""
-    from scipy.linalg import cho_factor, cho_solve
-    C, dd = P.C, P.d
-    n, dn = w.size, float(np.linalg.norm(P.d))
-    mu, its, hist = mu0, 0, []
-    F, g, _ = P.value_grad(w, parts=False)
-    if not np.isfinite(F):
-        raise ValueError("barrier_eq: start outside dom F")
-    while True:
-        final = n * mu < gap_tol
-        cen_tol, cg_tol = (1e-2, 1e-10) if final else (0.25, 1e-6)
-        for _ in range(200):
-            D = np.maximum(P.diag_hessian(w), 0.0) + mu / w ** 2
-            P.value_grad(w, grad=False, parts=False)  # hess_vec expands about w
-            Dinv = 1.0 / D
-            S = (C * Dinv) @ C.T
-            sd = np.sqrt(np.diag(S))  # Jacobi-scale S before factoring: D^-1 spans many decades
-            S = S / sd[:, None] / sd[None, :]
-            S[np.diag_indices_from(S)] += ridge
-            cf = cho_factor(S, lower=True, check_finite=False)
-            Ssolve = lambda y: cho_solve(cf, y / sd, check_finite=False) / sd  # noqa: E731
-
-            def corr(v, x):  # x - D^-1 C' S^-1 (C x - v): the nearest (D metric) x with C x = v; applied twice (refinement)
-                for _ in range(2):
-                    x = x - Dinv * (C.T @ Ssolve(C @ x - v))
-                return x
-            proj = lambda v: corr(0.0, Dinv * v)  # noqa: E731
-            # residual update (Gould, Hribar & Nocedal 2001): most of the rhs lies in range(C') (94% at the 005 warm
-            # start, diag_eqrhs.py) and is absorbed by the multipliers; without removing it every iteration, the
-            # projection's round-off swamps the null-space part and PCG stalls (rz/rz0 ~1 after 300 its)
-            rupd = lambda r: r - C.T @ Ssolve(C @ (Dinv * r))  # noqa: E731
-            rp = C @ w - dd
-            feas = float(np.linalg.norm(rp)) / dn
-            d0 = corr(-rp, np.zeros(n))
-            G = g - mu / w
-            Hv = lambda v: P.hess_vec(v) + mu * v / w ** 2  # noqa: E731
-            res = rupd(-(G + Hv(d0)))
-            dz = np.zeros(n)
-            z = proj(res)
-            p, rz = z.copy(), float(res @ z)
-            rz0, ncg = abs(rz), 0
-            while ncg < max_cg and rz > cg_tol * rz0:
-                Hp = Hv(p)
-                pHp = float(p @ Hp)
-                if pHp <= 0:
-                    break
-                a = rz / pHp
-                dz += a * p
-                res = rupd(res - a * Hp)
-                z = proj(res)
-                rzn = float(res @ z)
-                p, rz = z + (rzn / rz) * p, rzn
-                ncg += 1
-            dz = corr(0.0, dz)  # CG round-off leaves null(C) slowly; put it back
-            dstep = d0 + dz
-            lin = float(np.linalg.norm(C @ dstep + rp)) / dn  # should be ~0: the step solves C dstep = -rp
-            lam2 = float(-(G @ dz) - (dz @ Hv(d0)))  # Newton decrement of Phi on null(C) (= -G.d when feasible)
-            neg = dstep < 0
-            amax = min(1.0, 0.99 * float(np.min(-w[neg] / dstep[neg]))) if neg.any() else 1.0
-            phi = F - mu * np.log(w).sum()
-            a, ok = amax, False
-            for _ in range(60):
-                wt = w + a * dstep
-                Ft = P.value_grad(wt, grad=False, parts=False)[0]
-                ft = float(np.linalg.norm(C @ wt - dd)) / dn
-                if np.isfinite(Ft) and ft <= max(feas_tol, (1 - 0.5 * a) * feas) and (
-                        feas > feas_tol or Ft - mu * np.log(wt).sum() <= phi - 1e-4 * a * max(lam2, 0.0)):
-                    ok = True
-                    break
-                a *= 0.5
-            its += 1
-            if not ok:
-                log(f"    barrier_eq: line search failed at mu {mu:.3g} (lam2/2 {lam2 / 2:.3g}, feas {feas:.2e}); stopping")
-                return w, F, hist
-            w = wt
-            F, g, _ = P.value_grad(w, parts=False)
-            feas_new = float(np.linalg.norm(C @ w - dd)) / dn
-            if verbose:
-                log(f"      step {its}: mu {mu:.3g} F {F:.4f} feas {feas:.1e}->{feas_new:.1e} dec/2 {lam2 / (2 * mu):.3g} cg {ncg} (rz/rz0 {rz / max(rz0, 1e-300):.1e}) a {a:.3g} lin {lin:.1e}")
-            # self-concordance: the decrement of Phi / mu (scale-free), not of Phi; lam2/2 < tol alone passes at any small mu
-            if feas_new <= feas_tol and lam2 / (2 * mu) < cen_tol or its >= max_newton:
-                break
-        centred = lam2 / (2 * mu) < cen_tol and ncg < max_cg and feas_new <= feas_tol
-        hist.append(dict(mu=mu, F=F, its=its, bound=n * mu, dec_half=lam2 / (2 * mu), feas=feas_new, centred=centred, cg=ncg))
-        log(f"    barrier_eq mu {mu:.3g}: F {F:.6f}, bound n*mu {n * mu:.3g}, dec/2 {lam2 / (2 * mu):.2g}, feas {feas_new:.2e}"
-            + ("" if centred else " NOT CERTIFIED") + f", newton its {its}, last cg {ncg}, step {a:.3g}, lin resid {lin:.1e}")
-        if final or its >= max_newton:
-            return w, F, hist
-        mu = max(mu / shrink, 0.999 * gap_tol / n)
-
-
-def solve_eq(P, w0, out, gap_tol=1.0, start_gap=1000.0, floor=1e-4):
-    """Equality mode (P.C set): warm start from w0 (e.g. the soft-penalty L-BFGS solution), lift zero / tiny weights to
-    their central-path value at mu0 = start_gap / n (as barrier_newton), then barrier_eq (infeasible start)."""
-    T, n = P.meta["sum_w"], w0.size
-    t0 = time.time()
-    log = lambda m: print(f"[{(time.time() - t0) / 60:6.1f} min] {m}", flush=True)  # noqa: E731
-    w = np.maximum(w0, 0.0) * (T / w0.sum())
-    F0, g, parts0 = P.value_grad(np.maximum(w, 1e-300))
-    mu = start_gap / n
-    # small floor, not the central-path lift: lifting ~38k zero orbits towards T/n moved 85% of the mass (F x 4.6)
-    w = np.maximum(w, floor * T / n)
-    w *= T / w.sum()
-    log(f"start: F(w0) {F0:.3f}  F(lifted) {P.value_grad(w, grad=False, parts=False)[0]:.3f}  infeasibility {np.linalg.norm(P.C @ w - P.d) / np.linalg.norm(P.d):.2e}  mu0 {mu:.3g}")
-    w, F, hist = barrier_eq(P, w, gap_tol, log, mu0=mu, verbose=True)
-    F, g, parts = P.value_grad(w)
-    info = dict(hist=hist, minutes=(time.time() - t0) / 60, feas=float(np.linalg.norm(P.C @ w - P.d) / np.linalg.norm(P.d)))
-    log(f"final: F {F:.3f}; {json.dumps(info)}; {parts}")
-    np.savez(out, w_new=w, F=F, F_cmp=F + P.jac, jacobian=P.jac, stretch=P.stretch, parts=json.dumps(parts),
-             info=json.dumps(info), F0=F0, parts0=json.dumps(parts0))
-    return w
-
-
 def solve(P, w0, maxiter, out, ws=True, chunk=300, tol=0.5, add=2000, newton_tol=1.0, warm_gain=50.0, start_gap=None):
     """Working set: solve on S = support + the `add` orbits with the most negative reduced gradient g_j - nu (KKT
     violators: adding mass there lowers F), recompute the full gradient, add the new violators, repeat until a round
@@ -826,7 +699,6 @@ if __name__ == "__main__":
     ap.add_argument("--quad", default=None, help="eval/solve: quadratic rows quad_TAG.npz (stretched config)")
     ap.add_argument("--quad-tag", default=None, help="capture: quadratic rows only, to quad_TAG.npz")
     ap.add_argument("--fallback", default=None, help="eval/solve: fallback star list (sharpened rows)")
-    ap.add_argument("--eq", default=None, help="solve: quadratic rows with this tag prefix become exact equalities (barrier_eq)")
     ap.add_argument("--fallback-rows", default=None, help="eval/solve: stars_TAG with the fallback stars' rows (unsharpened)")
     a = ap.parse_args()
     if a.cmd == "capture":
@@ -836,7 +708,7 @@ if __name__ == "__main__":
     elif a.cmd == "fallback":  # fallback OUT.npz TAG CACHE [CACHE ...]
         fallback_list(a.args[0], a.args[1], a.args[2:])
     else:
-        P = Problem(a.args[0], a.args[1], a.f, a.threads, a.clip, a.quad, a.fallback, a.fallback_rows, eq_tag=a.eq)
+        P = Problem(a.args[0], a.args[1], a.f, a.threads, a.clip, a.quad, a.fallback, a.fallback_rows)
         w = np.asarray(np.load(a.args[2])["w_new"], float)
         if a.cmd == "eval":
             t0 = time.time()
@@ -860,8 +732,6 @@ if __name__ == "__main__":
                 assert abs(an - fd) < 1e-4 * abs(fd) + 1e-3
             if a.split:
                 P.split_file(w, a.split)
-        elif a.cmd == "solve" and a.eq:
-            w = solve_eq(P, w, a.args[3], gap_tol=a.newton_tol, start_gap=a.start_gap or 1000.0)
         elif a.cmd == "solve":
             w = solve(P, w, a.maxiter, a.args[3], ws=not a.no_ws, chunk=a.chunk, tol=a.tol,
                       newton_tol=a.newton_tol, warm_gain=a.warm_gain, start_gap=a.start_gap)
