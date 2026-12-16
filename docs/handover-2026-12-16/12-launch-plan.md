@@ -34,3 +34,6 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 2026-12-16 23:00 solver A, 16 threads: 39 PASS / 0 FAIL (all ≤1.7e-15 vs numpy and legacy).
 - 2026-12-16 23:24 **solver B1 PASS**: production NNLS on legacy R1 library orblib_001_001/ml02.66: max|Δw| 1.3e-14, identical support (12,968 orbits), Δchi2 −3e-8, Δkinchi2 −4e-8; ADMM optimal in 463 iterations. Closes weight-solving F1.
 - 2026-12-16 23:24 solver C (first model, best grid model orblib_012_002): KKT gap_sc 4.5e-9 → converged (F2, 1 of 8).
+- 23:00 **pipeline T2 PASS** (qgrid_light_only density bit-identical, 24 orbits × tube/box; losvd/pm identical), **T3 PASS** (begin.dat/beginbox.dat identical across 1/8/16 threads and equal to production), **T5 PASS** (streaming qgrid and pm readers bit-equal to the Python reference on 1.8–8.4 GB production files).
+- 23:28–23:35 solver C: models 2–3 converged (gap_sc 2.3e-9, 1.4e-9).
+- integration T2 force probe: legacy half segfaults (also with ulimit -s unlimited) — being debugged; T1 waits on it.
