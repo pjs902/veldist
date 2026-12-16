@@ -9,6 +9,8 @@ Status labels: VERIFIED = I checked it myself; CLAIM = Gemini's number, not repr
 
 ## 1. Summary verdict
 
+> **Update 2026-12-16, late (§7).** T2 shows that legacy's force error is 1e-4 of the *total* force but 10–30% of the stellar force inside the IMBH sphere, and that legacy's table is non-conservative at about 1e-4. T1 shows real per-orbit differences. They are strongest in the outer-shell tubes, where legacy's energy errors are about 5× larger, and they point to the legacy table as the cause. Production is the more accurate side. The remaining risk is the **mixed 52-legacy / 132-production grid** (T3 sizes it). T1x, prepared, separates the table from `dither_rtol` inheritance.
+
 - **The potential change is a strict accuracy improvement, and its residual error is negligible. The one non-exact part is the core approximation.**
   - Legacy: trilinear interpolation of `log(-a_i/x_i)` on 640x64x64, with the BH, DM and sBH inside the table. Legacy logs (VERIFIED, orblib_003_000) print max/mean relative force error 2.22e-4 / 2.22e-5.
   - Turbo: C2 tricubic B-spline of the stellar+sBH MGE force only, with the Plummer BH and DM added analytically using the same softening. Turbo logs (VERIFIED, orblib_012_000) print 2.93e-7 / 2.11e-8.
@@ -105,7 +107,7 @@ Energy is checked with exact `dm_potent`, unchanged, and it uses the same BH sof
   - Legacy RMS error peaks at 7.7e-5 at r ≈ 0.009" and at 7.0e-5 at r ≈ 61". It is 3–9e-8 near 1".
   - Turbo is below 1e-12 for r < 0.03" (BH-dominated) and ≤ 4e-7 elsewhere.
   - Caveat: this profile measures **total** force against `dm_accel`. For r ≲ 1" the Plummer IMBH (1.2e4 Msun, a = 0.01") dominates, so the profile says little about the stellar-force error near the IMBH. T2 separates the two.
-- **Size of the effect.** A relative force error of 1e-4 (legacy) or 1e-7 (turbo) changes orbital frequencies by about the same fraction. Over 200 periods that is a phase drift of at most about 0.13 rad (legacy) and 1e-4 rad (turbo). Histograms are time averages, so this is negligible next to the 50,000-point sampling noise in both codes.
+- **Size of the effect.** CORRECTED in §7: inside the IMBH sphere, legacy's error relative to the *stellar* force is about 10–30%, not about 1e-4. A relative force error of 1e-4 (legacy) or 1e-7 (turbo) changes orbital frequencies by about the same fraction. Over 200 periods that is a phase drift of at most about 0.13 rad (legacy) and 1e-4 rad (turbo). Histograms are time averages, so this is negligible next to the 50,000-point sampling noise in both codes.
 - **The force-field smoothness matters more than its accuracy.** Legacy's trilinear table is only C0, and its force is not the gradient of the `dm_potent` used in the 1% energy check. That is why legacy needed about 1.1–1.6 retries per box dither:
   - legacy: 431,481 box retries / 405k dither integrations (orblib_003_000);
   - turbo: 11,691 (orblib_012_000).
@@ -205,7 +207,7 @@ All tests are in `$W/audit_turbo/orbit_potential/` (W = /nexus/posix0/MIA-astro-
   - **PASS**: code/phase ≲ 1 in every shell, and coherent bias code/phase ≲ 1.
   - **FINDING**: a ratio ≫ 1 in any shell, especially E01/E03 (the IMBH sphere).
 - Limit: 8 shells × 20 bundles × 2 families is about 2% of the library, one I2 slice per shell.
-- **Do not over-read a T1 pass.** A relative perturbation of 1e-6 fully decorrelates chaotic orbits (m06_ml_only), so for box shells code/phase ≈ 1 is guaranteed by construction. The discriminating statistics are:
+- **CORRECTED 2026-12-16 late (see §7).** The T1 "phase" baseline re-samples the *same* trajectory, so it measures only sampling noise. For chaotic orbits any perturbation decorrelates the trajectory, which makes code/phase ≫ 1 by construction, not ≈ 1 as first written here. The valid baseline is trajectory noise (T1x, §7). The discriminating statistics are:
   - the coherent-bias ratio, which is sensitive only to offsets larger than about (per-bundle noise)/√20;
   - the tube shells (regular orbits), where a ratio ≪ 1 is expected if the change is benign.
 - T1 is a per-orbit sanity check. The kinchi2 question belongs to T3.
@@ -226,6 +228,88 @@ All tests are in `$W/audit_turbo/orbit_potential/` (W = /nexus/posix0/MIA-astro-
 | F6 | LOW (robustness) | Fused store (2380, 2407): not NaN-safe (a NaN position would index out of range; legacy dropped it). Reciprocal-multiply velocity binning can, with probability about 1e-16 per photon, give bin `nbins+1` for v one ulp below the upper edge, and for LVM (107 bins = h_bin_max) that writes into the next aperture's first bin. Expected well under 1 event per library | code reading | add `min(v1, bins1)` and a NaN guard if touched again |
 | F7 | INFO (pre-existing, both codes) | The energy gate accepts orbits up to abs(dE/E) = 1% at RTOL = 1e-5. Production box orbits in shell 15 measured median 2.4e-3, max 9.9e-3. On failure, `real_integrator` restores `pos_t` but never copies it to `pos` (pre-existing; 0 failed orbits in production logs, 1 in legacy 005_003) | T1 smoke log; code reading line 698 | T1 measures the legacy distribution; tightening RTOL for boxes is a separate decision |
 | F8 | INFO | Harmonic core vs `tp_accel` at r ≪ r_min: 1.7e-4 of the stellar force, 2e-12 of the total | T2 | none |
+
+## 7. T1/T2 results (added 2026-12-16, late evening)
+
+The main session ran T2 and T1 (job audit_t2c, exit 0). The legacy probe needed `ran1` seeded before `ip_setup`: legacy `ip_testaccuracy` calls `ran1(1)` unseeded and crashes on a write to a literal argument. The fix is in `probe_force.f90`, and the original is kept as `.orig`. Model `orblib_012_002`.
+Raw outputs: `$W/audit_turbo/orbit_potential/t2/summary.txt`, `t1/summary.txt`, `t1/summary.json`. I added one check of my own, the signed energy drift and qgrid mean-radius shift: `t1/signed_check.py`, run on node-10.
+
+### 7.1 T2: force error against the exact MGE+BH potential (VERIFIED, both codes)
+
+| r [arcsec] | legacy err_tot | legacy err_star | legacy path-work err | production err_tot | production err_star | production path-work err |
+|---|---|---|---|---|---|---|
+| < 0.00316 | 0 (exact `dm_accel`) | 0 | — | 2e-12 | 1.7e-4 (core) | — |
+| 0.00316–0.1 | 1.1e-4 | **4.4e3** (mean 2.9e3) | 7.1e-5 | 8e-16 | 4.2e-8 | 1.5e-7 (quadrature floor) |
+| 0.1–5 | 2.2e-5 | **0.33** (mean 0.12) | 1.4e-5 | 1.1e-7 | 4.3e-7 | 4.9e-8 |
+| 5–100 | 8.7e-5 | 1.0e-4 | 1.2e-4 (5–1e4) | 2.6e-7 | 3.5e-7 | 1.4e-7 (5–1e4) |
+| 100–1e4 | 1.7e-4 | 1.7e-4 | ″ | 3.3e-7 | 3.3e-7 | ″ |
+
+- Legacy tabulates the *total* force, including the IMBH. Its 1e-4 total error therefore becomes an error of **12% on average, up to 33%, of the stellar+sBH force at 0.1–5"**. That is the region where the extended mass sets precession inside the sphere of influence. With M_BH ≈ 1.65e4 Msun and sigma ≈ 20 km/s, r_infl ≈ 7". This revises §3.1: legacy's inner dynamics were not "negligibly" wrong. Rosette and precession rates of orbits inside about 5" carried errors of order 10%.
+- Legacy's force field is also non-conservative at about 1e-4 per radial segment, against about 1e-7 in production. That is the mechanism behind legacy's roughly 2 energy-gate retries per box dither, and behind its larger energy errors in the outer shells (7.2).
+- The production field is within 4e-7 of the exact potential everywhere outside r_min.
+
+### 7.2 T1: same orbits, same phases, PSF off (VERIFIED)
+
+Approximate shell radii are E01 ≈ 0.3", E03 ≈ 0.6", E06 ≈ 1.5", E10 ≈ 6", E15 ≈ 30", E20 ≈ 150", E25 ≈ 700", E30 ≈ 4000". They are spaced uniformly in log r over logrmin..logrmax = −0.5..3.7, so these values are only a rough guide.
+
+- **Per-bundle code/phase median.**
+  - Tubes: 1.1–8.4 (largest at E15–E25).
+  - Boxes: 1.4–83 (E10 35, E15 83, E20 24).
+  - qgrid boxes: 6–42.
+- **Coherent bias over all shells** (TOTAL code/phase): LOSVD 12.3, PM 5.4, qgrid 10.3.
+- **Signed energy drift**, (E_beg − E_end)/E_beg per accepted dither (`signed_check.py`):
+  - Production drifts with a consistent sign: tubes are negative in 78–100% of dithers, with means between −1.5e-4 and −3e-3.
+  - That is DOP853 truncation at RTOL 1e-5, and it is the same order as legacy in the inner shells (E01–E10).
+  - In E20/E25, legacy tubes are sign-mixed (57–70% positive, means +3e-4 to +6.5e-4). Their p99 abs(dE/E) is 3.2e-3 and 7.9e-3, against production's 6.8e-4 and 1.2e-3. Legacy boxes in E20/E25 reach p99 8–9e-3, against production's 1e-3.
+  - **The outer-shell energy errors are therefore dominated by legacy's non-conservative table, not by the integrator.**
+- **qgrid mean-radius shift** (legacy − production, in units of the 40 radial cells):
+  - at most 0.013 everywhere except box E10, which is −0.065 ± 0.007;
+  - tubes E20/E25 are +0.003 to +0.004 ± 0.001.
+  - These are statistically significant but small in mean radius, about 0.1–0.3% of a cell's log width ×40. The differences are mainly in the *shape* of the time-averaged distributions, not in a bulk radial shift.
+
+### 7.3 Interpretation
+
+1. **Some of the T1 excess is not a systematic at all.** The phase baseline keeps the trajectory fixed; it only re-samples it. Box orbits around a central mass in a triaxial potential are largely chaotic, and any perturbation (even ml × (1 + 1e-6), as in m06_ml_only) gives a different trajectory and a different 200-period time average. Box code/phase ≫ 1 is therefore *expected*, even if both codes were equally correct. T1 alone cannot tell how much of the box excess is chaos.
+2. **There is a real, systematic per-orbit difference. Its signatures point at the legacy table, not at the production changes.**
+   - (a) Regular orbits (tubes), which do not decorrelate under small perturbations, still show code/phase of 4–8 and coherent bias of about 19× in E15–E25.
+   - (b) Exactly those shells show legacy's larger, sign-mixed energy errors, which match its non-conservative force field (T2 path-work error 1.2e-4 against 1.4e-7).
+   - (c) The inner shells (E01–E06), where legacy's *stellar* force is wrong by about 10%, show only modest tube excess (1.1–2), consistent with BH-dominated, nearly Keplerian orbits whose histograms are insensitive to precession rate.
+   - (d) The other candidates are excluded or one-signed by construction:
+     - RNG and PSF are excluded: phase locked, PSF = 0.
+     - `dither_rtol` inheritance can only tighten the tolerance, so at most it makes production *more* accurate.
+     - Compiler flags are round-off level.
+   - So the most economical reading is that **production is closer to the exact potential, and the per-orbit differences are mostly legacy's interpolation error** (energy non-conservation in the outer shells, wrong inner precession), plus chaos in the boxes. That is not yet proven: inheritance and the table are confounded in T1. T1x separates them.
+3. **Implications for kinchi2.**
+   - The per-orbit change is real, so legacy and production libraries are *not* realisations of the same model. The differences are smaller than intrinsic chaos for boxes, but systematic for tubes in the outer shells.
+   - The d_kin of run12 (SD 638) and the m06 offset (+3.4k, borderline) are the library-level expression of this.
+   - The physically better library is production. The concern is the **mixed grid**: the 52 legacy models (iterations 0–5) carry the table error, and their kinchi2 can be offset relative to the 132 production models by an amount T3 will measure (`t3_best_leg4242` against `t3_best_v4242` and further seeds).
+   - If T3 shows an offset ≳ 1k at the best model, the clean fix is to **re-integrate the 52 legacy models with the production code**. That is about 52 × 8 CPU-h ≈ 420 CPU-h (about 7 h on 64 cores) plus NNLS (about 52 × 15 min, 3 concurrent, about 4–5 h). That decision belongs to the user. For paper 1, homogeneity argues for doing it regardless of T3's exact number.
+   - The paper should describe the production potential as an improvement in accuracy, not as "identical to legacy".
+
+### 7.4 Decisive follow-up, prepared, NOT launched: T1x
+
+Scripts `build_hybrids.sh`, `setup_t1x.py`, `analyse_pairs.py`, `run_t1x.sh` are in `$W/audit_turbo/orbit_potential/`. They use the same orbit subset, phase lock and PSF-off setting as T1.
+
+| variant | what it is | pairs it enables |
+|---|---|---|
+| `turbo_a098` | production, RTOL = ATOL 0.98e-5 | **NOISE_T** = turbo vs turbo_a098: trajectory (chaos) noise baseline for the production code |
+| `legacy_a098` | legacy, RTOL 0.98e-5 | **NOISE_L**: same for legacy |
+| `h1` | legacy integrator and histograms + **production potential** modules | **POT_Lint** = legacy vs h1 (table only); **INH_Tpot** = h1 vs turbo (inheritance + flags only) |
+| `h2` | production integrator + **legacy potential** modules (the "deliberately degraded table") | **POT_Tint** = h2 vs turbo (table only); **INH_Lpot** = legacy vs h2 |
+
+- **Interfaces.** Both orblib versions call only `ip_setup`/`ip_setup_bar`/`ip_accel`/`ip_potent`, plus `ip_stop` in production. All are public in both potential modules, so the hybrids are pure module swaps. `h1` uses the production table (`interpolgrid_v3`) and `h2` the legacy one, both built by T2.
+- **Decision rule.**
+  - (i) CODE/NOISE_T ≈ 1, per bundle and coherent, in the tube shells → no systematic beyond chaos.
+  - (ii) POT ≈ CODE and INH ≈ NOISE → the difference is the legacy table, and production is the correct side.
+  - (iii) INH ≫ NOISE → `dither_rtol` inheritance matters and needs its own error budget.
+- **Command:** `$W/launch.sh audit_t1x "bash $W/audit_turbo/orbit_potential/run_t1x.sh 32"`.
+- **Footprint.**
+  - Builds: about 5 min, 1 core.
+  - 64 single-core runs (4 variants × 2 families × 8 shells). Half use the legacy integrator, so expect about the same wall time as T1 (production about 1 s per bundle, legacy 3–5×), about 30–60 min on 32 cores, about 150 MB each, so about 5 GB.
+  - Analysis loads 6 variants per tag, about 2 GB peak, about 10 min.
+  - It needs T1's `legacy_s0.0_*` and `turbo_s0.0_*` runs and the T2 tables to stay in place.
+- **Not built or tested by me.** It follows the coordinator's read-only instruction; `py_compile` and `bash -n` pass. The first likely failure point is `build_hybrids.sh`. If either hybrid fails to link, the log is `build_h*/build_orblib.log`.
+- The ml-perturbation alternative to `a098` would need regenerated ICs. RTOL is the cleaner trajectory perturbation.
 
 ## 6. What I could not establish
 
