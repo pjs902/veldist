@@ -9,12 +9,9 @@ or completed.
 
 ## Session Completion
 
-**When ending a work session**, work is NOT complete until `git push` succeeds.
-
 1. Update `TASKS.md` for anything completed or newly needed.
-2. Run quality gates (if code changed) - tests, linters, builds.
-3. `git pull --rebase && git push`, then `git status` to confirm up to date
-   with origin.
+2. Run quality gates (if code changed) — tests, linters, builds.
+3. Commit and push all project work: nothing may live only in temp dirs, worktrees, agent scratch or on the nodes.
 
 ## Build & Test
 
@@ -33,7 +30,7 @@ pytest tests/ -v --tb=short
 
 Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run them** — `KinematicSolver.run` defaults to `num_chains=4`, which a GitHub runner serialises, making the suite hours rather than minutes. They are `workflow_dispatch`-only (Actions tab → Run workflow).
 
-**Run them locally before merging anything that touches the model, the prior, or the sampler:**
+**Run them before merging anything that touches the model, the prior, or the sampler — on an astronode (launch.sh), not the laptop** (laptop RAM; the full suite in one process reached 32 GB):
 
 ```bash
 # Make the 4 chains parallel; without this they serialise and it is ~4x slower.
@@ -50,13 +47,17 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 `veldist` infers the intrinsic Line-of-Sight Velocity Distribution (LOSVD) from discrete stellar velocities with per-star measurement errors. The core idea: pre-compute a static design matrix M (N_stars × N_bins) that encodes the convolution of each star's Gaussian measurement error with each velocity bin, then infer the bin weights via NUTS MCMC.
 
 **Source layout:** `src/veldist/`
-- `veldist.py` — all inference logic: `precompute_design_matrix`, `model` (NumPyro probabilistic model), `KinematicSolver` class, `fit_all_bins` (batch pipeline), `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
+- `veldist.py` — 1D inference logic: `precompute_design_matrix`, `model` (NumPyro probabilistic model), `KinematicSolver` class, `fit_all_bins` (batch pipeline), `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
+- `veldist2d.py` — 2D (proper-motion) bivariate deconvolution: `setup_grid_2d`, `precompute_design_matrix_2d`, `build_gmrf_precision`, `model_2d`, `model_gaussian_core_2d`, `KinematicSolver2D`, `fit_all_bins_2d`
+- `dynamite2d.py` — DYNAMITE 2D (`ProperMotions`/`Histogram2D`) output writer (`write_dynamite_kinematics_2d`: `.npz`, `aperture.dat`, `bins.dat`)
+- `fitstat.py` — reference per-star likelihood and Laplace-approximation fit statistics (`stat_exact`, `laplace_terms`, `laplace_rows`, `stat_laplace`, `sharpen_matrix`, `stat_diag`, and relative-mode shift helpers)
 - `analysis.py` — post-inference statistics. Three families, deliberately not
   interchangeable: `compute_summary` (ordinary moments, primary API, 10 scalars
   per bin), `compute_percentile_summary` (robust Bowley/Moors analogues), and
   `gauss_hermite_fit` (literature-comparable h3/h4). Each has a `_maps` batch
   variant. Helpers: `cdf_percentile`, `tail_weight`, `bimodality_score`,
   `half_68ci`. `compute_moments` is legacy.
+- Supporting modules: `binning.py` (spatial binning), `baseline.py` (baseline estimators), `calibration.py` and `calibration2d.py` (1D/2D SBC and recovery calibration harnesses).
 
 **Key data flow:**
 1. `KinematicSolver.setup_grid(center, width, n_bins)` — defines the velocity histogram grid

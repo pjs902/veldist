@@ -43,6 +43,25 @@ p_i      = (1-eps_i) ∫∫ p_mod(v_2D, v_los | R_i) N(obs_i; v, err_i) dv  +  e
 - **Stars without an RV:** integrate v_los over the model's own conditional. Missing RVs are ignorable: availability depends on the NIRSpec/MUSE footprint and brightness, not on v_los.
 - **Use the joint (v2D, v_los) density, not v3D.** The selection is on v2D, so the likelihood needs the joint density; it also removes the linearised 3D error. Star A's v_los error is ±24 km/s.
 - **Background:** Haeberle's Milky Way density above the cut among quality stars is 0.0026 arcsec^-2, so about 0.8 expected inside 10". p_bg is the Besançon v2D distribution (`fast-stars/bella_fitting` has Besançon cutoffs). Contaminants are centred at v_los ≈ -233 relative, so a member RV drives eps_i to ~0. Test case: the 75.8 km/s star at 9.5" (Haeberle: consistent with foreground).
+- **NIRSpec RVs (Goold et al., near-final MNRAS draft, 2026-10): use the whole sample, split the factors.**
+  - 102 stars within ~2.4" of AvdM10 have RVs: G235H, median error 5.8 km/s, sigma_los = 22.7 (+1.9/-1.7). They were selected by data coverage (WMAP > 25) and a visual check of the spectrum, **not by velocity**.
+  - Goold's 10 "fast" stars (A-E plus H-L) are a v3D > 62 cut on that sample. We don't use that cut: the whole sample is velocity-blind.
+  - **This is one joint likelihood, not two independent terms.** PM and v_los are strongly covariant near the IMBH (v3D < v_esc), and the chain rule p(v2D, v_los | R) = p(v2D | R) · p(v_los | v2D, R) keeps that covariance exactly. The factorisation only assigns each star's factors once across samples. Both factors must come from the same model joint (v2D, |v_los|) table: p(v_los | v2D) = [joint ⊗ both errors] / [marginal ⊗ PM error]. The measurement errors are independent (HST vs NIRSpec), so all the covariance is intrinsic (the DF). A later option is the full 3D version (PM radial and tangential to the BH, plus v_los), which keeps the anisotropy and rotation correlations. Quick test (2026-11-24, `experiments/fitstat/work/pm_direction_test.py`, the 10 fast stars of Goold et al.):
+    - <cos 2theta> = +0.08 (AvdM10) / -0.13 (min-mass position) ± 0.22. No radial or tangential preference, the same as the ~270 ordinary stars within 3" (p = 0.84 / 0.49).
+    - <v_T/v> = +0.23 / +0.39 ± 0.22. A 1.8 sigma circulation hint about the min-mass position (p = 0.16 vs ordinary stars).
+    - Not informative yet. Keep (v2D, |v_los|); the cheap upgrade is the sign of v_T as one extra histogram axis.
+  - Factorise p(v2D, v_los | R) = p(v2D | R) · p(v_los | v2D, R):
+    - **term (a)** is the PM-selected tail above, using v2D only;
+    - **term (b)** = -2 Σ_{j in NIRSpec 102} ln p_mod(v_los,j | v2D,j, R_j), convolved with each star's RV error and PM error.
+  - (b) carries the RV information of every central star, including the new H-L (large |v_los| given their PM) and A-E, without double-counting the PMs. Those are in the main HST set for slow stars and in (a) for fast ones. No union of selection functions is needed.
+  - **Check:** the visual rejection (24 of 126, "ambiguous velocity solutions") must not depend on v_los. If it can, treat the rejected stars' RVs as missing (still ignorable only if rejection depends on S/N, not v).
+  - **Check:** none of the 102 RVs are already in the main MUSE set. They are faint, but crossmatch by ID.
+  - **Error floor:** the 4-dither subcube repeatability shows extra variance at high S/N. Add a small RV error floor (~1-2 km/s, from their Fig. 5) and test the sensitivity.
+  - **RVs** (relative to v_sys = 233; the paper's RV table is still "??", so get it from the authors):
+    - A-E: A +53.1 ± 23.5, B +0.1 ± 3.3, C -84.7 ± 5.4, D -42.5 ± 10.5, E +5.8 ± 6.8 (these match `fast_stars.ecsv`);
+    - H-L: H +46.9 ± 5.9, I -18.3 ± 12.2, J -35.2 ± 5.2, K +86.9 ± 10.0, L -55.4 ± 7.8;
+    - positions and PMs of all 102 are not in the draft.
+  - **Their minimum-mass position** (-0.372", +0.408") is the current `imbh_offset`. With the position marginalised, that becomes a cross-check.
 - **Double counting:** none. Fast stars are excluded from the main kinematic sets (user, 2026-11-24). s1's exact check found no central HST star with p <= 0 (all 121 are in apertures at 40-333"). The main per-star term is normalised over its velocity grid (±82.8 km/s per component for HST), so the in-grid/out-of-grid fraction it does not use is what this term adds.
 - **Assumption to test:** the quality cuts are independent of velocity. Fast stars are faint and partly blended (B, G), so compare the cut pass rates against v2D in the 3-10" ring.
 
@@ -108,7 +127,10 @@ Measure, in order:
 
   It must recover 157,320 of 241,133 within 90" and the 7 fast stars, with A, C, D, E, F passing 3 sigma and B, G not.
 - **Fast-star table in PM units** (mas/yr), converted with each model's distance; add F's MUSE RV.
-- **Flag star E:** MUSE +28.7 ± 2.7 vs NIRSpec +5.8 ± 6.8 relative (3.1 sigma), and the NIRSpec RVs are preliminary (Goold et al.). Run with and without E's RV and the NIRSpec zero point.
+- **Flag star E:** MUSE +28.7 ± 2.7 (Haeberle+24) vs NIRSpec +5.8 ± 6.8 relative (3.1 sigma). Adopt NIRSpec, the near-final paper, and run E with MUSE as a variant.
+  - F (R = 2.41") is not among the NIRSpec fast stars. Its MUSE RV -0.5 ± 4.0 enters (b) only if the MUSE central sample is used the same velocity-blind way; otherwise drop it.
+  - Goold et al. use 5.43 kpc and v_sys = 233. Re-derive in PM units at the model distance and check v_sys against the model's systemic velocity.
+- **Get the 102-star table** (IDs, positions, PMs, RVs, errors, quality ranks) from the Goold et al. authors.
 - **Positions:** (dx, dy) relative to the model centre (already in `fast_stars.ecsv`).
 
 ## 8. Implementation order
@@ -125,3 +147,40 @@ Measure, in order:
 - on an analytic Kepler-plus-isotropic cusp mock (stars drawn with Haeberle-like errors and selection), chi2_fast recovers the true M;
 - re-integration is bit-for-bit;
 - p_mod built from a single orbit matches that orbit's sampled phase space.
+
+## 9. Implementation status (2026-11-24)
+
+Code: `experiments/fitstat/faststar/` (4e342f6).
+
+- **`quality_sample.py` (step 0).**
+  - Haeberle's astrometric cuts, with PM errors inflated by sqrt(max(reduced chi2, 1)) per component, reproduce their A-G v2D and errors exactly (B 66.6 ± 4.1, G 66.2 ± 1.9). They also reproduce the 0-3" selection exactly: A C D E F.
+  - Their CMD boundaries are unavailable (Bella's reject D), so the default has no CMD cut: 171,850 within 90" vs their 157,320.
+  - The background is measured in this sample: 0.0093 selected per arcsec² at 20-90" (1.4e-3 per quality star; v2D 10/50/90% = 88/161/286 km/s). That predicts 2.7 in the 3-10" ring, where 4 are observed: 9.5" (Haeberle's foreground), 4.7" (215 km/s), 6.3" (63.8), 9.7" (109).
+  - Output: 2491 quality stars within 10" (`work/quality_R10.npz`, gitignored).
+- **`likelihood.py`.**
+  - Term (a): Bernoulli per quality star, Rice PM-error kernel, per-star 3 sigma cut, contaminant mixture.
+  - Term (b): p(v_los | v2D, R) from the same (v2D, |v_los|) table.
+  - The BH position is marginalised on a grid with a Gaussian prior; the annuli are centred on the BH.
+- **`dfmock.py`.** An isotropic Eddington DF (BH plus Plummer cluster, v_esc,cl = 62; a cuspy tracer, because a cored one has no positive f) gives mock data with the real error, background and RV-sample properties, and the Monte Carlo annular tables that stand in for the orbit library.
+- **`test_faststar.py`.**
+  - The kernels and selection agree with Monte Carlo.
+  - Term (b) integrates to 1 over v_los for a random table.
+  - One mock at M = 2.5e4 (9 selected, 3 of them contaminants): chi2 - min = 107, 0, 2.6, 30, 188 at M = 0.8, 1.6, 2.5, 4, 8 e4.
+- **`run_recovery.py` (node, pending the load):** 30 seeds. It reports bias, coverage of Delta chi2 at the truth, the table Monte Carlo noise, and the cost of a 0.57" BH offset with and without marginalisation.
+
+**Fortran change (exact).** In `histogram_velbin` (`orblib_f_new_mirror.f90` ~l. 2177-2200), a new aperture histogram code 3 bins (sqrt(pmx² + pmy²), |losvel|) into the existing 2D slots instead of `vel2d(i, :)`. `ap_hist_dim` == 3 counts as 2D for storage (l. 1690-1694 accept 0-2 today), and the Python orblib reader treats it as 2D. Overflow already goes to the last bin, so use edges to 400 km/s. The fast-star aperture set has no PSF.
+
+### Mock results (2026-11-24, node; `run_recovery.py`, `run_misspec.py`, `smooth_test.py`)
+
+- **Recovery** (30 mocks, true M = 2.5e4, isotropic-cusp mock; a fraction of mocks whose Delta chi2 at the truth is < 1 / < 4, target 0.68 / 0.95):
+
+  | Case | Median M | < 1 / < 4 |
+  |---|---|---|
+  | centred, a+b | 2.5e4 | 0.67 / 0.87 |
+  | BH offset 0.57", assumed at the centre | 3.0e4 (biased) | 0.37 / 0.47 |
+  | BH offset, position marginalised (sigma 0.5") | 2.5e4 | 0.77 / 0.93 |
+
+  Marginalising the position is required.
+- **Misspecification** (12 mocks): the wrong inner-DF family biases M by -32% (tangential-core data, isotropic-cusp model) or +20% (the reverse), with Delta chi2(truth) ≈ 7. That is larger than the statistical error (±15%), so the term needs the fitted (orbit-library) inner DF; the analytic cusp is a test bed only.
+- **Table noise:** near the truth the RV term's table Monte Carlo noise is sd 1.1 in chi2 (20k samples per annulus). The 26-43 printed by `run_recovery.py` is a max over the M grid, dominated by its extremes. Gaussian smoothing by 1.5-2 cells (7.5-10 km/s) cuts it to 0.3-0.4 and leaves the M curvature unchanged (about 1.5 over ±20%), so the real orbit tables are smoothed by 2 cells.
+- **Gate:** passed. The patched Fortran (rebuilt without `-ftree-loop-linear`, which this gfortran 11.5 build cannot do without isl) reproduces the stored PM histograms of orblib_006_002 bit for bit for the first 50 tube and 50 box orbits (100 non-empty records each). Cost: 14-20 s per orbit, about 140 CPU h for all 30,000.

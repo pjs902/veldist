@@ -220,3 +220,4 @@ __marimo__/
 scratchpad/
 fit_all_bins_2d_failures.jsonl
 experiments/fitstat/work/
+.licenses/
