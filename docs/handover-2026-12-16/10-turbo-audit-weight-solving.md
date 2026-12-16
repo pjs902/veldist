@@ -14,7 +14,9 @@ The pool commit `fcecd2f` does not touch `weight_solvers.py` (empty diff). Line 
 
 ## 1. Summary verdict
 
-**The NNLS problem solved in production is the legacy problem, unchanged. Every change in this layer is exact, or round-off only.** It has the same rows, the same econ weighting, the same intrinsic and projected mass constraints, the same ridge (0.03), and the same ADMM settings and termination test. I found no approximation and no bug in the code paths production executes.
+**By code reading and synthetic tests, the NNLS problem solved in production is the legacy problem, and every change that production executes in this layer is exact or round-off only.** It has the same rows, the same econ weighting, the same intrinsic and projected mass constraints, the same ridge (0.03), and the same ADMM settings and termination test. I found no approximation and no bug on the production code paths.
+
+**Pending:** confirmation on a real library with the production code (Test B1, finding F1), and a bound on ADMM convergence for the stored production weights (Test C, finding F2).
 
 On the specific questions:
 
@@ -63,6 +65,7 @@ On the specific questions:
 | 16 | _fast_orblib.c:309-379 + orblib.py:2390-2411 `scatter_pm_hist_c` | C scatter of PM histograms into `velhist0[kin]` (float64), same index map as legacy (`row = ivmin0+centre0`, `col = ivmin1+centre1`, `ap = ap−idx_ap_reset[kin]−ap_off`), and `=` semantics as in legacy `orblib.py:2451` | EXACT (bit-identical) | Test A: `np.array_equal` with a reference scatter on a synthetic Fortran file. No bounds check in C (finding F5) |
 | 17 | _fast_orblib.c:345-379 `scatter_pm_hist_f32_c` | float32 output variant | not reached in production | `velhist0` is always float64 |
 | 18 | _fast_orblib.c:14-97, 691-850; orblib.py:1987-2003, 2139-2165, 2236-2372 | C record walkers (mmap and 16 MB `read()` streaming), `MADV_SEQUENTIAL`, in-RAM walk cache instead of `.walk.npz` when C is available | EXACT (index arithmetic only; madvise is a hint) | My checks: streamed walkers identical to the in-memory walkers on 40 MB PM and 24 MB LOSVD synthetic files, which cross 16 MB buffer edges (`walker_check_big.py`). In-memory PM walker equals the reference (Test A) |
+| 18b | _fast_orblib.c:144-180, 856-928; orblib.py:2698-2713 `read_qgrid_density(_fd)_c` | C reader for orbtypes and density moment 0 from the decompressed qgrid file. This builds `density_3D`, which becomes `intrinsic_masses`, i.e. the intrinsic-mass rows. It is called on every library read (on the decompressed temporary, so for `.bz2` libraries too); `plain_exists` only controls the `.dens.npz` cache. Added in 5c684c2, after every same-library benchmark | EXACT (bit-identical) | Index map checked by reading the code: legacy `reshape(quad_light, sizes[::-1])[..., 0]` takes flat element `c·size_ql` for C-order cell c, which is what the C reader does. My check `qgrid_check.py` (synthetic Fortran qgrid file, size_ql = 16 and 1) gives `np.array_equal` vs the legacy `_read_individual_orbit` logic for both orbtypes and density |
 | 19 | model_iterator.py:990-1006 `_init_weight_worker` | per-worker MKL/OpenMP thread limits (16 in production) | ROUNDOFF (thread count changes BLAS summation order) | performance only. Two OpenMP runtimes (libgomp for the .so, MKL's) share the process; no correctness effect found |
 
 Not in this layer, but read because they affect what the solver sees. Owners of the other layers should confirm.
@@ -126,6 +129,7 @@ Directory `$W/audit_turbo/weight_solving/`, with `W=/nexus/posix0/MIA-astro-env/
   - 16 cores;
   - 20–45 min for turbo, up to about 75 min for legacy (TURBO_NOTES legacy NNLS 74.5 min);
   - scratch disk: decompressed library temporaries, tens of GB, under `runs/`.
+- B1 also exercises the C qgrid reader (row 18b) on a size_ql = 16 library.
 - Run the cells one at a time or on different nodes, after the usual load/memory precheck.
 - Not yet run end-to-end. Watch the first minutes of B1 for setup errors (Configuration/orblib API).
 ```
@@ -140,18 +144,33 @@ $W/launch.sh audit_ws_turbo_best "cd $W/audit_turbo/weight_solving && PYTHONPATH
 $W/launch.sh audit_ws_legacy_best "cd $W/audit_turbo/weight_solving && PYTHONPATH=$W/dynamite-6aa90a7 MKL_NUM_THREADS=16 OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 $PY -u test_b_same_library.py --code legacy --lib best"
 ```
 
+**Test C, `test_c_kkt.py` (closes F2 without logs).**
+- For stored production weights it evaluates the objective gradient with the production code (`rhs_only` accumulator, so no p×p Gram is built). It reports `_kkt_gap_bounds` `gap_sc`, an upper bound in objective (chi2) units on the stored solution's distance from the exact optimum.
+- Logic is Gemini's `fix_interp/check_kkt.py`, reviewed. The library is read through a scratch datfil, and only the JSON is kept.
+- Pass criterion: gap_sc ≪ 1 (Gemini's own kkt logs on m06 show 1.6e-10 to 6.8e-9).
+- Footprint: no Gram, so dominated by reading the library. Estimated ≤ 60 GiB (not measured), 16 cores, about 10–20 min per model. Eight models take about 2–3 h sequentially.
+```
+$W/launch.sh audit_ws_kkt "cd $W/audit_turbo/weight_solving && PYTHONPATH=$W/dynamite-turbo MKL_NUM_THREADS=16 OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 $PY -u test_c_kkt.py top5 rand3"
+```
+
+**Small checks already run (single core, node-10):**
+- `walker_check.py` and `walker_check_big.py`: PASS.
+- `qgrid_check.py`: PASS.
+
 ## 5. Findings, ranked by severity
 
 1. **F1 (MEDIUM, process): the production NNLS code (ce29ca0) has never been compared with legacy on a real library.**
    - The only real-library exact matches (§3) predate ce29ca0, whose C pack, zero-alloc G_sub and OMP potrs were committed at 00:54 on Dec 13. The node's `weight_solvers.py` mtime is 00:42 on Dec 13.
    - The run12 comparison (Δkin −112 ± 638) mixes orbit-integration and NNLS changes, so it cannot isolate this layer.
+   - The same applies to the C qgrid reader (5c684c2, Dec 13 12:57), which is only covered by a synthetic file.
    - Synthetic tests show the new code is exact to round-off, so I expect B1 to pass. Until it does, "NNLS bit-for-bit with legacy" is a claim. Run B1.
 2. **F2 (MEDIUM, observability): ADMM convergence of the 132 production models is unrecorded.**
-   - The production driver (`dr4std/inference/active_gp_inference.py:827,1230`) calls `logging.disable(logging.WARNING)`. That suppresses the INFO "ADMM QP: status=…" lines and also the WARNING "ADMM QP did NOT converge… last iterate, not a verified optimum" (`weight_solvers.py:4845-4852`).
+   - The production driver is `run_dr4grid_inference.sh`, which runs `active_gp_inference.py` (line 50, verified; not `_v2`). That file (lines 827 and 1230; 827 is in the child process that runs `PooledModelIterator`) calls `logging.disable(logging.WARNING)`. That suppresses the INFO "ADMM QP: status=…" lines and also the WARNING "ADMM QP did NOT converge… last iterate, not a verified optimum" (`weight_solvers.py:4845-4852`).
    - A non-converged solve would enter `all_models` silently. Solver exceptions give NaN weights, which are visible as NaN chi2.
    - I found no turbo-round DYNAMITE log on the node.
    - Legacy rounds converged comfortably (355–468 of 4,000 iterations), so non-convergence is unlikely but unverified.
-   - Fix: raise the disable level to ERROR, or record `solver.status` and iterations in the weights file (which grid-v2-fixes 7997ed5 does). B3 records the status for one turbo model.
+   - Fix: raise the disable level to ERROR, or record `solver.status` and iterations in the weights file (which grid-v2-fixes 7997ed5 does).
+   - Test C bounds the effect after the fact for selected models. B3 records the status for one model.
 3. **F3 (LOW, latent): both float32 options produce NaN chi2 on the real library.**
    - The options are `gram_syrk_dtype: float32` and `admm_precision: float32` (`hyb_f32all_a16`, `hyb_f32admm_a16`: `chi2=nan`).
    - They are not used in production, but nothing guards against enabling them. Recommend refusing them or deleting the f32 paths (`weight_solvers.py:526-532, 556-561`; `_fast_orblib.c:120-134, 345-379, 630-644, 674-688`).
@@ -163,7 +182,8 @@ $W/launch.sh audit_ws_legacy_best "cd $W/audit_turbo/weight_solving && PYTHONPAT
    - This needs an inconsistent orbit file; the walkers do check record framing.
 6. **F6 (INFO): `TURBO_NOTES.md` overclaims for this layer.**
    - "verified bit-exact" and "Δχ² = +0.0013 / KKT gap ≤ 5.7e-8" have no traceable artefact.
-   - The KKT logs show gap bounds ≤ 7e-9, but on kkt_m06_rep1 also `gam_inact_min = −3.4e4`, a KKT violation on an inactive orbit that the gap bound absorbs.
+   - The `logs/kkt_m06_*.log` gap bounds (1.6e-10 to 6.8e-9) evaluate weights of the m06 replicas; kkt_m06_rep1 apparently uses the legacy-pool-solved m06_legacy_rep1 weights. I found no job script for these runs.
+   - None of these logs is a legacy-vs-turbo comparison.
    - "Zero-physics-compromise" is true for this layer as far as the code goes, but not for the release as a whole (orbit layer).
 
 ## 6. What I could not establish
