@@ -332,7 +332,10 @@ def audit_model(c, row_idx: int, spec: dict) -> dict:
     stars = c.system.get_unique_triaxial_visible_component()
     hst_idx = [i for i, k in enumerate(stars.kinematic_data) if k.name == "hst_pm"][0]
     pm_orb = np.asarray(orblib.projected_masses[hst_idx], dtype=np.float64)
-    pm_obs = np.asarray(ws.projected_masses[hst_idx], dtype=np.float64)
+    # ws.projected_masses is flat over all kinematic sets; slice the HST range (orblib.projected_masses is per set)
+    ap_start = sum(k.n_spatial_bins for k in stars.kinematic_data[:hst_idx])
+    n_ap_hst = stars.kinematic_data[hst_idx].n_spatial_bins
+    pm_obs = np.asarray(ws.projected_masses[ap_start : ap_start + n_ap_hst], dtype=np.float64)
     pm_mod = pm_orb.T @ w
     pm_ratio = pm_mod / np.maximum(pm_obs, 1e-30)
     ap9_ratio = float(pm_ratio[9]) if len(pm_ratio) > 9 else float("nan")
