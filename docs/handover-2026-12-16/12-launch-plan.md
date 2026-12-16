@@ -29,3 +29,8 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 5. Block float32 solver options (NaN chi2); make dsyrk calls use their return value; bounds checks in C kernels; Fortran `stop` paths must exit non-zero.
 6. qgrid_light_only stays for grid runs; re-integrate the final selected models with it off for β(r)/intrinsic figures.
 7. Repoint dr4std/grid/config.yaml away from legacy Fortran.
+
+## Results (UTC)
+- 2026-12-16 23:00 solver A, 16 threads: 39 PASS / 0 FAIL (all ≤1.7e-15 vs numpy and legacy).
+- 2026-12-16 23:24 **solver B1 PASS**: production NNLS on legacy R1 library orblib_001_001/ml02.66: max|Δw| 1.3e-14, identical support (12,968 orbits), Δchi2 −3e-8, Δkinchi2 −4e-8; ADMM optimal in 463 iterations. Closes weight-solving F1.
+- 2026-12-16 23:24 solver C (first model, best grid model orblib_012_002): KKT gap_sc 4.5e-9 → converged (F2, 1 of 8).
