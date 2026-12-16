@@ -37,3 +37,6 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 23:00 **pipeline T2 PASS** (qgrid_light_only density bit-identical, 24 orbits × tube/box; losvd/pm identical), **T3 PASS** (begin.dat/beginbox.dat identical across 1/8/16 threads and equal to production), **T5 PASS** (streaming qgrid and pm readers bit-equal to the Python reference on 1.8–8.4 GB production files).
 - 23:28–23:35 solver C: models 2–3 converged (gap_sc 2.3e-9, 1.4e-9).
 - integration T2 force probe: legacy half segfaults (also with ulimit -s unlimited) — being debugged; T1 waits on it.
+- 23:49 integration T2: production force error ~1e-7 at all radii (legacy 1e-4–2e-4); T1: code/phase ratios >>1 in mid-energy box shells (coherent-bias losvd 12.3) — systematic per-orbit change, interpretation pending (auditor resumed).
+- 23:56 **rerun_top determinism control PASS**: best model rebuilt from scratch at seed 4242 reproduces grid kinchi2 553,257.75 exactly (d_kin +0.00) in 45.7 min. (Traceback in log = harmless multiprocess tmp cleanup on GPFS.)
+- 23:57 solver C: 6 of 8 converged (orblib_012_011 gap 2.4e-9).
