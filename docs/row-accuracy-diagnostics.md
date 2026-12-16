@@ -1,4 +1,4 @@
-# Star-row accuracy and solver diagnostics (2026-12-07)
+# Star-row accuracy and solver diagnostics (2026-12-07 to 2026-12-09; M1-M6 12-07, M7-M10 12-08/12-09)
 
 Read-only measurements on the real IMBH pair (cache_005_s4243b / cache_008_s4243, at their unsharpened optima
 dx_005_c / dx_008_c). Scripts: experiments/fitstat/work/diag_rows.py (M1, M2), diag_cg.py (M3),

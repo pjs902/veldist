@@ -257,7 +257,7 @@ at Upsilon 3.17 needs a new export, s = 1.0408, laptop `ml_stretch_export.py` + 
 
 | pack | s | Upsilon (library x s^2) |
 |---|---:|---:|
-| s1 | 0.5807 | 0.987 |
+| s1 | 0.5807 | 0.987 | (inconsistent entry, see handover 01)
 | ml2.66 | 0.9472 | 2.625 |
 | ml2.76 | 0.9648 | 2.723 |
 | ml2.86 | 0.9821 | 2.822 |
