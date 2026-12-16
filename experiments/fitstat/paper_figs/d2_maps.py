@@ -35,14 +35,17 @@ def pm_moments(path, H=None):
     T = np.stack([maj, mnr], 1)  # (E,N) = T @ (pm1, pm2)
     x, y = z["xbin"], z["ybin"]
     R = np.hypot(x, y)
-    u = np.where(R[:, None] > 0, np.stack([x, y], 1), [1.0, 0.0])  # a bin centred on the origin has no radial direction: use +x
-    er, et = u / np.hypot(*u.T)[:, None], np.stack([-u[:, 1], u[:, 0]], 1) / np.hypot(*u.T)[:, None]
+    u = np.stack([x, y], 1)
+    ok = R > 0  # a bin centred on the origin has no radial direction: its radial/tangential values are NaN (not drawn)
+    nr = np.where(ok, R, 1.0)[:, None]
+    er, et = u / nr, np.stack([-u[:, 1], u[:, 0]], 1) / nr
     A_r, A_t = er @ T, et @ T  # projections of (pm1, pm2) onto radial / tangential
     mr, mt = (A_r * np.stack([m1, m2], 1)).sum(1), (A_t * np.stack([m1, m2], 1)).sum(1)
     S = np.stack([np.stack([s11, s12], 1), np.stack([s12, s22], 1)], 1)
     sr = np.sqrt(np.einsum("ni,nij,nj->n", A_r, S, A_r))
     st = np.sqrt(np.einsum("ni,nij,nj->n", A_t, S, A_t))
-    return dict(x=x, y=y, R=R, mr=mr, mt=-mt, sr=sr, st=st, n=z["nstarbin"])  # mt>0 along the rotation
+    nan = lambda a: np.where(ok, a, np.nan)  # noqa: E731
+    return dict(x=x, y=y, R=R, mr=nan(mr), mt=nan(-mt), sr=nan(sr), st=nan(st), n=z["nstarbin"])  # mt>0 along the rotation
 
 
 def load(P):
@@ -164,7 +167,7 @@ def main():
     ax[0, 0].text(0.02, 0.8, "E", transform=ax[0, 0].transAxes, ha="right", va="center", fontsize="small")
     fig.savefig(sys.argv[2])
     fig.savefig(sys.argv[2].replace(".pdf", ".png"), dpi=200)
-    print("saved", sys.argv[2], "HST mean mu_R %.2f, Gaia %.2f" % (np.median(hst["mr"]), np.median(gaia["mr"])))
+    print("saved", sys.argv[2], "HST mean mu_R %.2f, Gaia %.2f" % (np.nanmedian(hst["mr"]), np.nanmedian(gaia["mr"])))
 
 
 if __name__ == "__main__":
