@@ -35,6 +35,10 @@ All runs and checks I made used single core on astro-node-10, read-only against 
    - all rows `all_done`;
    - `orblib_parset.md5` matches a hash recomputed from the row for 184/184;
    - table chi2/kinchi2 equal the `orbit_weights.ecsv` header values (chi2_tot / chi2_kin, plus chi2_ext_added) **exactly**, with max |Δ| = 0.0 for 184/184. **No row is doubled.** That settles B2 from data: the legacy `+=` double-count never fired in this grid, and `chi2_ext_added = 0.0` everywhere because the escape term has weight 0.
+   - **Rows have been overwritten, though not in a way that corrupted results.** Rows 0–51 are identical (chi2, kinchi2, directory, time_modified, parameters) to `all_models.ecsv.bak_pre_turbo_52done`, and rows 0–17 to `all_models_r1_18done_backup.ecsv`. Every `orbit_weights.ecsv` for iterations ≤ 5 was written before the turbo start (latest 12-14 05:44; the first turbo run started 07:29), so no legacy row was re-solved by turbo code.
+   - However, the pre-turbo table held 10 pending iteration-6 rows (bak rows 52–61, legacy-pool round 6; ICs computed 05:45 and integration under way at 05:51 per dr4grid_r2.log). They were dropped, and the turbo run **reused their directory names `orblib_006_000…009` for different parameter sets**: none of the 10 old parameter sets appears in the current table.
+   - The directories were evidently wiped first: no legacy-format `interpolgrid` remains, and all `begin*.dat` are from 12-14 07:31. So the libraries are the turbo ones (also shown by qgrid `size_ql = 1` and md5).
+   - The code would **not** have protected this case. (i) Initial conditions are reused whenever `begin*.dat` exist and `ics_match_settings` is true. Its fingerprint (start_grid.py:61-66) covers only the grid settings, not the potential, and Phase 1a (model_iterator.py:1222-1225) skips IC generation whenever the files exist. (ii) Finalize keeps existing merged files and stamps the new md5 (#23).
 5. The new chi2_ext code is correct. Both legacy bugs are fixed, in fcecd2f already:
    - the `+=` → `=` at model_iterator.py:390;
    - the whole-column `chi2_ext_added` overwrite → `[row]` at :937.
@@ -70,7 +74,7 @@ Legend:
 | 8 | model_iterator.py:1244-1320 | Phase 1b: `prepare_chunked_build` per library, per-model LPT queue | EXACT | Scheduling order does not enter results when each chunk is chunk-invariant (but see #24) |
 | 9 | model_iterator.py:1344-1395 | NNLS `Pool` created before threads; harvest writes the table and saves after each solve | EXACT | Each row is written once by its own solve. 184/184 rows consistent |
 | 10 | model_iterator.py:1396-1420 | finalize harvest: `orblib_done=True` and queue solve, or write failed | EXACT | — |
-| 11 | model_iterator.py:1421-1490 | chunk harvest: rc≠0 → model failed, siblings terminated, `abort_chunked_build`; all done → `finalize_chunked_build` | EXACT | A chunk is merged only after exit 0 from **every** chunk of the library. A partially written chunk from a killed process is never merged, because the next attempt uses a new pid tag and `_spawn_chunk` deletes same-tag leftovers |
+| 11 | model_iterator.py:1421-1490 | chunk harvest: rc≠0 → model failed, siblings terminated, `abort_chunked_build`; all done → `finalize_chunked_build` | EXACT, with one guard to note | **Can a partial chunk be mistaken for done?** Chunks from a *killed* process are never merged: the next attempt uses a new pid tag, and `_spawn_chunk` deletes same-tag leftovers. Within an attempt, `rc == 0` is **not** sufficient. The Fortran's `stop 'Abort, No backup orbit stored'` (f90:697) and `stop "integrator: …"` (:662, :668) exit with status 0 under gfortran, leaving a stream with no closing record. The real guard is the qgrid orbit-count check at merge (orblib_chunks.py:196-215). It raises, `finalize` fails, and the model is marked failed. losvd_hist and pm_hist have no count check of their own; they are covered only because qgrid is merged in the same `merge_chunks` call. **Failed orbits:** the give-up path (f90:694-700) copies the last successful trajectory (`pos_old`). That trajectory comes from the same orbit's previous dither, or from the previous orbit for dither 1. At a chunk's first orbit there is none, so the run aborts rather than differing silently. Production logs: iterations 0–5 have 31 failed-orbit lines in 19 of 104 family logs; iterations 6–16 have 0 |
 | 12 | model_iterator.py:1492-1505, orblib_chunks.py:598-636 | interpolgrid gating: chunks 2..N wait until `interpolgrid_v3` passes an exact-size plus trailing-marker check | EXACT (scheduling) | Prevents concurrent grid builds. Whether the Fortran validates an existing grid against the current potential is for the integration layer (relevant only to directory reuse, #23) |
 | 13 | model_iterator.py:1507-1545 | core budget: subtract active NNLS and finalize cores | n/a | Scheduling only |
 | 14 | model_iterator.py:1546-1575 | `finally`: terminate chunks, release claims, join pools, wait for deferred compression | EXACT | Not run on SIGKILL, and SIGTERM was the usual way runs ended (dr4grid_bape r1–r3 exit 143). Leftovers verified on disk: #27 |
@@ -90,11 +94,11 @@ Legend:
 | 28 | orblib.py:333-375 | `compress_deferred_files` (bzip2 to tmp, then mv, then rm) | EXACT | Lossless and atomic. Runs only after every row of the library is solved (model_iterator.py:1384-1395) and is joined before Phase 3 |
 | 29 | orblib.py:1893-1907 | the decompress step symlinks to the plain .dat when present | EXACT | Same bytes. No reader runs concurrently with that library's compression (#28) |
 | 30 | orblib.py:1954-1965, 2340-2375 | in-RAM `_held_walks` cache; the PM walk `.npz` is no longer persisted when the C path exists | EXACT | Same arrays. The cache key includes path, norb and n_ap |
-| 31 | orblib.py:2140-2160, 2237-2240, 2317-2364 | C `walk_losvd_records_file` / `walk_pm_records_file` (16 MB `read()`), MADV_SEQUENTIAL | EXACT (claimed, not re-measured by me) | Gemini states 0.00e+00 against mmap. The record parser itself belongs to the I/O-kernel/NNLS layer |
+| 31 | orblib.py:2140-2160, 2237-2240, 2317-2364; orblib.py:2700 | C `walk_losvd_records_file`, `walk_pm_records_file`, `read_qgrid_density` (16 MB `read()`), MADV_SEQUENTIAL | EXACT (losvd measured); pm and qgrid pending T5 | T5 on production `orblib_006_000/datfil/orblib_losvd_hist.dat` (307 MiB, about 19 buffers, 4,365,000 pairs): start, ivmin and nv are bit-equal to the Python reference walker. pm_hist (5.4 GB) and qgrid (1.9 GB) did not fit in 3 min, so they are scripted below. Note that `walk_losvd_records_file` is defined twice in _fast_orblib.py; the later definition wins |
 | 32 | orblib.py:2383-2425 | `scatter_pm_hist` C path, plus vectorised Python fallback for `keep` | EXACT (claimed) | The fallback reorders batches but only does scatter-add of unique (orbit, aperture) slots. Not re-measured |
 | 33 | orblib.py:2609-2617 | qgrid presence accepts plain .dat | EXACT | — |
 | 34 | orblib.py:2676-2725 | `size_ql<16` guard for intrinsic moments; C `read_qgrid_density`; skip `.dens.npz` cache when plain exists | EXACT (density), information loss (moments) | See #35 |
-| 35 | orblib_f_new_mirror.f90:2636-2686, 2818-2960 (commit 1d60e41) + model_iterator.py:1103-1105 | `qgrid_light_only`: allocate `n_ql = 1`, accumulate only the count | **EXACT** for density; drops moments 1–15 | Old `qgrid_store` (6aa90a7 :2607-2643) adds 1 for the unique mirror with x>0, y≥0, z>0 (2 when y = 0). The new light branch adds 1, or 2 when py = 0, at the same `hunt` indices from the same |x|, |y|, |z| expressions. Integer-valued sums, same `norm`. Measured bit-identical (test T2) |
+| 35 | orblib_f_new_mirror.f90:2636-2686, 2818-2960 (commit 1d60e41) + model_iterator.py:1103-1105 | `qgrid_light_only`: allocate `n_ql = 1`, accumulate only the count | **EXACT** for density; drops moments 1–15 | Old `qgrid_store` (6aa90a7 :2607-2643) adds 1 for the unique mirror with x>0, y≥0, z>0 (2 when y = 0). The new light branch adds 1, or 2 when py = 0, at the same `hunt` indices from the same |x|, |y|, |z| expressions. Integer-valued sums, same `norm`. Old-vs-new full-mode equivalence rests on that code reading. Light-only vs full mode on the same turbo exe is **measured** bit-identical (T2), which is the test that matters for χ²/mass information |
 | 36 | model.py:317-349 | `update_orblib_flags` accepts plain `.dat` as well as `.bz2` | EXACT for the pooled path; LATENT for the unchunked path | It is called for **every** directory at every `Configuration` load (config_reader.py:671-675), i.e. once per active-GP batch, and **creates** `tube_box_done` from file presence. In the pooled path plain files appear only by `os.replace` of a complete merge, so this is safe. In the unchunked Fortran path the plain stream files are written progressively, so a killed run plus stale mass_*.ecsv (rebuild in place) would be flagged done. Also, a pooled run killed after `os.replace` + MGE masses but before `tube_box_done` gets a marker with no md5 ("trust once"). Its row is then not stranded, is never solved (the driver never calls `reattempt_failed_weights`), and `load_completed` silently drops it. Not triggered: 184/184 all_done |
 | 37 | model.py:789-794 (unchanged) | `AllModels.save` is a non-atomic `table.write(overwrite=True)` | pre-existing, more exposed | The pooled iterator saves after every solve and every finalize (tens of times per iteration), and runs were routinely SIGTERM'd. A kill mid-write would truncate the table. Not observed |
 | 38 | orblib.py:480-551 (unchanged) | pid-only build lock | pre-existing | Across nodes on shared GPFS, a stale lock's pid can match a live local process (endless `wait_for_orblib_build`), or a live remote holder can look dead. No `building.lock` left on disk (0/184) |
@@ -108,7 +112,7 @@ Legend:
   - The size of the effect on χ² is **not measured**. For scale only:
     - Gemini's own seed-change ablation (audit_20261215/panel/AUDITOR_C, a claim, not checked) reports Δkinchi2 = +1,868 when every phase draw changes;
     - the run12 summary quotes legacy realisation jitter of ±1,302.
-  - A layout change perturbs less than a full seed change, so expect ≲ 10³. Test T4 measures it directly.
+  - Mechanism (a) redraws every LVM PSF offset of every orbit, so I have **no basis for a bound** below a full seed change. Test T4 measures it directly.
   - Consequences:
     - turbo-vs-legacy differences mix code changes with this extra realisation noise;
     - turbo results are reproducible only with identical chunk counts and weights. Production used 16/12 mild_graded for all 132 models, so the turbo models are mutually consistent.
@@ -138,6 +142,9 @@ Scripts are in `W/audit_turbo/pipeline/`. Python is `/nexus/posix0/MIA-astro-env
   - size_ql 16 vs 1. Density is bit-identical for both orbits (max |Δ| = 0).
   - losvd_hist and pm_hist are identical.
   - Output is in `ql_probe.out`.
+- **T5-probe `t5_stream_readers.py losvd`** (34 s): bit-equal, as reported in #31.
+- **`cmp_backups.py`, `cmp2.py`**: backup-table diffs and weight-file mtimes (verdict item 4).
+- **grep of all 368 production family logs for failed orbits**: counts are in `failed_orbits_iter0-5.txt` and `failed_orbits_iter6-16.txt`.
 
 **To launch (main session):**
 
@@ -154,9 +161,15 @@ Scripts are in `W/audit_turbo/pipeline/`. Python is `/nexus/posix0/MIA-astro-env
   ```
 - **T3: IC determinism against thread count.** Up to 8 cores, < 8 GB.
   - Runtime: unknown, probably 5–20 min. The agama potential setup alone took more than 90 s single-threaded in my aborted probe.
-  - Pass condition: `all_thread_counts_identical` is true, and `*_eq_production` is true for 8 threads. Production ICs were made with 8 OMP threads in an 8-worker pool.
+  - Pass condition: `all_thread_counts_identical` is true, and `*_eq_production` is true. Production ICs were made in an 8-worker pool with `OMP_NUM_THREADS = 8` set in the parent. The parent had 16 from the driver and libgomp may already have been initialised, so the effective count could be 8 or 16; hence 16 is included. T4 builds its ICs in the parent with 16 threads, because a single model never uses the pool.
   ```
-  /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/launch.sh audit_pipe_t3 "cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/audit_turbo/pipeline && /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python ic_determinism_test.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/NGC5139_output/models/orblib_016_011 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/audit_turbo/pipeline/t3 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/config_turbo_v3.yaml /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-turbo 1 8"
+  /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/launch.sh audit_pipe_t3 "cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/audit_turbo/pipeline && /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python ic_determinism_test.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/NGC5139_output/models/orblib_016_011 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/audit_turbo/pipeline/t3 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/config_turbo_v3.yaml /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-turbo 1 8 16"
+  ```
+- **T5: streaming readers against the Python reference on production files (pm_hist and qgrid).** 1 core, about 12 GB RAM (the pm walker holds Python lists of about 10⁷ ints; qgrid holds two 1.9 GB density arrays).
+  - Wall time: about 10–30 min.
+  - Pass condition: `ALL BIT-EQUAL True` on all four lines. The losvd line has already passed.
+  ```
+  /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/launch.sh audit_pipe_t5 "cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/audit_turbo/pipeline && for k in qgrid pm; do for r in orblib orblibbox; do /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python t5_stream_readers.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/NGC5139_output/models/orblib_006_000/datfil /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-turbo \$k \$r || exit 1; done; done"
   ```
 - **T4: end-to-end reproduction of one production model, and its chunk-layout sensitivity.** This is the decisive one for science.
   - Source row: best kinchi2 among iterations ≥ 6, rebuilt in fresh directories with the production config. Runs:
@@ -188,12 +201,18 @@ Scripts are in `W/audit_turbo/pipeline/`. Python is `/nexus/posix0/MIA-astro-env
    - Also tell the integration-layer auditor, because this is Fortran.
 2. **(High: user decision)** LVM PSF = 1.0" in the production pack, against the recorded rule "HST and LVM PSF = 0".
 3. **(Medium: lost information)** 132/184 libraries are `qgrid_light_only`, so no intrinsic velocity moments or anisotropy products exist for any turbo model. A re-integration costs about 8 CPU-h per model.
-4. **(Low: latent)** finalize keeps stale merged files after an md5 mismatch and stamps them with the new md5 (orblib.py:1281-1292 vs the docstring at :400). Not triggered (md5 184/184).
+4. **(Medium: latent, and its trigger did occur)** Reusing a directory for a different parameter set is not safe. Three code paths each fail open:
+   - stale ICs are reused, because the fingerprint ignores the potential (start_grid.py:61-66; model_iterator.py:1222-1225; orblib.py:1200-1216);
+   - stale merged streams are kept and stamped with the new md5 (orblib.py:1281-1292, contrary to the docstring at :400);
+   - an existing `interpolgrid_v3` is presumably reused (not checked; integration layer).
+
+   The trigger happened: the turbo run reused `orblib_006_000…009` for new parameters after the legacy round-6 rows were dropped. It was defused only by what looks like a manual wipe. The md5 file cannot detect this case. Fix: include a potential hash in the IC sidecar, and make finalize refuse, or delete, merged outputs whose md5 does not match before integrating.
 5. **(Low: latent)** Rows with a library but no weights are never re-solved in the active-GP flow, and are silently dropped (#36). Not triggered.
 6. **(Low)** `merge_files` silent short copy (orblib_chunks.py:233). It should raise.
 7. **(Low, pre-existing, more exposed)** non-atomic `AllModels.save`; pid-only cross-node lock; Phase 3 can integrate inside the ext pool for failed rows.
-8. **(Housekeeping)** 106 GB uncompressed (orblib_006_000..005) plus 37 GB orphan chunks (orblib_006_006..011) on GPFS; duplicate IC-worker .in files; `fort.30` (pre-existing, unused).
-9. **(Resolved)** chi2_ext: both legacy bugs are fixed, and B2 is settled from data. No row of the 184 has a doubled χ². The legacy whole-column bug was numerically harmless here because ext ≡ 0.
+8. **(Low: driver)** active_gp_inference r4 died at config_reader.py:671. The driver's appended rows had a non-string `directory` value, so `path + d` failed. The driver was edited at 12:43 and r5 started at 12:44. The backup diffs and md5 checks show no surviving row was altered. Unexplained: `orblib_006_007/datfil/start_grid.json` was rewritten at 12-14 13:37, after that library finished (10:11), while its `begin.dat` is unchanged from 07:31. Probably a Gemini audit script; it does not affect the library.
+9. **(Housekeeping)** 106 GB uncompressed (orblib_006_000..005) plus 37 GB orphan chunks (orblib_006_006..011) on GPFS; duplicate IC-worker .in files; `fort.30` (pre-existing, unused).
+10. **(Resolved)** chi2_ext: both legacy bugs are fixed, and B2 is settled from data. No row of the 184 has a doubled χ². The legacy whole-column bug was numerically harmless here because ext ≡ 0.
 
 ## What I could not establish
 
@@ -203,4 +222,5 @@ Scripts are in `W/audit_turbo/pipeline/`. Python is `/nexus/posix0/MIA-astro-env
 - Bit-exactness of the C record walkers and `scatter_pm_hist` (#31, #32). I only read the Python side. Gemini claims 0.00e+00 against mmap.
 - The fcecd2f "SHA-256 identical to Split" claim on NGC6278 (I did not rerun it). My legacy-exe control (T1-probe) supports chunk invariance for the old Fortran on ω Cen inputs, for 2 orbits only.
 - Whether thread count in the NNLS workers changes results (NNLS layer).
-- Whether the 52 legacy rows (iterations 0–5) were ever silently re-solved before the turbo switch. Their table χ² equals their weight files, so the table is self-consistent. Whether those weight files came from 6aa90a7 or fcecd2f solves is not recoverable from the files.
+- Which solver code (6aa90a7 vs fcecd2f) produced the weight files of iterations 0–1 versus 2–5. I infer it from launch scripts and timestamps only; turbo code is excluded by mtime.
+- Build provenance is inferred, not hash-verified. On the node, `orblib_new_mirror` was built 12-13 12:55:07 and `libfast_orblib.so` 12:54:03. Every source file's mtime is earlier, and the tree is clean at e7596e8. The last commit touching those sources (5c684c2) is timestamped 12:57:49, i.e. committed after the build. The T1 and T2 measurements used the real binaries, so they hold either way.

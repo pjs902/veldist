@@ -1,0 +1,31 @@
+# 12 — Launch plan and DYNAMITE fix list (2026-12-16)
+
+All scripts are prepared on the node, none launched. Every node currently fails the precheck (loads 11: ~500/192, 12: ~470/192, 13: ~220/192, 10: 131/96).
+
+## Wave 1 — cheap and decisive (~1 node-hour total; can share one node)
+| test | dir | footprint | decides |
+|---|---|---|---|
+| solver A (16-thread units) | audit_turbo/weight_solving | 16 c, 3 min | thread safety of new kernels |
+| solver B1 (prod NNLS on legacy R1 library) + B2 | audit_turbo/weight_solving | 16 c, 52 GB, 20–45 min | production solver == legacy on a real library |
+| integration T2 (force probe) | audit_turbo/orbit_potential | 1 c, 5–8 min | force error both codes |
+| integration T1 (per-orbit compare) | audit_turbo/orbit_potential | 32 c, 5 GB, 20–40 min | orbit-level equivalence |
+| pipeline T2, T3, T5 | audit_turbo/pipeline | 1–8 c, ≤12 GB, ≤30 min each | light-only density, IC determinism vs threads, streaming readers |
+
+## Wave 2 — noise and convergence (~1 node-day)
+| test | footprint | decides |
+|---|---|---|
+| solver C (ADMM KKT on 8 stored prod models) | ≤60 GB, 2–3 h | production solves converged |
+| rerun_top (top 5 × 2 seeds + reproduce best 553,257.75) merged with pipeline T4 (24/4 chunk layout) | 64 c, ~110 core-h, ~75 GB | seed noise at the optimum; reproducibility; RNG/chunk effect on kinchi2 |
+| integration T3 (legacy vs new as distributions, 8 × 32 c) | 7–9 h, 60–75 GB per solve, ≤2 at once | old-vs-new systematic |
+
+## Wave 3 — science (after waves 1–2 pass and the fixes below are in)
+audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ calibration on 6 production models (60 GB, 46 min each), 12–24 low-M_BH models (8 CPU-h each), then Grid v2.
+
+## DYNAMITE fixes (branch after feature/turbo-round-lint lands)
+1. Fortran random_gauss: reset state per orbit (chunk invariance; ~5 lines) — pipeline audit main finding.
+2. LVM PSF = 0 in the next grid (user rule; also removes the RNG chunk dependence).
+3. Directory reuse: IC check must include the potential; refuse stale merged files; merge_files must fail on short writes; atomic all_models saves; build locks with host+pid.
+4. Record ADMM status/iterations in each model's weights file; do not disable WARNING logging.
+5. Block float32 solver options (NaN chi2); make dsyrk calls use their return value; bounds checks in C kernels; Fortran `stop` paths must exit non-zero.
+6. qgrid_light_only stays for grid runs; re-integrate the final selected models with it off for β(r)/intrinsic figures.
+7. Repoint dr4std/grid/config.yaml away from legacy Fortran.
