@@ -1,0 +1,34 @@
+{
+  "stages": [
+    {
+      "label": "Legacy\n(baseline)",
+      "gram_min": 68.16,
+      "admm_min": 6.31,
+      "other_min": 0.05
+    },
+    {
+      "label": "Turbo v1\n(Hybrid f64)",
+      "gram_min": 34.00,
+      "admm_min": 6.77,
+      "other_min": 0.05
+    },
+    {
+      "label": "Turbo v2.0\n(+OMP potrs,\nload-100 node)",
+      "gram_min": 29.62,
+      "admm_min": 2.67,
+      "other_min": 0.11
+    },
+    {
+      "label": "Turbo v2.1\n(+zero-alloc,\nlight qgrid)",
+      "gram_min": 20.41,
+      "admm_min": 2.45,
+      "other_min": 0.11
+    },
+    {
+      "label": "Turbo v2.1\n(compute +\nwarm seq I/O)",
+      "gram_min": 10.72,
+      "admm_min": 2.45,
+      "other_min": 0.11
+    }
+  ]
+}
