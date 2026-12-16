@@ -35,7 +35,8 @@ def pm_moments(path, H=None):
     T = np.stack([maj, mnr], 1)  # (E,N) = T @ (pm1, pm2)
     x, y = z["xbin"], z["ybin"]
     R = np.hypot(x, y)
-    er, et = np.stack([x, y], 1) / R[:, None], np.stack([-y, x], 1) / R[:, None]
+    u = np.where(R[:, None] > 0, np.stack([x, y], 1), [1.0, 0.0])  # a bin centred on the origin has no radial direction: use +x
+    er, et = u / np.hypot(*u.T)[:, None], np.stack([-u[:, 1], u[:, 0]], 1) / np.hypot(*u.T)[:, None]
     A_r, A_t = er @ T, et @ T  # projections of (pm1, pm2) onto radial / tangential
     mr, mt = (A_r * np.stack([m1, m2], 1)).sum(1), (A_t * np.stack([m1, m2], 1)).sum(1)
     S = np.stack([np.stack([s11, s12], 1), np.stack([s12, s22], 1)], 1)

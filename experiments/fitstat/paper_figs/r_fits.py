@@ -42,7 +42,7 @@ def demo_pm(m, chi, best):
     strongest radial anisotropy (lowest sigma_T/sigma_R), outermost; rotation and anisotropy among bins with at
     least the median star count. A centre bin within 0.8 of the rotation bin's radius is replaced by the median-R bin.
     best: within each role, the best-fitting of the top 10% (talk version)."""
-    big, ratio, al = m["n"] >= np.median(m["n"]), m["st"] / m["sr"], np.ones(len(m["R"]), bool)
+    big, ratio, al = m["n"] >= np.median(m["n"]), m["st"] / m["sr"], m["R"] > 0  # the origin-centred bin has no R, T directions
     rot = choose(m["mt"] * np.sqrt(m["n"]) / m["st"], chi, big, best)
     ani = choose(-ratio, chi, big, best)
     cen = choose(-m["R"], chi, al, best)
@@ -57,7 +57,7 @@ def demo_pm(m, chi, best):
 
 def dirs(S, i):
     """Unit radial vector and the unit vector along the rotation (x-East mu_T is negative for omega Cen), (x, y)."""
-    rh = np.array([S["x"][i], S["y"][i]]) / S["R"][i]
+    rh = np.array([S["x"][i], S["y"][i]]) / S["R"][i] if S["R"][i] > 0 else np.array([1.0, 0.0])
     return rh, -np.array([-rh[1], rh[0]])
 
 

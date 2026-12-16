@@ -30,7 +30,7 @@ c = dyn.config_reader.Configuration(cfg, reset_logging=True, user_logfile=False,
 rows = [i for i, d in enumerate(c.all_models.table["directory"]) if d.rstrip("/") == mdir.rstrip("/")]
 assert len(rows) == 1, mdir
 model = c.all_models.get_model_from_row(rows[0])
-assert "/veldist-fitstat/stretch/" in model.directory, model.directory
+assert any(s in model.directory for s in ("/veldist-fitstat/stretch/", "/veldist-fitstat/noise/")), model.directory  # private copies only
 orblib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
 assert orblib._orblib_marker_matches_parset()
 kin = c.system.get_unique_triaxial_visible_component().kinematic_data
@@ -64,7 +64,10 @@ for k in kin:
         ex[a] = fs.stat_exact(h[a], M, len(M), Ma[a])
         nonpos[a], nst[a] = np.sum(M @ h[a] <= 0), len(M)
     # the solve's chi2 read is the same statistic at the same weights
-    assert np.isclose(lap.sum(), solved[k.name], rtol=1e-6, atol=0.05), (k.name, lap.sum(), solved[k.name])
+    if os.environ.get("XW") == "1":  # cross-weight run: weights from another solve, the solved value need not match
+        print("xw", k.name, lap.sum(), solved[k.name], flush=True)
+    else:
+        assert np.isclose(lap.sum(), solved[k.name], rtol=1e-6, atol=0.05), (k.name, lap.sum(), solved[k.name])
     print(f"{k.name}: laplace {lap.sum():.2f} (solve {solved[k.name]:.2f}); exact {ex.sum():.2f}; "
           f"stars {int(nst.sum())}; p<=0 {int(nonpos.sum())}", flush=True)
     out.update({f"{k.name}_h": h.astype(np.float32), f"{k.name}_Ma": Ma, f"{k.name}_lap": lap,

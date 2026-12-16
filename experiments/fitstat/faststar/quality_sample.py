@@ -18,7 +18,7 @@ from scipy.interpolate import interp1d
 
 D = "/Users/pesmith/research/fast-stars/bella_fitting/"
 RA0, DE0 = 201.696833, -47.479569                     # AvdM10
-MU_CUT = 2.41                                           # mas/yr (62 km/s at 5.43 kpc)
+MU_CUT = 2.41                                           # mas/yr (62.8 km/s at 5.494 kpc)
 KMS = 4.74047 * 5.494                                  # km/s per mas/yr at the model distance
 FAST = dict(A=532867, B=475236, C=1422379, D=476492, E=509644, F=476467, G=510061)
 

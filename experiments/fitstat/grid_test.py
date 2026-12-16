@@ -8,7 +8,7 @@ bias = (b) - (a) per axis isolates the grid error: same stars, same family, so (
 Gaia: K = 17 (production, 6.64 km/s cells), 25, 33.  HST: K = 23 (production, 7.20 km/s), 31, 39.
 
 usage:
-  dump (cwd = omegaCen/dynamite_dataprep; data prep only, no fitting): python grid_test.py dump gaia|hst BINS.pkl
+  dump (cwd = omegaCen/dynamite_dataprep; data prep only, no fitting): python grid_test.py dump gaia|gaia_dr4|hst BINS.pkl
   fit:  python grid_test.py fit BINS.pkl OUT.npz [NPROC]
 """
 import json
@@ -29,6 +29,7 @@ from veldist.veldist2d import KinematicSolver2D, precompute_design_matrix_2d  # 
 
 SETS = {  # notebook, last cell, cut that cell before this text (None: whole cell), PREFIX, half-width, K list
     "gaia": ("gaia_veldist_refit_20261031.ipynb", 38, None, "gaia_v2_noscale", 112.91314746000282 / 2, (17, 25, 33)),
+    "gaia_dr4": ("gaia_dr4_veldist.ipynb", 38, None, "gaia_dr4", 111.45 / 2, (17, 25, 27, 33)),  # K0 (production) = 27; half from the pack grid
     "hst": ("hst_veldist_refit_20261031.ipynb", 18, "cache_path = Path", "hst", 165.61277588006868 / 2, (23, 31, 39)),
 }
 def bins_from_notebook(nb, upto, cut, prefix, K0):
@@ -42,7 +43,7 @@ def bins_from_notebook(nb, upto, cut, prefix, K0):
             if i == upto and cut:
                 src = src[: src.index(cut)]
             exec(compile(src, f"{nb}:cell{i}", "exec"), ns)
-    assert ns["PREFIX"] == prefix and ns["grid_kwargs"]["n_bins"] == K0
+    assert ns["PREFIX"] == prefix and ns["grid_kwargs"]["n_bins"] in (K0, 27)
     return [bd for bd in ns["bin_data_list"] if bd is not None]
 
 

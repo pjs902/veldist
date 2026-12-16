@@ -7,11 +7,13 @@ Per Laplace set: A(s) - A(1) = Q(s) - Q(1) + E0(s) + jac(s) - E0(1); LVM: chi2(s
 (chi2_kin excludes it, as in the regrid ranking).
 """
 import ast
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 
+ML0 = float(os.environ.get("ML0", 2.965))  # library ml (A-prime ray: 2.9257507920265198)
 SETS = {"hst_pm": "hst", "gaia_pm": "gaia", "veldist": "veldist"}
 
 
@@ -36,7 +38,7 @@ if __name__ == "__main__":
     print(f"{'name':>10} {'s':>7} {'ml':>6} " + " ".join(f"{k:>9}" for k in (*SETS, "lvm")) + f" {'total':>9} {'mass':>8}")
     for n in names:
         s, d, dm = delta(base, ref, n)
-        print(f"{n:>10} {s:7.4f} {2.965 * s * s:6.3f} " + " ".join(f"{d[k]:9.1f}" for k in (*SETS, "lvm"))
+        print(f"{n:>10} {s:7.4f} {ML0 * s * s:6.3f} " + " ".join(f"{d[k]:9.1f}" for k in (*SETS, "lvm"))
               + f" {sum(d.values()):9.1f} {dm:8.1f}")
     # exact -2 log L (ml_stretch_exact.py; no h0, no expansion): exact(s) + jac(s) - exact(1).
     # stat_exact floors p at 1e-300, so each star with model p <= 0 adds FLOOR; that count changes between solves

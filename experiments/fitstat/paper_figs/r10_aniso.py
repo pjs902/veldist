@@ -8,7 +8,7 @@ MODEL_ANISO.npz from experiments/fitstat/model_aniso.py (keys '{set}|{tag}|{sR,s
 deconvolved 2D histograms (d2_maps.pm_moments). Model: moments of the model histograms on the same cells; both
 with the cell-width (h^2/12) correction. Annuli of equal aperture count per set; data mean +- error of the mean.
 """
-import sys
+import os, sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -21,12 +21,12 @@ P, Z, TAG, OUT = Path(sys.argv[1]), np.load(sys.argv[2]), sys.argv[3], sys.argv[
 SLIDES = "--slides" in sys.argv
 ALSO = sys.argv[sys.argv.index("--also") + 1:] if "--also" in sys.argv else []
 ALSO = [(np.load(f), next(k.split("|")[1] for k in np.load(f).files if k.split("|")[1] != "v4")) for f in ALSO]
-LABEL = "per-star, MUSE+HST+Gaia (production)" if TAG.startswith("prod") else "model, per-star HST"
+LABEL = os.environ.get("R10_LABEL") or ("per-star, MUSE+HST+Gaia (production)" if TAG.startswith("prod") else r"model, diagonal $\chi^2$" if TAG == "v4" else "model, per-star HST")
 COL = {"hst_pm": "#0072B2", "gaia_pm": "#D55E00"}
 LAB = {"hst_pm": "HST", "gaia_pm": "Gaia"}
 
 w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(figsize=(1.6 * h * 16 / 9, 1.6 * h) if SLIDES else (w, h), constrained_layout=True)
+fig, ax = plt.subplots(figsize=(1.6 * h * 16 / 9, 1.6 * h) if SLIDES else (1.5 * w, 1.5 * h), constrained_layout=True)
 for s, f in (("hst_pm", "hst"), ("gaia_pm", "gaia")):
     z = np.load(P / f"{f}_veldist_pm_2dhist.npz")
     d = pm_moments(P / f"{f}_veldist_pm_2dhist.npz")
@@ -37,8 +37,9 @@ for s, f in (("hst_pm", "hst"), ("gaia_pm", "gaia")):
     g = annuli(d["R"], nper=len(d["R"]) // 8)
     r, m, e = mean_err(d["R"], d["st"] / d["sr"], g)
     ax.errorbar(r, m, e, ls="none", marker="o", color=COL[s], mec=COL[s], mfc="w", label=f"{LAB[s]} data", zorder=3)
-    ax.plot(r, mean_err(d["R"], ratio("v4"), g)[1], color="0.4", ls="--",
-            label=r"diagonal $\chi^2$" + (f" ({len(ALSO)} models)" if ALSO else "") if s == "hst_pm" else None)
+    if TAG != "v4":  # TAG v4 is the diagonal-chi2 curve itself
+        ax.plot(r, mean_err(d["R"], ratio("v4"), g)[1], color="0.4", ls="--",
+                label=r"diagonal $\chi^2$" + (f" ({len(ALSO)} models)" if ALSO else "") if s == "hst_pm" else None)
     ax.plot(r, mean_err(d["R"], ratio(TAG), g)[1], color="k",
             label=LABEL if s == "hst_pm" else None)
     for Zo, to in ALSO:
@@ -51,6 +52,6 @@ if ALSO:
 ax.set_xscale("log")
 ax.set_xlabel(r"$R$ [arcsec]")
 ax.set_ylabel(r"$\sigma_T/\sigma_R$")
-ax.legend(frameon=False, fontsize="small", loc="lower left", ncol=2 if SLIDES else 1)
+ax.legend(frameon=False, fontsize="small", loc=os.environ.get("R10_LEGLOC", "lower left"), ncol=2 if SLIDES else 1)
 fig.savefig(OUT)
 fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
