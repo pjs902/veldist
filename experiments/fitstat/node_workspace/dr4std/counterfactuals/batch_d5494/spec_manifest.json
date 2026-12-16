@@ -1,0 +1,44 @@
+[
+  {
+    "idx": 0,
+    "tag": "cf01_mbh_100",
+    "overrides": {
+      "m-bh": 100.0
+    }
+  },
+  {
+    "idx": 1,
+    "tag": "cf02_mbh_3162",
+    "overrides": {
+      "m-bh": 3162.2776601683795
+    }
+  },
+  {
+    "idx": 2,
+    "tag": "cf03_mbh_5500",
+    "overrides": {
+      "m-bh": 5500.0
+    }
+  },
+  {
+    "idx": 3,
+    "tag": "cf04_mbh_30000",
+    "overrides": {
+      "m-bh": 30000.0
+    }
+  },
+  {
+    "idx": 4,
+    "tag": "cf05_fM_250",
+    "overrides": {
+      "mscale-sbh": 2.5
+    }
+  },
+  {
+    "idx": 5,
+    "tag": "cf06_fM_300",
+    "overrides": {
+      "mscale-sbh": 3.0
+    }
+  }
+]

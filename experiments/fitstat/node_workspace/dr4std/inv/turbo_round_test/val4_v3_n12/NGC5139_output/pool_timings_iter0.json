@@ -1,0 +1,58 @@
+{
+  "iteration": 0,
+  "total_wall_s": 3119.5731946863234,
+  "models": [
+    {
+      "row": 0,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/turbo_round_test/val4_v3_n12/NGC5139_output/models/orblib_000_000/",
+      "ic_end_s": 19.638426371850073,
+      "int_start_s": 20.787471086718142,
+      "int_end_s": 1358.1874893745407,
+      "merge_end_s": 1435.772640855983,
+      "nnls_start_s": 1435.7832106696442,
+      "nnls_end_s": 2910.8595700841397,
+      "chunk_wall_sum_s": 24644.350247506052,
+      "n_chunks": 28,
+      "failed": false
+    },
+    {
+      "row": 1,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/turbo_round_test/val4_v3_n12/NGC5139_output/models/orblib_000_001/",
+      "ic_end_s": 20.019159697927535,
+      "int_start_s": 20.796069147065282,
+      "int_end_s": 2055.1043147593737,
+      "merge_end_s": 2098.1195312300697,
+      "nnls_start_s": 2098.128878025338,
+      "nnls_end_s": 3119.4343951391056,
+      "chunk_wall_sum_s": 26473.155302825384,
+      "n_chunks": 28,
+      "failed": false
+    },
+    {
+      "row": 2,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/turbo_round_test/val4_v3_n12/NGC5139_output/models/orblib_000_002/",
+      "ic_end_s": 20.383631623350084,
+      "int_start_s": 20.810687905177474,
+      "int_end_s": 1314.6466119345278,
+      "merge_end_s": 1371.20948811993,
+      "nnls_start_s": 1371.222741886042,
+      "nnls_end_s": 2826.3203519023955,
+      "chunk_wall_sum_s": 24883.144321178086,
+      "n_chunks": 28,
+      "failed": false
+    },
+    {
+      "row": 3,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/turbo_round_test/val4_v3_n12/NGC5139_output/models/orblib_000_003/",
+      "ic_end_s": 20.743938676081598,
+      "int_start_s": 20.818638179451227,
+      "int_end_s": 1959.5607866970822,
+      "merge_end_s": 2006.5761047415435,
+      "nnls_start_s": 2006.587570165284,
+      "nnls_end_s": 3049.906161808409,
+      "chunk_wall_sum_s": 24751.31120283343,
+      "n_chunks": 28,
+      "failed": false
+    }
+  ]
+}

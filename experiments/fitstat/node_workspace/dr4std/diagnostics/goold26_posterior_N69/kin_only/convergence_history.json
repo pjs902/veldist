@@ -1,0 +1,120 @@
+[
+  {
+    "round": 0,
+    "n_models": 69,
+    "y_min": 554663.0303487784,
+    "chi2_temp": 2000.0,
+    "inferred_noise_chi2_at_1k": 1271.437380647371,
+    "basin_10k_loo_rmse": 4743.902261714641,
+    "basin_30k_loo_rmse": 9286.70623009086,
+    "median_basin_epi_dy": 3447.3306805017796,
+    "epi_to_noise_ratio": 2.711364895333281,
+    "epi_to_temp_ratio": 1.72366534025089,
+    "max_param_epi_to_stat": 0.31608429851995007,
+    "logZ": -6.686720004992708,
+    "logZ_abs": -145.35247759218728,
+    "logZ_stat_err": 0.072243326932995,
+    "logZ_epi_std": 0.40627772022467196,
+    "logZ_marg": -6.262291122120686,
+    "logZ_marg_abs": -144.92804870931525,
+    "shift": {
+      "max_mean_shift_sigma": Infinity,
+      "max_std_rel_change": Infinity,
+      "delta_logZ": Infinity
+    },
+    "converged_streak": 0,
+    "params": {
+      "m-bh": {
+        "logarithmic": true,
+        "theta_mean": 3.9616572729050397,
+        "theta_std": 0.2849310044115098,
+        "theta_epi_std": 0.07481423890408376,
+        "epi_to_stat_ratio": 0.2625696668518171,
+        "phys_q16": 4720.221597298299,
+        "phys_q50": 8464.988740046745,
+        "phys_q84": 17662.197080346345,
+        "marg_phys_q16": 4776.014983396858,
+        "marg_phys_q50": 8606.250572587223,
+        "marg_phys_q84": 20831.5161312772
+      },
+      "mscale-sbh": {
+        "logarithmic": true,
+        "theta_mean": 0.10921645647697273,
+        "theta_std": 0.134867926654948,
+        "theta_epi_std": 0.03293681145268954,
+        "epi_to_stat_ratio": 0.2442153021077911,
+        "phys_q16": 0.9063240989665231,
+        "phys_q50": 1.3808643759883208,
+        "phys_q84": 1.7602210736166557,
+        "marg_phys_q16": 0.8284904954999839,
+        "marg_phys_q50": 1.363811909636277,
+        "marg_phys_q84": 1.7235085779656023
+      },
+      "rscale-sbh": {
+        "logarithmic": true,
+        "theta_mean": -0.0053495940739111784,
+        "theta_std": 0.16327548306491063,
+        "theta_epi_std": 0.009243379364346245,
+        "epi_to_stat_ratio": 0.05661216975650603,
+        "phys_q16": 0.6441362844934004,
+        "phys_q50": 0.9756618185451641,
+        "phys_q84": 1.5277719804818974,
+        "marg_phys_q16": 0.6367855307396172,
+        "marg_phys_q50": 0.9957605435853223,
+        "marg_phys_q84": 1.5060691384213654
+      },
+      "q-stars": {
+        "logarithmic": false,
+        "theta_mean": 0.4540731894029939,
+        "theta_std": 0.09210177022937178,
+        "theta_epi_std": 0.029111923435396602,
+        "epi_to_stat_ratio": 0.31608429851995007,
+        "phys_q16": 0.3578076757870221,
+        "phys_q50": 0.456071451387334,
+        "phys_q84": 0.5474054625812358,
+        "marg_phys_q16": 0.3490577215875293,
+        "marg_phys_q50": 0.4583246586402792,
+        "marg_phys_q84": 0.5654380913837316
+      },
+      "p-stars": {
+        "logarithmic": false,
+        "theta_mean": 0.9632633883785496,
+        "theta_std": 0.017455673865198317,
+        "theta_epi_std": 0.00432981316253467,
+        "epi_to_stat_ratio": 0.2480461766169391,
+        "phys_q16": 0.9461310302822468,
+        "phys_q50": 0.9657651105609578,
+        "phys_q84": 0.9801497352363272,
+        "marg_phys_q16": 0.9427529248150592,
+        "marg_phys_q50": 0.9637005464228484,
+        "marg_phys_q84": 0.9794683131778933
+      },
+      "u-stars": {
+        "logarithmic": false,
+        "theta_mean": 0.989715297401512,
+        "theta_std": 0.007780795564509995,
+        "theta_epi_std": 0.001920142308990655,
+        "epi_to_stat_ratio": 0.24677968892395366,
+        "phys_q16": 0.9815670088314317,
+        "phys_q50": 0.9911735370058423,
+        "phys_q84": 0.9973613048050038,
+        "marg_phys_q16": 0.9804634074511128,
+        "marg_phys_q50": 0.9902706810814643,
+        "marg_phys_q84": 0.9970041378328194
+      },
+      "ml": {
+        "logarithmic": false,
+        "theta_mean": 2.896615580898769,
+        "theta_std": 0.06593154555731005,
+        "theta_epi_std": 0.018768520829039848,
+        "epi_to_stat_ratio": 0.2846667808314243,
+        "phys_q16": 2.829013766960685,
+        "phys_q50": 2.8973212510698167,
+        "phys_q84": 2.9654527749503425,
+        "marg_phys_q16": 2.822630965090938,
+        "marg_phys_q50": 2.897133212095987,
+        "marg_phys_q84": 2.970956291592689
+      }
+    }
+  }
+]

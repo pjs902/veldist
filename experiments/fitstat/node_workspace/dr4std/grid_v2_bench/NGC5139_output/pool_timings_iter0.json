@@ -1,0 +1,45 @@
+{
+  "iteration": 0,
+  "total_wall_s": 4564.708350327797,
+  "models": [
+    {
+      "row": 0,
+      "mod_dir": "",
+      "ic_end_s": null,
+      "int_start_s": null,
+      "int_end_s": null,
+      "merge_end_s": null,
+      "nnls_start_s": 1.2972594918683171,
+      "nnls_end_s": 4564.5603038417175,
+      "chunk_wall_sum_s": null,
+      "n_chunks": 0,
+      "failed": false
+    },
+    {
+      "row": 1,
+      "mod_dir": "",
+      "ic_end_s": null,
+      "int_start_s": null,
+      "int_end_s": null,
+      "merge_end_s": null,
+      "nnls_start_s": 1.2972988616675138,
+      "nnls_end_s": 3652.5786934019998,
+      "chunk_wall_sum_s": null,
+      "n_chunks": 0,
+      "failed": false
+    },
+    {
+      "row": 2,
+      "mod_dir": "",
+      "ic_end_s": null,
+      "int_start_s": null,
+      "int_end_s": null,
+      "merge_end_s": null,
+      "nnls_start_s": 1.2973057916387916,
+      "nnls_end_s": 4460.470643458888,
+      "chunk_wall_sum_s": null,
+      "n_chunks": 0,
+      "failed": false
+    }
+  ]
+}

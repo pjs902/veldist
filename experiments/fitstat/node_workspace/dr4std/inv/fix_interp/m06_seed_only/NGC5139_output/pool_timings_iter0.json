@@ -1,0 +1,19 @@
+{
+  "iteration": 0,
+  "total_wall_s": 2323.223593775183,
+  "models": [
+    {
+      "row": 0,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/fix_interp/m06_seed_only/NGC5139_output/models/orblib_000_000/",
+      "ic_end_s": 6.224219838157296,
+      "int_start_s": 6.255397077649832,
+      "int_end_s": 1479.3174542188644,
+      "merge_end_s": 1532.3361017797142,
+      "nnls_start_s": 1532.3768599061295,
+      "nnls_end_s": 2323.1337448004633,
+      "chunk_wall_sum_s": 23543.134700673632,
+      "n_chunks": 28,
+      "failed": false
+    }
+  ]
+}

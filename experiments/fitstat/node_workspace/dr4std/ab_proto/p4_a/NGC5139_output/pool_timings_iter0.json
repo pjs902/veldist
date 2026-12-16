@@ -1,0 +1,32 @@
+{
+  "iteration": 0,
+  "total_wall_s": 6691.122518182965,
+  "models": [
+    {
+      "row": 0,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/ab_proto/p4_a/NGC5139_output/models/orblib_000_000/",
+      "ic_end_s": 14.322906740941107,
+      "int_start_s": 15.097477627918124,
+      "int_end_s": 1969.4660480918828,
+      "merge_end_s": 2064.263566482812,
+      "nnls_start_s": 2064.3015959048644,
+      "nnls_end_s": 4397.245013495907,
+      "chunk_wall_sum_s": 39595.22153468779,
+      "n_chunks": 28,
+      "failed": false
+    },
+    {
+      "row": 1,
+      "mod_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/ab_proto/p4_a/NGC5139_output/models/orblib_000_001/",
+      "ic_end_s": 15.01990597997792,
+      "int_start_s": 15.111313002882525,
+      "int_end_s": 3702.2829898358323,
+      "merge_end_s": 3781.3717586889397,
+      "nnls_start_s": 3781.384628330823,
+      "nnls_end_s": 6581.25375661999,
+      "chunk_wall_sum_s": 48275.90014176932,
+      "n_chunks": 28,
+      "failed": false
+    }
+  ]
+}

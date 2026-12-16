@@ -1,0 +1,9 @@
+set -euo pipefail
+export PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7 MKL_NUM_THREADS=6 OMP_NUM_THREADS=6
+PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python; P=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/proto; S=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/split
+echo "== 005 T2 pass 1"; $PY -u $P/direct_exact.py eval $P/cache_005_s4243b us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_005_seed4243b/w_us0_p1.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"
+echo "== 005 T2 pass 2"; $PY -u $P/direct_exact.py eval $P/cache_005_s4243b us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_005_seed4243b/w_us0_p2.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"
+echo "== 005 T2 pass 3"; $PY -u $P/direct_exact.py eval $P/cache_005_s4243b us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_005_seed4243b/w_us0_p3.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"
+echo "== 008 T2 pass 1"; $PY -u $P/direct_exact.py eval $P/cache_008_s4243 us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_008_seed4243/w_us0_p1.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"
+echo "== 008 T2 pass 2"; $PY -u $P/direct_exact.py eval $P/cache_008_s4243 us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_008_seed4243/w_us0_p2.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"
+echo "== 008 T2 pass 3"; $PY -u $P/direct_exact.py eval $P/cache_008_s4243 us /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/noise/orblib_007_008_seed4243/w_us0_p3.npz --threads 6 | grep -a -E "^F |hst_pm|gaia_pm|veldist|intrinsic"

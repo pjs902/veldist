@@ -1,0 +1,3 @@
+export XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"; export JAX_PLATFORMS=cpu
+IFS='|' read -ra SPECS <<< 'addback 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 '
+for spec in "${SPECS[@]}"; do set -- $spec; t=$1; shift; /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/.venv/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/c1c.py $t "$@" 2>>/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/logs/c1c_$t.err | grep --line-buffered "^@@" | cut -c3- >> /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/results_c1c/c1c4_$t.jsonl; done

@@ -1,0 +1,1 @@
+MKL_NUM_THREADS=16 OMP_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1 /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/diagnostics/gaia_anisotropy_feasibility.py

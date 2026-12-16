@@ -1,0 +1,1 @@
+bash /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/regrid_lane.sh /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/regrid/lane1.txt /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7

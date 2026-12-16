@@ -1,0 +1,1 @@
+MKL_NUM_THREADS=16 PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-pool /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/fort_prof/bench_nnls.py

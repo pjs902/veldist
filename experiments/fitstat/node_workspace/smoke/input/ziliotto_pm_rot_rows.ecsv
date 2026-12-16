@@ -1,0 +1,16 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: superbin, datatype: int64}
+# - {name: component, datatype: string}
+# - {name: mu, datatype: float64}
+# - {name: dmu, datatype: float64}
+# meta: !!omap
+# - {frame: 'x-East, AvdM10 centre; mu_T = t_hat . mu, t_hat = (-y, x)/r (E, N); omega Cen negative'}
+# - {source: relative_pm/outer_fields_gaia.ecsv via build_outer_rotation_rows.py}
+# - {units: km/s}
+# - {kms_per_masyr: 26.04414218}
+# schema: astropy-2.0
+superbin component mu dmu
+0 pmT -7.013856645383054 0.5212009030049394
+1 pmT -4.844543658901543 1.0454203425332464

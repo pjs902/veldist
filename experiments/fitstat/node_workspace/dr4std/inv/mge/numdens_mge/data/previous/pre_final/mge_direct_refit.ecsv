@@ -1,0 +1,43 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: I, unit: solLum / pc2, datatype: float64}
+# - {name: sigma, unit: arcsec, datatype: float64}
+# - {name: q, datatype: float64}
+# - {name: PA_twist, datatype: float64}
+# meta: !!omap
+# - comments: ['MGE of omega Cen (NGC 5139), numdens/mge/refit Task 9a. Input frame: x East (DYNAMITE); Gaussians are orientation-free
+#       here.', 'variant: FINAL, frozen 2026-10-28 (user decision). Fit by scripts/run_final.py: K=0 extra free Gaussian(s) (sigma 30-200
+#       arcsec), no core q-smoothness, anchor 3%, q >= cos 40 deg, --mono, q(sigma) smoothness tau 0.2; inner eight JWST Gaussians (sigma
+#       <= 30 arcsec) exactly round (q = 1), free L and sigma.', 'source: outputs/fit_direct_refit.npz[comp] (= outputs/final/fit_final_K0.npz)',
+#     'decisions: D24 D31 (common PA, no twist); D66 (final dataset selection, inner q = 1, K choice); FINAL, frozen 2026-10-28 (user
+#       decision)', 'band: DECam r calibrated to SDSS r (AB) via Gaia DR3 XP synthetic photometry (D12); total-flux zero point zp = 28.7840
+#       mag (zp_sys = 0.03, D13); m = zp - 2.5 log10(ADU), ADU = total counts in 920 s', 'Msun = 4.65 (SDSS r AB; Willmer 2018, ApJS 236,
+#       47, table ''Magnitudes of the Sun''); I in Lsun/pc2 = peak SB of each Gaussian', distance D = 5.494 kpc (sigma in arcsec is distance-independent),
+#     'centre (fixed, AvdM10): RA = 201.6970988 deg, Dec = -47.4794533 deg', 'PA_twist = 0 for all Gaussians (D24/D31): model major axis
+#       = aperture frame PA = 104.3 deg. Photometric PA = 105.23 deg; photometric minus kinematic offset = 0.93 deg (not applied; D25).',
+#     'Twist sign convention (pinned by tests/test_export.py): PA_twist = -1 * (PA_sky - aperture PA).', 'q values > 0.9999 are clipped
+#       to 0.9999 (DYNAMITE''s own clip, peak I kept)', 'numdens git: 7e336b8 nmf: write-up rewritten as an 8-page current-state note
+#       (polluters that work/fail, required burning conditions, model build) (+ uncommitted changes in working tree)', 'dynamite git:
+#       6d54a6a Regrid ml-rescaled orbit histograms with a cubic spline of the cumulative distribution (+ uncommitted changes in working
+#       tree)', 'shape inputs: FITTED radial: JWST <= 150, Gaia VB21 sector points, Gaia DR3 members 20-80 arcmin; FITTED shape (isophote
+#       b/a): oMEGACat HST S12 safe 111-265 arcsec (stat (+) sys), S12 caution 72 and 89 arcsec (error inflated by the faint-star completeness
+#       sensitivity 0.095 / 0.057), Gaia members bins 434-2009 arcsec. CHECK-ONLY (plotted, chi2 reported, not fitted): DECam + WFI shape,
+#       Geyer+83, DECam radial rings, Calamida+20, Pancino+03. Inner Gaussians (sigma <= 30 arcsec) fixed exactly round (q = 1)', 'date:
+#       2026-10-28, FINAL, frozen 2026-10-28 (user decision)']
+# schema: astropy-2.0
+I sigma q PA_twist
+83.91169400069326 0.9029560322903918 0.9999 0.0
+6.336012622270371e-10 1.2610975232359463 0.9999 0.0
+5.313702466625033e-14 3.66807177374638 0.9999 0.0
+49.42069057881013 4.700594170280348 0.9999 0.0
+0.0013596553336456046 5.059946032892077 0.9999 0.0
+0.06819120291923617 15.89261190336901 0.9999 0.0
+528.7008603895703 17.0554566474419 0.9999 0.0
+1.985991175558174e-06 21.645125687897753 0.9999 0.0
+15.195274637208229 886.0505701150427 0.9654486294153027 0.0
+3307.7108887377126 99.09496852346084 0.9054850721040932 0.0
+3043.3557619909475 240.2241035095436 0.8765948215522454 0.0
+327.75115995775684 412.91616677983774 0.839524035594132 0.0
+132.07110353214043 556.1668101178715 0.9684484933928983 0.0
+0.42433952956260956 1771.2269636726624 0.9739353428566216 0.0

@@ -1,0 +1,5 @@
+set -euo pipefail
+export MKL_NUM_THREADS=16 OMP_NUM_THREADS=16 PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7
+cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1
+/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/regrid_one.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/config.yaml orblib_001_001/ml02.96 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/result.npz
+/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/ml_stretch_exact.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/config.yaml orblib_001_001/ml02.96 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/result.npz /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/exact.npz

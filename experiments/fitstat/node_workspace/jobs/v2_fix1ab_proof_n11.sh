@@ -1,0 +1,1 @@
+OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=16 /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/diagnostics/test_v2_fix1ab_proof.py

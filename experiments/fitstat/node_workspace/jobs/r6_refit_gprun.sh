@@ -1,0 +1,3 @@
+export PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7 OMP_NUM_THREADS=4 MKL_NUM_THREADS=4
+cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/paper_figs
+/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python r6_regrid_profile.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/NGC5139_output/all_models.ecsv /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/regrid/results /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/enclosed_mass.npz /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/r6_refit.pdf

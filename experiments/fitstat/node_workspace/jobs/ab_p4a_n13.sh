@@ -1,0 +1,1 @@
+env -u KMP_AFFINITY -u OMP_WAIT_POLICY OMP_PROC_BIND=false KMP_BLOCKTIME=0 OPENBLAS_NUM_THREADS=1 /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/ab_proto/run_p4_ab.py --preset p4_a --total-cores 32

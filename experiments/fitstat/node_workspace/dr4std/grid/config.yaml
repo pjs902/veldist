@@ -1,0 +1,343 @@
+# PAPER-1 CANDIDATE GRID (2026-12-10). Derived from gprun/config_stage3.yaml (production, user-confirmed).
+# Standard veldist histograms + DYNAMITE diag chi2 (no laplace keys). All-new Gaia DR4 products:
+#   PM hist (K=27, 69 bins, r>=300"), RVS veldist (18 bins, R>=6' only: inner 6 bins blended, dropped),
+#   MGE = DR4 refit with the D67 2" inner sigma floor (inv/mge/.../dr4_floor2), min q_obs 0.766 (40 deg floor).
+# HST/MUSE/LVM unchanged (11-17 pack). Pack: dr4std/grid/input/NGC5139_dr4grid_xeast (dr4std/mkpack_grid.py).
+# q range 0.20-0.75 (theta 40.8-76.4 deg on this MGE), step rescaled; ml range shifted ~3.6% down (DR4 light +3.7%).
+# Fresh table: 24 Sobol points, then GP batches of 12; escape-feasibility prior unchanged (surrogate rebuilt from this MGE).
+# PRODUCTION (per-star likelihood on HST, Gaia, MUSE; LVM stays GH chi2). Derived from PM_grid/sBH_GP_grid_v4/config.yaml.
+# sBH_GP_grid_v4: BayesOptGenerator (GP/qLogNEI) over (bh.m, q, p, u, ml,
+# sBH mscale, sBH rscale). Changes from v3: new input pack
+# (input/NGC5139_addback_input_xeast/, new stellar MGE and kinematics), the
+# sBH component is the fixed cmc5e3 dark-remnant MGE (StellarBlackHolesMGE,
+# physical Msun/pc^2) with free log mass and radius factors, and action-space
+# orbit initial conditions (initial_conditions: actions). Plummer IMBH, the
+# disabled NFW, the fast-star escape-velocity penalty (Chi2Ext) and the
+# solver settings are unchanged from v3.
+# Launch with the grid driver run_sBH_GP_grid.py (imports grid_env first ->
+# ENV_mkl, 8 MKL threads per solve). NOT launched without an explicit go.
+---
+system_attributes:
+    distMPc: 0.005494
+    name: "NGC5139"
+
+system_components:
+    bh:
+        parameters:
+            m:
+                par_generator_settings:
+                    lo: 3.5  # log10 Msun (3162); axial start step = 0.1 x range = 0.15 dex
+                    hi: 5.0
+                    step: 0.1
+                    minstep: 0.
+                fixed: False
+                value: 4.30103
+                logarithmic: True
+                LaTeX: "$M_\\mathrm{BH}/M_\\odot$"
+            a:
+                fixed: True
+                value: 0.01
+                LaTeX: "$a_\\mathrm{BHs}$"
+        type: "Plummer"
+        include: True
+        contributes_to_potential: True
+
+    sbh:
+        # Dark-remnant MGE from the cmc5e3 CMC model
+        # (input/.../mge_cmc5e3_dark_remnants_compact.txt -> mge_sbh_cmc5e3.ecsv):
+        # 11 Gaussians, physical Msun/pc^2, sigma in arcsec, q = 1. Total
+        # 4.7e4 Msun at 5.494 kpc. mscale multiplies the mass, rscale every
+        # sigma at fixed mass; both log10, 0.5x-2x around the file's profile.
+        parameters:
+            mscale:
+                par_generator_settings:
+                    lo: -0.30103
+                    hi: 0.30103
+                    step: 0.05
+                    minstep: 0.01
+                fixed: False
+                value: 0.0
+                logarithmic: True
+                LaTeX: "$f_{M,\\mathrm{sBH}}$"
+            rscale:
+                par_generator_settings:
+                    lo: -0.30103
+                    hi: 0.30103
+                    step: 0.05
+                    minstep: 0.01
+                fixed: False
+                value: 0.0
+                logarithmic: True
+                LaTeX: "$f_{r,\\mathrm{sBH}}$"
+        type: "StellarBlackHolesMGE"
+        mge_pot: "mge_sbh_cmc5e3.ecsv"
+        include: True
+        contributes_to_potential: True
+
+    dh:
+        parameters:
+            c: # concentration
+                par_generator_settings:
+                    lo: 0.0
+                    hi: 20.0
+                    step: 2.0
+                    minstep: 0.1
+                fixed: True
+                value: 5.0
+                LaTeX: "$C$"
+            f: # dark-matter fraction M200/M*
+                par_generator_settings:
+                    lo: -10.0
+                    hi: -5.0
+                    step: 0.1
+                    minstep: 0.1
+                logarithmic: True
+                fixed: True
+                value: -6.0
+                LaTeX: "$\\log(M_{200}/M_*)$"
+        type: NFW
+        include: True
+        contributes_to_potential: False
+
+    stars:
+        parameters:
+            q: # intrinsic flattening (C/A) -- one of the three free viewing-angle params
+                par_generator_settings:
+                    lo: 0.20  # DR4 MGE: theta 40.8 deg
+                    hi: 0.75  # DR4 MGE min q_obs 0.766 (40 deg floor): theta 76.4 deg
+                    step: 0.05  # 0.04 x (0.55/0.43 range)
+                    minstep: 0.025
+                fixed: False
+                value: 0.4084044281358937  # gprun best (theta 44.58 deg) re-expressed on the DR4 MGE (smoke B)
+                LaTeX: "$q$"
+            p: # intrinsic flattening (B/A) -- one of the three free viewing-angle params
+                par_generator_settings:
+                    lo: 0.90
+                    hi: 0.999
+                    step: 0.02
+                    minstep: 0.01
+                fixed: False
+                value: 0.99
+                LaTeX: "$p$"
+            u: # sigma_obs / sigma_intrinsic -- one of the three free viewing-angle params
+                par_generator_settings:
+                    lo: 0.95
+                    hi: 0.9999
+                    step: 0.02
+                    minstep: 0.01
+                fixed: False
+                value: 0.999
+                LaTeX: "$u$"
+        type: "TriaxialVisibleComponent"
+        mge_pot: "mge.ecsv"
+        mge_lum: "mge.ecsv"
+        include: True
+        contributes_to_potential: True
+        kinematics:
+            veldist:
+                weight: 1.0
+                type: BayesLOSVD
+                datafile: "veldist_kinematics.ecsv"
+                aperturefile: "veldist_aperture.dat"
+                binfile: "veldist_bins.dat"
+            hst_pm:
+                weight: 1.0
+                type: ProperMotions
+                datafile: "hst_veldist_pm_2dhist.npz"
+                aperturefile: "hst_veldist_aperture.dat"
+                binfile: "hst_veldist_bins.dat"
+            lvm:
+                weight: 1.0
+                type: GaussHermite
+                datafile: "lvm_kins.ecsv"
+                aperturefile: "lvm_aperture.dat"
+                binfile: "lvm_bins.dat"
+            gaia_pm:
+                weight: 1.0
+                type: ProperMotions
+                datafile: "gaia_veldist_pm_2dhist.npz"
+                aperturefile: "gaia_veldist_aperture.dat"
+                binfile: "gaia_veldist_bins.dat"
+            rvs:
+                weight: 1.0
+                type: BayesLOSVD
+                datafile: "rvs_veldist_kinematics.ecsv"
+                aperturefile: "rvs_veldist_aperture.dat"
+                binfile: "rvs_veldist_bins.dat"
+
+    vesc:
+        # Fast-star escape-velocity penalty (Haeberle et al. 2024): one-sided
+        # chi2 added to chi2/kinchi2/kinmapchi2 after each weight solve.
+        # 'strict' = hard floor (no penalty unless a fast star is above the
+        # model's escape speed at its projected radius).
+        type: Chi2Ext
+        parameters:  # DYNAMITE requires at least one; unused by the class, fixed
+            a:
+                par_generator_settings:
+                    lo: 0.0
+                    hi: 1.0
+                    step: 0.1
+                    minstep: 0.01
+                fixed: True
+                value: 0.0
+                LaTeX: "$\\chi^2$ EXT a"
+        ext_module: "dynamite_analysis.escape_chi2"
+        ext_class: "EscapeVelocityChi2Ext"
+        # 2026-11-12: weight 0 -- kinchi2 stays purely kinematic; the escape
+        # constraint is applied by the generator (generator_settings.
+        # escape_feasibility below). Component kept so the table's a-vesc /
+        # chi2_ext_added columns stay valid. Rows rescored by
+        # escape_restart/rescore_table.py (old strict penalty removed).
+        ext_class_args: {mode: "bound", weight: 0.0}
+        ext_chi2: "chi2"
+        include: True
+
+system_parameters:
+    ml:
+        par_generator_settings:
+            lo: 2.4  # 2.5-3.5 shifted ~3.6% down (DR4 MGE light +3.7%)
+            hi: 3.4
+            step: 0.2
+            minstep: 0.1
+        fixed: False
+        value: 2.955
+        LaTeX: "$Y_\\mathrm{r}$"
+
+###############################################################################
+# SECTION 2: SETTINGS
+###############################################################################
+
+orblib_settings:
+    nE: 30
+    logrmin: -0.5
+    logrmax: 3.7
+    nI2: 25 # must be >= 4
+    nI3: 20
+    dithering: 3
+    quad_nr: 40
+    quad_nth: 20
+    quad_nph: 20
+    orbital_periods: 200
+    sampling: 50000
+    starting_orbit: 1
+    number_orbits: -1
+    accuracy: "1.0d-5"
+    random_seed: 4242
+    initial_conditions: actions  # action-space start points (needs agama)
+
+weight_solver_settings:
+    type: "NNLS"
+    number_GH: 2
+    GH_sys_err: "0.0 0.0 0.0 0.0 0.3 0.3 0.6 0.6"
+    lum_intr_rel_err: 0.01
+    sb_proj_rel_err: 0.02
+    # --- optional optimizations, all turned on ---
+    nnls_dtype: "float32"
+    stream_orblib_reads: True
+    nnls_solver: "admm"
+    gram_blockwise: True
+    gram_chunk_rows: 8192
+    gram_aperture_group: 128
+    admm_alpha: 1.9
+    admm_tol: 1.0e-10
+    admm_free_p: True
+    ridge_lambda: 0.03
+
+parameter_space_settings:
+    generator_type: "BayesOptGenerator"
+    which_chi2: "kinchi2"
+    # every model integrates its own orbit library at its own ml (no
+    # velocity rescaling, also for the axial warm-start's ml steps)
+    reuse_orblib_across_ml: False
+    generator_settings:
+        batch_size: 12
+        n_orblib_configs: 12
+        n_ml_per_config: 1
+        # Axial cold-start (NOT Sobol): warmup_mode initial_guess builds the
+        # 1+2*n_free = 15-point axial queue (center +/-(initial_step_size)
+        # per axis, normalized) around the explicit initial_guess below, then
+        # goes straight to GP/qLogEI. Preferred over Sobol here because (i)
+        # we HAVE a sensible center (sBH_grid values + Zhao scale, with sBH
+        # mass at the log-midpoint since Zhao 175700 is above the 150k cap),
+        # and (ii) axial gives the GP clean 1-D derivatives along each axis
+        # instead of 24 scattered Sobol points. n_initial_random is unused in
+        # this mode but config_reader.validate() requires the key regardless.
+        warmup_mode: "sobol"  # fresh table: 24 Sobol points (2 batches of 12), then GP
+        n_initial_random: 24
+        # Physical (linear) values; log params are log10'd internally.
+        # Center: v3 starting values for bh/p/u/ml; q for inclination 44 deg; sBH MGE as given.
+        initial_guess:
+            m-bh: 20000.0
+            q-stars: 0.4084044281358937  # theta 44.6 deg on the DR4 MGE
+            p-stars: 0.99
+            u-stars: 0.999
+            ml: 2.955
+            mscale-sbh: 1.0
+            rscale-sbh: 1.0
+        initial_step_size: 0.1
+        # 2026-09-22: qLogEI -> qLogNEI. qLogEI's best_f is the best
+        # OBSERVED chi2, which assumes noiseless evaluations; the GP here
+        # fits sigma ~ 4400, so that target is biased and the acquisition
+        # went flat for six consecutive batches (measured offline on the
+        # frozen 63-model table: qLogEI max EI 6.5e-28 vs qLogNEI 1.2e+03
+        # over the same trust region). qLogNEI takes no best_f.
+        acquisition_type: "qLogNEI"
+        # trust_region back ON for v2 (was OFF to seed diversity): two GP
+        # batches have landed in v1 (42 rows), so the TR box around the best
+        # now contains diverse training points and qLogEI acquires properly
+        # instead of snapping to existing rows. Keeps proposals near the
+        # well-behaved region (the v1 edge excursions caused multi-day
+        # integrator tails); re-disable only if acquisition collapses.
+        trust_region: True
+        # 2026-11-12: known fast-star escape constraint (constrained BO).
+        # P(x) = prod_i Phi((v_esc(r2D_i) - v2D_i)/err_i), strict geometry.
+        # Acquisition = EI x P per batch point; incumbent / trust-region
+        # centre = best kinchi2 with P >= Phi(-1); no model with
+        # P < Phi(-2) is ever integrated. See dynamite_analysis/
+        # escape_feasibility.py.
+        escape_feasibility:
+            module: dynamite_analysis.escape_feasibility
+            class: EscapeFeasibility
+            # fast_stars: Haeberle+24 now; add NIRSpec vlos/vlos_err columns
+            # to this file when available (3D speeds; nothing else changes)
+            args: {p_incumbent: 0.15865525393145707, p_propose: 0.022750131948179195,
+                   fast_stars: "/nexus/posix0/MIA-astro-env/nneum/pesmith/PM_grid/sBH_GP_grid_v4/escape_restart/fast_stars.ecsv",
+                   imbh_offset: [-0.38, 0.41]}  # 2026-11-14: IMBH escape term at the 3D minimum-mass position (escape_sensitivity.py); kinematics keep the IMBH at AvdM10
+    stopping_criteria:
+        # 2026-09-15: it2 worsened best by -18837 (357975 vs 339138).
+        # One non-improving TR batch is not convergence: tolerate worsening
+        # down to -50000, backstopped by n_max_mods. Revisit if the GP
+        # flatlines for 2+ consecutive batches.
+        min_delta_chi2_abs: -50000
+        # 2026-09-22: 60 -> 180. The table already holds 63 done models,
+        # so the old gate tripped at the TOP of ModelIterator's loop
+        # (model_iterator.py:233) and a resume stopped before generating
+        # anything. 180 buys ~10 further batches of 12.
+        n_max_mods: 98  # 24 Sobol + 6 GP batches of 12 (+ duplicates slack)
+        n_max_iter: 10  # fresh table; n_max_mods is the binding cap
+
+io_settings:
+    input_directory: "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/input/NGC5139_dr4grid_xeast/"
+    output_directory: "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/NGC5139_output/"
+    all_models_file: "all_models.ecsv"
+
+multiprocessing_settings:
+    # 2026-12-11 PooledModelIterator (dynamite-pool, branch feature/pooled-orblib-chunks):
+    # Energy-graded contiguous box chunks + 4 equal tube chunks dispatched into
+    # one shared worker pool (strictly model-grouped LPT), with race-free
+    # interpolgrid gating and pipelined NNLS capped at ncpus_weights.
+    # Byte-for-byte SHA-256 identical to SplitModelIterator (zero science change).
+    total_cores: 64
+    ncpus: 12
+    modeliterator: PooledModelIterator
+    orblib_chunks: 1
+    orblib_box_chunks: 24
+    orblib_tube_chunks: 4
+    orblib_box_chunk_weights: "energy_graded"
+    orblib_workers: 64
+    orblib_mkl_threads: 16
+    ncpus_weights: 3  # 3 x 16 MKL threads = 48 cores during solves (~180-220 GB); dynamically deducted from total_cores
+    ncpus_weights_maxtasksperchild: 3
+
+legacy_settings:
+    directory: "/nexus/posix0/MIA-astro-env/nneum/pesmith/dynamite-escape-feasibility/legacy_fortran"  # gprun: compiled, sources identical to the fork

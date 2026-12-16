@@ -1,0 +1,26 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: superbin, datatype: int64}
+# - {name: component, datatype: string}
+# - {name: mu, datatype: float64}
+# - {name: dmu, datatype: float64}
+# meta: !!omap
+# - {frame: 'x-East (NGC5139_relative_input_xeast): pm1=pm.a_hat, pm2=pm.b_hat, a_hat=(sinPA,cosPA) in (E,N), PA=104.3, b_hat=(-cosPA,sinPA)'}
+# - {units: 'mu, dmu in km/s (KMS_PER_MASYR=26.04414, D=5494 pc)'}
+# - {centre: 'AvdM10 (201.696833, -47.479569)'}
+# - {rings: '0-300 arcsec, 30 arcsec'}
+# - {error: bootstrap + 0.02 mas/yr floor in quadrature}
+# - {component_note: 'pmT = tangential about the centre, x-East CCW (negative for omega Cen); NOT pm1/pm2'}
+# schema: astropy-2.0
+superbin component mu dmu
+0 pmT -1.211720724577477 1.1191717276566324
+1 pmT -2.5005710040642892 0.7136751266063608
+2 pmT -3.441237847349654 0.6465638568309413
+3 pmT -5.768943742966176 0.5963442153932548
+4 pmT -6.522503490123803 0.5907360666180649
+5 pmT -6.73668205468873 0.5618490232797191
+6 pmT -7.00732744539958 0.5721044625692128
+7 pmT -7.01179885295459 0.5636814283723184
+8 pmT -7.507229510041113 0.5659355886579153
+9 pmT -6.776349228124482 0.6063213867621351

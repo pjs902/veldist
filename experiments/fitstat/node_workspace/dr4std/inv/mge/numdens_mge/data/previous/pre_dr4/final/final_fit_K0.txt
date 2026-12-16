@@ -1,0 +1,8 @@
+
+fit final_K0 {'nextra': 0, 'tau_core': None, 'anchor_tol': 0.03, 'force': False} fitted: ['JWST', 'Gaia VB21', "Gaia DR3 members (20-80')", 'oMEGACat HST', 'Gaia members'] 
+  starts (cost = chi2 incl. priors/penalties): [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+ chi2 per dataset: {"JWST": {"chi2": 109.43, "N": 75, "chi2n": 1.459, "fitted": true}, "DECam rings": {"chi2": 110.0, "N": 32, "chi2n": 3.437, "fitted": false}, "Gaia VB21": {"chi2": 240.14, "N": 270, "chi2n": 0.889, "fitted": true}, "Gaia DR3 members (20-80')": {"chi2": 304.86, "N": 187, "chi2n": 1.63, "fitted": true}, "oMEGACat HST": {"chi2": 2.69, "N": 8, "chi2n": 0.336, "fitted": true}, "DECam + WFI": {"chi2": 14.12, "N": 2, "chi2n": 7.061, "fitted": false}, "Gaia members": {"chi2": 1.1, "N": 4, "chi2n": 0.275, "fitted": true}, "Geyer et al. 1983": {"chi2": 17.62, "N": 12, "chi2n": 1.468, "fitted": false}}
+ fitted total 658.22; b/a {30: 0.9491, 50: 0.909, 70: 0.9006, 90: 0.8997, 120: 0.8984, 170: 0.8946, 210: 0.8901, 265: 0.8829, 430: 0.8754, 800: 0.8822, 1300: 0.9417, 2000: 0.9663}
+ Gaussians sigma, q, Lfrac: [[2.0, 1.0, 0.0], [2.0, 1.0, 0.0], [3.8316, 1.0, 0.0], [4.4764, 1.0, 0.0], [4.5299, 1.0, 0.0], [17.1328, 1.0, 0.0001], [17.1415, 1.0, 0.0004], [17.1612, 1.0, 0.0], [99.095, 0.9055, 0.104], [240.2241, 0.8766, 0.5444], [412.9162, 0.8395, 0.1659], [556.1668, 0.9684, 0.1399], [886.0506, 0.9654, 0.0407], [1771.227, 0.9739, 0.0046]]
+ i_min 32.91; starts at best minimum: 24 of 24; objective offsets of the best 6: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+
