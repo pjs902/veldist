@@ -18,35 +18,6 @@ import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
 import numpy as np
 
-# Publication-grade styling (high-contrast, colorblind-safe Okabe-Ito)
-mpl.rcParams.update({
-    "text.usetex": False,
-    "mathtext.fontset": "dejavusans",
-    "font.family": "sans-serif",
-    "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
-    "font.size": 10.5,
-    "axes.titlesize": 11.2,
-    "axes.titleweight": "bold",
-    "axes.labelsize": 10.2,
-    "xtick.labelsize": 9.3,
-    "ytick.labelsize": 9.3,
-    "xtick.direction": "in",
-    "ytick.direction": "in",
-    "xtick.top": True,
-    "ytick.right": True,
-    "legend.fontsize": 8.6,
-    "figure.titlesize": 12.6,
-    "figure.titleweight": "bold",
-    "axes.spines.top": True,
-    "axes.spines.right": True,
-    "axes.linewidth": 0.9,
-    "axes.grid": True,
-    "grid.alpha": 0.22,
-    "grid.linestyle": "--",
-    "savefig.dpi": 240,
-    "savefig.bbox": "tight",
-})
-
 C_LEG = "#C0392B"      # Legacy crimson
 C_TURBO = "#0072B2"    # Turbo deep blue
 C_TEAL = "#009E73"     # Verified / exact teal
@@ -61,7 +32,7 @@ OUT_DIR.mkdir(parents=True, exist_ok=True)
 
 
 def save_fig(fig: plt.Figure, stem: str) -> None:
-    fig.savefig(OUT_DIR / f"{stem}.png", dpi=240, bbox_inches="tight")
+    fig.savefig(OUT_DIR / f"{stem}.png", bbox_inches="tight")
     fig.savefig(OUT_DIR / f"{stem}.pdf", bbox_inches="tight")
     plt.close(fig)
     print(f"Saved {OUT_DIR / (stem + '.png')}")

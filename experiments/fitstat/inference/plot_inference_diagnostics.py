@@ -23,18 +23,6 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 
-plt.rcParams.update({
-    "text.usetex": False,
-    "font.size": 9.5,
-    "axes.titlesize": 10.5,
-    "axes.labelsize": 9.5,
-    "xtick.labelsize": 8.0,
-    "ytick.labelsize": 8.0,
-    "legend.fontsize": 8.2,
-    "figure.dpi": 150,
-    "savefig.bbox": "tight",
-})
-
 _NAVY = "#1b3a6b"
 _CRIMSON = "#c0392b"
 _TEAL = "#16837c"
@@ -251,7 +239,7 @@ def plot_corner_7d(out_dir: str) -> str:
                 bbox=dict(boxstyle="round,pad=0.4", fc="#f7f9fc", ec="#ccd6e0"))
 
     out_path = os.path.join(out_dir, "corner_7d.png")
-    fig.savefig(out_path, dpi=150)
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -349,7 +337,7 @@ def plot_convergence_history(out_dir: str) -> Optional[str]:
     fig.suptitle("Active-GP + Surrogate pocoMC Convergence Dashboard", fontsize=12.5, fontweight="bold", y=1.01)
     fig.tight_layout()
     out_path = os.path.join(out_dir, "convergence_history.png")
-    fig.savefig(out_path, dpi=150)
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -470,7 +458,7 @@ def plot_gp_calibration(out_dir: str) -> Optional[str]:
     fig.suptitle("GP Surrogate Calibration & Out-of-Sample Verification Audit", fontsize=12.5, fontweight="bold", y=1.01)
     fig.tight_layout()
     out_path = os.path.join(out_dir, "gp_calibration.png")
-    fig.savefig(out_path, dpi=150)
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return out_path
 
@@ -618,7 +606,7 @@ def plot_corner_vesc_comparison(dir_on: str, dir_off: str, out_path: str) -> str
     )
     leg_ax.text(0.02, 0.04, info_txt, transform=leg_ax.transAxes, fontsize=8.5, family="monospace",
                 bbox=dict(boxstyle="round,pad=0.4", fc="#f7f9fc", ec="#ccd6e0"))
-    fig.savefig(out_path, dpi=150)
+    fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
     return out_path
 

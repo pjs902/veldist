@@ -12,10 +12,6 @@ import os
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
-matplotlib.rcParams["text.usetex"] = False
-matplotlib.rcParams["font.size"] = 9.5
-matplotlib.rcParams["axes.titlesize"] = 10.5
-matplotlib.rcParams["axes.labelsize"] = 9.0
 import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm
 
@@ -59,7 +55,7 @@ def make_2d_maps() -> list[str]:
         ("Gaia DR4 RVS $\\sigma$", "rvs", "sig", 130, 2500, False, "inferno"),
     ]
 
-    fig, axes = plt.subplots(len(rows_los), 4, figsize=(16.8, 22.0), dpi=150)
+    fig, axes = plt.subplots(len(rows_los), 4, figsize=(16.8, 22.0))
     for r_idx, (rlabel, dname, kind, ptsz, lim, is_vel, cmap) in enumerate(rows_los):
         cd = coords[dname]
         x = np.asarray(cd["x"], float)
@@ -105,13 +101,13 @@ def make_2d_maps() -> list[str]:
     fig.suptitle("2D Line-of-Sight Kinematic Maps: Data vs Turbo#1 (006_007) vs Legacy#1 (005_004)", fontsize=13.5, fontweight="bold", y=0.995)
     fig.tight_layout(rect=[0, 0, 1, 0.99])
     p_los = os.path.join(AUDIT_DIR, "kin_maps_2d_los.png")
-    fig.savefig(p_los, dpi=150)
+    fig.savefig(p_los)
     plt.close(fig)
 
     # ------------------------------------------------------------------
     # Figure 2: Proper Motion 2D Maps (HST full, HST R<50" core zoom, HST anisotropy sx/sy, Gaia PM full, Gaia sx/sy)
     # ------------------------------------------------------------------
-    fig, axes = plt.subplots(5, 4, figsize=(16.8, 18.5), dpi=150)
+    fig, axes = plt.subplots(5, 4, figsize=(16.8, 18.5))
     pm_rows = [
         ("HST PM $\\sigma_{2D}$ (full)", "hst_pm", "s2d", 8, 320, None),
         ("HST PM $\\sigma_{2D}$ (IMBH core $R<50''$)", "hst_pm", "s2d", 65, 52, 52.0),
@@ -172,7 +168,7 @@ def make_2d_maps() -> list[str]:
     fig.suptitle("2D Proper-Motion Maps (incl. R < 50\" IMBH Core Zoom): Data vs Turbo#1 vs Legacy#1", fontsize=13.5, fontweight="bold", y=0.995)
     fig.tight_layout(rect=[0, 0, 1, 0.99])
     p_pm = os.path.join(AUDIT_DIR, "kin_maps_2d_pm.png")
-    fig.savefig(p_pm, dpi=150)
+    fig.savefig(p_pm)
     plt.close(fig)
 
     print("Saved 2D maps:", p_los, p_pm)
