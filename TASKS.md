@@ -5,6 +5,7 @@
 2. [agent] Merge feature/turbo-round-lint + feature/turbo-fixes into the production line; exact speed-ups from 13-speedup-scan.md (#1 certified direct finish of ADMM on the active set, #4/#5 Gram packing / single PM read).
 3. [prep + launch] κ calibration on 6 production models; 12–24 models at M_BH 3–10k near the best geometry; posterior with ln L = −χ²/(2κ) + measured σ_mc as GP noise.
 4. [agent drafts] Grid v2 config: PSF=0; new code + fixes; mass rows from audit_reg; M_rad-prior KL only if needed for conditioning; Option-B M/L nested; elliptical Gaia-DR4 HST add-back; intrinsic moments on for final models.
+4b. Regularisation decision (user: must pick one principled, pragmatic scheme). Candidate: quadratic-KL (Pearson) toward the luminous M_rad prior, λ fixed by rule before looking at M_BH (smallest λ that converges with penalty below realisation noise; Δχ²_IMBH flat over ×10 in λ). Decide from audit_reg (bias, iterations) + a re-solve of the rerun_top seed replicas with each scheme (does KL cut seed noise and the kurtosis rings?). No new integration needed.
 5. Paper 1: fill results, regenerate every figure from the final grid, keep it simple.
 
 
