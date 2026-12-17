@@ -47,3 +47,9 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 00:15 A/B scorecards: IMBH Δχ² (100−2e4) invariant to regulariser (11,585–11,709); see 11-regularisation-imbh.md.
 - 00:40 **fix 1 (feature/turbo-fixes 2ea7bb6) PASS**: chunked == monolithic for tube and box libraries at PSF 1.0 and 0; at PSF 0 the fixed exe is byte-identical to the production exe.
 - 01:20 **rerun_top seed 4243 (top 5 models)**: d_kin = +237, −329, +214, −110, −1 vs the grid's seed 4242 → SD of the difference 236 (σ_mc per model ≈ 167). Far smaller than the ~3k measured earlier off the optimum (m06 / low-q model). If seed 4244 confirms, the top-5 ranking (spread 2.1k) is meaningful after all. 08-grid-integrity's "best model only 18%" conclusion used σ≈3k and needs revisiting.
+
+## Overnight results (2026-12-17, UTC)
+- **rerun_top complete.** d_kin vs the grid's seed-4242 value: 012_002 +237/+476/+879 (seeds 4243/4244/4245); 007_001 −329/−477; 013_010 +214/+79; 011_003 −110/−123; 007_003 −1/−18. Pooled per-model σ_mc (seed-only) ≈ 210; largest at the best model (SD ≈ 375 over 4 seeds).
+- **ps_replicas (seed + M/L×(1±1e-6))**: best model d_kin +449, −79 (plus exact reproduction at 4242); 5.5k model +63; 55.8k model +139. So M/L-perturbed realisations scatter at the same level, σ_mc ≈ 200–300 — not the ~3–4k seen at the low-q model off the optimum. 4 of 9 replicas did not print DONE (check logs).
+- **κ (6 production models, exact per-star −2lnL vs diagonal χ²)**: total slope κ ≈ 6.0 (HST 4.8, MUSE 6.4). **Gaia PM: diagonal χ² varies by 12.6k across the 6 models while the exact −2lnL varies by only 529 and with the opposite sign (slope −0.6)** — the Gaia diagonal-χ² differences are not supported by the exact likelihood.
+- Implication: with σ_mc ≈ 250 and κ ≈ 6, the top-5 ranking (spread 2.1k diag ≈ 350 in exact units) is resolved, and 08-grid-integrity's "best only 18%" conclusion is superseded.
