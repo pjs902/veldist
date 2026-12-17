@@ -46,3 +46,4 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 00:15 solver C complete: 8 of 8 production solves converged (KKT gap 1.8e-10 to 1.5e-8). F2 closed.
 - 00:15 A/B scorecards: IMBH Δχ² (100−2e4) invariant to regulariser (11,585–11,709); see 11-regularisation-imbh.md.
 - 00:40 **fix 1 (feature/turbo-fixes 2ea7bb6) PASS**: chunked == monolithic for tube and box libraries at PSF 1.0 and 0; at PSF 0 the fixed exe is byte-identical to the production exe.
+- 01:20 **rerun_top seed 4243 (top 5 models)**: d_kin = +237, −329, +214, −110, −1 vs the grid's seed 4242 → SD of the difference 236 (σ_mc per model ≈ 167). Far smaller than the ~3k measured earlier off the optimum (m06 / low-q model). If seed 4244 confirms, the top-5 ranking (spread 2.1k) is meaningful after all. 08-grid-integrity's "best model only 18%" conclusion used σ≈3k and needs revisiting.
