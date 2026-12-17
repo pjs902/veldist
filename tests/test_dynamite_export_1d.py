@@ -72,5 +72,23 @@ def test_export_sharpen(tmp_path):
     z = np.load(tmp_path / "bayes_losvd_kins_stars.npz")
     ref = _ref(stars[0], solvers[0].grid, sharpen=True)
     assert (ref < 0).any()  # the negative side lobes must survive the sparse cut
-    np.testing.assert_allclose(_dense(z), ref, atol=1e-6 * np.abs(ref).max())
+    assert np.allclose(_dense(z), ref, atol=1e-6 * np.abs(ref).max())
     assert bool(z["LOS_star_sharpened"])
+
+
+def test_write_dynamite_kinematics_normalize_rows(tmp_path):
+    from astropy.table import Table
+
+    solvers = [_solver(0, 30), _solver(1, 25)]
+    a, b = tmp_path / "raw", tmp_path / "norm"
+    write_dynamite_kinematics(solvers, a, _voronoi_metadata(2), normalize_rows=False)
+    write_dynamite_kinematics(solvers, b, _voronoi_metadata(2), normalize_rows=True)
+    t_raw = Table.read(a / "bayes_losvd_kins.ecsv", format="ascii.ecsv")
+    t_norm = Table.read(b / "bayes_losvd_kins.ecsv", format="ascii.ecsv")
+    l_raw = np.column_stack([t_raw[f"losvd_{j}"] for j in range(K)])
+    dl_raw = np.column_stack([t_raw[f"dlosvd_{j}"] for j in range(K)])
+    l_norm = np.column_stack([t_norm[f"losvd_{j}"] for j in range(K)])
+    dl_norm = np.column_stack([t_norm[f"dlosvd_{j}"] for j in range(K)])
+    np.testing.assert_allclose(l_norm.sum(axis=1), 1.0, atol=1e-12)
+    np.testing.assert_allclose(l_norm / dl_norm, l_raw / dl_raw, rtol=1e-12)
+    assert t_norm.meta["losvd_rows_normalised"] is True

@@ -1519,6 +1519,7 @@ def write_dynamite_kinematics(
     bin_flux_mode="nstars",
     star_data=None,
     sharpen=False,
+    normalize_rows=False,
 ):
     """Write Dynamite BayesLOSVD input files for a set of fitted bins.
 
@@ -1629,6 +1630,11 @@ def write_dynamite_kinematics(
     sharpen : bool
         With ``star_data``, write rows ``M @ sharpen_matrix(K, ndim=1)``
         (removes the flat-in-cell ``h^2/6`` variance; has negative lobes).
+    normalize_rows : bool
+        When ``True``, divide each row of ``losvd_j`` and ``dlosvd_j`` by its
+        row sum so every BayesLOSVD row sums to 1 (matching DYNAMITE's
+        ``ProperMotions`` renormalisation while preserving per-cell SNR).
+        Default ``False`` preserves legacy un-normalised marginal medians.
 
     Raises
     ------
@@ -1739,9 +1745,11 @@ def write_dynamite_kinematics(
     data["ybin"] = np.array([bin_metas[i]["ybin"] for i in solved_indices])
 
     # Interleave losvd_j and dlosvd_j columns (required column order).
+    losvd_out = losvd_norm if normalize_rows else losvd_all
+    dlosvd_out = dlosvd_all / losvd_sums if normalize_rows else dlosvd_all
     for j in range(nvbins):
-        data[f"losvd_{j}"] = losvd_all[:, j]
-        data[f"dlosvd_{j}"] = dlosvd_all[:, j]
+        data[f"losvd_{j}"] = losvd_out[:, j]
+        data[f"dlosvd_{j}"] = dlosvd_out[:, j]
 
     table = Table(data)
     # Metadata written in !!omap order to match BayesLOSVD convention.
@@ -1750,6 +1758,8 @@ def write_dynamite_kinematics(
     table.meta["nbins"] = n_solved
     table.meta["nvbins"] = nvbins
     table.meta["PSF"] = psf
+    if normalize_rows:
+        table.meta["losvd_rows_normalised"] = True
 
     kin_path = output_dir / kin_filename
     table.write(str(kin_path), format="ascii.ecsv", overwrite=True)
