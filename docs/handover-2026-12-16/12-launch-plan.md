@@ -75,3 +75,9 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 ## lowmbh batch B + first κ posterior (2026-12-17 ~06:25 UTC)
 - Batch B (12 Sobol points, M_BH 3.6–9.5k, geometry spread over the top-10 range): kinchi2 556,415–574,611, all worse than the grid best (553,258). The low-M_BH valley exists at the two best geometries (batch A), not across the box — geometry/sBH matter more than M_BH.
 - posterior_kappa.py, kinematics only (escape off), κ = 6.0 (measured), σ_mc = 250, 156 models (132 turbo + 24 lowmbh): GP-mean minimum Δ = −3.9k at log M_BH 3.61 (≈4.0k); M_BH q16/q50/q84 (GP-marginalised) = 3.7k / 6.8k / 59k. Still SURROGATE-LIMITED (ESS ≈ 1 per draw; 78% of mass far from models) and the minimum is extrapolated below the best evaluated model — not quotable; needs models around (M_BH 2–6k, best geometries, wider sBH prior) and the M_BH prior floor lowered.
+
+## v3_cells KL and Option-B cells (2026-12-17 ~07:10 UTC)
+- **KL (M_rad prior), λ = 10, plain ADMM: hit the 20,000-iteration cap (4,313 s) — not converged.** Support 7,407 orbits (ridge: 12,968). KL penalty 154 (below the ~250 noise level, so λ=10 passes the penalty rule).
+- KL + direct finish: certificate failed (gap ∞) at 4,000 iterations; weights differ from the plain run by 3.7e-5, Δchi2 +4.3.
+- => In the production setup the quadratic-KL regulariser makes ADMM much WORSE conditioned (463 → >20,000 iterations), opposite to the hope. Needs solver work (diagonal preconditioning/ρ scaling for the 1/p weighting, or a different prior floor) before it can be adopted.
+- Option-B α=0 byte check did not run: AttributeError 'LegacyOrbitLibrary' object has no attribute 'n_hist1d' (test-script bug).
