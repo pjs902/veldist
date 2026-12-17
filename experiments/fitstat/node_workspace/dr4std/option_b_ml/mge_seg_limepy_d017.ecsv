@@ -6,12 +6,19 @@
 # - {name: q, datatype: float64}
 # - {name: PA_twist, datatype: float64}
 # meta: !!omap
-# - comments: [Option-B multi-mass LIMEPY non-BH spherical MGE excess for omega Cen (NGC 5139)., 'Exact outer mge.ecsv sigma_eff knots
-#       (4 spherical q=0.9999 Gaussians, zero ripple); delta=0.17, SB_rms=0.0281 dex.', 'Extra mass fraction at alpha_seg=1: 14.96% of
-#       M_lum.', 'Accuracy across [1, 2500] arcsec: rms=1.87%, max|df_U|(400-2500")=4.35%, max|dM(<r)|=2.52%.']
+# - comments: [Option-B multi-mass LIMEPY non-BH spherical MGE excess for omega Cen (NGC 5139)., 'alpha_seg = 1 is the delta = 0.17 SB-calibrated
+#       BH-free (f_BH = 0) LIMEPY excess (SB rms=0.0306 dex over [5, 2000] arcsec, rt=3121 arcsec = 83.1 pc; eta(30")=0.056, eta(287")=0.033).',
+#     'Observed oMEGACat VI equipartition (eta(30")=0.088+/-0.017, eta(287")=0.049+/-0.009) corresponds to alpha_seg ~ 1.2-1.9 (model-dependent;
+#       retained BHs reduce segregation). Recommended prior: alpha_seg in [0, 1.5].', 'Luminosity-equivalent units [Lsun/pc^2]: physical
+#       surface density = ml * alpha_seg * I.', 'Total extra mass fraction at alpha_seg=1: 17.29% of M_lum (6 spherical q=0.9999 Gaussians).',
+#     'MGE fit accuracy across [1, 2500] arcsec: rms(df_U)=1.72%, max|df_U|=3.86%, max|dM(<r)|=2.56%.', 'Core 3D floor (per unit alpha):
+#       rho_seg/j_lum = 1.37% at 10", 1.87% at 30" (irreducible positive-MGE bound >= 1.40% at r=0; absorbed by ml).', 'Provenance: build_option_b_mge.py
+#       sha256=eb2960eded5e4aafefcf03a8e519a3243fafc6fc51be7864e9063beea9ce6e5e mge_lum_md5=62192bf476d130cef7af759a6e37bbf8.']
 # schema: astropy-2.0
 I sigma q PA_twist
-260.90749429899785 250.95620952816478 0.9999 0.0
-93.73085817373526 489.9937898682587 0.9999 0.0
-6.023869677209583 846.1721484736183 0.9999 0.0
-0.20585859955620042 1759.89029468429 0.9999 0.0
+70.55569071106115 289.0051089434486 0.9999 0.0
+234.39384745673738 334.09581198165813 0.9999 0.0
+9.675010828215537 516.1400577281833 0.9999 0.0
+37.611778274201306 596.668454455246 0.9999 0.0
+0.017965786080008105 921.7849475587674 0.9999 0.0
+2.3718635974635696 1065.6022367666098 0.9999 0.0
