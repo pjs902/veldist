@@ -321,6 +321,10 @@ def solve_and_score_one(
     cfg["io_settings"]["input_directory"] = str(Path(job["input_dir"]).resolve()) + "/"
     cfg["io_settings"]["output_directory"] = str(out_dyn.resolve()) + "/"
     cfg.get("parameter_space_settings", {}).get("generator_settings", {}).pop("escape_feasibility", None)
+    if job.get("veldist_hist_bins") is not None:
+        vcfg = cfg["system_components"]["stars"]["kinematics"]["veldist"]
+        vcfg["hist_bins"] = int(job["veldist_hist_bins"])
+        vcfg["hist_width"] = float(job["veldist_hist_width"])
     wss = cfg["weight_solver_settings"]
     wss.pop("ridge_lambda", None)
     wss["nnls_solver"] = "mf_wseqp"
@@ -457,7 +461,7 @@ def main() -> None:
         ]:
             jobs.append(
                 {
-                    "id": f"m3_{label}_raw_kl10",
+                    "id": f"m3v2_{label}_raw_kl10",
                     "block": "3model_5set",
                     "label": label,
                     "pack_tag": "pack_v2_raw",
@@ -466,11 +470,13 @@ def main() -> None:
                     "src_out": src_o,
                     "rel": rel,
                     "input_dir": view_raw,
+                    "veldist_hist_bins": 23,
+                    "veldist_hist_width": 168.3830257437981,
                 }
             )
             jobs.append(
                 {
-                    "id": f"m3_{label}_gg_floor_kl050",
+                    "id": f"m3v2_{label}_gg_floor_kl050",
                     "block": "3model_5set",
                     "label": label,
                     "pack_tag": "pack_v2_gg_floor",
@@ -479,6 +485,8 @@ def main() -> None:
                     "src_out": src_o,
                     "rel": rel,
                     "input_dir": view_gg,
+                    "veldist_hist_bins": 23,
+                    "veldist_hist_width": 168.3830257437981,
                 }
             )
 
@@ -550,11 +558,11 @@ def main() -> None:
             )
 
     for label in ("cf01", "007_001", "012_002"):
-        k_r = f"m3_{label}_raw_kl10"
-        k_g = f"m3_{label}_gg_floor_kl050"
+        k_r = f"m3v2_{label}_raw_kl10"
+        k_g = f"m3v2_{label}_gg_floor_kl050"
         if k_r in all_results and k_g in all_results:
             rr, rg = all_results[k_r], all_results[k_g]
-            summary["comparisons"][f"m3_{label}_gg_vs_raw"] = {
+            summary["comparisons"][f"m3v2_{label}_gg_vs_raw"] = {
                 "kinchi2_raw": rr["dyn_kinchi2"],
                 "kinchi2_gg_floor": rg["dyn_kinchi2"],
                 "delta_nll_hst": rg["datasets"]["hst_pm"]["nll_exact_shape"]
