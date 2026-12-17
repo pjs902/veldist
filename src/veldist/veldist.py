@@ -622,6 +622,83 @@ def _cell_mass_correction(pdf_samples, shape):
     return a / a.sum(axis=1, keepdims=True)
 
 
+def apply_multinomial_floor(
+    hist: np.ndarray,
+    sigma: np.ndarray,
+    n_stars: float | np.ndarray,
+) -> np.ndarray:
+    """Apply the zero-knob independent multinomial uncertainty floor in mass space.
+
+    Smoothing priors (1D RW or 2D GMRF) correlate adjacent velocity cells and shrink
+    per-cell marginal credible widths below independent multinomial sampling noise.
+    When off-diagonal covariances are dropped (e.g. DYNAMITE diagonal chi^2), flooring
+    each cell's uncertainty at the independent multinomial standard deviation removes
+    that correlation shrinkage with zero free parameters:
+
+    .. math::
+
+        \\sigma_{\\mathrm{eff}} = S \\cdot \\max\\!\\left(
+            \\frac{\\sigma}{S},\\;
+            \\sqrt{\\frac{\\max(h / S,\\; 1 / N)}{N}}
+        \\right),
+
+    where ``S = sum(h)`` is the per-aperture histogram sum. Evaluating in normalised
+    probability-mass space and scaling back by ``S`` makes the floor invariant to
+    arbitrary per-aperture normalisation (marginal medians summing to 0.85--0.95,
+    unit-normalised rows, or count/flux-scaled histograms).
+
+    Parameters
+    ----------
+    hist : array-like
+        Non-negative histogram probability masses (or proportional values). Either a
+        single aperture of shape ``(n_bins,)`` / ``(kx, ky)`` (with scalar ``n_stars``),
+        or a batch of apertures of shape ``(n_ap, ...)`` (with 1D ``n_stars`` of
+        length ``n_ap``).
+    sigma : array-like
+        Per-cell uncertainties matching the shape and scaling of ``hist``.
+    n_stars : float or array-like
+        Effective star count ``N > 0`` per aperture.
+
+    Returns
+    -------
+    sigma_eff : np.ndarray
+        Floored uncertainties with the same shape and scaling as ``sigma``.
+    """
+    h_arr = np.asarray(hist, dtype=np.float64)
+    s_arr = np.asarray(sigma, dtype=np.float64)
+    if h_arr.shape != s_arr.shape:
+        msg = f"hist and sigma shapes must match; got {h_arr.shape} vs {s_arr.shape}."
+        raise ValueError(msg)
+
+    n_arr = np.asarray(n_stars, dtype=np.float64)
+    if np.any(~np.isfinite(n_arr)) or np.any(n_arr <= 0.0):
+        msg = "n_stars must be finite and strictly positive."
+        raise ValueError(msg)
+
+    if n_arr.ndim == 0:
+        axes = tuple(range(h_arr.ndim))
+        n_bc: float | np.ndarray = float(n_arr)
+    elif n_arr.ndim == 1:
+        if h_arr.ndim < 2 or len(n_arr) != h_arr.shape[0]:
+            msg = f"1D n_stars length {len(n_arr)} does not match batched hist shape {h_arr.shape}."
+            raise ValueError(msg)
+        axes = tuple(range(1, h_arr.ndim))
+        n_bc = n_arr.reshape((-1,) + (1,) * (h_arr.ndim - 1))
+    else:
+        msg = f"n_stars must be scalar or 1D; got ndim={n_arr.ndim}."
+        raise ValueError(msg)
+
+    scale = np.sum(h_arr, axis=axes, keepdims=True)
+    if np.any(scale <= 0.0):
+        msg = "hist must have strictly positive sum in every aperture."
+        raise ValueError(msg)
+
+    h_norm = np.maximum(h_arr / scale, 0.0)
+    s_norm = s_arr / scale
+    s_floor = np.sqrt(np.maximum(h_norm, 1.0 / n_bc) / n_bc)
+    return np.maximum(s_norm, s_floor) * scale
+
+
 # ==============================================================================
 # Solver Class
 # ==============================================================================
@@ -948,7 +1025,13 @@ class KinematicSolver:
         ax.legend()
         return ax
 
-    def clip_uncertainties(self, floor_fraction=0.01, abs_floor=1e-10, cell_correction=True):
+    def clip_uncertainties(
+        self,
+        floor_fraction=0.01,
+        abs_floor=1e-10,
+        cell_correction=True,
+        multinomial_floor=False,
+    ):
         """Summarise the posterior per bin and apply uncertainty floors.
 
         A post-processing step: ``self.samples`` is not changed. The posterior is
@@ -988,6 +1071,11 @@ class KinematicSolver:
             (what DYNAMITE compares against) before summarising; see
             :func:`_cell_mass_correction`. ``False`` summarises the raw
             fitted histogram, which reads 1-5% narrow on typical grids.
+        multinomial_floor : bool
+            Default ``False``. When ``True``, floor per-bin uncertainties at
+            the independent multinomial sampling noise
+            ``sqrt(max(h, 1/N) / N)`` via :func:`apply_multinomial_floor`
+            using ``self.n_stars``.
 
         Returns
         -------
@@ -1035,6 +1123,11 @@ class KinematicSolver:
 
         clipped = np.maximum(raw_half_width, rel_floor)
         clipped = np.maximum(clipped, abs_floor)
+        if multinomial_floor:
+            if self.n_stars is None:
+                msg = "multinomial_floor=True requires self.n_stars (call add_data() first)."
+                raise ValueError(msg)
+            clipped = apply_multinomial_floor(median_mass, clipped, self.n_stars)
 
         self.clipped_samples = {
             "losvd_median": median_mass,
@@ -1217,6 +1310,7 @@ def fit_all_bins(
     show_progress=True,
     thin=10,
     failure_log_path=None,
+    multinomial_floor=False,
 ):
     """Run the full inference pipeline on a list of Voronoi bins.
 
@@ -1399,7 +1493,10 @@ def fit_all_bins(
                 )
                 solver.setup_grid(**grid_kwargs)
 
-            solver.clip_uncertainties(cell_correction=match_grid is None)
+            solver.clip_uncertainties(
+                cell_correction=match_grid is None,
+                multinomial_floor=multinomial_floor,
+            )
         except Exception as exc:  # noqa: BLE001 -- one bad bin must not lose the whole run
             _log_bin_failure(
                 failure_log_path,
@@ -1520,6 +1617,7 @@ def write_dynamite_kinematics(
     star_data=None,
     sharpen=False,
     normalize_rows=False,
+    multinomial_floor=False,
 ):
     """Write Dynamite BayesLOSVD input files for a set of fitted bins.
 
@@ -1690,9 +1788,20 @@ def write_dynamite_kinematics(
     for out_i, orig_i in enumerate(solved_indices):
         solver = solvers[orig_i]
         if solver.clipped_samples is None:
-            solver.clip_uncertainties()
+            solver.clip_uncertainties(multinomial_floor=multinomial_floor)
         losvd_all[out_i] = solver.clipped_samples["losvd_median"]
         dlosvd_all[out_i] = solver.clipped_samples["losvd_uncertainty"]
+
+    if multinomial_floor:
+        missing_n = [orig_i for orig_i in solved_indices if solvers[orig_i].n_stars is None]
+        if missing_n:
+            msg = (
+                f"multinomial_floor=True requires n_stars on every solver, "
+                f"but solvers at indices {missing_n} have n_stars=None."
+            )
+            raise ValueError(msg)
+        n_stars_arr = np.array([float(solvers[orig_i].n_stars) for orig_i in solved_indices])
+        dlosvd_all = apply_multinomial_floor(losvd_all, dlosvd_all, n_stars_arr)
 
     # Guard: no zero uncertainties (would corrupt Dynamite's NNLS matrices).
     if not np.all(dlosvd_all > 0):

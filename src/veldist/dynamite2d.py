@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 
 from .fitstat import sharpen_matrix
-from .veldist import _cell_mass_correction, _write_aperture_and_bins_files
+from .veldist import _cell_mass_correction, _write_aperture_and_bins_files, apply_multinomial_floor
 from .veldist2d import precompute_design_matrix_2d
 
 __all__ = ["write_dynamite_kinematics_2d"]
@@ -40,6 +40,7 @@ def write_dynamite_kinematics_2d(
     bins_filename="bins.dat",
     star_data=None,
     sharpen=False,
+    multinomial_floor=False,
 ):
     """
     Write Dynamite ProperMotions/Histogram2D input files for a set of
@@ -128,6 +129,10 @@ def write_dynamite_kinematics_2d(
         (sigma ~ -0.24 km/s at 7.2 km/s cells, sigma 18). Rows then carry
         small negative side lobes (kept: the sparse cut is on ``|row|``).
         Default False.
+    multinomial_floor : bool
+        Default ``False``. When ``True``, floor ``PM_2dhist_sigma`` per cell at
+        the independent multinomial sampling noise ``sqrt(max(h, 1/N) / N)`` in
+        normalised mass space via :func:`veldist.veldist.apply_multinomial_floor`.
 
     Raises
     ------
@@ -229,7 +234,7 @@ def write_dynamite_kinematics_2d(
     for out_i, orig_i in enumerate(solved_indices):
         solver = solvers[orig_i]
         if solver.clipped_samples is None:
-            solver.clip_uncertainties()
+            solver.clip_uncertainties(multinomial_floor=multinomial_floor)
 
         median_flat = np.asarray(solver.clipped_samples["pdf_median"])
         unc_flat = np.asarray(solver.clipped_samples["pdf_uncertainty"])
@@ -254,6 +259,9 @@ def write_dynamite_kinematics_2d(
             f"but solvers at indices {missing_nstars} have n_stars=None."
         )
         raise ValueError(msg)
+
+    if multinomial_floor:
+        PM_2dhist_sigma = apply_multinomial_floor(PM_2dhist, PM_2dhist_sigma, nstarbin)
 
     # Guard: no zero/negative uncertainties (would corrupt Dynamite's NNLS
     # matrices exactly as in 1D -- K**2 cells per aperture means more
