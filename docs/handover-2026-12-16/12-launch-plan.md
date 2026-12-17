@@ -43,3 +43,6 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 00:05 solver C: 7 of 8 converged (orblib_011_007 gap 1.8e-10).
 - 00:10 **T3 control PASS**: t3_best_v4242 reproduces the grid entry exactly (d_kin +0.0).
 - 00:10 **T1x verdict**: against a proper trajectory-noise baseline (tolerance perturbed 1e-5→0.98e-5) the legacy→production difference is only 1.3× noise per bundle (coherent 1.5–1.9×). Swapping the potential alone reproduces it fully (POT_Lint/CODE 1.0); the integrator/tolerance-inheritance change is at noise level (INH/NOISE 0.95–1.01). So the whole code difference is the potential table, i.e. the 1000× more accurate interpolation. The earlier ratios of 12 were relative to a sampling-only baseline.
+- 00:15 solver C complete: 8 of 8 production solves converged (KKT gap 1.8e-10 to 1.5e-8). F2 closed.
+- 00:15 A/B scorecards: IMBH Δχ² (100−2e4) invariant to regulariser (11,585–11,709); see 11-regularisation-imbh.md.
+- 00:40 **fix 1 (feature/turbo-fixes 2ea7bb6) PASS**: chunked == monolithic for tube and box libraries at PSF 1.0 and 0; at PSF 0 the fixed exe is byte-identical to the production exe.
