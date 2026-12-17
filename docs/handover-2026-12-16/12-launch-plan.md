@@ -53,3 +53,13 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - **ps_replicas (seed + M/L×(1±1e-6))**: best model d_kin +449, −79 (plus exact reproduction at 4242); 5.5k model +63; 55.8k model +139. So M/L-perturbed realisations scatter at the same level, σ_mc ≈ 200–300 — not the ~3–4k seen at the low-q model off the optimum. 4 of 9 replicas did not print DONE (check logs).
 - **κ (6 production models, exact per-star −2lnL vs diagonal χ²)**: total slope κ ≈ 6.0 (HST 4.8, MUSE 6.4). **Gaia PM: diagonal χ² varies by 12.6k across the 6 models while the exact −2lnL varies by only 529 and with the opposite sign (slope −0.6)** — the Gaia diagonal-χ² differences are not supported by the exact likelihood.
 - Implication: with σ_mc ≈ 250 and κ ≈ 6, the top-5 ranking (spread 2.1k diag ≈ 350 in exact units) is resolved, and 08-grid-integrity's "best only 18%" conclusion is superseded.
+
+## lowmbh batch A (2026-12-17 05:10 UTC) — kinchi2 vs M_BH at fixed geometry (diagonal χ²; grid best 553,257.75)
+| geometry | grid point | 3.2k | 4.0k | 5.0k | 6.3k | 7.9k | 10k |
+|---|---|---|---|---|---|---|---|
+| 012_002 (q 0.59, mscale 1.97, rscale 0.55) | 553,258 at M_BH 16.5k | 552,363 | 552,264 | 552,186 | **551,740** | 552,276 | 552,474 |
+| 007_001 (q 0.47, mscale 1.96, rscale 0.72) | 554,663 at M_BH 12.3k | **550,606** | 551,059 | 551,237 | 552,153 | 552,397 | 554,067 |
+- At both geometries the kinematics prefer M_BH ≤ 6k over the grid's 12–17k: Δ ≈ −1.5k (012_002) and −4.1k (007_001, still falling at the 3.2k prior floor). With σ_mc ≈ 250 and κ ≈ 6 these are ≈ 0.25k and 0.7k in exact −2lnL — significant.
+- The new overall kinematic minimum (550,606) is at M_BH = 3.2k, the prior floor, with the sBH at the top of its (too narrow) prior. Consistent with sBH–IMBH trade: central dark mass wants to be in the sBH component, not the IMBH.
+- The fast stars exclude M_BH < 10k (log P(bound) −6 to −340): kinematics and fast stars are in tension under the current sBH prior.
+- The GP's pre-registered prediction at 007_001 (dy ≈ 0 to +1.3k for 5–10k) was too high by 2–3k: the surrogate did not see this low-mass valley (no turbo models there because of the hard escape cut).
