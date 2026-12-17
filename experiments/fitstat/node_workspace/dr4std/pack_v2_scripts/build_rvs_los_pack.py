@@ -78,7 +78,7 @@ def load_rvs_catalog(
     df["y_north"] = y_n
     df["r_arcsec"] = r_as
 
-    sel = keep_bool.to_numpy(bool)
+    sel = keep_bool.to_numpy(dtype=bool, copy=True)
     counts = {"n_keep_raw": int(sel.sum())}
     sel &= df["P"].to_numpy(float) >= p_min
     counts["n_after_pmin"] = int(sel.sum())

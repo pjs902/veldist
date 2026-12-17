@@ -145,8 +145,12 @@ def _stage_output_dir(out_dir: Path, prod_pack: Path, *, overwrite: bool) -> Non
         if not overwrite:
             msg = f"Output directory already exists (pass --overwrite to rebuild): {out_dir}"
             raise FileExistsError(msg)
-        shutil.rmtree(out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+        # Remove only top-level pack files/symlinks; preserve any staging subdirs (e.g. pack_v2/hst/)
+        for p in out_dir.iterdir():
+            if p.is_file() or p.is_symlink():
+                p.unlink()
+    else:
+        out_dir.mkdir(parents=True, exist_ok=True)
 
 
 def main() -> None:
