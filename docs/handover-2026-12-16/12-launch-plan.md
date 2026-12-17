@@ -91,3 +91,5 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 | (ref) production ridge 0.03 | 463 | — | — | 651,955.43 | 610,356.93 | — | 12,968 |
 - The two KL cells agree to 1e-10 and beat the unconverged plain run (639,743.68): **the KL fix works on real data**; ρ=0.3 is the faster setting.
 - Note: the production ridge costs ~7.3k in kinchi2 relative to KL at λ=10 on this library (610,357 vs 603,043) — the ridge is the stronger, less principled constraint.
+- Ridge regression cell: v3kl (new finish) identical to v3_r1_polish (170 it, max|Δw| 0, same 12,968 support) — the new finish does not change production ridge solves.
+- Full Option-B input-file check crashed again in the test script (AttributeError 'LegacyOrbitLibrary' has no attribute 'LegacyWeightSolver'); the potential file (the only file the seg component touches) was already verified identical at α=0. Low priority script fix.
