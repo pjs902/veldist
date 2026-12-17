@@ -20,8 +20,10 @@ PROD_CODE = sys.argv[2] if len(sys.argv) > 2 else f"{W}/dynamite-prod"
 os.makedirs(OUTD, exist_ok=False)
 
 base_cfg = yaml.safe_load(open(f"{W}/dr4std/grid/config_turbo_v3.yaml"))
+# Use the same input_directory (grid_v3/input/, which has LVM PSF=0 and mge_seg_limepy_d017.ecsv)
+# for base, prod_noseg, and prod_seg0 so only the code/seg component differs.
+base_cfg["io_settings"]["input_directory"] = f"{W}/dr4std/grid_v3/input/"
 seg_cfg = copy.deepcopy(base_cfg)
-seg_cfg["io_settings"]["input_directory"] = f"{W}/dr4std/grid_v3/input/"  # has mge_seg_limepy_d017.ecsv
 seg_cfg["system_components"]["seg"] = {
     "type": "MassSegregationMGE",
     "mge_pot": "mge_seg_limepy_d017.ecsv",

@@ -19,7 +19,7 @@ Date: 2026-12-17. Owner: Track-2 agent.
    - Option-B full `infil/` check script (`$W/tmp/dyn_v3/seg_byte_check.py`): fixed missing `ol.LegacyWeightSolver` attribute on `__new__`-constructed `LegacyOrbitLibrary`; rerun queued in `build_dynprod_n12`.
    - `*.dens.npz` caches in `$W/dr4std/grid/NGC5139_output/models/*/datfil/`: 114 files across 57 model directories, **204.19 GiB** (`219,249,476,280` bytes), `missing_bz2 = 0`. Nothing reads them except `dynamite/orblib.py`'s optional speed cache. Deletion handed to coordinator (5 non-legacy dirs include models read by active Track-1 jobs; safe to delete once those finish).
 4. **A7 mirror: COMPLETE.** 148 node scripts/configs/small JSONs (< 1 MB) mirrored into `experiments/fitstat/node_workspace/` (plus updated `posterior_kappa.py`, `test_posterior_kappa.py`, `seg_byte_check.py`, `jobs-prep/build_dynamite_prod.sh`). One cited temporary script (`audit_turbo/pmwalk_scan_tmp.py`, doc 13) no longer exists on the node.
-5. **Node build (`$W/dynamite-prod` + `$W/dynamite_analysis-prod`):** Cloned on node; `$W/jobs-prep/build_dynamite_prod.sh` launched by coordinator as `build_dynprod_n12` on `astro-node-12`. (Results recorded below.)
+5. **Node build (`$W/dynamite-prod` + `$W/dynamite_analysis-prod`):** Cloned, compiled, and verified on `astro-node-12` (`build_dynprod_n12`): Fortran (7 executables) + `libfast_orblib.so` built cleanly; `dynamite-prod` **81 passed, 10 skipped**; `dynamite_analysis-prod` **76/76 passed**; `test_posterior_kappa.py` **13/13 passed**; `seg_byte_check.py` ran to completion with zero `AttributeError` and verified byte-identity across all 5 `infil/` files (the single 1-line diff in `prod_seg0`'s `orblib*.in` was `1.0 1.0` -> `1.0 0.0` on `kins psf 3` because the original script pointed `base` at `grid/input/` [LVM PSF 1.0] and `seg0` at `grid_v3/input/` [LVM PSF 0.0]; script updated to use `grid_v3/input/` for both).
 
 ---
 
@@ -129,7 +129,15 @@ Date: 2026-12-17. Owner: Track-2 agent.
   4. `dynamite_analysis-prod` `tests/test_escape.py`, `tests/test_escape_chi2.py`, `tests/test_diagnostics.py`
   5. `test_posterior_kappa.py`
   6. Fixed `seg_byte_check.py` comparing `$W/tmp/dyn_v3/base` vs `$W/dynamite-prod` (with and without `MassSegregationMGE` at `alpha = 0`).
-- Status: *pending `build_dynprod_n12` completion (updating below once exit code lands).*
+- **Execution results (`$W/logs/build_dynprod_n12.log`, `astro-node-12`, 2026-12-17 13:16–13:30 UTC):**
+  1. Fortran build: **PASS** (`orbitstart`, `orbitstart_bar`, `orblib_new_mirror`, `orblib_bar`, `triaxmass`, `triaxmassbin`, `sbh_probe` compiled cleanly).
+  2. C/OpenMP extension: **PASS** (`libfast_orblib.so` 57 KB, `dynamite._fast_orblib.available() == True`).
+  3. `dynamite-prod` light dev tests (18 modules incl. C-extension & Fortran): **81 passed, 10 skipped** (79.5 s).
+  4. `dynamite_analysis-prod` (`test_escape.py`, `test_escape_chi2.py`, `test_diagnostics.py`): **76 passed** (95.2 s).
+  5. `test_posterior_kappa.py`: **13 passed** (5.6 s).
+  6. `seg_byte_check.py`: ran all 3 configs (`base`, `prod_noseg`, `prod_seg0`) to completion with zero `AttributeError` (all 5 `infil/` files written: `orblib.in`, `orblibbox.in`, `orbstart.in`, `parameters_lum.in`, `parameters_pot.in`):
+     - `prod_noseg == base`: **True** on all 5/5 files.
+     - `prod_seg0 == base`: **True** on `orbstart.in`, `parameters_lum.in`, `parameters_pot.in`; `diff -u` on `orblib.in` and `orblibbox.in` showed **1 line only**: `-1.0 1.0 [kins psf 3]` vs `+1.0 0.0 [kins psf 3]` (LVM PSF 1.0 in `dr4std/grid/input/` vs 0.0 in `dr4std/grid_v3/input/`, an artifact of `seg_byte_check.py` pointing only `seg_cfg` at `grid_v3/input/`). Updated `seg_byte_check.py` to set `grid_v3/input/` on both `base_cfg` and `seg_cfg`.
 
 ---
 
