@@ -3,7 +3,7 @@
 
 Exits 0 (printing GATE-PASS) ONLY when EVERY locked production requirement passes:
   1. Zero TODO sentinels anywhere in config values.
-  2. $W/dynamite-prod on feature/production @ 9da0f3d (prefix match), clean git working tree,
+  2. $W/dynamite-prod on feature/production >= e17a5cf (ancestor check), clean git working tree,
      compiled Fortran executables (orblib_new_mirror, triaxmass, triaxmassbin) AND C/C++ shared
      engines (libfast_orblib.so, libmf_nnls.so, libqp_gram.so), legacy_settings.directory == 'default'.
   3. $W/dynamite_analysis-prod on feature/production @ 14d36ef with MassSegregationMGE escape fix.
@@ -11,8 +11,9 @@ Exits 0 (printing GATE-PASS) ONLY when EVERY locked production requirement passe
   5. Locked mass & solver: intrinsic_mass_mode == 'shell_plus_outer_polar' (fix1b),
      nnls_solver == 'mf_wseqp', ridge_mode == 'pearson_kl_mrad', positive numeric ridge_kl_lambda,
      ridge_lambda absent, dataset_weights absent.
-  6. reuse_orblib_across_ml safety guard: if True with mf_wseqp, refuses unless _mf_nnls.py handles
-     velocity_scaling_factor for 2D PMs (prevents silent unscaled 2D PM chi2).
+  6. Hard-locked reuse_orblib_across_ml == false (avoids cdf_regrid_matrix spline negative cell
+     masses / linear smearing >> sigma_mc ~ 28; docs/ml-reuse-investigation.md). Also verifies
+     mf_set_pm_rebin symbol is present in libmf_nnls.so (e17a5cf+ commit floor).
   7. DYNAMITE_PM_FLOAT32=1 enforced (in run_grid_v3.sh and active env when --check-env is passed).
   8. Data pack (pack_v2_gg_floor): verifies MANIFEST.ecsv (or manifest.json / MANIFEST.md5) MD5s
      for every listed file, LVM absent, PSF == 0 on all LOS ECSVs & data.py ProperMotions,
@@ -46,7 +47,7 @@ DEFAULT_SEG_CANON = W / "dr4std/option_b_ml/mge_seg_limepy_d017.ecsv"
 DEFAULT_LAUNCH_SH = W / "dr4std/grid_v3/run_grid_v3.sh"
 
 EXPECTED_BRANCH = "feature/production"
-EXPECTED_DYN_COMMIT = "9da0f3d"
+EXPECTED_DYN_COMMIT = "e17a5cf"
 EXPECTED_DA_COMMIT = "14d36ef"
 
 
@@ -106,8 +107,14 @@ def check_checkouts(
         info.update({"branch": branch, "commit": commit, "dirty": bool(dirty)})
         if expected_branch and branch != expected_branch:
             errs.append(f"dynamite branch is {branch!r}, expected {expected_branch!r}")
-        if expected_commit and not commit.startswith(expected_commit):
-            errs.append(f"dynamite commit {commit[:10]!r} does not match locked {expected_commit!r}")
+        if expected_commit:
+            anc = subprocess.run(
+                ["git", "-C", str(dyn_dir), "merge-base", "--is-ancestor", expected_commit, "HEAD"],
+                capture_output=True,
+                check=False,
+            )
+            if anc.returncode != 0:
+                errs.append(f"dynamite commit {commit[:10]!r} does not contain required commit floor {expected_commit!r}")
         if dirty and not allow_dirty:
             errs.append(f"dynamite checkout has uncommitted tracked edits:\n{dirty}")
 
@@ -132,15 +139,25 @@ def check_checkouts(
         if "'sigma': [0.0]" not in data_txt and "'sigma':[0.0]" not in data_txt and '"sigma": [0.0]' not in data_txt:
             errs.append("could not verify ProperMotions PSF=0 default in dynamite/data.py")
 
-        # Critical safety guard: mf_wseqp 2D PM velocity_scaling_factor check
+        # Hard-locked production rule: reuse_orblib_across_ml MUST be false (avoids spline negative
+        # cell masses / linear smearing >> sigma_mc ~ 28), while still verifying e17a5cf+ symbol parity.
         reuse_ml = bool(cfg.get("parameter_space_settings", {}).get("reuse_orblib_across_ml", True))
-        if reuse_ml and cfg.get("weight_solver_settings", {}).get("nnls_solver") == "mf_wseqp":
-            mf_txt = (dyn_dir / "dynamite/_mf_nnls.py").read_text() if (dyn_dir / "dynamite/_mf_nnls.py").is_file() else ""
-            if "mf_load_pm_files" in mf_txt and "velocity_scaling_factor" not in mf_txt.split("def _load_2d_pm_block")[-1].split("def _append_intrinsic")[0]:
-                errs.append(
-                    "UNSAFE COMBO: reuse_orblib_across_ml=true with nnls_solver=mf_wseqp, but "
-                    "_mf_nnls._load_2d_pm_block does not apply velocity_scaling_factor to 2D PM histograms!"
-                )
+        lib_mf = dyn_dir / "dynamite/libmf_nnls.so"
+        mf_py = dyn_dir / "dynamite/_mf_nnls.py"
+        has_pm_rebin = (
+            lib_mf.is_file()
+            and b"mf_set_pm_rebin" in lib_mf.read_bytes()
+            and mf_py.is_file()
+            and "mf_set_pm_rebin" in mf_py.read_text()
+        )
+        info["mf_set_pm_rebin"] = bool(has_pm_rebin)
+        if not has_pm_rebin:
+            errs.append(f"mf_set_pm_rebin missing in {lib_mf} / {mf_py} (need e17a5cf+)")
+        if reuse_ml:
+            errs.append(
+                "parameter_space_settings.reuse_orblib_across_ml MUST be false "
+                "(hard production rule: cdf_regrid_matrix spline negative cells / smearing >> sigma_mc)"
+            )
 
     if cfg.get("legacy_settings", {}).get("directory") != "default":
         errs.append(f"legacy_settings.directory must be 'default', got {cfg.get('legacy_settings', {}).get('directory')!r}")

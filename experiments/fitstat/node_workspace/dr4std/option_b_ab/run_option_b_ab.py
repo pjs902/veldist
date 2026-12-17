@@ -13,17 +13,18 @@ Locked production stack (`pjs902/dynamite` `feature/production` @ `9da0f3d` +
     Gaia DR4 PM, MUSE, Gaia DR4 RVS; NO LVM; unified gg_core + multinomial_floor=True).
     Never mutates the frozen pack: stages a symlinked input dir with canonical
     mge_seg_limepy_d017.ecsv copied alongside and verifies MANIFEST.ecsv MD5s.
-  - Exact physics: reuse_orblib_across_ml = false (required because _mf_nnls.py does not
-    velocity-rescale 2D PM histograms when velocity_scaling_factor != 1.0).
+  - Hard-locked exact physics: reuse_orblib_across_ml = false (all 18 models integrate fresh
+    orbit libraries at sf = 1.0, avoiding cdf_regrid_matrix spline negative cell masses and
+    linear smearing, which far exceed sigma_mc ~ 28; docs/ml-reuse-investigation.md).
+    Minimum engine commit floor stays e17a5cf (clean mf_set_pm_rebin parity in production).
 
-Design (18 models = 2 anchors x 3 alpha_seg {0.0, 0.5, 1.0} x 3 ml):
+Design (18 fresh orbit-library models = 2 anchors x 3 alpha_seg {0.0, 0.5, 1.0} x 3 ml):
   G1_012_002:       M_BH = 16.5k, mscale = 1.97, rscale = 0.55, ml_0 = 2.91
   G2_007_001_lowM:  M_BH =  3.2k, mscale = 1.96, rscale = 0.72, ml_0 = 2.91
-  At each alpha, ml in ml_0/(1 + 0.10*alpha) + {-0.16, 0.0, +0.16} (brackets constant
-  total mass and constant core M/L).
+  At each alpha in {0.0, 0.5, 1.0}, ml in ml_0/(1 + 0.10*alpha) + {-0.16, 0.0, +0.16}.
 
-Footprint on locked engine (6.4-6.8 core-h/model, DYNAMITE_PM_FLOAT32=1):
-  18 models -> ~119 core-h (~1.9 h on 64 cores, ~1.2 h on 96 cores), ~75 GiB RSS, ~100 GB disk.
+Footprint on locked engine >= e17a5cf (18 x 6.6 ~ 119 core-h, DYNAMITE_PM_FLOAT32=1):
+  18 models -> ~1.9 h on 64 cores (~1.2 h on 96 cores), ~75 GiB RSS, ~100 GB disk.
 
 Usage (via run_option_b_ab.sh / $W/launch.sh):
   ENV_mkl/bin/python run_option_b_ab.py --dry-run --kl-lambda 0.45
@@ -58,7 +59,7 @@ GRID_TABLE = W / "dr4std/grid/NGC5139_output/all_models.ecsv"
 LOWMBH_A_TABLE = W / "dr4std/lowmbh/A/NGC5139_output/all_models.ecsv"
 
 EXPECTED_DYN_BRANCH = "feature/production"
-EXPECTED_DYN_COMMIT = "9da0f3d"
+EXPECTED_DYN_COMMIT = "e17a5cf"
 EXPECTED_DA_COMMIT = "14d36ef"
 
 ALPHAS = (0.0, 0.5, 1.0)
@@ -176,8 +177,14 @@ def check_prerequisites(
         ).stdout.strip()
         if branch != EXPECTED_DYN_BRANCH:
             errs.append(f"dynamite branch {branch!r} != {EXPECTED_DYN_BRANCH!r}")
-        if expected_commit and not head.startswith(expected_commit):
-            errs.append(f"dynamite HEAD {head!r} does not match locked {expected_commit!r}")
+        if expected_commit:
+            anc = subprocess.run(
+                ["git", "-C", str(dyn_dir), "merge-base", "--is-ancestor", expected_commit, "HEAD"],
+                capture_output=True,
+                check=False,
+            )
+            if anc.returncode != 0:
+                errs.append(f"dynamite HEAD {head!r} does not contain required commit floor {expected_commit!r}")
         ps_txt = (dyn_dir / "dynamite/physical_system.py").read_text() if (dyn_dir / "dynamite/physical_system.py").is_file() else ""
         ws_txt = (dyn_dir / "dynamite/weight_solvers.py").read_text() if (dyn_dir / "dynamite/weight_solvers.py").is_file() else ""
         if "class MassSegregationMGE" not in ps_txt:
@@ -185,6 +192,12 @@ def check_prerequisites(
         for tok in ("pearson_kl_mrad", "shell_plus_outer_polar", "mf_wseqp"):
             if tok not in ws_txt:
                 errs.append(f"required token {tok!r} missing in dynamite/weight_solvers.py")
+        lib_mf = dyn_dir / "dynamite/libmf_nnls.so"
+        if lib_mf.is_file() and b"mf_set_pm_rebin" not in lib_mf.read_bytes():
+            errs.append(f"mf_set_pm_rebin symbol missing in {lib_mf} (required for reuse_orblib_across_ml=true)")
+        mf_py = dyn_dir / "dynamite/_mf_nnls.py"
+        if not mf_py.is_file() or "mf_set_pm_rebin" not in mf_py.read_text():
+            errs.append(f"mf_set_pm_rebin missing in {mf_py}")
     else_head = head if dyn_dir.is_dir() else "missing"
     else_branch = branch if dyn_dir.is_dir() else "missing"
 
@@ -311,9 +324,10 @@ def make_config(args: argparse.Namespace, staged_input: Path, out_dir: Path) -> 
 def run_dry(args: argparse.Namespace) -> None:
     pts = build_points()
     lam_txt = f"{args.kl_lambda}" if args.kl_lambda is not None else "<UNSET: pass --kl-lambda>"
-    print(f"Option-B A/B plan (locked stack: dprkn8 + fix1b + mf_wseqp + PM_f32): {len(pts)} models")
+    est_h = 18 * 6.6 / args.total_cores
+    print(f"Option-B A/B plan (locked stack >= {args.expected_commit}: dprkn8 + fix1b + mf_wseqp + reuse_ml=false + PM_f32): {len(pts)} fresh models")
     print(f"  pack={args.pack_dir}, kl_lambda={lam_txt}, total_cores={args.total_cores}")
-    print(f"  est wall: ~{18 * 6.6 / args.total_cores:.2f} h ({args.total_cores} c, 6.6 core-h/model), ~75 GiB RSS, ~100 GB disk")
+    print(f"  est wall: ~{est_h:.2f} h ({args.total_cores} c, 6.6 core-h/model), ~75 GiB RSS, ~100 GB disk")
     for p in pts:
         print(
             f"  {p['_tag']:36s} M_BH={p['m-bh']:7.1f} msc={p['mscale-sbh']:.3f} rsc={p['rscale-sbh']:.3f} "
@@ -389,6 +403,7 @@ def run_execute(args: argparse.Namespace) -> None:
                 "nnls_solver": "mf_wseqp",
                 "intrinsic_mass_mode": "shell_plus_outer_polar",
                 "kl_lambda": float(args.kl_lambda),
+                "reuse_orblib_across_ml": False,
                 "pm_float32": True,
                 "n_models": len(pts),
             },

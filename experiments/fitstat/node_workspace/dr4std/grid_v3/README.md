@@ -3,12 +3,12 @@
 Production configuration, strict pre-launch gate, 3-wave GP-weighted Sobol active-infill driver (`252 models = 21 batches of 12`), and `pocoMC` GP-marginalised posterior/evidence runner for omega Cen Paper 1 Grid v3.
 
 ## Locked Production Stack (2026-12-17)
-- **Engine:** `$W/dynamite-prod` (`pjs902/dynamite feature/production` @ `9da0f3d`, fused AVX-512 `libfast_orblib.so`, `libmf_nnls.so`, `libqp_gram.so`, `legacy_settings.directory: default`) + `$W/dynamite_analysis-prod` (`14d36ef`, Option-B escape fix).
+- **Engine:** `$W/dynamite-prod` (`pjs902/dynamite feature/production` >= `e17a5cf`, fused AVX-512 `libfast_orblib.so`, `libmf_nnls.so` with native `mf_set_pm_rebin` 2D PM velocity regridding, `libqp_gram.so`, `legacy_settings.directory: default`) + `$W/dynamite_analysis-prod` (`14d36ef`, Option-B escape fix).
 - **Environment (`run_grid_v3.sh`):** `DYNAMITE_PM_FLOAT32=1` (0 ULP diff, saves `~1.7 TB`), `MKL_ENABLE_INSTRUCTIONS=AVX512_E4`, `MKL_THREADING_LAYER=GNU`, `GOMP_SPINCOUNT=0`, `OMP_WAIT_POLICY=PASSIVE`, unpinned threads (`unset OMP_PROC_BIND OMP_PLACES KMP_AFFINITY`).
 - **Integrator / 3D Mass / Weight Solver:** `orblib_settings.integrator: dprkn8`, `intrinsic_mass_mode: shell_plus_outer_polar` (`fix1b`), `nnls_solver: mf_wseqp` (`mf_wseqp_tol: 1e-10`, `mf_wseqp_precision: mixed`), quadratic KL `ridge_mode: pearson_kl_mrad` (`ridge_kl_lambda` from Wave 3).
 - **Data Pack:** `$W/dr4std/pack_v2_gg_floor/` (4 datasets: HST PM elliptical DR4 add-back, Gaia DR4 PM, MUSE, Gaia DR4 RVS; **NO LVM**; unified `prior="gg_core"` + `multinomial_floor=True`; `PSF = 0`, all weights `1.0`, no DM).
 - **Priors:** `log10 M_BH [2.0, 5.0]`, `log10 mscale-sbh [-0.3, 1.0]`, `log10 rscale-sbh [-0.3, 0.5]`, `ml [2.1, 3.4]`, `q [0.2, 0.75]`, `p [0.9, 0.999]`, `u [0.95, 0.9999]`; 7-D (`alpha_seg = 0`) unless `optb_ab` passes its pre-registered adoption rule (`--seg-decision keep_8d` adds `alpha_seg in [0, 1.5]`).
-- **`reuse_orblib_across_ml` guard:** kept `false` under `mf_wseqp` because `_mf_nnls._load_2d_pm_block` does not velocity-rescale 2D PM histograms when `velocity_scaling_factor != 1.0` (enforced by `check_grid_v3_gate.py`).
+- **`reuse_orblib_across_ml: false` (HARD-LOCKED):** Every model integrates a fresh orbit library (`sf = 1.0`), avoiding `cdf_regrid_matrix` spline negative cell masses (`14–400` negative cells/aperture) and linear smearing (`Δv²/6`), which far exceed `σ_mc ≈ 28` (`docs/ml-reuse-investigation.md`). Enforced unconditionally by `check_grid_v3_gate.py`, which also verifies the `e17a5cf+` `mf_set_pm_rebin` commit floor.
 
 ## 252-Model 3-Wave Schedule & `pocoMC` Inference
 1. **Wave 1 (`N = 0 -> 120`, 10×12):** Global space-filling feasible Sobol across the widened prior box.

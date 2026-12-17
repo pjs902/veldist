@@ -139,6 +139,7 @@ class ParAdapter:
     """Thin DYNAMITE ParameterSpace <-> unit-cube adapter (triaxiality check only, NO escape cut)."""
 
     def __init__(self, config) -> None:
+        self.config = config
         self.parspace = config.parspace
         self.stars = config.system.get_unique_triaxial_visible_component()
         self.free_idx = [i for i, p in enumerate(self.parspace) if not p.fixed]
@@ -165,8 +166,10 @@ class ParAdapter:
         return np.where(self.log_mask, 10.0**raw, raw)
 
     def table_to_xy(self, tbl: Table, which_chi2: str = "kinchi2") -> tuple[np.ndarray, np.ndarray]:
-        ok = np.asarray(tbl["all_done"], bool) & np.isfinite(np.asarray(tbl[which_chi2], float))
-        rows = tbl[ok]
+        # Use physical masses (sf**2 rescaled) whenever reuse_orblib_across_ml is active
+        phys_tbl = self.config.all_models.get_physical_parameter_table() if tbl is self.config.all_models.table else tbl
+        ok = np.asarray(phys_tbl["all_done"], bool) & np.isfinite(np.asarray(phys_tbl[which_chi2], float))
+        rows = phys_tbl[ok]
         if len(rows) == 0:
             return np.empty((0, self.dim)), np.empty(0)
         xs = []

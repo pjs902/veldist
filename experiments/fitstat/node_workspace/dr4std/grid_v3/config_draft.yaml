@@ -2,7 +2,7 @@
 # DO NOT LAUNCH until check_grid_v3_gate.py prints GATE-PASS (zero TODO sentinels).
 #
 # Locked Production Stack (2026-12-17):
-#   Engine      : $W/dynamite-prod (feature/production @ 9da0f3d, legacy_settings=default)
+#   Engine      : $W/dynamite-prod (feature/production >= e17a5cf, legacy_settings=default)
 #                 + $W/dynamite_analysis-prod (14d36ef, Option-B escape fix)
 #   Env (sh)    : DYNAMITE_PM_FLOAT32=1, MKL_ENABLE_INSTRUCTIONS=AVX512_E4,
 #                 GOMP_SPINCOUNT=0, OMP_WAIT_POLICY=PASSIVE, unpinned threads
@@ -13,7 +13,7 @@
 #   Sampling    : grid_v3_driver.py (252 models = Wave 1 Sobol 120 + Waves 2-3 GP-weighted Sobol
 #                 active infill 120 + 12 blind verify/replicas; fixed budget, NO escape cut)
 #   Posterior   : run_grid_v3_pocomc.py (pocoMC on converged fixed-noise GP + 64 joint GP draws)
-#   reuse_ml    : False (must stay false with mf_wseqp unless 2D PM velocity-rescaling is added)
+#   reuse_ml    : false (hard production rule: avoids cdf_regrid_matrix spline negative cells/smearing)
 #   Cores       : 64 (6.4-6.8 core-h/model -> ~26-28 h on 64 c / ~17-19 h on 96 c)
 #
 # Open gates (ONLY 2 remaining):

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Option-B mass-segregation A/B test (18 models: 2 anchors x 3 alpha x 3 ml) on locked stack.
-# Locked stack: $W/dynamite-prod (9da0f3d), $W/dynamite_analysis-prod (14d36ef), DPRKN8,
-#   fix1b (shell_plus_outer_polar), mf_wseqp, DYNAMITE_PM_FLOAT32=1, pack_v2_gg_floor.
+# Locked stack: $W/dynamite-prod (>= e17a5cf), $W/dynamite_analysis-prod (14d36ef), DPRKN8,
+#   fix1b (shell_plus_outer_polar), mf_wseqp, reuse_orblib_across_ml=false, DYNAMITE_PM_FLOAT32=1, pack_v2_gg_floor.
 # Usage (main session ONLY, after atomic swap dynamite-prod-v2 -> dynamite-prod & Wave 3 lambda_rec):
 #   $W/launch.sh optb_ab_n12 "bash $W/dr4std/option_b_ab/run_option_b_ab.sh --kl-lambda <LAMBDA_REC> [--total-cores 64]"
 set -euo pipefail
