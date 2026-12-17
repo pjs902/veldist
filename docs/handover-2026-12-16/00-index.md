@@ -1,5 +1,7 @@
 # Handover inventory: Gemini period (2026-12-02 → 2026-12-16)
 
+**Resuming? Start at `19-gemini-pickup.md`** (state as of 2026-12-17 ~12:00 UTC).
+
 Baseline: veldist `e9bba83` (handoff 2026-12-02). Nothing committed since; all Gemini work is uncommitted (local + node `/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat`).
 Yardstick (user, 2026-12-16): simplicity of method and presentation, bounded only by completeness and truth. Every change gets keep / simplify / drop.
 
