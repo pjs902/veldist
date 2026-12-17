@@ -1,5 +1,13 @@
 # Tasks
 
+## Queue (user, 2026-12-17 01:15 UTC) — in order
+1. [running] Read overnight results: rerun_top (σ_mc at optimum), T3 legacy vs new (52 old-code models: re-integrate?), audit_reg (mass-row formulation).
+2. [agent] Merge feature/turbo-round-lint + feature/turbo-fixes into the production line; exact speed-ups from 13-speedup-scan.md (#1 certified direct finish of ADMM on the active set, #4/#5 Gram packing / single PM read).
+3. [prep + launch] κ calibration on 6 production models; 12–24 models at M_BH 3–10k near the best geometry; posterior with ln L = −χ²/(2κ) + measured σ_mc as GP noise.
+4. [agent drafts] Grid v2 config: PSF=0; new code + fixes; mass rows from audit_reg; M_rad-prior KL only if needed for conditioning; Option-B M/L nested; elliptical Gaia-DR4 HST add-back; intrinsic moments on for final models.
+5. Paper 1: fill results, regenerate every figure from the final grid, keep it simple.
+
+
 Detailed implementation plans: **`PLAN.md`**. Handover audit (2026-12-16): `docs/handover-2026-12-16/` (00-index.md, 07-priorities.md). Long narrative blocks of 2026-12 moved to `docs/history-2026-12.md`.
 
 ## Paper 1 - current priorities (from handover 07-priorities.md, B and C)
