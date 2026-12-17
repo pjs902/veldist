@@ -33,6 +33,7 @@ from pathlib import Path
 import re
 import resource
 import shutil
+import subprocess
 import sys
 import time
 from typing import Any
@@ -388,6 +389,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--pack-gg", type=Path, default=PACK_V2_GG)
     ap.add_argument("--out-dir", type=Path, default=W / "dr4std/pack_v2_gg_floor_val")
     ap.add_argument("--block", choices=("native", "3model", "all"), default="all")
+    ap.add_argument("--job-id", default=None, help="Internal: run exactly one job in this process (subprocess isolation)")
     return ap.parse_args()
 
 
@@ -442,8 +444,12 @@ def main() -> None:
         )
 
     if args.block in ("3model", "all"):
-        view_gg = build_5set_validation_view(args.pack_gg, args.out_dir / "input_5set_gg_floor", floor_rvs18=True)
-        view_raw = build_5set_validation_view(args.pack_raw, args.out_dir / "input_5set_packv2_raw", floor_rvs18=False)
+        view_gg = args.out_dir / "input_5set_gg_floor"
+        view_raw = args.out_dir / "input_5set_packv2_raw"
+        if args.job_id is None or not view_gg.is_dir():
+            build_5set_validation_view(args.pack_gg, view_gg, floor_rvs18=True)
+        if args.job_id is None or not view_raw.is_dir():
+            build_5set_validation_view(args.pack_raw, view_raw, floor_rvs18=False)
         for label, cfg_p, src_o, rel in [
             ("cf01", CF_CFG, CF_OUT, "orblib_000_000/ml02.91/"),
             ("007_001", GRID_CFG, GRID_OUT, "orblib_007_001/ml02.91/"),
@@ -477,8 +483,37 @@ def main() -> None:
             )
 
     results: dict[str, Any] = {}
+    if args.job_id is not None:
+        matched = [j for j in jobs if j["id"] == args.job_id]
+        assert len(matched) == 1, f"Unknown --job-id {args.job_id}"
+        solve_and_score_one(matched[0], args.out_dir, star_meta)
+        return
+
     for job in jobs:
-        results[job["id"]] = solve_and_score_one(job, args.out_dir, star_meta)
+        res_file = args.out_dir / job["id"] / "result.json"
+        if res_file.exists():
+            print(f"[{job['id']}] already done, loading {res_file}", flush=True)
+            results[job["id"]] = json.loads(res_file.read_text())
+            continue
+        cmd = [
+            sys.executable,
+            "-u",
+            "-W",
+            "ignore",
+            str(Path(__file__).resolve()),
+            "--pack-raw",
+            str(args.pack_raw),
+            "--pack-gg",
+            str(args.pack_gg),
+            "--out-dir",
+            str(args.out_dir),
+            "--block",
+            args.block,
+            "--job-id",
+            job["id"],
+        ]
+        subprocess.run(cmd, check=True)
+        results[job["id"]] = json.loads(res_file.read_text())
 
     # Merge any sibling-block result.json files so parallel --block native / --block 3model stay race-free
     all_results = {p.parent.name: json.loads(p.read_text()) for p in sorted(args.out_dir.glob("*/result.json"))}
