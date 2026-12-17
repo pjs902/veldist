@@ -2,12 +2,13 @@
 
 ## Queue (user, 2026-12-17 01:15 UTC) — in order
 1. [running] Read overnight results: rerun_top (σ_mc at optimum), T3 legacy vs new (52 old-code models: re-integrate?), audit_reg (mass-row formulation).
-2. [agent] Merge feature/turbo-round-lint + feature/turbo-fixes into the production line; exact speed-ups from 13-speedup-scan.md (#1 certified direct finish of ADMM on the active set, #4/#5 Gram packing / single PM read).
+2. [done 12-17; node test v3_cells running] Merge feature/turbo-round-lint + feature/turbo-fixes into the production line; exact speed-ups from 13-speedup-scan.md (#1 certified direct finish of ADMM on the active set, #4/#5 Gram packing / single PM read).
 3. [prep + launch] κ calibration on 6 production models; 12–24 models at M_BH 3–10k near the best geometry; posterior with ln L = −χ²/(2κ) + measured σ_mc as GP noise.
 4. [agent drafts] Grid v2 config: PSF=0; new code + fixes; mass rows from audit_reg; M_rad-prior KL only if needed for conditioning; Option-B M/L nested; elliptical Gaia-DR4 HST add-back; intrinsic moments on for final models.
 4b. Regularisation: ADOPTED (user 2026-12-17), pending confirmation by audit_reg + replica re-solve: quadratic-KL (Pearson) toward the luminous M_rad prior, λ fixed by rule before looking at M_BH (smallest λ that converges with penalty below realisation noise; Δχ²_IMBH flat over ×10 in λ). Decide from audit_reg (bias, iterations) + a re-solve of the rerun_top seed replicas with each scheme (does KL cut seed noise and the kurtosis rings?). No new integration needed.
 4c. [agent] Audit the GP / BAPE / pocoMC inference pipeline (15-gp-pocomc-audit.md) before using it for any posterior.
 4d. [agent] Audit all data prep + proper Gaia DR4 handling + new elliptical add-back (16-dataprep-audit.md); data side iterates in parallel with the code side.
+4e. Grid v3 prior: widen sBH (log10 mscale [-0.3,1.0], log10 rscale [-0.3,0.5]; Dickson P-I f_BH 8.3% at no IMBH, user paper 12%); alpha_seg [0,1.5]; escape term must include the Option-B mass (currently omitted); admm_polish_gap 1e-6.
 5. Paper 1: fill results, regenerate every figure from the final grid, keep it simple.
 
 
