@@ -82,3 +82,12 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - => In the production setup the quadratic-KL regulariser makes ADMM much WORSE conditioned (463 → >20,000 iterations), opposite to the hope. Needs solver work (diagonal preconditioning/ρ scaling for the 1/p weighting, or a different prior floor) before it can be adopted.
 - Option-B α=0 byte check: parameters_pot.in identical to base with and without the seg component at α=0 ("v3_noseg == base: True", "v3_seg0 == base: True"); the AttributeError only truncated later input files (script fixed, full rerun queued in v3kl_cells).
 - KL stall diagnosis (feature/production-v3-kl 0de7c1c): the KL shifts are tiny (mean 3.4e-5 vs the ridge's 0.03 on the unit diagonal), so the problem is nearly unregularised; ADMM support stays far from optimal. Fix: the direct finish is now a primal-dual active-set loop with the same certificate; on synthetics every case certifies (gap 0, support identical to Lawson–Hanson). Real-library rerun v3kl_cells launched on node 12.
+
+## v3kl_cells (feature/production-v3-kl, B1 library, 2026-12-17)
+| cell | ADMM it | finish | wall s | chi2 | kinchi2 | KL penalty | support |
+|---|---|---|---|---|---|---|---|
+| KL λ=10, default ρ | 1,510 | certified (gap 0, 3 attempts) | 1,709 | 639,587.83 | 603,043.38 | 154.45 | 6,810 |
+| KL λ=10, ρ=0.3 | 860 | certified (gap 0, 1 attempt) | 1,445 | 639,587.83 | 603,043.38 | 154.45 | 6,810 |
+| (ref) production ridge 0.03 | 463 | — | — | 651,955.43 | 610,356.93 | — | 12,968 |
+- The two KL cells agree to 1e-10 and beat the unconverged plain run (639,743.68): **the KL fix works on real data**; ρ=0.3 is the faster setting.
+- Note: the production ridge costs ~7.3k in kinchi2 relative to KL at λ=10 on this library (610,357 vs 603,043) — the ridge is the stronger, less principled constraint.
