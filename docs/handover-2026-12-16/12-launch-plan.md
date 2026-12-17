@@ -63,3 +63,11 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - The new overall kinematic minimum (550,606) is at M_BH = 3.2k, the prior floor, with the sBH at the top of its (too narrow) prior. Consistent with sBH–IMBH trade: central dark mass wants to be in the sBH component, not the IMBH.
 - The fast stars exclude M_BH < 10k (log P(bound) −6 to −340): kinematics and fast stars are in tension under the current sBH prior.
 - The GP's pre-registered prediction at 007_001 (dy ≈ 0 to +1.3k for 5–10k) was too high by 2–3k: the surrogate did not see this low-mass valley (no turbo models there because of the hard escape cut).
+
+## v3_cells (production-v3 on the B1 library, 2026-12-17)
+| run | wall s | Gram s | ADMM it | result |
+|---|---|---|---|---|
+| base (turbo-fixes) | 2027 / 1592 (repeat) | 1716 / 1352 | 463 | reproduces itself bitwise |
+| v3 (speed-ups, polish off) | 1367 | 1133 | 463 | Gram/rhs and weights **identical** to base |
+| v3 + direct finish (gap 1e-6) | 1269 | 1065 | 170 | max|Δw| 1.5e-13, same 12,968-orbit support, Δchi2 −8e-7 |
+- v3 is exact and ~15–35% faster per solve; the direct finish cuts ADMM iterations 463 → 170. The Gram build (~1100 s) now dominates; KL and Option-B cells still running.
