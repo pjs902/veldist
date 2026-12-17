@@ -17,7 +17,7 @@ Code: `omegaCen` branch `feature/elliptical-addback` (`HST_rotation/elliptical_a
   - **Gate 3 (Model comparison & spatial CV):** PASS — elliptical wins in-sample ($+164.4$) and 8-fold spatial CV ($+202.1$, 6/8 wedges).
   - **Gate 4 (Pinwheel test):** PASS — $m = 2$ elliptical radial residual drops from **$10.0\sigma$** (legacy 1D: $0.0393 \pm 0.0040\;\mathrm{mas\,yr}^{-1}$) and **$10.3\sigma$** (DR4 circular: $0.0406 \pm 0.0040$) to **$0.1\sigma$** (DR4 elliptical: $0.0004 \pm 0.0039\;\mathrm{mas\,yr}^{-1}$).
   - **Gate 5 (Physical sanity):** PASS (reported, not tuned) — $q_k = 0.850 \pm 0.011 > q' \approx 0.77 > \cos i = 0.721$ ($i = 43.9^\circ$), expected for a thick oblate rotator and consistent with DR3/FPR ($q = 0.852 \pm 0.014$). $\mathrm{PA}_k = 108.6^\circ \pm 2.3^\circ$ is within $1.9\sigma$ of $\mathrm{PA}_{\rm KIN} = 104.3^\circ$; pack axes stay pinned at $\mathrm{PA}_{\rm KIN} = 104.3^\circ$.
-  - **Gate 6 (Reproduction + HST pack rebuild + frame checks):** Reproduction gate PASSED (bit-identical local SHA-256 input fingerprint; 16-bin node MCMC check: 0 `nstarbin` mismatches, $\max|\Delta\mathrm{PM\_2dhist}| = 2.47 \times 10^{-4}$, $\max|\Delta\text{mean}| = 0.042\;\mathrm{km\,s}^{-1}$). Full 1,406-bin `veldist2d` refit (`addback_veldist_n13`, 16 cores, 48 GB RAM) is currently running; results will be filled below on completion.
+  - **Gate 6 (Reproduction + HST pack rebuild + frame checks):** PASS — Reproduction gate passed (bit-identical local SHA-256 input fingerprint; 16-bin node MCMC check: 0 `nstarbin` mismatches, $\max|\Delta\mathrm{PM\_2dhist}| = 2.47 \times 10^{-4}$, $\max|\Delta\text{mean}| = 0.042\;\mathrm{km\,s}^{-1}$). Full 1,406-bin `veldist2d` refit (`addback_veldist_n13`, 16 cores, 75.6 min) completed cleanly (610,821 stars, byte-identical `aperture.dat`/`bins.dat` asserted, `dynamite_frame.py --check` = `RESULT: consistent`, outer $R>150''$ median $v_{T,\mathrm{West}} = +6.982\;\mathrm{km\,s}^{-1}$ and $v_R = +0.051\;\mathrm{km\,s}^{-1}$, per-star parity `(0.999988, 0.999981)`) and is staged to `$W/dr4std/pack_v2/hst/`.
   - **Gate 7 (Star-level cross-pack consistency, 250–347″):** PASS — over 1,089 DR4 AGIS stars, residual against the new elliptical field is $\langle\Delta\mu_T\rangle = -0.0033 \pm 0.0046\;\mathrm{mas\,yr}^{-1}$ ($-0.09 \pm 0.12\;\mathrm{km\,s}^{-1}$, $0.7\sigma$; legacy was $+0.38\;\mathrm{km\,s}^{-1}$) and $\langle\Delta\mu_R\rangle = -0.0061 \pm 0.0046\;\mathrm{mas\,yr}^{-1}$ ($-0.16 \pm 0.12\;\mathrm{km\,s}^{-1}$, $1.3\sigma$).
   - **§4 Uncertainty propagation (1,406 apertures, 610,822 stars):** S1 statistical $\sigma(v_{\rm add}) = 0.10\text{--}0.13\;\mathrm{km\,s}^{-1}$ (6–10$\times$ below per-aperture statistical error). Total S1 trace $= 62.2$; at $R < 30''$ (24 apertures, 10,145 stars), S1 cost is **$0.49$ ($0.24\%$ of the $\sim 200$ IMBH signal)**, rising to $0.52\text{--}0.69$ ($0.26\text{--}0.34\%$) under the S4/S3 ($0.010\text{--}0.026\;\mathrm{mas\,yr}^{-1}$) Gaia systematic envelope. Add-back covariance stays out of Paper-1 $\chi^2$.
 
@@ -118,7 +118,25 @@ Propagating the $7 \times 7$ field `pcov` via the exact Jacobian $J_b = \partial
 - **Reproduction gate (old add-back):**
   1. Local SHA-256 input fingerprint of `rebuild_hst_veldist.py --mode old` matches `hst_veldist_solvers_cache.pkl` bit-identically (`27afe387803d883d6b927ce46466f86efdbd0171364f384d325c47bbaeccb7b2`, 610,846 stars across 1,406 bins).
   2. Node 16-bin strided NUTS refit (`addback_repro16b_n13`, 8 cores, 95.7 s): 0 `nstarbin` mismatches, $\max|\Delta\mathrm{PM\_2dhist}| = 2.47 \times 10^{-4}$, $\max|\Delta\mathrm{PM\_2dhist\_sigma}| = 2.91 \times 10^{-4}$, $\max|\Delta\langle\mathrm{pm}_1\rangle| = 0.033\;\mathrm{km\,s}^{-1}$, $\max|\Delta\langle\mathrm{pm}_2\rangle| = 0.042\;\mathrm{km\,s}^{-1}$, $\max|\Delta\sigma| = 0.042\;\mathrm{km\,s}^{-1}$ (cross-arch x86\_64 vs. arm64 NUTS MC noise).
-- **Full 1,406-bin `veldist2d` refit (`addback_veldist_n13`):** Currently running on `astro-node-13` (16 cores, 48 GB worst-case RAM, ~55 min wall time; K = 23, width = $165.6128\;\mathrm{km\,s}^{-1}$, sharpening on, byte-identical `bins.dat`/`aperture.dat` asserted, `dynamite_frame --check`, staged to `$W/dr4std/pack_v2/hst/`). Per-bin old-vs-new diff, Fig. 4, and final staged MD5s will be appended upon completion.
+- **Full 1,406-bin `veldist2d` refit (`addback_veldist_n13`, 16 cores, wall time $4{,}537.5\;\mathrm{s} = 75.6\;\mathrm{min}$):**
+  - **Settings & geometry invariance:** $K = 23$, grid width $165.6128\;\mathrm{km\,s}^{-1}$, per-star sharpened CSR rows preserved, selection unchanged; 1,406 / 1,406 bins solved across 610,821 stars (1 grid-boundary star shifted across the velocity box edge by the sub-$\mathrm{km\,s}^{-1}$ add-back update; `nstarbin_diff_vs_prod = 1`). `hst_veldist_aperture.dat` (MD5 `4d74f923eff102951fca66a5be24cfd2`) and `hst_veldist_bins.dat` (MD5 `4bd6171169694969709ad3f219f44da2`) asserted byte-identical to production.
+  - **Frame & sign checks (§5):** `dynamite_frame.py --check` returns `RESULT: consistent` (`angle_deg = 14.300` across MUSE, LVM, HST, Gaia). Outer ($R > 150''$) star-level sign check: $\mathrm{median}\,v_{T,\mathrm{West}} = +6.982\;\mathrm{km\,s}^{-1}$, $\mathrm{median}\,v_{T,\mathrm{East}} = -6.982\;\mathrm{km\,s}^{-1}$, $\mathrm{median}\,v_R = +0.051\;\mathrm{km\,s}^{-1}$. Per-star parity correlation with histogram moments: `(0.999988, 0.999981)`.
+  - **Per-bin old-vs-new diff (1,406 bins, `pack_diff_bins.json`, Fig. 4b):** Mean velocities shift cleanly by $\sim 0.6\text{--}0.7\;\mathrm{km\,s}^{-1}$ RMS (reflecting the removed $m = 2$ circular-add-back residual and the DR4 velocity scale), while dispersions are invariant to $\sim 0.025\;\mathrm{km\,s}^{-1}$ RMS ($\max|\Delta\mathrm{PM\_2dhist}| = 6.09 \times 10^{-3}$, $\max|\Delta\mathrm{PM\_2dhist\_sigma}| = 2.18 \times 10^{-3}$):
+
+| Moment difference (New $-$ Old) | Median [km/s] | RMS [km/s] | p95 $|\Delta|$ [km/s] | Max $|\Delta|$ [km/s] |
+|---|---:|---:|---:|---:|
+| $\Delta\langle\mathrm{pm}_1\rangle$ | $+0.017$ | $0.691$ | $1.021$ | $1.849$ |
+| $\Delta\langle\mathrm{pm}_2\rangle$ | $-0.039$ | $0.590$ | $0.900$ | $1.092$ |
+| $\Delta\sigma_1$ | $+0.0016$ | $0.024$ | — | $0.099$ |
+| $\Delta\sigma_2$ | $-0.0003$ | $0.025$ | — | $0.472$ |
+
+- **Staged to `$W/dr4std/pack_v2/hst/`** (production pack `$W/dr4std/grid/input/NGC5139_dr4grid_xeast/` untouched):
+  - `hst_veldist_pm_2dhist.npz` (129 MB, MD5 `7c0ccef94811d87295e5c075a2704291`)
+  - `hst_veldist_aperture.dat` (MD5 `4d74f923eff102951fca66a5be24cfd2`, byte-identical)
+  - `hst_veldist_bins.dat` (MD5 `4bd6171169694969709ad3f219f44da2`, byte-identical)
+  - `addback_ell_dr4.fits` (57 MB) and `rebuild_summary.json`
+
+![Uncertainty propagation and HST pack diff](../../experiments/fitstat/figs/addback_ell/fig4_uncertainty_and_pack_diff.png)
 
 ## Not checked
 

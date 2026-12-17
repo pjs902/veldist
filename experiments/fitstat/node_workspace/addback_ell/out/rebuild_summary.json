@@ -1,0 +1,45 @@
+{
+  "mode": "new",
+  "addback_fits": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/addback_ell/out/addback_ell_dr4.fits",
+  "data_fingerprint": "c3097aac8fcda4ee645aff31efb93fb92e8b4538009a1224b9dd816c3d13016a",
+  "n_solved": 1406,
+  "n_stars_total": 610821,
+  "nstarbin_diff_vs_prod": 1,
+  "aperture_md5": "4d74f923eff102951fca66a5be24cfd2",
+  "bins_md5": "4bd6171169694969709ad3f219f44da2",
+  "npz_md5": "7c0ccef94811d87295e5c075a2704291",
+  "perstar_parity_corr": [
+    0.9999881970936687,
+    0.9999814883363711
+  ],
+  "max_abs_dPM_2dhist": 0.006093719697831873,
+  "max_abs_dPM_2dhist_sigma": 0.0021784957733637957,
+  "diff_dm1_kms": {
+    "med": 0.016550430292715745,
+    "rms": 0.6910387481585364,
+    "p95_abs": 1.0208545393203052,
+    "max_abs": 1.8487905174783963
+  },
+  "diff_dm2_kms": {
+    "med": -0.03912622212433764,
+    "rms": 0.5903462206256882,
+    "p95_abs": 0.900062709441941,
+    "max_abs": 1.0917845303446287
+  },
+  "diff_ds1_kms": {
+    "med": 0.0015640816327655571,
+    "rms": 0.02446731094915745,
+    "max_abs": 0.09868732481783837
+  },
+  "diff_ds2_kms": {
+    "med": -0.00025368717022722365,
+    "rms": 0.025272550536231262,
+    "max_abs": 0.4723934354239283
+  },
+  "sign_check_outer_gt150": {
+    "median_vT_east_kms": -6.981860460374523,
+    "median_vT_west_kms": 6.981860460374523,
+    "median_vR_kms": 0.05051141671929024
+  },
+  "wall_s": 4537.464753866196
+}
