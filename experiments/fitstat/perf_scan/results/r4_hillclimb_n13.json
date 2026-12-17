@@ -1,0 +1,1794 @@
+{
+  "compilers": {
+    "gpp": "g++ (GCC) 11.5.0 20240719 (Red Hat 11.5.0-14)",
+    "icpx": "Intel(R) oneAPI DPC++/C++ Compiler 2026.1.1 (2026.1.1.20260724)"
+  },
+  "bench": [
+    {
+      "cpu_s": 7.772411,
+      "wall_s": 10.40507093211636,
+      "nfcn": 14517581,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 7.227399999999999,
+      "wall_s": 9.82154567190446,
+      "nfcn": 11984526,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.88697,
+      "wall_s": 5.2110183539334685,
+      "nfcn": 10805350,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.4983589999999998,
+      "wall_s": 5.781204491853714,
+      "nfcn": 10805038,
+      "profile": {
+        "simt8": 0.8507,
+        "tail": 0.2919,
+        "dense": 0.6537,
+        "orb_qgrid": 0.3359,
+        "bin_psf0": 1.3041,
+        "extract": 0.0012,
+        "cpp_tot": 3.4375,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155326,
+        "tail_steps": 125906,
+        "fortran_io_s": 0.060858999999999774
+      },
+      "shell": "tub_E05",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.8661820000000002,
+      "wall_s": 6.970884990179911,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.8978,
+        "tail": 0.3088,
+        "dense": 0.7665,
+        "orb_qgrid": 0.3987,
+        "bin_psf0": 1.423,
+        "extract": 0.0012,
+        "cpp_tot": 3.7959,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.07028200000000018
+      },
+      "shell": "tub_E05",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.713352,
+      "wall_s": 5.000417856033891,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.637,
+        "tail": 0.2306,
+        "dense": 0.53,
+        "orb_qgrid": 0.254,
+        "bin_psf0": 1.0043,
+        "extract": 0.0004,
+        "cpp_tot": 2.6564,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.05695199999999989
+      },
+      "shell": "tub_E05",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.731425,
+      "wall_s": 5.286386581137776,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.613,
+        "tail": 0.2069,
+        "dense": 0.4737,
+        "orb_qgrid": 0.2677,
+        "bin_psf0": 1.1008,
+        "extract": 0.0005,
+        "cpp_tot": 2.6627,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.06872500000000015
+      },
+      "shell": "tub_E05",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 8.17492,
+      "wall_s": 9.883387885056436,
+      "nfcn": 14517581,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.986189,
+      "wall_s": 9.16342935198918,
+      "nfcn": 11984526,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.965156,
+      "wall_s": 5.306363870855421,
+      "nfcn": 10805350,
+      "profile": null,
+      "shell": "tub_E05",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.215197,
+      "wall_s": 5.88447133381851,
+      "nfcn": 10805038,
+      "profile": {
+        "simt8": 0.7692,
+        "tail": 0.2448,
+        "dense": 0.5166,
+        "orb_qgrid": 0.3204,
+        "bin_psf0": 1.3046,
+        "extract": 0.0005,
+        "cpp_tot": 3.1561,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155326,
+        "tail_steps": 125906,
+        "fortran_io_s": 0.059096999999999955
+      },
+      "shell": "tub_E05",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.593046,
+      "wall_s": 4.321483761072159,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.5925,
+        "tail": 0.1975,
+        "dense": 0.4479,
+        "orb_qgrid": 0.2659,
+        "bin_psf0": 1.0342,
+        "extract": 0.0004,
+        "cpp_tot": 2.5386,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.054445999999999994
+      },
+      "shell": "tub_E05",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.894119,
+      "wall_s": 5.19174256012775,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.6633,
+        "tail": 0.2284,
+        "dense": 0.5583,
+        "orb_qgrid": 0.3057,
+        "bin_psf0": 1.057,
+        "extract": 0.0007,
+        "cpp_tot": 2.8135,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.080619
+      },
+      "shell": "tub_E05",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.6892060000000004,
+      "wall_s": 5.834505134029314,
+      "nfcn": 10803262,
+      "profile": {
+        "simt8": 0.8459,
+        "tail": 0.2799,
+        "dense": 0.6394,
+        "orb_qgrid": 0.3663,
+        "bin_psf0": 1.4758,
+        "extract": 0.0004,
+        "cpp_tot": 3.6077,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155271,
+        "tail_steps": 126091,
+        "fortran_io_s": 0.08150600000000052
+      },
+      "shell": "tub_E05",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    },
+    {
+      "cpu_s": 8.783128999999999,
+      "wall_s": 14.83523905207403,
+      "nfcn": 14838919,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 11.6146,
+      "wall_s": 13.93005133792758,
+      "nfcn": 12026743,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.8475230000000002,
+      "wall_s": 4.904729538131505,
+      "nfcn": 10834606,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.536685,
+      "wall_s": 6.780109409010038,
+      "nfcn": 10835422,
+      "profile": {
+        "simt8": 1.1191,
+        "tail": 0.3609,
+        "dense": 0.7915,
+        "orb_qgrid": 0.4242,
+        "bin_psf0": 1.764,
+        "extract": 0.0011,
+        "cpp_tot": 4.4607,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155806,
+        "tail_steps": 125661,
+        "fortran_io_s": 0.07598500000000019
+      },
+      "shell": "tub_E15",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.0297500000000004,
+      "wall_s": 4.702479508938268,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.7302,
+        "tail": 0.2534,
+        "dense": 0.5687,
+        "orb_qgrid": 0.2786,
+        "bin_psf0": 1.139,
+        "extract": 0.0012,
+        "cpp_tot": 2.9711,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.058650000000000535
+      },
+      "shell": "tub_E15",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.200737,
+      "wall_s": 4.434085257118568,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.8543,
+        "tail": 0.2977,
+        "dense": 0.5928,
+        "orb_qgrid": 0.281,
+        "bin_psf0": 1.1205,
+        "extract": 0.0009,
+        "cpp_tot": 3.1472,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.053536999999999946
+      },
+      "shell": "tub_E15",
+      "variant": "r4_pgo_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.000149,
+      "wall_s": 5.794889887794852,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.9515,
+        "tail": 0.3186,
+        "dense": 0.8333,
+        "orb_qgrid": 0.3829,
+        "bin_psf0": 1.4409,
+        "extract": 0.0021,
+        "cpp_tot": 3.9293,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.07084900000000038
+      },
+      "shell": "tub_E15",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.6388320000000003,
+      "wall_s": 5.852699231123552,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.893,
+        "tail": 0.2726,
+        "dense": 0.7176,
+        "orb_qgrid": 0.3454,
+        "bin_psf0": 1.3414,
+        "extract": 0.0015,
+        "cpp_tot": 3.5715,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.06733200000000039
+      },
+      "shell": "tub_E15",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 12.08859,
+      "wall_s": 14.657139459159225,
+      "nfcn": 14838919,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 7.281226,
+      "wall_s": 9.152626626892015,
+      "nfcn": 12026743,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.4777069999999997,
+      "wall_s": 5.3097741540987045,
+      "nfcn": 10834606,
+      "profile": null,
+      "shell": "tub_E15",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.997677,
+      "wall_s": 6.394991823937744,
+      "nfcn": 10835422,
+      "profile": {
+        "simt8": 1.0833,
+        "tail": 0.3233,
+        "dense": 0.7594,
+        "orb_qgrid": 0.4038,
+        "bin_psf0": 1.3717,
+        "extract": 0.0016,
+        "cpp_tot": 3.9432,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155806,
+        "tail_steps": 125661,
+        "fortran_io_s": 0.05447699999999989
+      },
+      "shell": "tub_E15",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.535863,
+      "wall_s": 5.734999731183052,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.8724,
+        "tail": 0.2821,
+        "dense": 0.6327,
+        "orb_qgrid": 0.3362,
+        "bin_psf0": 1.3493,
+        "extract": 0.001,
+        "cpp_tot": 3.4737,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.06216299999999997
+      },
+      "shell": "tub_E15",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.214449,
+      "wall_s": 6.3629904699046165,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 1.0165,
+        "tail": 0.3392,
+        "dense": 0.7459,
+        "orb_qgrid": 0.3922,
+        "bin_psf0": 1.6491,
+        "extract": 0.001,
+        "cpp_tot": 4.1438,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.0706490000000004
+      },
+      "shell": "tub_E15",
+      "variant": "r4_pgo_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.5610779999999997,
+      "wall_s": 4.522455173078924,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.6407,
+        "tail": 0.2198,
+        "dense": 0.4726,
+        "orb_qgrid": 0.2234,
+        "bin_psf0": 0.9552,
+        "extract": 0.0007,
+        "cpp_tot": 2.5125,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.048577999999999566
+      },
+      "shell": "tub_E15",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.838416,
+      "wall_s": 4.118118254002184,
+      "nfcn": 10833542,
+      "profile": {
+        "simt8": 0.7273,
+        "tail": 0.245,
+        "dense": 0.5153,
+        "orb_qgrid": 0.2567,
+        "bin_psf0": 1.0313,
+        "extract": 0.0006,
+        "cpp_tot": 2.7762,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 155699,
+        "tail_steps": 125914,
+        "fortran_io_s": 0.06221600000000027
+      },
+      "shell": "tub_E15",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    },
+    {
+      "cpu_s": 10.923045,
+      "wall_s": 12.853350493125618,
+      "nfcn": 11467389,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.121678999999999,
+      "wall_s": 12.560094852931798,
+      "nfcn": 9342995,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.898185,
+      "wall_s": 6.694570816820487,
+      "nfcn": 8414166,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 6.279227000000001,
+      "wall_s": 8.513851135969162,
+      "nfcn": 8413622,
+      "profile": {
+        "simt8": 0.9543,
+        "tail": 0.2992,
+        "dense": 0.6981,
+        "orb_qgrid": 0.4916,
+        "bin_psf0": 3.6844,
+        "extract": 0.0132,
+        "cpp_tot": 6.1408,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119175,
+        "tail_steps": 105686,
+        "fortran_io_s": 0.13842700000000097
+      },
+      "shell": "tub_E25",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.9965520000000003,
+      "wall_s": 6.205598541069776,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.5732,
+        "tail": 0.2149,
+        "dense": 0.5565,
+        "orb_qgrid": 0.2746,
+        "bin_psf0": 2.2713,
+        "extract": 0.008,
+        "cpp_tot": 3.8986,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.09795200000000026
+      },
+      "shell": "tub_E25",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.510752,
+      "wall_s": 4.904942294815555,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.5647,
+        "tail": 0.2025,
+        "dense": 0.5093,
+        "orb_qgrid": 0.2866,
+        "bin_psf0": 1.8409,
+        "extract": 0.0084,
+        "cpp_tot": 3.4126,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.09815200000000024
+      },
+      "shell": "tub_E25",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.6768259999999997,
+      "wall_s": 5.559213346103206,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.6134,
+        "tail": 0.2145,
+        "dense": 0.5591,
+        "orb_qgrid": 0.3227,
+        "bin_psf0": 1.8609,
+        "extract": 0.0095,
+        "cpp_tot": 3.5801,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.09672599999999987
+      },
+      "shell": "tub_E25",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 8.604409,
+      "wall_s": 10.513923758873716,
+      "nfcn": 11467389,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 9.216377,
+      "wall_s": 11.35075160395354,
+      "nfcn": 9342995,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.217677,
+      "wall_s": 10.939183029113337,
+      "nfcn": 8414166,
+      "profile": null,
+      "shell": "tub_E25",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.234579,
+      "wall_s": 6.328750550979748,
+      "nfcn": 8413622,
+      "profile": {
+        "simt8": 0.6584,
+        "tail": 0.2285,
+        "dense": 0.4949,
+        "orb_qgrid": 0.3078,
+        "bin_psf0": 2.4485,
+        "extract": 0.0095,
+        "cpp_tot": 4.1476,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119175,
+        "tail_steps": 105686,
+        "fortran_io_s": 0.08697900000000036
+      },
+      "shell": "tub_E25",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.390385,
+      "wall_s": 8.310812248149887,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.9556,
+        "tail": 0.3231,
+        "dense": 0.7546,
+        "orb_qgrid": 0.5314,
+        "bin_psf0": 3.6652,
+        "extract": 0.0154,
+        "cpp_tot": 6.2453,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.1450849999999999
+      },
+      "shell": "tub_E25",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.597959,
+      "wall_s": 6.922715661115944,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.7723,
+        "tail": 0.2829,
+        "dense": 0.7245,
+        "orb_qgrid": 0.3636,
+        "bin_psf0": 2.3113,
+        "extract": 0.0151,
+        "cpp_tot": 4.4696,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.12835900000000056
+      },
+      "shell": "tub_E25",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.7993190000000006,
+      "wall_s": 6.11128898197785,
+      "nfcn": 8414798,
+      "profile": {
+        "simt8": 0.6086,
+        "tail": 0.2145,
+        "dense": 0.5724,
+        "orb_qgrid": 0.3296,
+        "bin_psf0": 1.9523,
+        "extract": 0.0098,
+        "cpp_tot": 3.6872,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 119197,
+        "tail_steps": 105685,
+        "fortran_io_s": 0.11211900000000075
+      },
+      "shell": "tub_E25",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    },
+    {
+      "cpu_s": 20.169441000000003,
+      "wall_s": 22.457530312938616,
+      "nfcn": 50094325,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.971842,
+      "wall_s": 12.45290468307212,
+      "nfcn": 28036362,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.151928,
+      "wall_s": 5.66835538786836,
+      "nfcn": 26438614,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.415803,
+      "wall_s": 7.006737077841535,
+      "nfcn": 26437494,
+      "profile": {
+        "simt8": 1.6343,
+        "tail": 0.5362,
+        "dense": 0.8006,
+        "orb_qgrid": 0.2901,
+        "bin_psf0": 1.0988,
+        "extract": 0.0006,
+        "cpp_tot": 4.3606,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368108,
+        "tail_steps": 362563,
+        "fortran_io_s": 0.05520300000000056
+      },
+      "shell": "box_E05",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.9762199999999996,
+      "wall_s": 5.21630948013626,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 1.3789,
+        "tail": 0.5035,
+        "dense": 0.7082,
+        "orb_qgrid": 0.2598,
+        "bin_psf0": 1.0741,
+        "extract": 0.0004,
+        "cpp_tot": 3.925,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.05121999999999982
+      },
+      "shell": "box_E05",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.261372000000001,
+      "wall_s": 7.310183817986399,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 1.7982,
+        "tail": 0.6186,
+        "dense": 0.9745,
+        "orb_qgrid": 0.411,
+        "bin_psf0": 1.4072,
+        "extract": 0.0009,
+        "cpp_tot": 5.2104,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.05097200000000068
+      },
+      "shell": "box_E05",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.89146,
+      "wall_s": 7.146673684939742,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 1.6819,
+        "tail": 0.5798,
+        "dense": 0.95,
+        "orb_qgrid": 0.3292,
+        "bin_psf0": 1.2935,
+        "extract": 0.0008,
+        "cpp_tot": 4.8352,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.05625999999999998
+      },
+      "shell": "box_E05",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 15.152714999999999,
+      "wall_s": 17.57933558593504,
+      "nfcn": 50094325,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 8.464526000000001,
+      "wall_s": 10.978980307932943,
+      "nfcn": 28036362,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.763037,
+      "wall_s": 10.03353668213822,
+      "nfcn": 26438614,
+      "profile": null,
+      "shell": "box_E05",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.036953,
+      "wall_s": 7.308890738990158,
+      "nfcn": 26437494,
+      "profile": {
+        "simt8": 1.815,
+        "tail": 0.6238,
+        "dense": 0.8674,
+        "orb_qgrid": 0.3499,
+        "bin_psf0": 1.3271,
+        "extract": 0.0006,
+        "cpp_tot": 4.9837,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368108,
+        "tail_steps": 362563,
+        "fortran_io_s": 0.05325299999999977
+      },
+      "shell": "box_E05",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.316333,
+      "wall_s": 5.958681655814871,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 1.5041,
+        "tail": 0.5416,
+        "dense": 0.7784,
+        "orb_qgrid": 0.2833,
+        "bin_psf0": 1.1556,
+        "extract": 0.0005,
+        "cpp_tot": 4.2635,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.052833000000000574
+      },
+      "shell": "box_E05",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.839567000000001,
+      "wall_s": 7.784509881166741,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 2.0021,
+        "tail": 0.731,
+        "dense": 1.1255,
+        "orb_qgrid": 0.4074,
+        "bin_psf0": 1.5048,
+        "extract": 0.0006,
+        "cpp_tot": 5.7714,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.06816700000000075
+      },
+      "shell": "box_E05",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.213077,
+      "wall_s": 7.525039558066055,
+      "nfcn": 26426574,
+      "profile": {
+        "simt8": 1.7827,
+        "tail": 0.6271,
+        "dense": 1.0518,
+        "orb_qgrid": 0.3662,
+        "bin_psf0": 1.316,
+        "extract": 0.0011,
+        "cpp_tot": 5.1448,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 368090,
+        "tail_steps": 362133,
+        "fortran_io_s": 0.06827700000000014
+      },
+      "shell": "box_E05",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    },
+    {
+      "cpu_s": 28.020421,
+      "wall_s": 30.673671188997105,
+      "nfcn": 84267284,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 21.396368,
+      "wall_s": 23.187760545872152,
+      "nfcn": 51307651,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.759411,
+      "wall_s": 13.865508111892268,
+      "nfcn": 49254942,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 15.032333,
+      "wall_s": 17.450440266169608,
+      "nfcn": 49233838,
+      "profile": {
+        "simt8": 9.13,
+        "tail": 1.7394,
+        "dense": 1.8462,
+        "orb_qgrid": 0.4807,
+        "bin_psf0": 1.7296,
+        "extract": 0.0029,
+        "cpp_tot": 14.9288,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 706058,
+        "tail_steps": 567276,
+        "fortran_io_s": 0.10353299999999876
+      },
+      "shell": "box_E15",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.234444,
+      "wall_s": 12.56587468413636,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 6.0064,
+        "tail": 1.2803,
+        "dense": 1.2688,
+        "orb_qgrid": 0.3489,
+        "bin_psf0": 1.2533,
+        "extract": 0.001,
+        "cpp_tot": 10.1588,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.07564400000000049
+      },
+      "shell": "box_E15",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 14.752172999999999,
+      "wall_s": 18.252717579947785,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 8.1729,
+        "tail": 1.7204,
+        "dense": 2.1365,
+        "orb_qgrid": 0.5122,
+        "bin_psf0": 2.1152,
+        "extract": 0.0016,
+        "cpp_tot": 14.6588,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.0933729999999997
+      },
+      "shell": "box_E15",
+      "variant": "r4_pgo_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.268046000000002,
+      "wall_s": 13.884670606115833,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 5.9744,
+        "tail": 1.316,
+        "dense": 1.3061,
+        "orb_qgrid": 0.3314,
+        "bin_psf0": 1.2709,
+        "extract": 0.0011,
+        "cpp_tot": 10.1999,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.06814600000000226
+      },
+      "shell": "box_E15",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 11.392729,
+      "wall_s": 14.787004109006375,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 6.5222,
+        "tail": 1.4326,
+        "dense": 1.5484,
+        "orb_qgrid": 0.3786,
+        "bin_psf0": 1.4329,
+        "extract": 0.0011,
+        "cpp_tot": 11.3158,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.0769289999999998
+      },
+      "shell": "box_E15",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 29.907303000000002,
+      "wall_s": 33.39090920193121,
+      "nfcn": 84267284,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 20.55145,
+      "wall_s": 24.423956971848384,
+      "nfcn": 51307651,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 9.643043,
+      "wall_s": 14.912869539111853,
+      "nfcn": 49254942,
+      "profile": null,
+      "shell": "box_E15",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 11.3229,
+      "wall_s": 14.56851636315696,
+      "nfcn": 49233838,
+      "profile": {
+        "simt8": 6.891,
+        "tail": 1.3179,
+        "dense": 1.3289,
+        "orb_qgrid": 0.3576,
+        "bin_psf0": 1.3701,
+        "extract": 0.001,
+        "cpp_tot": 11.2664,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 706058,
+        "tail_steps": 567276,
+        "fortran_io_s": 0.05649999999999977
+      },
+      "shell": "box_E15",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 13.278841,
+      "wall_s": 16.312610116088763,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 7.8923,
+        "tail": 1.5831,
+        "dense": 1.6322,
+        "orb_qgrid": 0.4798,
+        "bin_psf0": 1.62,
+        "extract": 0.0019,
+        "cpp_tot": 13.2092,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.06964100000000073
+      },
+      "shell": "box_E15",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 8.845279999999999,
+      "wall_s": 10.742360234027728,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 5.1447,
+        "tail": 1.1369,
+        "dense": 1.1475,
+        "orb_qgrid": 0.2683,
+        "bin_psf0": 1.083,
+        "extract": 0.0009,
+        "cpp_tot": 8.7813,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.06397999999999904
+      },
+      "shell": "box_E15",
+      "variant": "r4_pgo_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 14.983266,
+      "wall_s": 17.290575818158686,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 9.0449,
+        "tail": 1.8307,
+        "dense": 1.7986,
+        "orb_qgrid": 0.464,
+        "bin_psf0": 1.7585,
+        "extract": 0.0012,
+        "cpp_tot": 14.898,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.08526600000000073
+      },
+      "shell": "box_E15",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 11.327375,
+      "wall_s": 14.473079015966505,
+      "nfcn": 49263294,
+      "profile": {
+        "simt8": 7.2373,
+        "tail": 1.4277,
+        "dense": 1.2158,
+        "orb_qgrid": 0.2834,
+        "bin_psf0": 1.08,
+        "extract": 0.0016,
+        "cpp_tot": 11.2457,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 705988,
+        "tail_steps": 578084,
+        "fortran_io_s": 0.08167500000000061
+      },
+      "shell": "box_E15",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    },
+    {
+      "cpu_s": 10.980550999999998,
+      "wall_s": 12.97273120493628,
+      "nfcn": 20779199,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 13.175199,
+      "wall_s": 16.062991983024403,
+      "nfcn": 17068774,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.81396,
+      "wall_s": 7.3782415320165455,
+      "nfcn": 15511006,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 6.539902999999999,
+      "wall_s": 9.347544240066782,
+      "nfcn": 15518494,
+      "profile": {
+        "simt8": 1.8627,
+        "tail": 0.4936,
+        "dense": 0.8886,
+        "orb_qgrid": 0.3951,
+        "bin_psf0": 2.7475,
+        "extract": 0.017,
+        "cpp_tot": 6.4045,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 222066,
+        "tail_steps": 181841,
+        "fortran_io_s": 0.13540299999999927
+      },
+      "shell": "box_E25",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.474135,
+      "wall_s": 7.730976026039571,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.4599,
+        "tail": 0.4043,
+        "dense": 0.7804,
+        "orb_qgrid": 0.3564,
+        "bin_psf0": 2.3384,
+        "extract": 0.0113,
+        "cpp_tot": 5.3507,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.12343500000000063
+      },
+      "shell": "box_E25",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.797879999999999,
+      "wall_s": 7.545194479171187,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.8474,
+        "tail": 0.4788,
+        "dense": 0.9118,
+        "orb_qgrid": 0.3627,
+        "bin_psf0": 2.0333,
+        "extract": 0.0159,
+        "cpp_tot": 5.65,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.1478799999999989
+      },
+      "shell": "box_E25",
+      "variant": "r4_best_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.996484000000001,
+      "wall_s": 12.914324935059994,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.724,
+        "tail": 0.53,
+        "dense": 0.9785,
+        "orb_qgrid": 0.4179,
+        "bin_psf0": 2.2028,
+        "extract": 0.0139,
+        "cpp_tot": 5.8672,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.12928400000000018
+      },
+      "shell": "box_E25",
+      "variant": "r4_best_4ds_f32",
+      "rep": 0
+    },
+    {
+      "cpu_s": 13.527956,
+      "wall_s": 15.982701492030174,
+      "nfcn": 20779199,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 10.214701,
+      "wall_s": 12.927438617916778,
+      "nfcn": 17068774,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.5504929999999995,
+      "wall_s": 6.572711345972493,
+      "nfcn": 15511006,
+      "profile": null,
+      "shell": "box_E25",
+      "variant": "r3_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.27592,
+      "wall_s": 7.13731578993611,
+      "nfcn": 15518494,
+      "profile": {
+        "simt8": 1.4194,
+        "tail": 0.3706,
+        "dense": 0.7169,
+        "orb_qgrid": 0.319,
+        "bin_psf0": 2.3303,
+        "extract": 0.0107,
+        "cpp_tot": 5.1669,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 222066,
+        "tail_steps": 181841,
+        "fortran_io_s": 0.10902000000000012
+      },
+      "shell": "box_E25",
+      "variant": "r4_gpp_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.445869999999999,
+      "wall_s": 6.453819365007803,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.217,
+        "tail": 0.3424,
+        "dense": 0.6459,
+        "orb_qgrid": 0.2648,
+        "bin_psf0": 1.8715,
+        "extract": 0.0084,
+        "cpp_tot": 4.35,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.09586999999999968
+      },
+      "shell": "box_E25",
+      "variant": "r4_icpx_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.5405169999999995,
+      "wall_s": 9.019565860042349,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.9786,
+        "tail": 0.5551,
+        "dense": 1.0405,
+        "orb_qgrid": 0.4518,
+        "bin_psf0": 2.3354,
+        "extract": 0.0164,
+        "cpp_tot": 6.3778,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.16271699999999978
+      },
+      "shell": "box_E25",
+      "variant": "r4_best_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.802546,
+      "wall_s": 7.471721475943923,
+      "nfcn": 15557110,
+      "profile": {
+        "simt8": 1.4162,
+        "tail": 0.3983,
+        "dense": 0.7795,
+        "orb_qgrid": 0.3306,
+        "bin_psf0": 1.7636,
+        "extract": 0.0098,
+        "cpp_tot": 4.698,
+        "bundles": 10,
+        "dith": 270,
+        "tail_dith": 30,
+        "retries": 0,
+        "simt_steps": 223500,
+        "tail_steps": 177859,
+        "fortran_io_s": 0.10454600000000003
+      },
+      "shell": "box_E25",
+      "variant": "r4_best_4ds_f32",
+      "rep": 1
+    }
+  ],
+  "parity": [
+    {
+      "shell": "tub_E05",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.0015778461420323706,
+        "max_abs": 6.370370370370384e-05
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 0.0001946381936431941,
+        "max_abs": 1.9537037037040128e-05,
+        "n_vals": 690
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.0006363121975496175,
+        "max_abs": 1.3888888888888913e-05,
+        "n_vals": 10396
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.0006865128471017603,
+        "max_abs": 1.4166666666666668e-05,
+        "n_vals": 10396
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.006440049125613397,
+        "max_abs": 0.00014000000000000037,
+        "n_vals": 10396
+      }
+    },
+    {
+      "shell": "tub_E15",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.0020383599484435216,
+        "max_abs": 1.037037037037037e-05
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 3.122102052232502e-05,
+        "max_abs": 6.48148148148231e-06,
+        "n_vals": 558
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.00021606726152842402,
+        "max_abs": 2.499999999999898e-06,
+        "n_vals": 13430
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.00021841798946978206,
+        "max_abs": 2.962962962963292e-06,
+        "n_vals": 13430
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.009407523980264582,
+        "max_abs": 0.00018342592592592597,
+        "n_vals": 13456
+      }
+    },
+    {
+      "shell": "tub_E25",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.0019487385168131088,
+        "max_abs": 1.3333333333333296e-05
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 0.00039775184895982926,
+        "max_abs": 3.055555555555624e-06,
+        "n_vals": 72638
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.0010969394398863503,
+        "max_abs": 1.481481481481646e-06,
+        "n_vals": 1358611
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.0011005924982682722,
+        "max_abs": 1.5740740740740862e-06,
+        "n_vals": 1358630
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.00789358405970576,
+        "max_abs": 2.453703703703689e-05,
+        "n_vals": 1366648
+      }
+    },
+    {
+      "shell": "box_E05",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.0020901662905507745,
+        "max_abs": 0.00031925925925925525
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 0.00021604275858348414,
+        "max_abs": 2.3240740740741207e-05,
+        "n_vals": 690
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.0007681319089552027,
+        "max_abs": 8.472222222222214e-05,
+        "n_vals": 10580
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.000732081961830523,
+        "max_abs": 4.120370370370302e-05,
+        "n_vals": 10580
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.002290597633228949,
+        "max_abs": 0.0001500925925925975,
+        "n_vals": 10580
+      }
+    },
+    {
+      "shell": "box_E15",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.2114600468571437,
+        "max_abs": 0.0014377777777777778
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 0.023993794923787115,
+        "max_abs": 0.004315185185185186,
+        "n_vals": 980
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.07178931697029571,
+        "max_abs": 0.0060949074074074065,
+        "n_vals": 23750
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.06464819907826418,
+        "max_abs": 0.004834722222222223,
+        "n_vals": 23732
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.10879546739919836,
+        "max_abs": 0.004198240740740742,
+        "n_vals": 23695
+      }
+    },
+    {
+      "shell": "box_E25",
+      "r4g_vs_fort_qgrid": {
+        "rel_l2": 0.05588378265224985,
+        "max_abs": 0.0010866666666666672
+      },
+      "r4g_vs_fort_losvd": {
+        "rel_l2": 0.0342664778105421,
+        "max_abs": 0.002954351851851854,
+        "n_vals": 71406
+      },
+      "r4g_vs_fort_pm": {
+        "rel_l2": 0.04786541700023228,
+        "max_abs": 0.0005195370370370371,
+        "n_vals": 2122890
+      },
+      "r4i_vs_fort_pm": {
+        "rel_l2": 0.03676856218568216,
+        "max_abs": 0.000403425925925926,
+        "n_vals": 2125425
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.05085110425600953,
+        "max_abs": 0.0005267592592592592,
+        "n_vals": 2127571
+      }
+    }
+  ],
+  "f32_checks": [
+    {
+      "shell": "tub_E05",
+      "bytes_f64": 437337,
+      "bytes_f32": 395753,
+      "ratio": 1.1050756406142215,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "bytes_f64": 464985,
+      "bytes_f32": 411265,
+      "ratio": 1.1306213755121395,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "bytes_f64": 11334137,
+      "bytes_f32": 5901621,
+      "ratio": 1.9205125168152952,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "bytes_f64": 438809,
+      "bytes_f32": 396489,
+      "ratio": 1.1067368829904487,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "bytes_f64": 548209,
+      "bytes_f32": 453429,
+      "ratio": 1.2090294180566308,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "bytes_f64": 17137041,
+      "bytes_f32": 8799893,
+      "ratio": 1.9474147015196661,
+      "max_abs_vs_f32cast": 0.0,
+      "rel_l2_vs_f32cast": 0.0
+    }
+  ]
+}

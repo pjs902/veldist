@@ -1,0 +1,792 @@
+{
+  "omp_grid": {
+    "t1": {
+      "threads": 1,
+      "wall_s": 39.660759589634836,
+      "sha": "92813869bfa5fd06",
+      "matches_prod": false,
+      "matches_t1": true
+    },
+    "t8": {
+      "threads": 8,
+      "wall_s": 5.079178157262504,
+      "sha": "92813869bfa5fd06",
+      "matches_prod": false,
+      "matches_t1": true
+    },
+    "t16": {
+      "threads": 16,
+      "wall_s": 3.3463877076283097,
+      "sha": "92813869bfa5fd06",
+      "matches_prod": false,
+      "matches_t1": true
+    }
+  },
+  "icpx": {},
+  "bench": [
+    {
+      "cpu_s": 6.070022,
+      "wall_s": 8.054988725110888,
+      "nfcn": 14517581,
+      "nstep": 1043187,
+      "nrej": 282672,
+      "shell": "tub_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 6.753321,
+      "wall_s": 10.506525834091008,
+      "nfcn": 11984526,
+      "nstep": 1349751,
+      "nrej": 160781,
+      "shell": "tub_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.274173,
+      "wall_s": 4.096048224717379,
+      "nfcn": 11992104,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.314592,
+      "wall_s": 4.999617923982441,
+      "nfcn": 10805350,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.063969,
+      "wall_s": 4.190708833746612,
+      "nfcn": 10805350,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 7.053882,
+      "wall_s": 8.43123147636652,
+      "nfcn": 14517581,
+      "nstep": 1043187,
+      "nrej": 282672,
+      "shell": "tub_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.189845,
+      "wall_s": 8.128296702168882,
+      "nfcn": 11984526,
+      "nstep": 1349751,
+      "nrej": 160781,
+      "shell": "tub_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.50772,
+      "wall_s": 5.6438134694471955,
+      "nfcn": 11992104,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 1.8862469999999998,
+      "wall_s": 4.182974204421043,
+      "nfcn": 10805350,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.031535,
+      "wall_s": 4.290752463042736,
+      "nfcn": 10805350,
+      "nstep": 1350635,
+      "nrej": 160883,
+      "shell": "tub_E05",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.892737,
+      "wall_s": 8.022331514395773,
+      "nfcn": 14838919,
+      "nstep": 1065337,
+      "nrej": 285389,
+      "shell": "tub_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.947905,
+      "wall_s": 8.541232437826693,
+      "nfcn": 12026743,
+      "nstep": 1353988,
+      "nrej": 159343,
+      "shell": "tub_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.369164,
+      "wall_s": 4.746515796519816,
+      "nfcn": 12029256,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 1.9644659999999998,
+      "wall_s": 3.482042887248099,
+      "nfcn": 10834606,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.027566,
+      "wall_s": 3.9915284421294928,
+      "nfcn": 10834606,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 6.566593,
+      "wall_s": 9.539545108564198,
+      "nfcn": 14838919,
+      "nstep": 1065337,
+      "nrej": 285389,
+      "shell": "tub_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.200179,
+      "wall_s": 9.10890815872699,
+      "nfcn": 12026743,
+      "nstep": 1353988,
+      "nrej": 159343,
+      "shell": "tub_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.8089360000000005,
+      "wall_s": 4.925730135291815,
+      "nfcn": 12029256,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.048721,
+      "wall_s": 4.243216156028211,
+      "nfcn": 10834606,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.230989,
+      "wall_s": 8.107016935013235,
+      "nfcn": 10834606,
+      "nstep": 1354292,
+      "nrej": 159306,
+      "shell": "tub_E15",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.620372000000001,
+      "wall_s": 8.647736137732863,
+      "nfcn": 11467389,
+      "nstep": 823755,
+      "nrej": 222340,
+      "shell": "tub_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.160728,
+      "wall_s": 9.208548484370112,
+      "nfcn": 9342995,
+      "nstep": 1051474,
+      "nrej": 120478,
+      "shell": "tub_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.796085,
+      "wall_s": 7.017894731834531,
+      "nfcn": 9345210,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.773385,
+      "wall_s": 6.422588940709829,
+      "nfcn": 8414166,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.161873,
+      "wall_s": 5.265799549408257,
+      "nfcn": 8414166,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.786946,
+      "wall_s": 8.534267300739884,
+      "nfcn": 11467389,
+      "nstep": 823755,
+      "nrej": 222340,
+      "shell": "tub_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 9.179706,
+      "wall_s": 15.506373427808285,
+      "nfcn": 9342995,
+      "nstep": 1051474,
+      "nrej": 120478,
+      "shell": "tub_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.089553,
+      "wall_s": 5.146492233499885,
+      "nfcn": 9345210,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.443115,
+      "wall_s": 4.554984092712402,
+      "nfcn": 8414166,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.455705,
+      "wall_s": 4.936269183643162,
+      "nfcn": 8414166,
+      "nstep": 1051737,
+      "nrej": 120364,
+      "shell": "tub_E25",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 12.507418999999999,
+      "wall_s": 28.066426782868803,
+      "nfcn": 50094325,
+      "nstep": 3620895,
+      "nrej": 1054915,
+      "shell": "box_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 7.060752000000001,
+      "wall_s": 13.40293825417757,
+      "nfcn": 28036362,
+      "nstep": 3303251,
+      "nrej": 548934,
+      "shell": "box_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.347027,
+      "wall_s": 11.207930388860404,
+      "nfcn": 28049308,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.368917,
+      "wall_s": 9.843255939893425,
+      "nfcn": 26438614,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 2.881241,
+      "wall_s": 6.707124624401331,
+      "nfcn": 26438614,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 10.417493,
+      "wall_s": 14.138149385340512,
+      "nfcn": 50094325,
+      "nstep": 3620895,
+      "nrej": 1054915,
+      "shell": "box_E05",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.923711,
+      "wall_s": 9.342500961385667,
+      "nfcn": 28036362,
+      "nstep": 3303251,
+      "nrej": 548934,
+      "shell": "box_E05",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.965948,
+      "wall_s": 5.505814533680677,
+      "nfcn": 28049308,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.1655700000000007,
+      "wall_s": 5.786833084188402,
+      "nfcn": 26438614,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.642283,
+      "wall_s": 6.022076854482293,
+      "nfcn": 26438614,
+      "nstep": 3304793,
+      "nrej": 549175,
+      "shell": "box_E05",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 19.861282,
+      "wall_s": 24.148156456649303,
+      "nfcn": 84267284,
+      "nstep": 6073508,
+      "nrej": 1708959,
+      "shell": "box_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 14.349168,
+      "wall_s": 18.391507188789546,
+      "nfcn": 51307651,
+      "nstep": 6159553,
+      "nrej": 1007869,
+      "shell": "box_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.429257,
+      "wall_s": 9.447553606703877,
+      "nfcn": 51286095,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 6.047572,
+      "wall_s": 11.087303971871734,
+      "nfcn": 49254942,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 5.806416,
+      "wall_s": 12.530701665207744,
+      "nfcn": 49254942,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 22.292811,
+      "wall_s": 25.420715200714767,
+      "nfcn": 84267284,
+      "nstep": 6073508,
+      "nrej": 1708959,
+      "shell": "box_E15",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 14.640726,
+      "wall_s": 17.871295801363885,
+      "nfcn": 51307651,
+      "nstep": 6159553,
+      "nrej": 1007869,
+      "shell": "box_E15",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.945886000000001,
+      "wall_s": 7.983346641995013,
+      "nfcn": 51286095,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 5.997246,
+      "wall_s": 9.67266753129661,
+      "nfcn": 49254942,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 6.187304,
+      "wall_s": 11.167167706415057,
+      "nfcn": 49254942,
+      "nstep": 6156834,
+      "nrej": 1007404,
+      "shell": "box_E15",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 7.752003,
+      "wall_s": 10.40050639398396,
+      "nfcn": 20779199,
+      "nstep": 1490981,
+      "nrej": 396510,
+      "shell": "box_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 8.013497,
+      "wall_s": 11.8051564572379,
+      "nfcn": 17068774,
+      "nstep": 1939648,
+      "nrej": 300647,
+      "shell": "box_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.234436,
+      "wall_s": 11.448921035975218,
+      "nfcn": 17061932,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 4.100669,
+      "wall_s": 8.073847223073244,
+      "nfcn": 15511006,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 3.134293,
+      "wall_s": 6.067028796300292,
+      "nfcn": 15511006,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 0
+    },
+    {
+      "cpu_s": 8.111929,
+      "wall_s": 15.889847379177809,
+      "nfcn": 20779199,
+      "nstep": 1490981,
+      "nrej": 396510,
+      "shell": "box_E25",
+      "variant": "dop853_prod_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 7.200061,
+      "wall_s": 10.409513239748776,
+      "nfcn": 17068774,
+      "nstep": 1939648,
+      "nrej": 300647,
+      "shell": "box_E25",
+      "variant": "dprkn8_fort_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 4.720727,
+      "wall_s": 7.214573432691395,
+      "nfcn": 17061932,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_d76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 3.186462,
+      "wall_s": 7.107460188679397,
+      "nfcn": 15511006,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_f76_5ds",
+      "rep": 1
+    },
+    {
+      "cpu_s": 2.9149,
+      "wall_s": 7.867852322757244,
+      "nfcn": 15511006,
+      "nstep": 1938842,
+      "nrej": 300282,
+      "shell": "box_E25",
+      "variant": "r3_fused_f76_4ds",
+      "rep": 1
+    }
+  ],
+  "parity": [
+    {
+      "shell": "tub_E05",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.0015419198917766474,
+        "max_abs": 5.777777777777812e-05
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 0.00019325959765119672,
+        "max_abs": 1.9814814814812787e-05
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.0006368557356279535,
+        "max_abs": 1.2777777777777787e-05
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.0006369510699554368,
+        "max_abs": 1.2777777777777787e-05
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.006440049125613397,
+        "max_abs": 0.00014000000000000037
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.006460885059926192,
+        "max_abs": 0.00014111111111111182
+      }
+    },
+    {
+      "shell": "tub_E15",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.0020588270045708277,
+        "max_abs": 9.629629629629628e-06
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 3.2299152271501855e-05,
+        "max_abs": 6.851851851841229e-06
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.00021653485440585707,
+        "max_abs": 2.499999999999898e-06
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.00021646592881162117,
+        "max_abs": 2.499999999999898e-06
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.009407523980264582,
+        "max_abs": 0.00018342592592592597
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.009409055187975987,
+        "max_abs": 0.00018333333333333342
+      }
+    },
+    {
+      "shell": "tub_E25",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.0019457483783794874,
+        "max_abs": 1.3333333333333296e-05
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 0.0003976679558389329,
+        "max_abs": 3.240740740741155e-06
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.0010976936587930976,
+        "max_abs": 1.4814814814814291e-06
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.001097756096752074,
+        "max_abs": 1.4814814814814291e-06
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.00789358405970576,
+        "max_abs": 2.453703703703689e-05
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.007895778863052634,
+        "max_abs": 2.4259259259259026e-05
+      }
+    },
+    {
+      "shell": "box_E05",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.0020897717860927038,
+        "max_abs": 0.00031333333333333387
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 0.00022403126881777124,
+        "max_abs": 2.4259259259258592e-05
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.0007585748319718938,
+        "max_abs": 7.981481481481034e-05
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.0007586733276284759,
+        "max_abs": 7.981481481481034e-05
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.002290597633228949,
+        "max_abs": 0.0001500925925925975
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.0022824679477731094,
+        "max_abs": 0.00015046296296296335
+      }
+    },
+    {
+      "shell": "box_E15",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.21062943021490943,
+        "max_abs": 0.0014192592592592592
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 0.022279493282917184,
+        "max_abs": 0.0038726851851851873
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.06846913281702531,
+        "max_abs": 0.00617861111111111
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.06846914222653509,
+        "max_abs": 0.00617861111111111
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.10879546739919836,
+        "max_abs": 0.004198240740740742
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.11443171406606298,
+        "max_abs": 0.0075060185185185195
+      }
+    },
+    {
+      "shell": "box_E25",
+      "f76_vs_fort_qgrid": {
+        "rel_l2": 0.056669147016183134,
+        "max_abs": 0.0011014814814814813
+      },
+      "f76_vs_fort_losvd": {
+        "rel_l2": 0.03446403296857397,
+        "max_abs": 0.002954351851851854
+      },
+      "f76_vs_fort_pm": {
+        "rel_l2": 0.048475149660314736,
+        "max_abs": 0.000519351851851852
+      },
+      "d76_vs_fort_pm": {
+        "rel_l2": 0.04847518937764703,
+        "max_abs": 0.000519351851851852
+      },
+      "fort_vs_dop_pm": {
+        "rel_l2": 0.05085110425600953,
+        "max_abs": 0.0005267592592592592
+      },
+      "f76_vs_dop_pm": {
+        "rel_l2": 0.057084140091493055,
+        "max_abs": 0.0004946296296296296
+      }
+    }
+  ]
+}

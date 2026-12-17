@@ -1,0 +1,692 @@
+{
+  "force": {
+    "parity": {
+      "cpp_scal_A_nfw0": 5.361e-16,
+      "cpp_scal_B_nfw0": 6.006e-16,
+      "cpp_scal_C_nfw0": 6.006e-16,
+      "cpp_vec8_A_nfw0": 5.816e-16,
+      "cpp_vec8_C_nfw0": 5.761e-16,
+      "cpp_vec8_C_nfw1": 5.761e-16
+    },
+    "ns_per_call": {
+      "fort_nfw1": {
+        "reps": [
+          354.28,
+          323.25,
+          308.18
+        ],
+        "median": 323.25,
+        "min": 308.18
+      },
+      "fort_nfw0": {
+        "reps": [
+          305.66,
+          303.2,
+          324.73
+        ],
+        "median": 305.66,
+        "min": 303.2
+      },
+      "cpp_scal_A_nfw0": {
+        "reps": [
+          118.08,
+          166.74,
+          151.31
+        ],
+        "median": 151.31,
+        "min": 118.08
+      },
+      "cpp_scal_B_nfw0": {
+        "reps": [
+          116.92,
+          146.48,
+          208.02
+        ],
+        "median": 146.48,
+        "min": 116.92
+      },
+      "cpp_scal_C_nfw0": {
+        "reps": [
+          163.89,
+          236.63,
+          162.8
+        ],
+        "median": 163.89,
+        "min": 162.8
+      },
+      "cpp_vec8_A_nfw0": {
+        "reps": [
+          89.08,
+          91.64,
+          95.01
+        ],
+        "median": 91.64,
+        "min": 89.08
+      },
+      "cpp_vec8_C_nfw0": {
+        "reps": [
+          82.3,
+          96.34,
+          95.51
+        ],
+        "median": 95.51,
+        "min": 82.3
+      },
+      "cpp_vec8_C_nfw1": {
+        "reps": [
+          85.23,
+          96.19,
+          93.67
+        ],
+        "median": 93.67,
+        "min": 85.23
+      }
+    },
+    "nfw1_vs_nfw0_max_rel": 1.081e-06
+  },
+  "ode": [
+    {
+      "shell": "tub_E05",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 2.747,
+      "nfcn": 11988670,
+      "nstep": 1350230,
+      "dE_end": 3.01e-05,
+      "dE_dns": 2.99e-05
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 2.176,
+      "nfcn": 11991961,
+      "nstep": 1350613,
+      "dE_end": 2.91e-05,
+      "dE_dns": 2.89e-05
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 1.157,
+      "nfcn": 11991177,
+      "nstep": 1350518,
+      "dE_end": 3e-05,
+      "dE_dns": 2.99e-05
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 1.097,
+      "nfcn": 11991606,
+      "nstep": 1350580,
+      "dE_end": 3.01e-05,
+      "dE_dns": 2.96e-05
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 0.984,
+      "nfcn": 10804910,
+      "nstep": 1350580,
+      "dE_end": 3.01e-05,
+      "dE_dns": 2.96e-05
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 2.496,
+      "nfcn": 11988670,
+      "nstep": 1350230,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 1.871,
+      "nfcn": 11991961,
+      "nstep": 1350613,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 1.528,
+      "nfcn": 11991177,
+      "nstep": 1350518,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 1.085,
+      "nfcn": 11991606,
+      "nstep": 1350580,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E05",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 1.503,
+      "nfcn": 10804910,
+      "nstep": 1350580,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 3.091,
+      "nfcn": 12029641,
+      "nstep": 1354334,
+      "dE_end": 2.22e-06,
+      "dE_dns": 2.18e-06
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 2.254,
+      "nfcn": 12029217,
+      "nstep": 1354286,
+      "dE_end": 2.2e-06,
+      "dE_dns": 2.17e-06
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 1.066,
+      "nfcn": 12027648,
+      "nstep": 1354105,
+      "dE_end": 2.28e-06,
+      "dE_dns": 2.24e-06
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 1.048,
+      "nfcn": 12030907,
+      "nstep": 1354482,
+      "dE_end": 2.14e-06,
+      "dE_dns": 2.12e-06
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 1.414,
+      "nfcn": 10836126,
+      "nstep": 1354482,
+      "dE_end": 2.14e-06,
+      "dE_dns": 2.14e-06
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 2.138,
+      "nfcn": 12029641,
+      "nstep": 1354334,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 1.743,
+      "nfcn": 12029217,
+      "nstep": 1354286,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 1.053,
+      "nfcn": 12027648,
+      "nstep": 1354105,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 1.012,
+      "nfcn": 12030907,
+      "nstep": 1354482,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E15",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 0.868,
+      "nfcn": 10836126,
+      "nstep": 1354482,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 2.854,
+      "nfcn": 9345526,
+      "nstep": 1051773,
+      "dE_end": 1.2e-05,
+      "dE_dns": 1.19e-05
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 1.569,
+      "nfcn": 9344320,
+      "nstep": 1051633,
+      "dE_end": 1.22e-05,
+      "dE_dns": 1.22e-05
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 0.734,
+      "nfcn": 9346481,
+      "nstep": 1051883,
+      "dE_end": 1.18e-05,
+      "dE_dns": 1.19e-05
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 0.673,
+      "nfcn": 9342447,
+      "nstep": 1051415,
+      "dE_end": 1.24e-05,
+      "dE_dns": 1.21e-05
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 0.87,
+      "nfcn": 8411590,
+      "nstep": 1051415,
+      "dE_end": 1.24e-05,
+      "dE_dns": 1.21e-05
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 1.461,
+      "nfcn": 9345526,
+      "nstep": 1051773,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 1.19,
+      "nfcn": 9344320,
+      "nstep": 1051633,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 0.766,
+      "nfcn": 9346481,
+      "nstep": 1051883,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 0.718,
+      "nfcn": 9342447,
+      "nstep": 1051415,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "tub_E25",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 0.625,
+      "nfcn": 8411590,
+      "nstep": 1051415,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 4.485,
+      "nfcn": 28034548,
+      "nstep": 3303057,
+      "dE_end": 0.000481,
+      "dE_dns": 0.000477
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 3.845,
+      "nfcn": 28043136,
+      "nstep": 3304049,
+      "dE_end": 0.000521,
+      "dE_dns": 0.000517
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 1.746,
+      "nfcn": 28038072,
+      "nstep": 3303454,
+      "dE_end": 0.0005,
+      "dE_dns": 0.000502
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 1.848,
+      "nfcn": 28036414,
+      "nstep": 3303225,
+      "dE_end": 0.000491,
+      "dE_dns": 0.000487
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 1.612,
+      "nfcn": 26426070,
+      "nstep": 3303225,
+      "dE_end": 0.000491,
+      "dE_dns": 0.000487
+    },
+    {
+      "shell": "box_E05",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 4.104,
+      "nfcn": 28034548,
+      "nstep": 3303057,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 3.474,
+      "nfcn": 28043136,
+      "nstep": 3304049,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 1.939,
+      "nfcn": 28038072,
+      "nstep": 3303454,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 1.747,
+      "nfcn": 28036414,
+      "nstep": 3303225,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E05",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 1.548,
+      "nfcn": 26426070,
+      "nstep": 3303225,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 9.903,
+      "nfcn": 51142716,
+      "nstep": 6138950,
+      "dE_end": 0.000498,
+      "dE_dns": 0.000493
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 9.886,
+      "nfcn": 51276603,
+      "nstep": 6155552,
+      "dE_end": 0.000473,
+      "dE_dns": 0.000468
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 4.457,
+      "nfcn": 51437967,
+      "nstep": 6175826,
+      "dE_end": 0.000484,
+      "dE_dns": 0.000478
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 4.035,
+      "nfcn": 51163379,
+      "nstep": 6141426,
+      "dE_end": 0.000494,
+      "dE_dns": 0.000492
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 3.714,
+      "nfcn": 49131678,
+      "nstep": 6141426,
+      "dE_end": 0.000494,
+      "dE_dns": 0.000492
+    },
+    {
+      "shell": "box_E15",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 9.727,
+      "nfcn": 51142716,
+      "nstep": 6138950,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 7.714,
+      "nfcn": 51276603,
+      "nstep": 6155552,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 4.574,
+      "nfcn": 51437967,
+      "nstep": 6175826,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 3.772,
+      "nfcn": 51163379,
+      "nstep": 6141426,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E15",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 3.952,
+      "nfcn": 49131678,
+      "nstep": 6141426,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "variant": "fort_dprkn8_d76",
+      "rep": 1,
+      "sec": 4.333,
+      "nfcn": 17039598,
+      "nstep": 1936224,
+      "dE_end": 1.19e-05,
+      "dE_dns": 1.22e-05
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 1,
+      "sec": 2.705,
+      "nfcn": 17058721,
+      "nstep": 1938494,
+      "dE_end": 1.63e-05,
+      "dE_dns": 1.61e-05
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 1,
+      "sec": 1.503,
+      "nfcn": 17069737,
+      "nstep": 1939804,
+      "dE_end": 1.2e-05,
+      "dE_dns": 1.19e-05
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 1,
+      "sec": 1.393,
+      "nfcn": 17056293,
+      "nstep": 1938235,
+      "dE_end": 1.61e-05,
+      "dE_dns": 1.6e-05
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 1,
+      "sec": 1.112,
+      "nfcn": 15506150,
+      "nstep": 1938235,
+      "dE_end": 1.61e-05,
+      "dE_dns": 1.94e-05
+    },
+    {
+      "shell": "box_E25",
+      "variant": "fort_dprkn8_d76",
+      "rep": 2,
+      "sec": 3.072,
+      "nfcn": 17039598,
+      "nstep": 1936224,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_scal_d76_n1",
+      "rep": 2,
+      "sec": 3.226,
+      "nfcn": 17058721,
+      "nstep": 1938494,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_d76_n1",
+      "rep": 2,
+      "sec": 2.175,
+      "nfcn": 17069737,
+      "nstep": 1939804,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_d76_n0",
+      "rep": 2,
+      "sec": 1.98,
+      "nfcn": 17056293,
+      "nstep": 1938235,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    },
+    {
+      "shell": "box_E25",
+      "variant": "cpp_simt8_f76_n0",
+      "rep": 2,
+      "sec": 1.394,
+      "nfcn": 15506150,
+      "nstep": 1938235,
+      "dE_end": 0.0,
+      "dE_dns": 0.0
+    }
+  ],
+  "ifx": {
+    "error": "compile failed on interpolpotent.f90: interpolpotent.f90(417): error #6404: This name does not have a type, and must have an explicit type.   [GETPID]\n        pid = getpid()\n--------------^\ncompilation aborted for interpolpotent.f90 (code 1)\n"
+  }
+}
