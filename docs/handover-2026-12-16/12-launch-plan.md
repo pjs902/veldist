@@ -71,3 +71,7 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 | v3 (speed-ups, polish off) | 1367 | 1133 | 463 | Gram/rhs and weights **identical** to base |
 | v3 + direct finish (gap 1e-6) | 1269 | 1065 | 170 | max|Δw| 1.5e-13, same 12,968-orbit support, Δchi2 −8e-7 |
 - v3 is exact and ~15–35% faster per solve; the direct finish cuts ADMM iterations 463 → 170. The Gram build (~1100 s) now dominates; KL and Option-B cells still running.
+
+## lowmbh batch B + first κ posterior (2026-12-17 ~06:25 UTC)
+- Batch B (12 Sobol points, M_BH 3.6–9.5k, geometry spread over the top-10 range): kinchi2 556,415–574,611, all worse than the grid best (553,258). The low-M_BH valley exists at the two best geometries (batch A), not across the box — geometry/sBH matter more than M_BH.
+- posterior_kappa.py, kinematics only (escape off), κ = 6.0 (measured), σ_mc = 250, 156 models (132 turbo + 24 lowmbh): GP-mean minimum Δ = −3.9k at log M_BH 3.61 (≈4.0k); M_BH q16/q50/q84 (GP-marginalised) = 3.7k / 6.8k / 59k. Still SURROGATE-LIMITED (ESS ≈ 1 per draw; 78% of mass far from models) and the minimum is extrapolated below the best evaluated model — not quotable; needs models around (M_BH 2–6k, best geometries, wider sBH prior) and the M_BH prior floor lowered.
