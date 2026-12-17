@@ -1,0 +1,74 @@
+{
+  "elapsed_s": 4923.866479147924,
+  "pack_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2",
+  "new_kinchi2": 539327.1645985696,
+  "new_chi2": 571157.9940309525,
+  "old_kinchi2": 553257.7539410202,
+  "old_chi2": 585848.3364919424,
+  "delta_vs_old_kinchi2": -13930.589342450607,
+  "delta_vs_old_chi2": -14690.342460989952,
+  "new_set_order": [
+    "veldist",
+    "hst_pm",
+    "gaia_pm",
+    "rvs"
+  ],
+  "new_chi2_by_tag": {
+    "intrinsic/": 31191.798185660162,
+    "set0/": 4247.814184307455,
+    "set1/": 481777.7571507069,
+    "set2/": 52926.446027723454,
+    "set3/": 1014.1784801932203
+  },
+  "old_chi2_by_tag": {
+    "intrinsic/": 31713.52480740118,
+    "set0/": 4433.977867040221,
+    "set1/": 493098.70027572097,
+    "set2/": 1887.0633527610694,
+    "set3/": 53328.98109163262,
+    "set4/": 1386.0890945784815,
+    "total_mass_row0": 1.9984014443252818e-15
+  },
+  "new_chi2_by_name": {
+    "veldist": 4247.814184307455,
+    "hst_pm": 481777.7571507069,
+    "gaia_pm": 52926.446027723454,
+    "rvs": 1014.1784801932203,
+    "intrinsic": 31191.798185660162
+  },
+  "old_chi2_by_name": {
+    "veldist": 4433.977867040221,
+    "hst_pm": 493098.70027572097,
+    "lvm": 1887.0633527610694,
+    "gaia_pm": 53328.98109163262,
+    "rvs": 1386.0890945784815,
+    "intrinsic": 31713.52480740118
+  },
+  "delta_vs_old_by_name": {
+    "gaia_pm": -402.535063909163,
+    "hst_pm": -11320.943125014077,
+    "intrinsic": -521.7266217410179,
+    "lvm": NaN,
+    "rvs": -371.9106143852613,
+    "veldist": -186.16368273276566
+  },
+  "baseline_json": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_rescore_012/resolve_diff_012.json",
+  "baseline_kinchi2": 550646.1869423595,
+  "baseline_chi2": 583152.5647215247,
+  "baseline_chi2_by_name": {
+    "veldist": 4387.394751072031,
+    "hst_pm": 492942.83393632725,
+    "gaia_pm": 53100.88725369696,
+    "rvs": 963.6443297048867,
+    "intrinsic": 31757.804448024126
+  },
+  "delta_vs_baseline_kinchi2": -11319.022343789926,
+  "delta_vs_baseline_chi2": -11994.570690572262,
+  "delta_vs_baseline_by_name": {
+    "veldist": -139.58056676457545,
+    "hst_pm": -11165.07678562036,
+    "gaia_pm": -174.4412259735036,
+    "rvs": 50.53415048833358,
+    "intrinsic": -566.0062623639642
+  }
+}

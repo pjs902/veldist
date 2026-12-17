@@ -25,12 +25,14 @@ Scope: Track-3 data decisions and Data Pack v2 preparation for omega Cen Paper 1
    - Per-dataset systemic velocity uses a joint monopole ($m=0$) + 6-ring azimuthal dipole ($m=1$) GLS fit (`fit_systemic_velocity`), separating $v_{\rm sys}$ from rotation without coverage bias and absorbing the real $\approx 1.2$ km/s MUSE-vs-APOGEE/RVS instrumental zero-point offset (MUSE $v_{\rm sys} = 232.80 \pm 0.09$ vs raw median $232.60$ km/s; RVS $v_{\rm sys} = 234.09 \pm 0.23$ km/s).
    - **MUSE `e_RVel` calibration check vs APOGEE** (7 HQ matches $< 0.5''$): `v_MUSE - v_APOGEE = -2.07 +/- 0.94` km/s, **`rmad_z = 1.25`**, `std_z = 1.13` (consistent with 1.0 for $N = 7$; no gross error-scale bias in HQ MUSE velocities).
 
-4. **Data Pack v2 Tooling Ready (awaiting coordinator confirmation on LVM drop & $R_{\rm eq} = 2{,}400''$ before running node LOS refits):**
+4. **Data Pack v2 Built & Verified (`$W/dr4std/pack_v2/`, `CHECK_PACK_V2 PASS`):**
    - Reproducible LOS refit scripts: [`build_muse_los_pack.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_muse_los_pack.py), [`build_rvs_los_pack.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_rvs_los_pack.py).
    - LOSVD row normalisation added directly to `veldist.write_dynamite_kinematics(..., normalize_rows=True)` ([`veldist.py`](file:///Users/pesmith/research/veldist/src/veldist/veldist.py#L1512-L1760), unit-tested in [`test_dynamite_export_1d.py`](file:///Users/pesmith/research/veldist/tests/test_dynamite_export_1d.py)).
    - Canonical MGE installed with corrected header and centre label: [`mge_dr4_floor2.ecsv`](file:///Users/pesmith/research/omegaCen-wt-pack/numdens/mge/products/mge_dr4_floor2.ecsv) (confirmed `numdens` scripts `legacy.py:15` and `dr4_gaia_inputs.py:23` used `201.6970988, -47.4794533`, $0.77''$ from AvdM10; impact nil for $\sigma \ge 2''$).
    - Fixed `LVM/combined_map/map.ipynb` cell 10 `PSF = 0.0` (so any future regeneration stays compliant with A6).
-   - Manifest-tracked builder & strict checker with one-argument `--hst-dir` swap: [`build_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_pack_v2.py), [`check_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/check_pack_v2.py) (5/5 unit tests passing in [`test_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/test_pack_v2.py)), plus [`resolve_diff_012.py`](file:///Users/pesmith/research/veldist/experiments/fitstat/node_workspace/jobs-prep/pack_v2_rescore/resolve_diff_012.py) for the `012_002` Re-solve & Diff check.
+   - Manifest-tracked builder & strict checker with one-argument `--hst-dir` swap: [`build_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_pack_v2.py), [`check_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/check_pack_v2.py) (5/5 unit tests passing in [`test_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/test_pack_v2.py)).
+   - Built on `astro-node-13` (`t3_packv2_build2_n13`, exit 0, `MANIFEST.ecsv` mirrored at [`experiments/fitstat/pack_v2/MANIFEST.ecsv`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/MANIFEST.ecsv)): 14 config-read files + `MANIFEST.ecsv`, LVM dropped, RVS (17 bins, 1,525 stars; $R_{\rm bin} \ge 360''$, $R \le 2{,}400''$, $P \ge 0.9$, $N \ge 25$) and MUSE (166 bins, 24,925 stars) both verified at `PSF = 0`, `perspective_corrected = True`, row sums `[1.000000, 1.000000]`, zeroed mean $v$, and x-East kinematic dipole within $1.6^\circ\text{–}1.7^\circ$ of $\text{PA}_{\rm kin} = 104.3^\circ$.
+   - **Gate 7.8 Re-solve & Diff (`012_002`, seed `4242`) PASSED:** Complete Data Pack v2 (with elliptical Gaia-DR4 HST swapped in via `--hst-dir $W/dr4std/pack_v2/hst`) improved **every single surviving component** vs Grid v1 production (`kinchi2: 553,257.75 -> 539,327.16`, **$\Delta\text{kinchi2} = -13,930.59$**; `chi2: 585,848.34 -> 571,157.99`, **$\Delta\chi^2 = -14,690.34$**): `hst_pm` $-11,320.94$, `gaia_pm` $-402.54$, `rvs` $-371.91$, `veldist` (MUSE) $-186.16$, `intrinsic` $-521.73$, plus LVM dropped ($-1,887.06$). Results saved in [`resolve_diff_012_los_only.json`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/resolve_diff_012_los_only.json) and [`resolve_diff_012_full.json`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/resolve_diff_012_full.json).
 
 ---
 
@@ -188,21 +190,45 @@ Literature truncation radii match the pericentric Jacobi window: Baumgardt & Hil
 
 ---
 
-## 4. Data Pack v2 Architecture & Pending Node Jobs
+## 4. Data Pack v2 Build & Verification (`$W/dr4std/pack_v2/`)
 
 - **Canonical MGE:** [`numdens/mge/products/mge_dr4_floor2.ecsv`](file:///Users/pesmith/research/omegaCen-wt-pack/numdens/mge/products/mge_dr4_floor2.ecsv) — numerical rows bit-identical to the grid's `mge_dr4_floor2.ecsv` ($L(<R)$ matches `mge_direct_refit.ecsv` within $0.1\%$ everywhere: $0.99933$ at $2''$, $1.00111$ at $5''$, $1.00000$ beyond $50''$), with truthful DR4 provenance header and explicit centre note (`numdens` used `201.6970988, -47.4794533`, $0.77''$ from AvdM10).
 - **LVM source fix:** `LVM/combined_map/map.ipynb` cell 10 updated from `PSF = 1.0` to `PSF = 0.0`, with `perspective_corrected = True` and `gh_order_note` documented.
-- **Pack v2 builder & checker:** [`build_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_pack_v2.py) and [`check_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/check_pack_v2.py) (5/5 unit tests passing in [`test_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/test_pack_v2.py)). Swapping in the elliptical DR4 HST pack is one CLI flag (`--hst-dir <path>`). Writes only config-read files plus `MANIFEST.ecsv`.
-- **Node jobs ready to launch once coordinator approves LVM drop & $R_{\rm eq} = 2{,}400''$ (and whether to drop tiny $N=18$ RVS bin 10 via `--min-stars 25`):**
-  1. MUSE (166 bins) + RVS (17–18 bins, $R \in [360'', 2{,}400'']$, $P > 0.9$) `veldist` refit + `build_pack_v2.py` -> `$W/dr4std/pack_v2/` (4 cores, $\le 4$ GB RAM, ~15–20 min).
-  2. Re-solve & diff best model `012_002` on `$W/dr4std/pack_v2/` vs old pack (`resolve_diff_012.py`; 16 cores, $\le 16$ GB RAM, ~20–30 min).
+- **Pack v2 builder & checker:** [`build_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/build_pack_v2.py) and [`check_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/check_pack_v2.py) (5/5 unit tests passing in [`test_pack_v2.py`](file:///Users/pesmith/research/omegaCen-wt-pack/dynamite_dataprep/test_pack_v2.py)). Swapping in the elliptical DR4 HST pack is one CLI flag (`--hst-dir $W/dr4std/pack_v2/hst`). Writes only the 14 config-read files plus [`MANIFEST.ecsv`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/MANIFEST.ecsv) and preserves sibling subdirectories (`$W/dr4std/pack_v2/hst/` untouched).
+- **Completed build (`t3_packv2_build2_n13`, `astro-node-13`, exit 0, 32.5 min total):**
+
+| Kinematic Set | Bins | Stars | $v_{\rm sys}$ [km/s] | $\langle v_{\rm bin}\rangle$ [km/s] | x-East $\theta_{\rm maj}$ (vs PA $104.3^\circ$) | Row sums | `PSF` / `persp` |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `veldist` (MUSE) | 166 | 24,925 (`max_dN_vs_ref=0`) | $232.792 \pm 0.106$ (med $232.597$) | $-0.037$ | $347.4^\circ$ ($1.7^\circ$, mirror $0.00$) | $[1.000000, 1.000000]$ | `0.0` / `True` |
+| `rvs` (Gaia DR4 RVS) | 17 | 1,525 ($R_{\rm bin}\ge 360''$, $R\le 2{,}400''$, $P\ge 0.9$, $N\ge 25$) | $234.137 \pm 0.229$ (med $233.935$) | $-0.015$ | $344.1^\circ$ ($1.6^\circ$, mirror $0.00$) | $[1.000000, 1.000000]$ | `0.0` / `True` |
+| `hst_pm` (HST PM) | 1,406 | 610,821 (elliptical Gaia-DR4 add-back, MD5 `7c0ccef9...`) | — | — | `angle_deg = 14.3` | 2D PM | `0.0` |
+| `gaia_pm` (Gaia DR4 PM) | 69 | 30,035 ($R_{\rm pix}\le 2{,}406''$, 99.95% AGIS) | — | — | `angle_deg = 14.3` | 2D PM | `0.0` |
+
+- **Gate verification:** `CHECK_PACK_V2 PASS: $W/dr4std/pack_v2 (4 kinematic sets verified)` — passed both before and after swapping in `--hst-dir $W/dr4std/pack_v2/hst` (elliptical Gaia-DR4 HST pack, MD5 `7c0ccef94811d87295e5c075a2704291`). Verified MD5 manifest completeness, `angle_deg = 14.3`, `PSF = 0`, odd square PM grids, contiguous bin IDs, per-star PM parity ($r > 0.99$), `perspective_corrected = True`, LOSVD row sums within $10^{-6}$, canonical MGE MD5 (`5bf2db67caa18b3e82514ed910a56492`), and x-East LOS dipole parity.
+
+### 4.1 Re-solve & Diff on Best Model `012_002` (Seed `4242`) — Gate 7.8 PASS
+
+Exact per-dataset $\chi^2$ breakdown from [`resolve_diff_012.py`](file:///Users/pesmith/research/veldist/experiments/fitstat/node_workspace/jobs-prep/pack_v2_rescore/resolve_diff_012.py) (`construct_gram_and_rhs_blockwise(..., rhs_only=True, chi2_w=w)`):
+
+| Component | Production Pack (`012_002`) | Pack v2 LOS-only (prod HST) | $\Delta\chi^2$ (LOS-only vs Prod) | Pack v2 Full (+ Ell. DR4 HST) | $\Delta\chi^2$ (Full vs LOS-only) | $\Delta\chi^2$ (Full vs Prod) |
+|---|---:|---:|---:|---:|---:|---:|
+| `veldist` (MUSE) | $4{,}433.98$ | $4{,}387.39$ | **$-46.58$** | $4{,}247.81$ | **$-139.58$** | **$-186.16$** |
+| `hst_pm` | $493{,}098.70$ | $492{,}942.83$ | **$-155.87$** | $481{,}777.76$ | **$-11{,}165.08$** | **$-11{,}320.94$** |
+| `lvm` | $1{,}887.06$ | *dropped* | *(dropped)* | *dropped* | — | *(dropped)* |
+| `gaia_pm` | $53{,}328.98$ | $53{,}100.89$ | **$-228.09$** | $52{,}926.45$ | **$-174.44$** | **$-402.54$** |
+| `rvs` | $1{,}386.09$ | $963.64$ | **$-422.44$** | $1{,}014.18$ | $+50.53$ | **$-371.91$** |
+| **Total `kinchi2`** | **$553{,}257.75$** | **$550{,}646.19$** | **$-2{,}611.57$** | **$539{,}327.16$** | **$-11{,}319.02$** | **$-13{,}930.59$** |
+| `intrinsic` (mass) | $31{,}713.52$ | $31{,}757.80$ | $+44.28$ | $31{,}191.80$ | **$-566.01$** | **$-521.73$** |
+| **Total `chi2`** | **$585{,}848.34$** | **$583{,}152.56$** | **$-2{,}695.77$** | **$571{,}157.99$** | **$-11{,}994.57$** | **$-14{,}690.34$** |
+
+**Key takeaways ([`resolve_diff_012_los_only.json`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/resolve_diff_012_los_only.json), [`resolve_diff_012_full.json`](file:///Users/pesmith/research/veldist/experiments/fitstat/pack_v2/resolve_diff_012_full.json)):**
+1. **LOS-only Pack v2 (isolating LVM drop + perspective/systemic/RVS fixes):** every surviving kinematic dataset improved. Beyond removing LVM's $1{,}887.06$, `kinchi2` dropped by a further **$-724.51$**: RVS dropped by $-422.44$, MUSE by $-46.58$, and even the two untouched PM datasets (`gaia_pm`: $-228.09$, `hst_pm`: $-155.87$) improved because dropping the mis-weighted LVM stopped distorting the NNLS orbit weights.
+2. **Complete Pack v2 (+ elliptical Gaia-DR4 HST, Gate 7.8 PASS):** swapping in the elliptical Gaia-DR4 HST pack drove an additional **$-11{,}319.02$** drop in `kinchi2` (**$-11{,}994.57$** in total `chi2`). Crucially, the elliptical HST fix not only improved `hst_pm` by **$-11{,}165.08$** but simultaneously improved **untouched `gaia_pm` ($-174.44$), `veldist` MUSE ($-139.58$), and `intrinsic` mass ($-566.01$)** — direct evidence that the elliptical Gaia-DR4 HST proper motions are physically more consistent with the axisymmetric/triaxial orbit library and the other three datasets (`rvs` moved $+50.53$, well inside $\sigma_{\rm mc} \approx 170\text{–}300$, while remaining $-371.91$ better than Grid v1). Every single surviving component improved versus Grid v1 (`kinchi2`: $-13{,}930.59$, `chi2`: $-14{,}690.34$).
 
 ---
 
-## 5. Not Checked / Open Items for Confirmation
+## 5. Not Checked / Open Items
 
 - Did not check repeat-visit MUSE spectra (not on node) beyond the 7 MUSE–APOGEE HQ pairs.
 - Did not re-fit the MGE with an explicit outer truncation at $R = 2{,}400''$ because $L(>2{,}400'') = 0.27\%$ is negligible; worth noting in Paper 1 text alongside the $5.8\sigma$ tidal-wing detection beyond $2{,}500''$.
-- **Awaiting coordinator confirmation before launching the node LOS refits & Pack v2 build:**
-  1. Confirm **dropping LVM** from Pack v2.
-  2. Confirm RVS cuts: **$R_{\rm bin} \ge 360''$** (blending), **$R \le 2{,}400''$ ($40'$)** (tidal boundary, matching Gaia PM), **$P > 0.9$**, and whether to also drop the tiny $N = 18$ RVS bin 10 (`--min-stars 25`, which alone contributed $\chi^2 = 294$ in tail cells) or keep `--min-stars 15`.
+- `$W/dr4std/pack_v2/` currently keeps raw `veldist` sigmas (for a clean Gate 7.8 baseline); if Track-1's zero-knob multinomial-floor A/B is adopted, a one-flag Pack v2b export can be generated from the same scripts and verified with `check_pack_v2.py`.
