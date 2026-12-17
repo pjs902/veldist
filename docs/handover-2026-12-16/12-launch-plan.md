@@ -40,3 +40,6 @@ audit_reg (regulariser × mass rows on the fixed-geometry pair, ~160 GB), κ cal
 - 23:49 integration T2: production force error ~1e-7 at all radii (legacy 1e-4–2e-4); T1: code/phase ratios >>1 in mid-energy box shells (coherent-bias losvd 12.3) — systematic per-orbit change, interpretation pending (auditor resumed).
 - 23:56 **rerun_top determinism control PASS**: best model rebuilt from scratch at seed 4242 reproduces grid kinchi2 553,257.75 exactly (d_kin +0.00) in 45.7 min. (Traceback in log = harmless multiprocess tmp cleanup on GPFS.)
 - 23:57 solver C: 6 of 8 converged (orblib_012_011 gap 2.4e-9).
+- 00:05 solver C: 7 of 8 converged (orblib_011_007 gap 1.8e-10).
+- 00:10 **T3 control PASS**: t3_best_v4242 reproduces the grid entry exactly (d_kin +0.0).
+- 00:10 **T1x verdict**: against a proper trajectory-noise baseline (tolerance perturbed 1e-5→0.98e-5) the legacy→production difference is only 1.3× noise per bundle (coherent 1.5–1.9×). Swapping the potential alone reproduces it fully (POT_Lint/CODE 1.0); the integrator/tolerance-inheritance change is at noise level (INH/NOISE 0.95–1.01). So the whole code difference is the potential table, i.e. the 1000× more accurate interpolation. The earlier ratios of 12 were relative to a sampling-only baseline.
