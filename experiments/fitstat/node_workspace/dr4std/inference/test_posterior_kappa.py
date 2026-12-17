@@ -24,7 +24,8 @@ def test_rerun_groups_drops_reproductions_and_matches_by_value():
     kin = np.array([553257.75, 554663.03, 555247.95])
     rep = np.array([[16498.3, 2.9081], [16498.3, 2.9081 * (1 + 1e-6)], [12287.2, 2.9149], [9999.0, 3.0]])
     rkin = np.array([553257.75, 553494.79, 554334.13, 1.0])  # first = same-seed reproduction, last unmatched
-    groups, unmatched, repro, identical = pk.rerun_groups(ref, kin, rep, rkin)
+    groups, unmatched, repro, identical, kept = pk.rerun_groups(ref, kin, rep, rkin)
+    assert kept == [1, 2]
     assert (unmatched, repro, identical) == (1, 1, 2)  # the ml-perturbed replica is not seed-only
     assert sorted(map(tuple, groups)) == [(553257.75, 553494.79), (554663.03, 554334.13)]
 
@@ -104,3 +105,29 @@ def test_mixture_candidates_importance_weights_are_unbiased():
     w = np.exp(-log_q)  # uniform prior on the unit box
     assert np.mean(w) == pytest.approx(1.0, rel=0.02)  # E_q[p/q] = 1
     assert np.sum(w * u[:, 0]) / np.sum(w) == pytest.approx(0.5, abs=0.01)  # prior mean recovered
+
+
+def test_minimum_on_a_bound_is_recovered():
+    # f has its minimum on the upper bound of u0 (as mscale/u do in the grid); the mixture with a box centred
+    # there must reproduce the exact (truncated) posterior mean of u0 computed on a fine grid.
+    rng = np.random.default_rng(5)
+    a, kappa = 2e5, 4.7
+    f = lambda u: a * ((u[:, 0] - 1.0) ** 2 + (u[:, 1] - 0.3) ** 2)  # noqa: E731
+    centres = np.array([[0.2, 0.8], [0.5, 0.5], [1.0, 0.3]])  # last = GP-mean minimiser on the bound
+    u, log_q = pk.mixture_candidates(rng, 400_000, centres, 0.05, 0.5)
+    w, _ = pk.draw_posterior(f(u)[None, :], kappa, -log_q)
+    g = np.linspace(0, 1, 200_001)
+    wg = np.exp(-a * (g - 1.0) ** 2 / (2 * kappa))
+    exact = np.sum(wg * g) / np.sum(wg)  # 1 - sd*sqrt(2/pi), sd = sqrt(kappa/a)
+    assert np.sum(w * u[:, 0]) == pytest.approx(exact, abs=2e-4)
+    assert np.sum(w * u[:, 1]) == pytest.approx(0.3, abs=1e-3)
+
+
+def test_stratified_cap_keeps_best_and_is_unbiased():
+    rng = np.random.default_rng(7)
+    idx = np.arange(10_000)
+    score = rng.random(10_000)
+    keep, log_incl = pk.stratified_cap(idx, score, 1000, rng)
+    assert len(keep) == 1000
+    assert np.argmin(score) in keep[:500]
+    assert np.sum(np.exp(log_incl)) == pytest.approx(10_000)  # Horvitz-Thompson total recovers N

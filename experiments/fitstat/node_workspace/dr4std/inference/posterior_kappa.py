@@ -66,17 +66,19 @@ def pooled_sigma_mc(groups: list) -> dict:
     }
 
 
-def rerun_groups(phys_ref, kin_ref, phys_rep, kin_rep, rtol=1e-5) -> tuple[list, int, int]:
+def rerun_groups(phys_ref, kin_ref, phys_rep, kin_rep, rtol=1e-5) -> tuple[list, int, int, int, list]:
     """Group replica kinchi2 with the reference row of identical parameters (matched by value, not name).
 
     A replica equal to its reference within 0.01 is a reproduction (same seed), not a new realisation: dropped.
-    Returns (groups, n_unmatched, n_reproductions, n_identical_params). Replicas with parameters IDENTICAL to their
+    Returns (groups, n_unmatched, n_reproductions, n_identical_params, kept replica indices). Replicas with
+    parameters IDENTICAL to their
     reference (seed-only) sample the orbit output phase and PSF draws but not the trajectory chaos that separates
     neighbouring grid points, so they give a lower bound on sigma_mc; perturb ml (replicas_basin.sh) for the nugget.
     """
     groups: dict[int, list] = {}
     unmatched = repro = identical = 0
-    for p, k in zip(phys_rep, kin_rep, strict=True):
+    kept = []
+    for j, (p, k) in enumerate(zip(phys_rep, kin_rep, strict=True)):
         m = np.where(np.all(np.isclose(phys_ref, p, rtol=rtol, atol=0.0), axis=1))[0]
         if len(m) != 1:
             unmatched += 1
@@ -87,7 +89,8 @@ def rerun_groups(phys_ref, kin_ref, phys_rep, kin_rep, rtol=1e-5) -> tuple[list,
             repro += 1
             continue
         groups.setdefault(i, [float(kin_ref[i])]).append(float(k))
-    return list(groups.values()), unmatched, repro, identical
+        kept.append(j)
+    return list(groups.values()), unmatched, repro, identical, kept
 
 
 def fit_kappa(scorecard: dict, nll_key: str = "nll_exact_shape", kin_by_model: dict | None = None) -> dict:
@@ -255,8 +258,11 @@ def make_fixed_noise_gp(sigma_mc: float, basin_cut: float):
     return FixedNoiseChi2GP(warp="linear", basin_cut=basin_cut, noise_chi2_floor=0.0)
 
 
-def load_rows(paths, adapter, min_iter: int, dedup: bool = True) -> dict:
-    """Completed rows of one or more all_models tables (grid + sibling outputs), de-duplicated by parameters."""
+def load_rows(paths, adapter, min_iter: int) -> dict:
+    """Completed rows of one or more all_models tables (grid + sibling outputs).
+
+    Repeated runs of the same parameters are KEPT: with fixed noise they are information on sigma_mc and f.
+    """
     from astropy.table import Table  # noqa: PLC0415
 
     theta, y, src = [], [], []
@@ -269,8 +275,8 @@ def load_rows(paths, adapter, min_iter: int, dedup: bool = True) -> dict:
             y.append(float(r["kinchi2"]))
             src.append(f"{p}::{r['directory']}")
     theta, y = np.array(theta), np.array(y)
-    keep = np.sort(np.unique(np.round(theta, 9), axis=0, return_index=True)[1]) if dedup else np.arange(len(y))
-    return {"theta": theta[keep], "y": y[keep], "src": [src[i] for i in keep], "n_dup_dropped": len(y) - len(keep)}
+    n_repeat = len(y) - len(np.unique(np.round(theta, 9), axis=0))
+    return {"theta": theta, "y": y, "src": src, "n_repeated_parameter_rows": n_repeat}
 
 
 def resolve_sigma_mc(args, rows, adapter) -> dict:
@@ -278,8 +284,8 @@ def resolve_sigma_mc(args, rows, adapter) -> dict:
         return {"sigma_mc": float(args.sigma_mc), "source": "--sigma-mc"}
     if not args.rerun_tables:
         sys.exit("give --sigma-mc or --rerun-tables (no default: sigma_mc must be measured)")
-    rep = load_rows(args.rerun_tables, adapter, min_iter=-1, dedup=False)  # replicas share parameters
-    groups, unmatched, repro, identical = rerun_groups(
+    rep = load_rows(args.rerun_tables, adapter, min_iter=-1)
+    groups, unmatched, repro, identical, kept = rerun_groups(
         adapter.theta_to_phys_array(rows["theta"]), rows["y"], adapter.theta_to_phys_array(rep["theta"]), rep["y"]
     )
     out = pooled_sigma_mc(groups)
@@ -289,8 +295,14 @@ def resolve_sigma_mc(args, rows, adapter) -> dict:
             "tables": args.rerun_tables,
             "n_unmatched": unmatched,
             "n_reproductions_dropped": repro,
+            "n_seed_only_replicas": identical,
+            "n_replicas_added_to_training": len(kept),
         }
     )
+    if identical:
+        out["note"] = "seed-only replicas (identical parameters): lower bound on sigma_mc, not the grid nugget"
+    # replicas are new realisations of f: train on them too (same-seed reproductions were dropped above)
+    out["_train"] = {"theta": rep["theta"][kept], "y": rep["y"][kept], "src": [rep["src"][j] for j in kept]}
     return out
 
 
@@ -339,24 +351,38 @@ def candidates(adapter, wall_gp, centres, args, rng) -> tuple[np.ndarray, np.nda
     return cu[valid & inside], lp[valid & inside], int((valid & ~inside).sum())
 
 
-def gp_mean_minimum(gp, train_u, train_dy):
+def gp_mean_minimum(gp, train_u, train_dy, extra_starts):
+    """Multi-start L-BFGS-B on the GP mean in the unit box (8 best models + Sobol starts); bounds are allowed."""
     from scipy.optimize import minimize  # noqa: PLC0415
 
     fun = lambda z: float(gp.predict_dy(np.clip(z, 0, 1)[None, :])[0][0])  # noqa: E731
-    starts = train_u[np.argsort(train_dy)[:8]]
+    starts = np.vstack([train_u[np.argsort(train_dy)[:8]], extra_starts])
     best = min((minimize(fun, s, method="L-BFGS-B", bounds=[(0, 1)] * len(s)) for s in starts), key=lambda r: r.fun)
     return fun, best.x, float(best.fun)
+
+
+def stratified_cap(idx, score, n_max: int, rng) -> tuple[np.ndarray, np.ndarray]:
+    """Keep the n_max/2 lowest-score candidates outright and a uniform random subsample of the rest, returning
+    log(1/inclusion probability) so the importance weights stay unbiased (the GP-mean minimiser is never dropped).
+    """
+    if len(idx) <= n_max:
+        return idx, np.zeros(len(idx))
+    order = idx[np.argsort(score[idx])]
+    top, rest = order[: n_max // 2], order[n_max // 2 :]
+    pick = rng.choice(rest, n_max - len(top), replace=False)
+    return np.concatenate([top, pick]), np.concatenate(
+        [np.zeros(len(top)), np.full(len(pick), np.log(len(rest) / len(pick)))]
+    )
 
 
 def posterior_for_kappa(name, kappa, ctx, rng) -> dict:
     """GP-marginalised and GP-mean posterior of M_BH on the candidates that can matter at this kappa."""
     mu, sd = ctx["mu"], ctx["sd"]
     keep = np.where(mu - 5 * sd < np.min(mu + 3 * sd) + 40.0 * kappa)[0]  # others: weight < e^-20 in every draw
-    capped = len(keep) > ctx["n_cand_max"]
-    if capped:  # shortcut: random subsample loses resolution at small kappa; raise --n-cand-max if ESS ~ 1
-        keep = np.sort(rng.choice(keep, ctx["n_cand_max"], replace=False))
+    keep, log_incl = stratified_cap(keep, mu - 2 * sd, ctx["n_cand_max"], rng)
+    capped = bool(np.any(log_incl != 0))
     cu = ctx["cand_u"][keep]
-    lp = ctx["extra_lp"][keep]
+    lp = ctx["extra_lp"][keep] + log_incl
     w_marg, ess = draw_posterior(ctx["gp"].sample_joint_dy(cu, n_draws=ctx["n_draws"], seed=ctx["seed"]), kappa, lp)
     w_mean, ess_mean = draw_posterior(mu[keep][None, :], kappa, lp)
     logm = ctx["theta"][keep, ctx["jm"]]
@@ -397,15 +423,25 @@ def run(args) -> dict:
     rows = load_rows(args.tables, adapter, args.min_iter)
     sig = resolve_sigma_mc(args, rows, adapter)
     kap = resolve_kappas(args, rows)
+    if "_train" in sig:
+        add = sig.pop("_train")
+        rows = {
+            **rows,
+            "theta": np.vstack([rows["theta"], add["theta"]]),
+            "y": np.concatenate([rows["y"], add["y"]]),
+            "src": rows["src"] + add["src"],
+        }
     x_u = adapter.theta_to_unit(rows["theta"])
     gp = make_fixed_noise_gp(sig["sigma_mc"], args.basin_cut)
     gp.fit(x_u, rows["y"])
     wall = ag.WarpedChi2GP(warp="log1p", warp_scale=15_000.0, noise_chi2_floor=250.0)  # v2 wall guard
     wall.fit(x_u, rows["y"])
-    fun, z0, fmin = gp_mean_minimum(gp, gp.X_tr_np, gp.dy_tr_np)
+    fun, z0, fmin = gp_mean_minimum(gp, gp.X_tr_np, gp.dy_tr_np, adapter.sample_feasible_sobol(20, seed=args.seed))
     free = [i for i in range(len(z0)) if 0.01 < z0[i] < 0.99]
     rng = np.random.default_rng(args.seed)
-    centres = np.vstack([gp.X_tr_np[np.argsort(gp.dy_tr_np)[: args.n_centres]], z0[None, :]])
+    # local boxes around EVERY basin model and the GP-mean minimiser (boxes are clipped exactly at the bounds,
+    # where the best models sit in mscale, u and rscale)
+    centres = np.vstack([gp.X_tr_np, z0[None, :]])
     cand_u, extra_lp, n_wall = candidates(adapter, wall, centres, args, rng)
     mu, sd = gp.predict_dy(cand_u)
     jm = adapter.names.index("m-bh")
@@ -434,7 +470,7 @@ def run(args) -> dict:
         "tables": args.tables,
         "n_models": len(rows["y"]),
         "n_basin": len(gp.dy_tr_np),
-        "n_dup_dropped": rows["n_dup_dropped"],
+        "n_repeated_parameter_rows": rows["n_repeated_parameter_rows"],
         "y_min": gp.y_min,
         "best_model": rows["src"][int(np.argmin(rows["y"]))],
         "sigma_mc": sig,
@@ -485,7 +521,12 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--config", default=GRID_CONFIG, help="DYNAMITE config (parameter space, triaxial validity)")
     ap.add_argument("--tables", nargs="+", default=[GRID_TABLE], help="all_models tables to merge (grid + lowmbh)")
-    ap.add_argument("--min-iter", type=int, default=0, help="drop rows with which_iter below this (6 = turbo only)")
+    ap.add_argument(
+        "--min-iter",
+        type=int,
+        default=6,
+        help="drop rows with which_iter below this (default 6: turbo-era only; 0 = all)",
+    )
     ap.add_argument("--sigma-mc", type=float, default=None, help="orbit-library noise of kinchi2 (chi2 units)")
     ap.add_argument("--rerun-tables", nargs="*", default=[], help="seed-replica all_models tables -> pooled sigma_mc")
     ap.add_argument("--kappa", type=float, default=None, help="measured global kappa")
@@ -497,7 +538,6 @@ def build_argparser() -> argparse.ArgumentParser:
     ap.add_argument("--n-cand", type=int, default=16384, help="mixture candidates (before feasibility/wall cuts)")
     ap.add_argument("--alpha-uniform", type=float, default=0.5, help="uniform share of the candidate mixture")
     ap.add_argument("--box-half-width", type=float, default=0.05, help="local box half-width (unit space)")
-    ap.add_argument("--n-centres", type=int, default=40, help="best basin models used as local-box centres")
     ap.add_argument("--n-cand-max", type=int, default=3000)
     ap.add_argument("--n-draws", type=int, default=256)
     ap.add_argument("--seed", type=int, default=1)
