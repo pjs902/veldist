@@ -1,8 +1,11 @@
 # Grid v3 draft (dr4std/grid_v3)
 
 Draft configuration for the next omega Cen DYNAMITE grid ("Grid v2" in TASKS.md queue item 4). It is staged
-on the node and **has not been launched**. Two sentinel values (`TODO_audit_reg`, `TODO_lambda_rule`) make
-DYNAMITE stop on purpose until they are filled in.
+on the node and **has not been launched**. It carries two sentinel values, `TODO_audit_reg` and `TODO_lambda_rule`.
+**They stop a run only on code that validates these keys.** dynamite-v2 validates `intrinsic_mass_mode` and
+`ridge_mode`, but not `ridge_kl_*`. turbo-round reads none of them. A checkout without the ports below would
+therefore run silently with **zero regularisation** (`ridge_lambda` is removed, and its default is 0.0) and with
+legacy mass rows. Launch only through the gated command at the end of this file.
 
 Files (node `$W/dr4std/grid_v3/`, mirrored here):
 - `stage_grid_v3.py` loads `dr4std/grid/config_turbo_v3.yaml`, applies only the edits below, writes
@@ -53,13 +56,21 @@ tolerance changes were all **not** adopted.
    Store lambda and the penalty value at the solution in each model's weights metadata.
 4. The 12-launch-plan fixes (random_gauss per-orbit reset, ADMM status in the weights file, stale-file guards, ...).
 5. `data.py` must keep PSF 0 for proper motions.
+6. The weight solver must raise on unknown `weight_solver_settings` keys, or at least on `ridge_mode`,
+   `ridge_kl_*` and `intrinsic_*` values it does not implement.
+7. The Fortran must be compiled inside the checkout, because `legacy_settings: default` points there. The
+   random_gauss fix needs a rebuild anyway.
 
 ## Lambda rule (fill `TODO_lambda_rule` before looking at any M_BH comparison)
 Take the smallest lambda in {1, 10, 100} for which all three hold:
 - ADMM converges (rho 0.1, tol 5e-8) on all audit_reg models;
-- the penalty at the solution is below realisation noise. The coordinator reports a seed noise of about 170
-  kinchi2 per model at the optimum (rerun_top seed 4243; I did not re-read this), so σ_Δ ≈ √2·170 ≈ 240. That
-  is tighter than the 0.7–1.8k assumed in 11-regularisation-imbh.md;
+- the penalty at the solution is below realisation noise. **Which noise number to use is a user decision**,
+  because the threshold sets lambda:
+  - The coordinator reports about 170 kinchi2 per model at the optimum with the current code (rerun_top seed
+    4243; I did not verify this). That gives σ_Δ ≈ √2·170 ≈ 240.
+  - 07/08 record kinchi2 SD 3.0k over 5 seeds for one model, and 11-regularisation-imbh.md assumed σ_Δ of 0.7–1.8k.
+  - The expected rad-KL penalty at lambda = 10 is about 220, so it passes at 240 only barely. The "flat over
+    x10" test is also much stricter at 240 than at 1k;
 - Δχ²_IMBH changes by less than σ_Δ between lambda/10 and lambda.
 
 If no lambda passes, use the production-ridge fallback and report that the M_BH result depends on the regulariser.
@@ -82,4 +93,9 @@ models, before the extra dimension.
 $W/launch.sh grid_v3 "cd $W/dr4std/grid_v3 && OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=0 KMP_BLOCKTIME=0 MKL_NUM_THREADS=16 PYTHONPATH=$W/dynamite-production-v3 /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u $W/dr4std/grid/grid_run.py $W/dr4std/grid_v3/config_draft.yaml"
 ```
 `$W/dynamite-production-v3` is a placeholder for the feature/production-v3 checkout. Run the precheck first
-(free memory, one 64-core node).
+(free memory, one 64-core node). The gate in front of the launch refuses to start while a TODO remains or the
+ports are missing. Drop the `shell_plus_outer_polar` clause if audit_reg picks the production rows.
+```
+C=$W/dynamite-production-v3; F=$W/dr4std/grid_v3/config_draft.yaml
+! grep -q TODO_ $F && grep -q pearson_kl_mrad $C/dynamite/weight_solvers.py && grep -q shell_plus_outer_polar $C/dynamite/weight_solvers.py && grep -q MassSegregationMGE $C/dynamite/physical_system.py && echo GATE-OK
+```

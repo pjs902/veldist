@@ -159,7 +159,7 @@ PM field is
    gaia_pm pack within errors. This is the real purpose of the add-back: putting HST on Gaia's absolute frame.
    The mean μ_R must be ≈ 0 in both.
 8. **DYNAMITE:** re-solve the best grid model and the audit_reg pair (low/high M_BH) on the new pack. Report the
-   HST Δχ² and the change in Δχ²_IMBH against σ_Δ (≈ 240 from the reported seed noise of ~170 per model). Report
+   HST Δχ² and the change in Δχ²_IMBH against σ_Δ. That is ≈ 240 if the reported at-optimum seed noise of ~170 per model holds, which I have not verified; the older record gives 0.7–4k (see the grid_v3 README). Report
    the change; do not tune on it.
 
 ## 8. Effort and order
