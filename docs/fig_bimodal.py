@@ -1,96 +1,90 @@
-"""
-fig_bimodal.py — Posterior LOSVD for a two-component system.
+"""Two-component (bimodal) LOSVD recovery for docs/examples.md.
 
-Illustrates recovery of a bimodal LOSVD (prograde + secondary component)
-with the 68% credible interval shown.  Used in examples.md Example 1.
-
-Does not require JAX or a running KinematicSolver — the posterior is
-simulated with a Dirichlet distribution around the known true PMF.
-
-Run from the docs/ directory:
-    python fig_bimodal.py
+Runs live Bayesian deconvolution with KinematicSolver (default prior="gg_core")
+on the two-component synthetic dataset from Example 1 (prograde + secondary
+population) and compares the recovered posterior median and 68% credible
+interval against the exact intrinsic distribution. Run from docs/.
 """
 
-import numpy as np
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+import veldist
+
+veldist.set_host_devices(4)
+
 import matplotlib
 
 matplotlib.use("Agg")
-# Ignore any user matplotlibrc (e.g. a personal MNRAS print style) so this
-# figure renders identically regardless of whose machine builds the docs.
-matplotlib.rcdefaults()
 import matplotlib.pyplot as plt
+import numpy as np
+from scipy.stats import norm
+
+from veldist import KinematicSolver
+
+BLUE = "#0072B2"
+INK = "#111111"
+GRAY = "#7F7F7F"
 
 rng = np.random.default_rng(404)
 
-# --------------------------------------------------------------------------
-# Velocity grid
-# --------------------------------------------------------------------------
-K = 60
-v = np.linspace(-120, 150, K)
-
-# --------------------------------------------------------------------------
-# True two-component PMF
-# --------------------------------------------------------------------------
+# Two-component LOSVD matching Example 1 in docs/examples.md
 n1, n2 = 150, 100
 mu1, sig1 = -30.0, 12.0
-mu2, sig2 = +50.0, 15.0
+mu2, sig2 = 50.0, 15.0
 w1, w2 = n1 / (n1 + n2), n2 / (n1 + n2)
 
-pmf = w1 * np.exp(-0.5 * ((v - mu1) / sig1) ** 2) / sig1 + w2 * np.exp(-0.5 * ((v - mu2) / sig2) ** 2) / sig2
-pmf /= pmf.sum()
+v_int = np.concatenate([rng.normal(mu1, sig1, n1), rng.normal(mu2, sig2, n2)])
+errors = rng.uniform(8.0, 18.0, n1 + n2)
+v_obs = v_int + rng.normal(0.0, errors)
 
-# --------------------------------------------------------------------------
-# Simulate posterior by Dirichlet draws (concentration ≈ effective N)
-# --------------------------------------------------------------------------
-n_samples = 800
-concentration = (n1 + n2) * 0.6  # slightly underdetermined — moderate width
-samples = rng.dirichlet(pmf * concentration, size=n_samples)
+solver = KinematicSolver()
+solver.setup_grid(center=10.0, width=270.0, n_bins=54)
+solver.add_data(vel=v_obs, err=errors)
+solver.run(num_warmup=500, num_samples=1500, gpu=False, seed=404, progress_bar=False)
 
-p16 = np.percentile(samples, 16, axis=0)
-p84 = np.percentile(samples, 84, axis=0)
-med = np.percentile(samples, 50, axis=0)
+vc = solver.grid["centers"]
+dv = solver.grid["width"]
+pdf_density = np.asarray(solver.samples["intrinsic_pdf"]) / dv
+p16, med, p84 = np.percentile(pdf_density, [16, 50, 84], axis=0)
 
-# --------------------------------------------------------------------------
-# Figure
-# --------------------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(5.5, 3.5))
+v_fine = np.linspace(-125.0, 145.0, 500)
+c1 = w1 * norm.pdf(v_fine, mu1, sig1)
+c2 = w2 * norm.pdf(v_fine, mu2, sig2)
+true_pdf = c1 + c2
 
-ax.fill_between(v, p16, p84, color="steelblue", alpha=0.30, label=r"68\% credible interval")
-ax.plot(v, med, color="steelblue", linewidth=2.0, label="Posterior median")
-ax.plot(v, pmf, color="black", linewidth=1.8, linestyle="--", label="True LOSVD")
+fig, ax = plt.subplots(figsize=(10.0, 6.2))
 
-# Mark individual components at the same scale as the total PMF
-d1 = np.exp(-0.5 * ((v - mu1) / sig1) ** 2) / sig1
-d2 = np.exp(-0.5 * ((v - mu2) / sig2) ** 2) / sig2
-combined = w1 * d1 + w2 * d2
-norm = combined.sum()
-c1 = w1 * d1 / norm
-c2 = w2 * d2 / norm
+ax.fill_between(vc, p16, p84, color=BLUE, alpha=0.28, label=r"$68\%$ credible interval", zorder=2)
+ax.plot(vc, med, color=BLUE, linewidth=2.6, label=r"Posterior median (\texttt{gg\_core})", zorder=3)
+ax.plot(v_fine, true_pdf, color=INK, linewidth=2.4, linestyle="--", label=r"True LOSVD", zorder=4)
 ax.plot(
-    v,
+    v_fine,
     c1,
-    color="#888888",
-    linewidth=1.0,
+    color=GRAY,
+    linewidth=1.6,
     linestyle=":",
-    label=rf"Component A ($\mu={mu1:.0f}$, $\sigma={sig1:.0f}$ km/s)",
+    label=rf"Component A ($\mu = {mu1:.0f}$, $\sigma = {sig1:.0f}\,\mathrm{{km\,s^{{-1}}}}$)",
+    zorder=1,
 )
 ax.plot(
-    v,
+    v_fine,
     c2,
-    color="#888888",
-    linewidth=1.0,
+    color=GRAY,
+    linewidth=1.6,
     linestyle="-.",
-    label=rf"Component B ($\mu={mu2:.0f}$, $\sigma={sig2:.0f}$ km/s)",
+    label=rf"Component B ($\mu = {mu2:.0f}$, $\sigma = {sig2:.0f}\,\mathrm{{km\,s^{{-1}}}}$)",
+    zorder=1,
 )
 
-ax.set_xlim(v[0], v[-1])
-ax.set_ylim(bottom=0)
-ax.set_xlabel(r"$v_\mathrm{los}$ (km s$^{-1}$)", fontsize=10)
-ax.set_ylabel("Probability mass", fontsize=10)
-ax.legend(fontsize=8, loc="upper right")
-ax.tick_params(labelsize=9)
-ax.spines[["top", "right"]].set_visible(False)
+ax.set_xlim(-120.0, 145.0)
+ax.set_ylim(0.0, max(float(p84.max()), float(true_pdf.max())) * 1.24)
+ax.set_xlabel(r"$v_{\mathrm{los}}$ ($\mathrm{km\,s^{-1}}$)")
+ax.set_ylabel(r"Probability density ($\mathrm{km^{-1}\,s}$)")
+ax.set_title(r"Two-component LOSVD recovery ($N = 250$ stars)", pad=12)
+ax.legend(loc="upper right", fontsize=15.5, borderaxespad=0.6)
 
-fig.tight_layout()
-fig.savefig("images/fig_bimodal.png", dpi=150, bbox_inches="tight")
+fig.savefig("images/fig_bimodal.png", dpi=240)
 print("Saved: images/fig_bimodal.png")

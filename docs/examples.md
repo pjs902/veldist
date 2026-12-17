@@ -91,11 +91,10 @@ in `compute_summary` returns $\geq 2$.
 
 ![Posterior LOSVD for a two-component system](images/fig_bimodal.png)
 
-*Posterior median (solid) and 68% credible interval (shaded) for a
-two-component system; the dashed curve is the true distribution. (Note: this
-illustration is generated schematically from a Dirichlet band around the truth
-in `docs/fig_bimodal.py`; panel (c) of the deconvolution figure above comes
-from a live `KinematicSolver` run.)*
+*Posterior median (solid) and 68% credible interval (shaded) from a live
+`KinematicSolver` (`prior="gg_core"`) run on the two-component example above;
+the dashed curve is the true distribution and the grey curves show the two
+constituent components.*
 
 ---
 
@@ -222,16 +221,18 @@ from `veldist.veldist2d` (it is not re-exported at the top level of `veldist`).
 ![2D proper-motion deconvolution: observed scatter vs. recovered posterior density](images/fig_2d_recovery.png)
 
 *(a) Observed proper motions for a tilted, anisotropic true distribution under
-`HST_FAINT` errors ($N = 400$), with true density contours overlaid. (b) The
-posterior median from `KinematicSolver2D` (colour) against the true density
-(dashed contours). Both the correlation tilt and the unequal axis widths are
-recovered. The inset compares the posterior moments and their 68% uncertainties
-against the raw sample mean and covariance.*
+`HST_FAINT` errors ($N = 400$), with smooth true density contours overlaid.
+(b) Posterior median density from `KinematicSolver2D` (`prior="gg_core"`,
+blue shading and contours) against the true density (dashed contours).
+(c) Standardised moment residuals $(\hat{\theta} - \theta_{\mathrm{true}}) / \sigma_{\mathrm{post}}$
+comparing `veldist` ($\pm 1\sigma$ posterior intervals) against the raw sample
+mean, dispersion, and correlation.*
 
 On this single $N = 400$ realisation, both estimators recover the mean closely
-(measurement errors have zero mean), while `veldist` reduces the error-driven
-inflation on the narrow axis $\sigma_y$ (bias of roughly $10\;\mathrm{km\,s^{-1}}$
-versus $27\;\mathrm{km\,s^{-1}}$ for the raw sample covariance) and supplies
+(measurement errors have zero mean), while `veldist` cuts the error-driven
+inflation on the narrow axis $\sigma_y$ in half ($12.4 \pm 0.5$ versus
+$13.0\;\mathrm{km\,s^{-1}}$ naive against a true $11.9\;\mathrm{km\,s^{-1}}$),
+recovers the tilt ($\rho = +0.36 \pm 0.04$ against $+0.35$), and provides
 calibrated uncertainties on every moment and cell. Over repeated realisations,
 `test_per_cell_losvd_coverage_2d` verifies that the per-cell intervals achieve
 nominal coverage (see {doc}`validation`). In the very high signal-to-noise
@@ -377,7 +378,7 @@ a skewed LOSVD (rotation analogue), annotated with scalar summary metrics.*
 *(a) Recovered mean velocity $V$ across a synthetic $5 \times 5$-bin cluster
 with a rotating core. (b, c) Dispersion bias relative to the known true
 $\sigma(r)$ for the naive sample standard deviation and for `veldist`, which
-reduces the mean absolute bias from $2.7$ to $2.2\;\mathrm{km\,s^{-1}}$.*
+reduces the mean absolute bias from $2.7$ to $2.3\;\mathrm{km\,s^{-1}}$.*
 
 ### Choosing a Shape Statistic
 

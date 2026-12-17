@@ -1,67 +1,46 @@
-"""
-fig_2d_recovery.py — 2D (proper-motion) Bayesian deconvolution, end to end.
+"""2D proper-motion Bayesian deconvolution demo for docs/examples.md.
 
-Mirrors fig_deconvolution.py for the 2D solver: a true 2D velocity
-distribution, the observed proper motions (true convolved with per-star
-covariance), and the posterior recovered by KinematicSolver2D, run for
-real (not a schematic).
-
-Uses HST_FAINT from calibration2d.py, not HST_BRIGHT: HST_BRIGHT's real
-err/sigma (~0.014) is calibrated so small that there is almost nothing to
-deconvolve, which makes it a poor demo of what deconvolution buys you.
-HST_FAINT (err/sigma ~0.147, validated PASS in validation.md) is close to
-the 1D line-of-sight regime and is where the comparison to a naive
-(non-deconvolved) estimate is actually informative. An earlier version of
-this script invented its own error scale (a *30.0 fudge on err_median)
-instead of calling ObservingProfile2D.draw_errors, which put it ~30x
-outside any validated regime and produced a demo whose recovered cov_xx
-was worse than a naive sample covariance -- always compare against
-draw_errors()'s calibrated distribution, not an ad hoc one.
-
-The figure reports both the posterior uncertainty on the recovered
-mean/covariance (from the per-sample PMF, not just the point estimate) and
-a naive (no-deconvolution) sample mean/covariance of the observed data
-side by side, so "does this beat the naive estimator" is answered by the
-figure itself rather than left to eyeballing contours.
-
-Requires JAX, NumPyro, and a working KinematicSolver2D installation.
-Run from the docs/ directory:
-    python fig_2d_recovery.py
+Runs live KinematicSolver2D inference (default prior="gg_core") on a synthetic
+tilted, anisotropic proper-motion bin drawn from HST_FAINT's calibrated error
+distribution, and compares recovered 2D density contours and within-cell
+corrected moments against both the truth and raw sample statistics. Run from
+docs/.
 """
 
-import sys
 import os
-
-import numpy as np
-import matplotlib
-
-matplotlib.use("Agg")
-# Ignore any user matplotlibrc (e.g. a personal MNRAS print style) so this
-# figure renders identically regardless of whose machine builds the docs.
-matplotlib.rcdefaults()
-import matplotlib.pyplot as plt
+import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+from scipy.stats import multivariate_normal
+
+from veldist.calibration2d import HST_FAINT, _moments_from_pdf_samples_2d
 from veldist.veldist2d import KinematicSolver2D
-from veldist.calibration2d import HST_FAINT
+
+BLUE = "#0072B2"
+VERMILION = "#D55E00"
+INK = "#111111"
+GRAY = "#7F7F7F"
 
 rng = np.random.default_rng(11)
 
-# --------------------------------------------------------------------------
-# True 2D velocity distribution: a mildly anisotropic, correlated Gaussian
-# scaled to the profile's own sigma_ref, so the grid (also derived from
-# sigma_ref) comfortably encloses it.
-# --------------------------------------------------------------------------
 sr = HST_FAINT.sigma_ref
 true_mean = np.array([0.3 * sr, -0.2 * sr])
-true_cov = np.array([[(1.1 * sr) ** 2, 0.35 * (1.1 * sr) * (0.7 * sr)], [0.35 * (1.1 * sr) * (0.7 * sr), (0.7 * sr) ** 2]])
+true_sx, true_sy, true_rho = 1.1 * sr, 0.7 * sr, 0.35
+true_cov = np.array(
+    [
+        [true_sx**2, true_rho * true_sx * true_sy],
+        [true_rho * true_sx * true_sy, true_sy**2],
+    ]
+)
 
 N = HST_FAINT.n_stars
 v_int = rng.multivariate_normal(true_mean, true_cov, size=N)
-
-# Per-star errors from the profile's own calibrated distribution (log-normal
-# about err_median, truncated at the quality cut) -- not an invented scale.
 sigma_err = HST_FAINT.draw_errors(N, rng)
 cov_err = np.zeros((N, 2, 2))
 cov_err[:, 0, 0] = sigma_err**2
@@ -70,110 +49,142 @@ cov_err[:, 1, 1] = sigma_err**2
 pm1 = v_int[:, 0] + rng.normal(0.0, sigma_err)
 pm2 = v_int[:, 1] + rng.normal(0.0, sigma_err)
 
-# --------------------------------------------------------------------------
-# Naive (no deconvolution) estimate: the observed sample mean/covariance.
-# This is what a plain 2D KDE's first/second moments give you too --
-# bandwidth changes the smoothing, not the empirical mean/covariance.
-# --------------------------------------------------------------------------
-naive_mean = np.array([pm1.mean(), pm2.mean()])
-naive_cov = np.cov(np.vstack([pm1, pm2]))
+# Naive (non-deconvolved) sample moments
+naive_mx, naive_my = float(pm1.mean()), float(pm2.mean())
+naive_c = np.cov(np.vstack([pm1, pm2]))
+naive_sx, naive_sy = float(np.sqrt(naive_c[0, 0])), float(np.sqrt(naive_c[1, 1]))
+naive_rho = float(naive_c[0, 1] / (naive_sx * naive_sy))
 
-# --------------------------------------------------------------------------
-# Run inference
-# --------------------------------------------------------------------------
+# Live 2D inference with default prior="gg_core"
 solver = KinematicSolver2D()
 solver.setup_grid(center=(0.0, 0.0), width=(HST_FAINT.grid_width,) * 2, n_bins=27)
 solver.add_data(pm1=pm1, pm2=pm2, cov=cov_err)
-solver.run(num_warmup=400, num_samples=800, gpu=False)
-solver.clip_uncertainties()
+solver.run(num_warmup=400, num_samples=1000, gpu=False, seed=11)
 
-pdf_mass = np.asarray(solver.samples["intrinsic_pdf"])  # (n_samples, K**2)
-centers_2d = solver.grid["centers_2d"]
+pdf_mass = np.asarray(solver.samples["intrinsic_pdf"])
+mx_s, my_s, sx_s, sy_s, rho_s = _moments_from_pdf_samples_2d(
+    pdf_mass, solver.grid["centers_2d"], solver.grid
+)
 
-# Per-posterior-sample mean/covariance (not just the median PMF), so the
-# recovered mean/covariance carry their own posterior uncertainty rather
-# than being reported as bare point estimates.
-means = np.einsum("sk,kd->sd", pdf_mass, centers_2d)
-d = centers_2d[None, :, :] - means[:, None, :]
-covs = np.einsum("sk,skd,ske->sde", pdf_mass, d, d)
-rec_mean, rec_mean_unc = means.mean(axis=0), means.std(axis=0)
-rec_cov, rec_cov_unc = covs.mean(axis=0), covs.std(axis=0)
 
-med = np.median(pdf_mass, axis=0)
-med /= med.sum()
-shape = solver.grid["shape"]
-# centers_2d flattens as m = ix*K + iy (x-major; see setup_grid_2d), so
-# med.reshape(shape) is med_grid[ix, iy]. contourf/pcolormesh expect
-# Z[iy, ix], so transpose before plotting or the recovered density comes
-# out visibly rotated/sheared relative to the true contours even though
-# the moments above (computed directly from centers_2d) are unaffected.
-med_grid = med.reshape(shape).T
+def med_h68(arr: np.ndarray) -> tuple[float, float]:
+    p16, p50, p84 = np.percentile(arr, [16, 50, 84])
+    return float(p50), float(0.5 * (p84 - p16))
+
+
+rmx, dmx = med_h68(mx_s)
+rmy, dmy = med_h68(my_s)
+rsx, dsx = med_h68(sx_s)
+rsy, dsy = med_h68(sy_s)
+rrho, drho = med_h68(rho_s)
+
+print(
+    f"Truth:   mu=({true_mean[0]:+.1f}, {true_mean[1]:+.1f}), "
+    f"sigma=({true_sx:.1f}, {true_sy:.1f}), rho={true_rho:+.2f}"
+)
+print(
+    f"veldist: mu=({rmx:+.1f}+/-{dmx:.1f}, {rmy:+.1f}+/-{dmy:.1f}), "
+    f"sigma=({rsx:.1f}+/-{dsx:.1f}, {rsy:.1f}+/-{dsy:.1f}), rho={rrho:+.2f}+/-{drho:.2f}"
+)
+print(
+    f"Naive:   mu=({naive_mx:+.1f}, {naive_my:+.1f}), "
+    f"sigma=({naive_sx:.1f}, {naive_sy:.1f}), rho={naive_rho:+.2f}"
+)
+
+# Convert posterior median mass to density for matching contour levels
+med_density = np.median(pdf_mass, axis=0) / solver.grid["area"]
+med_grid = med_density.reshape(solver.grid["shape"]).T
 cx, cy = solver.grid["centers_x"], solver.grid["centers_y"]
 
-# --------------------------------------------------------------------------
-# Plot: observed scatter (a) vs. recovered contours against true contours
-# on the same footing (b), so the comparison doesn't rely on reading a
-# heatmap against smooth lines.
-# --------------------------------------------------------------------------
-from scipy.stats import multivariate_normal
-
-xx, yy = np.meshgrid(cx, cy)
+# Fine grid for crisp analytic truth contours
+fine = np.linspace(cx[0], cx[-1], 180)
+xx, yy = np.meshgrid(fine, fine)
 true_density = multivariate_normal(true_mean, true_cov).pdf(np.dstack([xx, yy]))
+# Matched density contour levels (10%, 30%, 55%, 80% of true peak)
+peak = float(true_density.max())
+levels = peak * np.array([0.08, 0.25, 0.50, 0.78])
 
-fig, axes = plt.subplots(1, 2, figsize=(9.5, 4.6))
-
-ax = axes[0]
-ax.scatter(pm1, pm2, s=6, alpha=0.35, color="gray", label=f"Observed ($N={N}$ stars)")
-ax.contour(cx, cy, true_density, levels=5, colors="black", linewidths=1.2)
-ax.set_title("(a) Observed proper motions\n(true contours overlaid)", fontsize=9)
-ax.set_xlabel(r"$v_{\mathrm{pm},1}$ (km s$^{-1}$)", fontsize=8)
-ax.set_ylabel(r"$v_{\mathrm{pm},2}$ (km s$^{-1}$)", fontsize=8)
-ax.legend(fontsize=7, loc="upper right")
-
-ax = axes[1]
-ax.contour(cx, cy, true_density, levels=5, colors="black", linewidths=1.4, linestyles="--", zorder=3)
-ax.contourf(cx, cy, med_grid, levels=8, cmap="Blues", zorder=1)
-ax.contour(cx, cy, med_grid, levels=5, colors="#1f77b4", linewidths=1.0, alpha=0.6, zorder=2)
-ax.set_title("(b) Recovered (blue) vs. true (dashed black)", fontsize=9)
-ax.set_xlabel(r"$v_{\mathrm{pm},1}$ (km s$^{-1}$)", fontsize=8)
-ax.set_ylabel(r"$v_{\mathrm{pm},2}$ (km s$^{-1}$)", fontsize=8)
-
-
-def fmt_cov(c):
-    return f"[{c[0, 0]:.0f}, {c[0, 1]:.0f}; {c[1, 1]:.0f}]"
-
-
-info = (
-    f"true mean:      ({true_mean[0]:+.1f}, {true_mean[1]:+.1f})\n"
-    f"recovered mean: ({rec_mean[0]:+.1f}, {rec_mean[1]:+.1f}) "
-    f"+/- ({rec_mean_unc[0]:.1f}, {rec_mean_unc[1]:.1f})\n"
-    f"naive mean:     ({naive_mean[0]:+.1f}, {naive_mean[1]:+.1f})\n"
-    f"true cov:       {fmt_cov(true_cov)}\n"
-    f"recovered cov:  {fmt_cov(rec_cov)}\n"
-    f"  posterior unc. on diag: ({rec_cov_unc[0, 0]:.0f}, {rec_cov_unc[1, 1]:.0f})\n"
-    f"naive cov:      {fmt_cov(naive_cov)}"
+fig, (ax0, ax1, ax2) = plt.subplots(
+    1,
+    3,
+    figsize=(19.2, 6.2),
+    gridspec_kw={"width_ratios": [1.0, 1.0, 0.88]},
 )
-for ax in axes:
+
+# ---- Panel (a): Observed scatter + smooth true contours ----
+ax0.scatter(pm1, pm2, s=22, alpha=0.38, color=GRAY, edgecolors="none", label=rf"Observed ($N = {N}$)")
+ax0.contour(fine, fine, true_density, levels=levels, colors=INK, linewidths=2.0)
+ax0.set_title(r"(a) Observed proper motions", pad=12)
+ax0.set_xlabel(r"$v_{\mathrm{pm},1}$ ($\mathrm{km\,s^{-1}}$)")
+ax0.set_ylabel(r"$v_{\mathrm{pm},2}$ ($\mathrm{km\,s^{-1}}$)")
+ax0.legend(loc="upper left", fontsize=15.5, borderaxespad=0.6)
+
+# ---- Panel (b): Recovered posterior density vs. true contours ----
+ax1.contourf(cx, cy, med_grid, levels=10, cmap="Blues", zorder=1)
+ax1.contour(cx, cy, med_grid, levels=levels, colors=BLUE, linewidths=1.8, alpha=0.85, zorder=2)
+ax1.contour(fine, fine, true_density, levels=levels, colors=INK, linewidths=2.2, linestyles="--", zorder=3)
+ax1.set_title(r"(b) Recovered (\texttt{gg\_core}) vs.\ truth", pad=12)
+ax1.set_xlabel(r"$v_{\mathrm{pm},1}$ ($\mathrm{km\,s^{-1}}$)")
+ax1.set_ylabel(r"$v_{\mathrm{pm},2}$ ($\mathrm{km\,s^{-1}}$)")
+
+for ax in (ax0, ax1):
     ax.set_aspect("equal")
-    ax.tick_params(labelsize=7)
-    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_xlim(-58.0, 58.0)
+    ax.set_ylim(-58.0, 58.0)
+    ax.set_xticks([-40, -20, 0, 20, 40])
+    ax.set_yticks([-40, -20, 0, 20, 40])
 
-fig.subplots_adjust(bottom=0.3, wspace=0.3)
-fig.text(
-    0.5,
-    0.02,
-    info,
-    fontsize=7,
-    family="monospace",
-    va="bottom",
-    ha="center",
-    bbox=dict(boxstyle="round", facecolor="white", edgecolor="gray", alpha=0.9),
+# ---- Panel (c): Moment recovery comparison (standardised offset from truth) ----
+labels_m = [
+    r"$\mu_x$",
+    r"$\mu_y$",
+    r"$\sigma_x$",
+    r"$\sigma_y$",
+    r"$\rho$",
+]
+y_pos = np.arange(len(labels_m))[::-1]
+true_vals = np.array([true_mean[0], true_mean[1], true_sx, true_sy, true_rho])
+vel_vals = np.array([rmx, rmy, rsx, rsy, rrho])
+vel_errs = np.array([dmx, dmy, dsx, dsy, drho])
+naive_vals = np.array([naive_mx, naive_my, naive_sx, naive_sy, naive_rho])
+
+# Normalise each residual by veldist's 1-sigma posterior uncertainty for a shared z-score axis
+z_vel = (vel_vals - true_vals) / vel_errs
+z_naive = (naive_vals - true_vals) / vel_errs
+
+ax2.axvspan(-1.0, 1.0, color=BLUE, alpha=0.10, zorder=1)
+ax2.axvline(0.0, color=INK, linewidth=1.8, linestyle="--", zorder=2)
+ax2.errorbar(
+    z_vel,
+    y_pos + 0.13,
+    xerr=1.0,
+    fmt="o",
+    color=BLUE,
+    markersize=9.5,
+    markeredgecolor=INK,
+    linewidth=2.2,
+    capsize=4,
+    label=r"\texttt{veldist} ($\pm 1\sigma$)",
+    zorder=4,
 )
-fig.savefig("images/fig_2d_recovery.png", dpi=150, bbox_inches="tight")
-print("Saved: images/fig_2d_recovery.png")
+ax2.plot(
+    z_naive,
+    y_pos - 0.13,
+    "s",
+    color=VERMILION,
+    markersize=9.5,
+    markeredgecolor=INK,
+    label=r"Naive sample",
+    zorder=4,
+)
+ax2.set_yticks(y_pos)
+ax2.set_yticklabels(labels_m)
+ax2.set_ylim(-0.65, len(labels_m) + 0.55)
+zlim = max(2.8, float(np.max(np.abs(np.concatenate([z_vel + 1.0, z_vel - 1.0, z_naive])))) + 0.45)
+ax2.set_xlim(-zlim, zlim)
+ax2.set_xlabel(r"$(\hat{\theta} - \theta_{\mathrm{true}}) / \sigma_{\mathrm{post}}$")
+ax2.set_title(r"(c) Moment residuals", pad=12)
+ax2.legend(loc="upper center", ncol=2, fontsize=14.5, borderaxespad=0.45, columnspacing=0.9, handletextpad=0.4)
 
-print("\n--- naive vs deconvolved |bias| ---")
-print("mean:  naive", np.abs(naive_mean - true_mean), " deconv", np.abs(rec_mean - true_mean))
-print("cov_xx: naive", abs(naive_cov[0, 0] - true_cov[0, 0]), " deconv", abs(rec_cov[0, 0] - true_cov[0, 0]), " unc", rec_cov_unc[0, 0])
-print("cov_yy: naive", abs(naive_cov[1, 1] - true_cov[1, 1]), " deconv", abs(rec_cov[1, 1] - true_cov[1, 1]), " unc", rec_cov_unc[1, 1])
-print("cov_xy: naive", abs(naive_cov[0, 1] - true_cov[0, 1]), " deconv", abs(rec_cov[0, 1] - true_cov[0, 1]), " unc", rec_cov_unc[0, 1])
+fig.savefig("images/fig_2d_recovery.png", dpi=240)
+print("Saved: images/fig_2d_recovery.png")
