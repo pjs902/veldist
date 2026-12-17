@@ -4,20 +4,11 @@ DYNAMITE 2D (Proper-Motion) Output Writer
 
 The 2D counterpart of ``veldist.write_dynamite_kinematics``. It takes a list
 of fitted :class:`~veldist.veldist2d.KinematicSolver2D` objects and writes
-the ``.npz`` archive read by Dynamite's ``ProperMotions``/``Histogram2D``
-kinematics, plus the usual ``aperture.dat`` and ``bins.dat`` (same format as
-in 1D).
+the ``.npz`` archive read by Dynamite's ``ProperMotions`` / ``Histogram2D``
+kinematics, plus ``aperture.dat`` and ``bins.dat`` in the same format as 1D.
 
-It lives in its own module rather than in ``veldist2d.py`` (see
-``docs/superpowers/specs/2026-08-05-dynamite-2d-writer-design.md`` §1). It
-is pure I/O that shares no state with the sampler and targets an upstream
-format that may still change, so it should be easy to replace or remove without touching the modelling code.
-
-**Target format**: Dynamite PR #442, commit ``9ccc416``, merged to ``main``
-on 2026-06-03 and **not yet in a tagged release** (``v5.0.0`` is older).
-The writer does not import Dynamite; it only follows the ``.npz`` keys and
-shapes, which may need updating if the upstream interface changes before a
-release.
+This module is pure I/O and does not import Dynamite; it writes the ``.npz``
+keys and array shapes expected by Dynamite's ``ProperMotions`` reader.
 """
 
 from pathlib import Path
@@ -69,17 +60,13 @@ def write_dynamite_kinematics_2d(
     it with its default floors (to change them, call it yourself first).
 
     **Normalisation.** ``PM_2dhist`` and ``PM_2dhist_sigma`` are written
-    exactly as ``clip_uncertainties`` returns them. They are per-cell
-    marginal medians and usually sum to about 0.85-0.95, not 1. Do **not**
-    normalise them first: Dynamite's ``ProperMotions.normalise()`` divides
-    both arrays by the same per-aperture ``hist_scale`` when loading, so
-    values and uncertainties stay consistent whatever the sum (see §9 of the
-    design doc).
+    directly from ``clip_uncertainties`` (per-cell marginal medians typically
+    sum to 0.85-0.95). Do **not** pre-normalise them: Dynamite's
+    ``ProperMotions.normalise()`` divides both arrays by the same per-aperture
+    ``hist_scale`` on load so values and uncertainties remain consistent.
 
-    **Axis order.** ``PM_2dhist[a, ix, iy]``: axis 1 is vx and axis 2 is vy,
-    the same ``(ix, iy)`` order as ``setup_grid_2d``, with no transpose.
-    Checked against ``ProperMotions.as_histogram2d()`` in Dynamite PR #442,
-    commit ``9ccc416`` (design doc §5).
+    **Axis order.** ``PM_2dhist[a, ix, iy]`` has ``vx`` along axis 1 and ``vy``
+    along axis 2, matching ``setup_grid_2d`` with no transpose.
 
     Parameters
     ----------
@@ -102,26 +89,22 @@ def write_dynamite_kinematics_2d(
     bins_filename : str
         File name for the bins file. Default ``'bins.dat'``.
     star_data : list of dict or None
-        Optional, for the DYNAMITE Laplace statistic
-        (``docs/fit-statistic-design.md``): the same per-bin
-        ``{"pm1", "pm2", "cov"}`` dicts given to ``fit_all_bins_2d``. Adds to
-        the ``.npz``, for the non-``None`` solvers in output order:
+        Optional per-bin ``{"pm1", "pm2", "cov"}`` dicts (aligned with
+        ``solvers``) for exporting per-star Laplace fit-statistic arrays into
+        the ``.npz`` (see :mod:`veldist.fitstat`):
 
         - ``PM_star_indptr`` (int64), ``PM_star_cell`` (int32),
-          ``PM_star_mass`` (float32): each star's cell masses on the closed
-          grid (the veldist fit's own design matrix) as CSR rows, dropping
-          entries below 1e-6 of the row maximum. Stars with < 1e-3 of their
-          kernel on the grid are dropped, as the fit drops them. (Open border
-          cells were tried and rejected: a semi-infinite cell's weight implies
-          mass spread uniformly to infinity and biased sigma up by ~50% when
-          the grid spans ~3 sigma of the observed spread.)
-        - ``PM_star_aperture`` (int32): each star's 0-based output aperture;
-        - ``PM_lap_h0`` (float64, ``(n_apertures, K, K)``): the expansion
+          ``PM_star_mass`` (float32): each star's closed-grid cell masses in
+          CSR format, retaining entries above ``1e-6`` of the row maximum.
+          Stars with ``< 1e-3`` of their error kernel on the grid are dropped.
+        - ``PM_star_aperture`` (int32): 0-based output aperture per star.
+        - ``PM_lap_h0`` (float64, ``(n_apertures, K, K)``): Laplace expansion
           point, ``0.99 * mean + 0.01 * uniform`` of the cell-mass-corrected
-          posterior draws, each aperture summing to 1;
-        - ``PM_star_sharpened`` (bool): whether the rows are ``M @ S``.
+          posterior draws, normalised to unit sum per aperture.
+        - ``PM_star_sharpened`` (bool): whether rows were sharpened via
+          ``M @ S``.
 
-        ``None`` (default) writes exactly today's keys.
+        ``None`` (default) writes only the standard histogram keys.
     sharpen : bool
         With ``star_data``: store each star's row as ``M @ S``
         (:func:`veldist.fitstat.sharpen_matrix`), removing the ``h^2/6``

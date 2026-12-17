@@ -59,36 +59,15 @@ GG_LOG_BETA_CLIP = (-1.2, 1.4)
 #: at d = 0 remain C^infty for all beta > 0. Cancels identically in softmax at beta = 1.
 GG_CORE_EPS = 1e-4
 
-# Penalised-complexity prior rate for the Gaussian-core deviation scale.
-# After Sorbye-Rue standardisation sigma3 is the typical log-density departure
-# from a Gaussian LOSVD, so sigma3 = 1 means a departure of a factor ~e at
-# typical velocities; this rate puts P(sigma3 > 1) = exp(-0.35) = 0.70.
+# Penalised-complexity prior rate for the non-Gaussian deviation scale.
+# After Sorbye-Rue standardisation, sigma3 is the typical log-density departure
+# from the parametric core: sigma3 = 1 corresponds to a factor ~e departure at
+# typical velocities, and rate 0.35 puts P(sigma3 > 1) = exp(-0.35) = 0.70.
 #
-# This is the loosest rate measured, and it is the right one *provided the
-# sampler is configured for the funnel*, see ``target_accept_prob`` in
-# KinematicSolver.run, which defaults to 0.95 for exactly this reason. At the
-# NumPyro default of 0.8 this rate fails SBC (17% of simulations, all low ESS);
-# at 0.95 it passes (1/100). Tightening the prior was an alternative way to
-# make SBC pass, by removing the difficult geometry, but that also removes
-# the shape information the geometry carries. Fixing the sampler is strictly
-# better, and costs only about 2x wall time.
-#
-# Do NOT tighten this on the strength of moment coverage. Moments are lossy and
-# hide the cost. What tightening costs, measured:
-#
-#   rate   per-bin coverage (informative bins, nominal 0.68)   h3/h4 coverage
-#          gaussian  skew_normal_h3  student_t_h4             mean   above 0.30
-#   0.35     0.724       0.710          0.709                 0.603     7/8
-#   1.0      0.730       0.680          0.687                 0.570     7/8
-#   5.0      0.716       0.609          0.646                 0.393     5/8
-#   10.0       --          --             --                  0.312     2/8
-#
-# The 0.35 row is measured at the shipped target_accept_prob=0.95; the others
-# at NumPyro's 0.8, which is the only setting at which they pass SBC at all.
-#
-# Every moment metric (coverage, efficiency, bias on v_mean and sigma) is flat
-# across this whole range, which is why the cost went unnoticed for so long.
-SIGMA3_RATE = 0.35  # Exp(0.35), see docs/superpowers/specs/2026-08-03-regularisation-decision.md
+# This rate requires target_accept_prob = 0.95 to traverse the sigma3 funnel
+# cleanly during NUTS sampling; tighter rates pass SBC at 0.8 but degrade
+# per-bin and h3/h4 coverage on non-Gaussian truths.
+SIGMA3_RATE = 0.35
 
 # NUTS target acceptance rate, which sets the adapted step size. Higher than
 # NumPyro's 0.8 because sigma3 sits in a funnel; see KinematicSolver.run.
@@ -312,10 +291,9 @@ def _rw_deviation_scale(n_bins, order=3):
     - order 4 adds u^3, and order 5 adds u^4.
 
     Raising the order does **not** free the matching moments of the PDF. The
-    null space belongs to the log-density, and the softmax separates the two:
-    measured h3 retention is about 0.13-0.16 for orders 3 to 5 (2026-08-03
-    validation campaign). Orders 4 and 5 remain only because supporting them
-    costs nothing.
+    null space belongs to the log-density, and the softmax separates the two
+    (measured h3 retention stays around 0.13-0.16 across orders 3 to 5).
+    Orders 4 and 5 are retained for testing and comparison.
 
     Depends only on ``n_bins`` and ``order``. It is cached because it needs an
     O(n^3) QR and matrix product and runs at JAX trace time, where the result
@@ -340,20 +318,9 @@ def _rw_deviation_scale(n_bins, order=3):
 def _null_space_basis(n_bins, order=3):
     """Orthonormal basis of the RW-k null space: polynomials of degree < k.
 
-    Plain NumPy, cached. An earlier version built the basis and its QR in JAX
-    inside the model. That looks like a cost paid on every leapfrog step but
-    is not: ``centers`` reaches the traced graph as a concrete array, so XLA
-    folds the whole QR at compile time. At 37 bins, 150 stars and 4 chains the
-    two versions time the same within noise (1.32 s vs 1.44 s, best of three).
-    The move to NumPy is for clarity, not speed; do not cite it as a
-    performance fix.
-
-    The basis uses a Legendre recurrence instead of raw monomials, for better
-    conditioning, and bin indices instead of physical bin centres. Neither
-    changes the projector, which depends only on the subspace, and on a uniform
-    grid index and velocity differ by an affine map (checked equal to 1e-16 for
-    20-60 bins and orders 3-5). ``setup_grid`` only makes uniform grids.
-    Cached for the same reason as :func:`_rw_deviation_scale`.
+    Built in NumPy from a Legendre recurrence on normalised bin indices for
+    numerical conditioning (equivalent to physical bin centres on any uniform
+    grid, which ``setup_grid`` enforces) and cached per ``(n_bins, order)``.
     """
     idx = np.arange(n_bins, dtype=float)
     u = (idx - idx.mean()) / (n_bins - 1)
@@ -450,51 +417,36 @@ def generate_gaussian_core_curve(N_bins, centers, bin_width=1.0, rw_order=3):
     velocities are in the hundreds.
 
     As in :func:`generate_smooth_curve`, every random quantity is a
-    ``numpyro.sample`` site, never a ``numpyro.factor``. A factor is invisible
-    to ``numpyro.infer.Predictive``, so the model would look right under NUTS
-    while prior-predictive draws and SBC used the wrong prior. This bug has
-    already happened once in this code; do not bring it back.
+    ``numpyro.sample`` site, never a ``numpyro.factor``, so NUTS and
+    ``numpyro.infer.Predictive`` always target the exact same prior.
 
     ``d3`` is drawn as a standard normal and then multiplied by ``sigma3`` (a
-    non-centred parameterisation). Drawing it from ``Normal(0, sigma3)``
-    directly would create Neal's funnel and cause divergences.
+    non-centred parameterisation) to avoid Neal's funnel.
 
     The deviation is scaled so that its generalised variance (the geometric
     mean of the per-bin marginal variances) is exactly 1 (see
-    :func:`_rw_deviation_scale`). This is the standard Sørbye & Rue (2014)
-    treatment of intrinsic GMRFs, and it makes ``sigma3`` the typical
-    log-density departure from a Gaussian, whatever the grid resolution.
-
-    An earlier version multiplied by ``(bin_width / span) ** 2.5`` instead.
-    That exponent does remove the resolution dependence (the deviation scale
-    drifts only about 11% between 20 and 120 bins), but the resulting constant
-    is about 0.0036, not 1. A deviation that small is invisible to the
-    likelihood, so the posterior collapsed onto a pure Gaussian whatever the
-    data. Do not go back to a dimensional or hand-tuned constant; the
-    standardisation is exact.
+    :func:`_rw_deviation_scale`, following Sørbye & Rue 2014). This makes
+    ``sigma3`` represent the typical log-density departure from a Gaussian
+    independently of grid resolution.
 
     ``sigma3`` has a penalised-complexity prior (Simpson et al. 2017): an
     exponential with rate ``SIGMA3_RATE`` whose base model, ``sigma3 = 0``, is
-    an exact Gaussian. It shrinks toward a Gaussian, the sensible default,
-    while still allowing strongly non-Gaussian shapes when the data require
-    them.
+    an exact Gaussian. It shrinks toward a Gaussian while allowing strongly
+    non-Gaussian shapes when the data require them.
 
     Parameters
     ----------
     N_bins : int
         Number of velocity bins.
     centers : array-like, shape (N_bins,)
-        Bin centres in velocity. Needed because the core is quadratic in
-        velocity, not in bin index.
+        Bin centres in velocity.
     bin_width : float
-        Width of one velocity bin. The core uses it to integrate the Gaussian
-        between the bin edges (``centers +/- bin_width/2``), since the core is
-        the Gaussian's mass per bin. The deviation does not use it: the
-        Sørbye-Rue scaling is already resolution-independent and the deviation
-        is in dimensionless log-mass units. (This parameter was once documented
-        as unused, back when the core evaluated a density at bin centres; not
-        needing a bin width was a symptom of that bug. See the mass-vs-density
-        invariant in CLAUDE.md.)
+        Width of one velocity bin, used to integrate the Gaussian core over
+        each bin (``centers +/- bin_width / 2``) via 2-point Gauss-Legendre
+        quadrature so the core represents probability mass per bin rather than
+        density at bin centres.
+    rw_order : int, optional
+        Order of the integrated random-walk deviation. Default 3.
 
     Returns
     -------
@@ -632,18 +584,14 @@ def _cell_mass_correction(pdf_samples, shape):
 
     The likelihood treats the density as flat inside each cell, so where the
     measurement errors blur the data the fitted histogram's spread converges
-    on the true variance ``V`` *including* the flat steps' own ``h**2/12``:
+    on the true variance ``V`` including the flat steps' own ``h**2/12``:
     its cell masses, read as points, have ``V - h**2/12``. The truth's exact
-    cell masses -- what DYNAMITE's model histograms are -- have
+    cell masses (what Dynamite's binned orbit models produce) have
     ``V + h**2/12``. This kernel adds the missing ``h**2/6`` per axis while
-    keeping the total mass and the mean. Applied per draw, so the median and
-    the 68% interval stay consistent.
-
-    Measured on mocks matched to every production dataset (2026-10-31,
-    ``docs/cell-mass-correction.md``): the sigma DYNAMITE reads off the
-    per-cell medians goes from -0.5..-11% to -5..+1.6%, and cells below 0.30
-    coverage from 23 to 7 across 19 dataset/truth cases. It over-widens
-    slightly when errors are far below a cell (+1.6% at err/h ~ 0.17).
+    preserving total mass and mean. Applied per draw, the resulting median and
+    68% interval remain mutually consistent. When measurement errors are much
+    smaller than a cell width (``err / h <= 0.2``), the kernel can over-widen
+    dispersions slightly (~1-2%).
     """
     from scipy.ndimage import convolve1d
 
@@ -854,78 +802,57 @@ class KinematicSolver:
         Parameters
         ----------
         num_warmup : int
-            Number of warmup steps.
+            Number of warmup steps. Default 500.
         num_samples : int
-            Number of posterior samples per chain. The default of 3000 (raised
-            from 1000 on 2026-08-06) follows the finding on the 2D solver (see
-            :meth:`veldist.veldist2d.KinematicSolver2D.run`) that tripling
-            ``num_samples`` roughly triples ESS at almost the same per-bin cost,
-            since JIT compilation dominates. The 1D defaults were already validated
-            at 1000 samples (``docs/validation.md``), so ``test_sbc_calibration``
-            and ``test_per_bin_losvd_coverage`` were re-run at 3000 to confirm
-            nothing regressed before the change (see TASKS.md).
+            Number of posterior samples per chain. Default 3000 (single-bin
+            wall time is dominated by XLA compilation, so 3000 samples roughly
+            triples ESS over 1000 at modest extra runtime).
         gpu : bool or None
-            True requests a GPU via ``numpyro.set_platform("gpu")`` and raises if
-            none is available. False forces the CPU. None (default) leaves the
-            platform as it was.
+            ``True`` requests a GPU via ``numpyro.set_platform("gpu")`` and
+            raises if none is available. ``False`` forces CPU. ``None``
+            (default) leaves the current JAX platform unchanged.
         seed : int
-            RNG seed. Default 5567, kept for backwards compatibility. When fitting
-            many bins, give each its own seed, e.g. ``seed + bin_index`` as
-            ``fit_all_bins`` does.
+            RNG seed. Default 5567. When fitting multiple bins, pass a
+            distinct seed per bin (as :func:`fit_all_bins` does via
+            ``seed + bin_index``).
+        prior : {"gg_core", "gaussian_core", "rw1"}
+            Smoothness prior. ``"gg_core"`` (default) uses
+            :func:`generate_gg_core_curve`, adding one orthogonal shape
+            exponent ``beta`` that nests ``"gaussian_core"`` identically at
+            ``beta = 1`` while reducing Gaussian-tail bias on platykurtic or
+            heavy-tailed LOSVDs. ``"gaussian_core"`` uses
+            :func:`generate_gaussian_core_curve` (Merritt 1997, AJ, 114, 228).
+            ``"rw1"`` is the legacy first-difference random walk.
         target_accept_prob : float
-            NUTS target acceptance rate, which sets the adapted step size.
-            **Default 0.95, not NumPyro's 0.8, and it matters.** ``sigma3`` sits in
-            a funnel: as the deviation scale goes to zero the posterior narrows
-            into a neck, and a step size tuned on the wide part cannot get through,
-            so chains stick. Over 100 SBC simulations at ``SIGMA3_RATE = 0.35``,
-            0.8 gave 17% failures (5th-percentile ESS 50) and 0.95 gave 1%
-            (5th-percentile ESS 217), at about twice the wall time. More warmup
-            does not help (1500 warmup steps at 0.8 still failed). Going back to
-            0.8 will bring the failures back.
+            NUTS target acceptance rate, controlling the adapted step size.
+            Default 0.95 (higher than NumPyro's 0.8) so chains traverse the
+            ``sigma3`` funnel cleanly without low-ESS failures.
         dense_mass : bool
-            Adapt a full mass matrix instead of a diagonal one. **Default True,
-            unlike NumPyro.** The ``d3`` components are correlated through the
-            cumulative sums and the null-space projection, which a diagonal matrix
-            cannot represent. On a skew_normal_h3 mock (37 bins, 150 stars, 4
-            chains), the minimum ESS on ``intrinsic_pdf`` rises from 119 to 1188
-            and the maximum r_hat falls from 1.0161 to 1.0015, and it runs faster,
-            because better conditioning means fewer leapfrog steps per sample.
-            Adaptation costs O(n^2), so reconsider only if ``n_bins`` gets large.
+            Adapt a full mass matrix rather than a diagonal one. Default
+            ``True`` to capture correlations among ``d3`` induced by the
+            cumulative sums and null-space projection. Adaptation scales as
+            O(n_bins^2).
         num_chains : int
-            **Default 4, not 1.** r_hat needs several chains, and r_hat is what
-            catches a chain stuck in the wrong mode, a real risk when bimodal
-            LOSVDs are among the expected shapes. On a single CPU device the
-            chains run one after another; call :func:`set_host_devices` right
-            after importing veldist to run them in parallel.
+            Number of MCMC chains. Default 4 so split-Rhat diagnostics are
+            available and mode trapping on multimodal LOSVDs is detected. Call
+            :func:`set_host_devices` immediately after importing ``veldist`` to
+            run chains in parallel on CPU.
         ncpu : int or None
-            Number of CPU devices to make visible to JAX, so the chains run in
-            parallel. Defaults to ``num_chains``; None leaves the device count
-            alone.
-
-            **This only works before JAX starts its backend.** By the time
-            ``run()`` is called, ``add_data`` has usually built the design matrix
-            already, so the request is too late and a warning tells you to call
-            :func:`set_host_devices` after importing veldist instead. The results
-            are the same either way; only the wall time differs.
+            Number of CPU devices to expose to JAX for parallel chains.
+            Defaults to ``num_chains``; ``None`` leaves the device count
+            unchanged. Only takes effect before JAX initialises its backend;
+            call :func:`set_host_devices` right after importing ``veldist``.
         progress_bar : bool
             Show NumPyro's per-chain progress bars. Default ``True``. Set
             ``False`` when fitting many bins in a loop (as :func:`fit_all_bins`
-            does), so one progress bar over bins is not buried under four per
-            bin.
-        prior : {"gg_core", "gaussian_core", "rw1"}
-            Smoothness prior. ``"gg_core"`` (default) uses
-            :func:`generate_gg_core_curve`, adding a single orthogonal shape
-            exponent ``beta`` that nests ``"gaussian_core"`` identically at
-            ``beta = 1`` while eliminating Gaussian-tail bias on platykurtic or
-            heavy-tailed LOSVDs. ``"gaussian_core"`` uses
-            :func:`generate_gaussian_core_curve` (legacy Gaussian core,
-            Merritt 1997, AJ, 114, 228). ``"rw1"`` is the original
-            first-difference random walk, kept for comparison.
+            does).
 
         Returns
         -------
         samples : dict
-            Posterior samples, e.g. ``"intrinsic_pdf"``, ``"smoothness_sigma"``.
+            Posterior samples including ``"intrinsic_pdf"`` and the prior's
+            hyperparameters (e.g. ``"v0"``, ``"s0"``, ``"beta"``, ``"sigma3"``
+            for ``"gg_core"``; ``"smoothness_sigma"`` for ``"rw1"``).
         """
         if self.matrix is None:
             msg = "No data added."
@@ -1076,8 +1003,7 @@ class KinematicSolver:
         in probability mass, and the uncertainties are raised to a floor so that
         no bin passes a zero to the Dynamite writer.
 
-        The output follows the Dynamite ``BayesLOSVD`` ECSV convention (see
-        ``context/dynamite_format_spec.md``):
+        The output follows Dynamite's ``BayesLOSVD`` ECSV convention:
 
         - ``losvd_median`` is the **marginal median** of each bin's mass. The
           marginals are taken separately from a posterior that lives on a
@@ -1305,11 +1231,6 @@ def _snap_grid(center, width, output_edges):
     that covers ``[center - width/2, center + width/2]``, clipped to the output
     grid. The fitted grid is then a sub-range of the output grid, so
     aggregation is exact by construction.
-
-    # ponytail: the fitted grid is a *sub-range* of the output grid, never a
-    # refinement of it, so the matched grid can only be narrower, not finer.
-    # If sub-output-bin resolution is ever wanted, subdivide each output bin
-    # by an integer factor here; aggregate_to_output_grid already accepts it.
     """
     n_out = len(output_edges) - 1
     lo = int(np.clip(np.searchsorted(output_edges, center - width / 2.0, side="right") - 1, 0, n_out - 1))
@@ -1417,6 +1338,13 @@ def fit_all_bins(
         also appended there as a JSON line (the format of
         :func:`~veldist.veldist2d.fit_all_bins_2d`). Default ``None``: warn
         only.
+    multinomial_floor : bool
+        Default ``True``. When ``True``, floor each bin's exported per-bin
+        uncertainties at the independent multinomial sampling noise via
+        :func:`apply_multinomial_floor` so diagonal-chi^2 fits (such as
+        Dynamite NNLS) do not over-weight smoothed neighbouring bins. Pass
+        ``False`` for raw marginal credible half-widths; raw ``intrinsic_pdf``
+        samples are never modified.
 
     Returns
     -------
@@ -1590,10 +1518,10 @@ def _write_aperture_and_bins_files(
 
     The frame of the ``pm1``/``pm2`` histograms is also the caller's
     responsibility. Dynamite's projection is right-handed with the line of
-    sight along ``x' x y'``, so ``(x, y, v_los)`` must be right-handed.
-    ``pm2`` (the minor-axis component) changes sign under an East/West
-    mirror; ``pm1`` does not. See
-    ``omegaCen/dynamite_dataprep/dynamite_frame.py``.
+    sight along ``x' x y'``, so ``(x, y, v_los)`` must be right-handed (with
+    ``y`` North and receding velocities positive, ``x`` points East). ``pm2``
+    (the minor-axis component) flips sign under an East/West reflection while
+    ``pm1`` does not.
     """
     ap = voronoi_bin_metadata["aperture"]
     ap_path = output_dir / aperture_filename
@@ -1658,8 +1586,7 @@ def write_dynamite_kinematics(
 ):
     """Write Dynamite BayesLOSVD input files for a set of fitted bins.
 
-    Three files are written for Dynamite's ``BayesLOSVD`` kinematics (the
-    format is described in ``context/dynamite_format_spec.md``):
+    Three files are written for Dynamite's ``BayesLOSVD`` kinematics:
 
     - ``{kin_filename}``: an Astropy ECSV table with one row per fitted
       Voronoi bin, holding the per-bin marginal median LOSVD and its
@@ -1703,13 +1630,9 @@ def write_dynamite_kinematics(
                     'y_size':    float,   # arcsec, total y extent
                     # degrees. Dynamite expects angle_deg = -theta_maj, where
                     # theta_maj is the RECEDING major axis measured CCW from +x
-                    # in the frame of this file. Dynamite's docs write this as
-                    # "90 - position_angle", but that angle is pafit's, from
-                    # running pafit on the same x/y/v -- NOT a sky position
-                    # angle. A sky PA agrees only mod 180; using it silently
-                    # flips every fitted rotation while surface brightness and
-                    # sigma still look fine. Compute it in your own frame; see
-                    # omegaCen/dynamite_dataprep/dynamite_frame.py.
+                    # in the frame of this file (pafit's angle on the same
+                    # x/y/v, NOT a sky position angle, which agrees only mod
+                    # 180 and would silently flip fitted rotation).
                     'angle_deg': float,
                     'nx':        int,     # pixels along x
                     'ny':        int,     # pixels along y
@@ -1767,9 +1690,14 @@ def write_dynamite_kinematics(
         (removes the flat-in-cell ``h^2/6`` variance; has negative lobes).
     normalize_rows : bool
         When ``True``, divide each row of ``losvd_j`` and ``dlosvd_j`` by its
-        row sum so every BayesLOSVD row sums to 1 (matching DYNAMITE's
+        row sum so every BayesLOSVD row sums to 1 (matching Dynamite's
         ``ProperMotions`` renormalisation while preserving per-cell SNR).
-        Default ``False`` preserves legacy un-normalised marginal medians.
+        Default ``False`` preserves un-normalised marginal medians.
+    multinomial_floor : bool
+        Default ``True``. When ``True``, floor ``dlosvd_j`` per bin at the
+        independent multinomial sampling noise ``sqrt(max(h, 1/N) / N)`` in
+        normalised mass space via :func:`apply_multinomial_floor`. Pass
+        ``False`` to export raw marginal posterior uncertainties.
 
     Raises
     ------

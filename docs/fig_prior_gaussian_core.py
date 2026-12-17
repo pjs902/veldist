@@ -1,5 +1,5 @@
 """
-fig_prior_gaussian_core.py — gaussian_core prior realisations (default prior).
+fig_prior_gaussian_core.py: gaussian_core prior realisations.
 
 Shows how sigma3 controls departure from the Gaussian null space: at
 sigma3 -> 0 every draw is an exact Gaussian (v0, s0); larger sigma3 lets the

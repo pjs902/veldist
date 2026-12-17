@@ -1,19 +1,18 @@
-"""Reference statistics for scoring model PM histograms against the stars.
+"""Reference statistics for scoring model velocity histograms against discrete stars.
 
-Offline yardstick for the DYNAMITE fit statistic (``docs/fit-statistic-design.md``):
+Provides reference implementations of histogram and per-star fit statistics:
 
-- ``stat_diag``: DYNAMITE's current diagonal chi2 on veldist's median /
-  floored sigma (the baseline).
-- ``stat_exact``: the exact per-star likelihood, extended-Poisson form in
-  mass units (expected count ``n_stars * sum(h) / mass``).
-- ``laplace_terms`` / ``laplace_rows`` / ``stat_laplace``: its quadratic
-  expansion about ``h0``, written as least-squares rows so DYNAMITE's
-  Gram / admm path can take it unchanged.
-- ``shift_matrix`` / ``shift_hist`` / ``profile_shift``: relative mode (a free
-  per-aperture shift of the model histogram).
+- ``stat_diag``: diagonal chi^2 against histogram medians and uncertainties.
+- ``stat_exact``: exact per-star likelihood, extended-Poisson form in mass
+  units (expected count ``n_stars * sum(h) / mass``).
+- ``laplace_terms`` / ``laplace_rows`` / ``stat_laplace``: quadratic Laplace
+  expansion of the exact per-star likelihood about ``h0``, written as
+  least-squares rows for Gram / ADMM solvers.
+- ``shift_matrix`` / ``shift_hist`` / ``profile_shift``: relative-mode
+  per-aperture velocity shift helpers.
 
-Every function returns values on the ``-2 log L`` scale (chi2-like), and every
-``h`` is a flat row-major histogram of cell **masses** (not densities).
+Every function returns values on the ``-2 log L`` scale (chi^2-like), and
+every ``h`` is a flat row-major histogram of cell **masses** (not densities).
 """
 
 import numpy as np
@@ -115,7 +114,7 @@ def stat_diag(h, d, sd):
 
 
 def _cdf_regrid_matrix(src, dst):
-    # Port of DYNAMITE kinematics.cdf_regrid_matrix (kind='spline'), fork commit c1b0acb.
+    # Cubic-spline CDF regridding matrix matching Dynamite's cdf_regrid_matrix.
     src = np.asarray(src, dtype=float)
     dst = np.asarray(dst, dtype=float)
     n = len(src) - 1
@@ -128,9 +127,10 @@ def _cdf_regrid_matrix(src, dst):
 def shift_matrix(edges, m):
     """``S`` with ``S @ masses`` = the masses of the distribution shifted by ``-m``.
 
-    Port of DYNAMITE ``kinematics.pm_shift_matrix`` (fork commit c1b0acb):
-    spline-CDF regrid, columns renormalised so mass pushed out of the window
-    stays in the edge bins. Entries can be negative (spline overshoot).
+    Spline-CDF regrid with columns renormalised so mass shifted beyond the
+    grid edges remains in the border bins (matching Dynamite's
+    ``pm_shift_matrix``). Entries can be slightly negative from spline
+    overshoot.
     """
     r = _cdf_regrid_matrix(np.asarray(edges) - m, edges)
     col = r.sum(axis=0)

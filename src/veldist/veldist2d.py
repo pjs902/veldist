@@ -4,20 +4,13 @@
 
 The 2D counterpart of ``veldist.py``. It infers the intrinsic bivariate
 velocity distribution (for example over the proper-motion components
-``pmra``/``pmdec``) from stars with individual 2x2 measurement covariances,
-using a precomputed design matrix and a 2D Gauss-Markov random field (GMRF)
-smoothness prior.
+``pmra`` / ``pmdec``) from stars with individual 2x2 measurement covariances,
+using a precomputed design matrix and an 8-neighbour 2D Gauss-Markov random
+field (GMRF) smoothness prior.
 
-It is deliberately kept separate from ``veldist.py`` (``PLAN.md`` Part 3).
-The two solvers share the overall approach (design matrix and a softmax of
-a smooth latent field) but differ in enough details (grid flattening, box
-versus quadrature integration, building the precision matrix) that merging
-them would cost more than the duplication.
-
-The GMRF, Cholesky and latent-field maths run in float64
-(``jax.config.update("jax_enable_x64", True)``), while the design matrix
-``M`` is stored as float32 to save memory. The mixed precision is
-intentional; see the Gotchas in ``PLAN.md`` §3.1/§3.2.
+The GMRF, Cholesky factorisation, and latent-field computations run in float64
+(``jax.config.update("jax_enable_x64", True)``), while the design matrix ``M``
+is stored as float32 to keep memory usage low.
 """
 
 import contextlib
@@ -65,10 +58,8 @@ __all__ = [
     "fit_all_bins_2d",
 ]
 
-#: Rate of the Exponential prior on the non-Gaussian deviation scale. Starts
-#: at the value 1D adopted after its regularisation campaign
-#: (docs/superpowers/specs/2026-08-03-regularisation-decision.md). NOT yet
-#: measured for 2D -- do not assume it transfers.
+#: Rate of the Exponential penalised-complexity prior on the 2D non-Gaussian
+#: deviation scale ``sigma3``, matching the 1D rate ``SIGMA3_RATE``.
 SIGMA3_RATE_2D = 0.35
 
 #: Weakly informative Normal(0, scale^2) prior scale on log(beta) in the
@@ -110,18 +101,13 @@ def _as_kx_ky(n_bins):
 def setup_grid_2d(center, width, n_bins):
     """Define a velocity grid over a 2D velocity space.
 
-    ``n_bins`` is either a scalar ``K`` (a square ``K x K`` grid, the original
-    behaviour) or a 2-tuple ``(kx, ky)`` (a rectangular grid). Rectangular grids
-    were added on 2026-08-31 (see ``TASKS.md``) because a square grid forces
-    both axes to share one resolution and one extent in units of sigma, which
-    under-resolves or truncates whichever axis has the smaller dispersion.
+    ``n_bins`` is either a scalar ``K`` (a square ``K x K`` grid) or a 2-tuple
+    ``(kx, ky)`` (a rectangular grid, useful when the two axes have different
+    dispersions).
 
-    The grid is flattened in row-major (C) order, and every index conversion
-    uses ``np.ravel_multi_index`` / ``np.unravel_index`` rather than
-    hand-written arithmetic, to avoid the row/column transposition bug noted in
-    ``PLAN.md`` §3.1. Cell ``(ix, iy)`` has flat index ``m = ix * ky + iy``,
-    where ``ky`` is the count along the second axis (``m = ix * K + iy`` on a
-    square grid).
+    The grid is flattened in row-major (C) order using ``np.ravel_multi_index``
+    and ``np.unravel_index``. Cell ``(ix, iy)`` has flat index
+    ``m = ix * ky + iy`` (``m = ix * K + iy`` on a square grid).
 
     Parameters
     ----------
@@ -364,9 +350,8 @@ def build_gmrf_precision(k, diag_weight=None, edge_weight=1.0, ridge_scale=1e-6)
     ``D = diag(row sums of W)``.
 
     The adjacency is built from explicit ``np.ravel_multi_index`` neighbour
-    lists, never from array shifts. Shifts silently wrap around at the grid
-    boundary, giving a periodic grid by accident, which is the most dangerous
-    failure mode here (``PLAN.md`` §3.2 gotchas).
+    lists rather than array shifts so boundary cells never wrap around
+    periodically.
 
     ``Q`` is singular by construction; its null space is the constant vector,
     which the softmax removes anyway. A ridge is added for the Cholesky
@@ -494,10 +479,8 @@ def _gmrf_deviation_scale_2d(k):
     space" at any grid resolution (Sørbye & Rue 2014, Spatial Statistics 8,
     39; the same as ``scale.model=TRUE`` in R-INLA).
 
-    The constant drifts by about -12% from k=9 to k=21 (2.311 to 2.028).
-    Applying it lets a tuned ``SIGMA3_RATE_2D`` carry over between grids. It is
-    a correctness tidy-up, **not** the fix for the dispersion bias; an earlier
-    claim that it was has been withdrawn.
+    The constant drifts by about -12% from k=9 to k=21 (2.311 to 2.028), so
+    applying it keeps ``SIGMA3_RATE_2D`` consistent across grid sizes.
 
     Cached: an O(k^6) pseudo-inverse that depends only on ``k``.
     """
@@ -664,12 +647,10 @@ def model_2d(matrix, n_cells, L, *, mask=None, deviation_transform=None):
     Notes
     -----
     The latent field is non-centred and fully generative: a real
-    ``numpyro.sample`` site ``z`` followed by a deterministic transform, as
-    recommended in ``PLAN.md`` §1.2/§3.2, and **not** a ``numpyro.factor``
-    penalty on an unconstrained base measure. ``numpyro.infer.Predictive``
-    only simulates through ``sample`` sites, so a factor-based version would
-    silently break simulation-based calibration even though NUTS would still
-    be correct.
+    ``numpyro.sample`` site ``z`` followed by a deterministic transform, rather
+    than a ``numpyro.factor`` penalty on an unconstrained base measure, so
+    ``numpyro.infer.Predictive`` and simulation-based calibration always match
+    the target prior.
 
     The transform is ``x = sigma * L^-T z``, i.e.
     ``jax.scipy.linalg.solve_triangular(L.T, z, lower=False)``, which solves the
@@ -887,7 +868,7 @@ class KinematicSolver2D:
 
         L = np.linalg.cholesky(Q_reg)
         # Cholesky of a near-singular matrix returns NaNs silently (unlike
-        # scipy, which raises); check immediately, per PLAN.md §3.2.
+        # scipy, which raises); check immediately.
         if not np.all(np.isfinite(L)):
             msg = (
                 "Cholesky factorisation of the ridge-regularised GMRF "
@@ -1094,8 +1075,13 @@ class KinematicSolver2D:
         cell_correction : bool
             Default ``True``: apply :func:`veldist.veldist._cell_mass_correction`
             along both axes of every draw first, so the summary describes the
-            truth's cell masses (what DYNAMITE compares against). ``False``
+            truth's cell masses (what Dynamite compares against). ``False``
             summarises the raw fitted histogram.
+        multinomial_floor : bool
+            Default ``False``. When ``True``, floor per-cell uncertainties at
+            the independent multinomial sampling noise
+            ``sqrt(max(h, 1/N) / N)`` via :func:`apply_multinomial_floor`
+            using ``self.n_stars``.
 
         Returns
         -------
@@ -1329,11 +1315,10 @@ def _fit_one_bin_2d(
     :func:`fit_all_bins_2d`).
 
     If the MCMC fit raises (for example NumPyro's "Cannot find valid initial
-    parameters", seen on real HST data on 2026-08-06), the error is caught,
-    logged with enough context to investigate later, and the bin is returned
-    as ``None``, instead of the exception killing every other bin of a
-    multi-hour run. Skipping a bin below ``min_stars`` is normal and is not
-    logged as a failure.
+    parameters"), the error is caught, logged with diagnostic summaries, and
+    the bin is returned as ``None`` so a single problematic bin does not abort
+    a multi-hour batch run. Skipping a bin below ``min_stars`` is normal and is
+    not logged as a failure.
 
     Returns
     -------
@@ -1392,26 +1377,12 @@ def _fit_one_bin_2d(
         )
         return i, None, False
 
-    # ponytail: shrink the solver before it crosses the process boundary and
-    # lands in fit_all_bins_2d's list. clip_uncertainties() above already ran
-    # on the FULL draws, so nothing written to DYNAMITE changes.
-    #
-    # Why this is here and not in the caller: on the largest production set
-    # (HST, 1415 bins, K=23 -> 529 cells, num_samples=3000) the untouched
-    # solvers are ~26 MB each -- 36 GB in the returned list, which is the
-    # whole machine. Post-hoc cleanup in a notebook is too late; peak RAM is
-    # hit inside this function's callers.
-    #
-    #   samples["x"]  dropped outright: intrinsic_pdf is a deterministic
-    #                 softmax of it (model_gaussian_core_2d), so x carries no
-    #                 information the pdf does not.
-    #   intrinsic_pdf thinned 10x and cast to float32: 12.7 MB -> 0.63 MB.
-    #                 NUTS here runs ~31 leapfrog steps/sample, so draws are
-    #                 already near-independent; 300 of 3000 against a measured
-    #                 ESS of 830-1290 loses ESS, not correctness. float32 gives
-    #                 ~1e-7 relative precision on values summing to 1.
-    #
-    # Set thin=1 to keep every draw (still float32 and still x-free).
+    # Shrink the solver before returning across worker process boundaries.
+    # clip_uncertainties() has already run on the full draws, so Dynamite
+    # output is unaffected; thinning keeps peak RAM manageable on 1000+ bin
+    # batches (e.g. ~12.7 MB -> ~0.63 MB per bin at K=23, num_samples=3000).
+    # Set thin=1 to retain every draw (as float32), or thin=0 to leave samples
+    # untouched.
     if thin and solver.samples is not None:
         solver.samples = {
             "intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)
@@ -1495,29 +1466,31 @@ def fit_all_bins_2d(
         File to which per-bin failure diagnostics are appended as JSON lines
         when a fit raises: bin index, seed, exception type, message and
         traceback, summary statistics of ``pm1``, ``pm2`` and the covariance,
-        and ``grid_kwargs``. The failed bin is skipped rather than stopping a
-        run that may take hours; on real HST data (2026-08-06), one bad bin
-        raising "Cannot find valid initial parameters" killed an otherwise
-        healthy run of about 1400 bins. Default
-        ``'fit_all_bins_2d_failures.jsonl'`` in the working directory; ``None``
-        disables the file (a warning is issued either way). Several workers can
-        share the path, since each record is written with a single
-        open-write-close.
+        and ``grid_kwargs``. The failed bin is skipped rather than aborting the
+        batch run. Default ``'fit_all_bins_2d_failures.jsonl'`` in the working
+        directory; ``None`` disables file logging (a warning is still issued).
+        Safe for concurrent workers because each record is written atomically.
     thin : int
         On each returned solver, keep every ``thin``-th draw of
-        ``intrinsic_pdf`` as float32 and drop the latent ``x`` draws.
-        Default 10. ``clip_uncertainties`` runs on the full draws first, so the
-        Dynamite output is unaffected; this only limits the memory used by the
-        returned list (see :func:`_fit_one_bin_2d`). ``thin=1`` keeps every
-        draw, and ``thin=0`` leaves ``samples`` untouched.
+        ``intrinsic_pdf`` as float32 and drop auxiliary latent arrays. Default
+        10. ``clip_uncertainties`` runs on the full draws first, so exported
+        summaries are unaffected. ``thin=1`` keeps every draw; ``thin=0``
+        leaves ``samples`` untouched.
     checkpoint_dir : str or path-like or None
-        If set, each finished bin is saved there as ``bin_{i}.pkl`` as soon as
-        it completes, and a re-run with the same directory loads those bins
-        instead of fitting them again, so a run killed after hours (memory,
-        sleep, a crash) resumes where it stopped. Failed bins are not saved,
-        so they are retried. Each file records the bin's data and the
-        settings; a mismatch raises, so use a fresh directory for a new
-        configuration. Default ``None`` (no checkpoints).
+        If set, each completed bin is saved atomically as ``bin_{i}.pkl`` and
+        reloaded on resume so interrupted runs continue where they stopped.
+        Failed bins are not saved and are retried. Each file records a hash of
+        the bin data and settings and raises on mismatch. Default ``None``.
+    multinomial_floor : bool
+        Default ``True``. When ``True``, floor each bin's exported per-cell
+        uncertainties at the independent multinomial sampling noise via
+        :func:`apply_multinomial_floor`. Pass ``False`` for raw marginal
+        credible half-widths; raw ``intrinsic_pdf`` samples are untouched.
+    pad_bucket : int or None
+        Optional positive bucket size (e.g. ``256``), forwarded to
+        :meth:`KinematicSolver2D.run` to pad design matrices to multiples of
+        ``pad_bucket`` and reuse compiled NUTS kernels across bins. Default
+        ``None`` (exact unpadded fit).
 
     Returns
     -------
