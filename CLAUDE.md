@@ -47,8 +47,8 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 `veldist` infers the intrinsic Line-of-Sight Velocity Distribution (LOSVD) from discrete stellar velocities with per-star measurement errors. The core idea: pre-compute a static design matrix M (N_stars × N_bins) that encodes the convolution of each star's Gaussian measurement error with each velocity bin, then infer the bin weights via NUTS MCMC.
 
 **Source layout:** `src/veldist/`
-- `veldist.py` — 1D inference logic: `precompute_design_matrix`, `model` (NumPyro probabilistic model), `KinematicSolver` class, `fit_all_bins` (batch pipeline), `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
-- `veldist2d.py` — 2D (proper-motion) bivariate deconvolution: `setup_grid_2d`, `precompute_design_matrix_2d`, `build_gmrf_precision`, `model_2d`, `model_gaussian_core_2d`, `KinematicSolver2D`, `fit_all_bins_2d`
+- `veldist.py` — 1D inference logic: `precompute_design_matrix`, `model` / `model_gaussian_core` / `model_gg_core`, `apply_multinomial_floor`, `KinematicSolver`, `fit_all_bins`, `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
+- `veldist2d.py` — 2D (proper-motion) bivariate deconvolution: `setup_grid_2d`, `precompute_design_matrix_2d`, `build_gmrf_precision`, `build_gmrf_transform_2d`, `model_2d`, `model_gaussian_core_2d`, `model_gg_core_2d`, `KinematicSolver2D`, `fit_all_bins_2d` (with `pad_bucket` caching and `multinomial_floor`)
 - `dynamite2d.py` — DYNAMITE 2D (`ProperMotions`/`Histogram2D`) output writer (`write_dynamite_kinematics_2d`: `.npz`, `aperture.dat`, `bins.dat`)
 - `fitstat.py` — reference per-star likelihood and Laplace-approximation fit statistics (`stat_exact`, `laplace_terms`, `laplace_rows`, `stat_laplace`, `sharpen_matrix`, `stat_diag`, and relative-mode shift helpers)
 - `analysis.py` — post-inference statistics. Three families, deliberately not
@@ -62,8 +62,8 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 **Key data flow:**
 1. `KinematicSolver.setup_grid(center, width, n_bins)` — defines the velocity histogram grid
 2. `KinematicSolver.add_data(vel, err)` → `precompute_design_matrix` — bakes observations into M once (avoids recomputing per MCMC step)
-3. `KinematicSolver.run()` → NUTS on `model(matrix, n_bins, bin_width)` — infers the latent curve `x`, `smoothness_sigma` (physical, resolution-independent hyperparameter on the intrinsic RW1 random-walk prior — see `docs/theory.md`), and the `intrinsic_pdf` deterministic (probability mass per bin, each sample sums to 1, `= softmax(x)`)
-4. `KinematicSolver.clip_uncertainties()` — post-processes samples into per-bin median + half-68CI, with uncertainty floors (prevents Dynamite NNLS failures from zero-uncertainty bins)
+3. `KinematicSolver.run(prior=...)` — NUTS on `model_gaussian_core` (backwards-compatible default), `model_gg_core` (1-parameter orthogonal generalized-Gaussian core + RW-3 deviation, recommended for platykurtic/leptokurtic systems; nests `gaussian_core` identically at `beta=1`), or `model` (legacy RW1), yielding `intrinsic_pdf` (probability mass per bin, sums to 1, `= softmax(x)`). In 2D (`KinematicSolver2D`), `prior="gg_core"` adds the matching 2D orthogonal generalized-Gaussian core + precomputed `B @ z` GMRF deviation transform (`build_gmrf_transform_2d`) and optional `pad_bucket` compilation caching.
+4. `KinematicSolver.clip_uncertainties(multinomial_floor=...)` — post-processes samples into per-bin median + half-68CI, with relative/absolute floors (preventing Dynamite NNLS zeros) and optional zero-knob `multinomial_floor=True` (`apply_multinomial_floor`, enforcing $\sigma_{\rm eff} = \max(\sigma_{\rm veldist}, \sqrt{\max(\hat{h}, 1/N)/N})$ in normalised mass space for diagonal-$\chi^2$ fitting in both 1D and 2D).
 5. `write_dynamite_kinematics(solvers, output_dir, voronoi_bin_metadata)` — writes three Dynamite input files: ECSV kinematics, `aperture.dat`, `bins.dat`
 
    **The writers do no frame handling and no frame validation** — `angle_deg` and the sky orientation of the positions/PM components are written verbatim and are entirely the caller's responsibility. Two ways to get this wrong, both of which silently invert fitted rotation while leaving surface brightness and sigma looking correct:

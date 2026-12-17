@@ -11,10 +11,13 @@ the strength of that prior is a free hyperparameter that is marginalised over
 during sampling. Measurement errors enter the likelihood exactly, star by
 star.
 
-`KinematicSolver.run()` offers two smoothness priors: `prior="gaussian_core"`
-(the default) and `prior="rw1"`. They differ only in the shape they fall back
-to when the data are uninformative. The histogram representation, the
-likelihood and the sampler are shared.
+`KinematicSolver.run()` offers three smoothness priors: `prior="gaussian_core"`
+(the backwards-compatible default), `prior="gg_core"` (a 1-parameter
+generalized-Gaussian extension recommended for non-Gaussian / escape-truncated
+or heavy-tailed systems), and `prior="rw1"` (legacy). `KinematicSolver2D.run()`
+offers the matching 2D trio: `"gaussian_core"`, `"gg_core"`, and `"gmrf"`. They
+differ only in the base shape they fall back to when the data are uninformative.
+The histogram representation, the likelihood and the sampler are shared.
 
 The closest earlier work is the penalised-likelihood method of Merritt (1997)
 and Saha & Williams (1994). `veldist` replaces their hand-tuned smoothing
@@ -157,6 +160,66 @@ reasonable shape instead of spreading mass toward the grid edges.
 (the scale of the default exponential prior, centre) and $\sigma_3 = 4$
 (strongly non-Gaussian, right).*
 
+#### `gg_core` (generalized-Gaussian core, recommended for non-Gaussian tails)
+
+When a system's true velocity distribution is systematically platykurtic (for
+example, a globular cluster with a finite escape velocity cutoff) or
+leptokurtic (heavy radial-anisotropy wings), `gaussian_core` forces the entire
+departure from Gaussian tails into the high-dimensional residual field
+($K - 3$ modes in 1D; $K_x K_y - 6$ modes in 2D). When the star count per cell
+is low (for instance $N \approx 430$ stars across a $23 \times 23 = 529$-cell
+2D grid, $< 1$ star per cell), the high-dimensional Occam factor shrinks
+$\sigma_3$ toward zero and collapses the posterior back onto Gaussian tails
+(kurtosis biased toward $K_{\rm 1D} = 3$ or $K_{\rm 2D} = 2$, with an order of
+magnitude excess probability beyond the escape velocity).
+
+`prior="gg_core"` (`generate_gg_core_curve` in 1D, `generate_gg_core_field_2d`
+in 2D) cures this by adding a single radial shape exponent $\beta > 0$ to the
+unpenalised core while keeping the exact same non-parametric RW-3 / GMRF
+residual on top:
+
+$$
+\log p_{\rm core, 1D}(v) = -\frac{1}{2}\!\left(\kappa_{\rm 1D}(\beta)\, d^2 + \epsilon\right)^{\beta},
+\qquad
+\kappa_{\rm 1D}(\beta) = 2^{1/\beta}\,\frac{\Gamma\!\left(\frac{3}{2\beta}\right)}{\Gamma\!\left(\frac{1}{2\beta}\right)},
+$$
+
+where $d = (v - v_0)/s_0$, and in 2D with Mahalanobis radius
+$r^2 = (1 - \rho_0^2)^{-1}(d_x^2 - 2\rho_0 d_x d_y + d_y^2)$:
+
+$$
+\log p_{\rm core, 2D}(v_x, v_y) = -\frac{1}{2}\!\left(\kappa_{\rm 2D}(\beta)\, r^2 + \epsilon\right)^{\beta},
+\qquad
+\kappa_{\rm 2D}(\beta) = 2^{1/\beta - 1}\,\frac{\Gamma(2/\beta)}{\Gamma(1/\beta)}.
+$$
+
+Three properties make this parameterisation clean and safe:
+
+1. **Exact orthogonal decoupling of dispersion and kurtosis.** The analytical
+   scale factors $\kappa_{\rm 1D}(\beta)$ and $\kappa_{\rm 2D}(\beta)$ enforce
+   $\mathbb{E}[d^2] \equiv 1$ (1D) and $\mathbb{E}[r^2] \equiv 2$ (2D) for
+   every $\beta > 0$, so $(s_0)$ or $(s_{0x}, s_{0y}, \rho_0)$ retain their
+   exact second-moment meaning and existing priors without banana correlations
+   against $\beta$.
+2. **Exact nesting of `gaussian_core` at $\beta = 1$.** At $\beta = 1$,
+   $\kappa_{\rm 1D}(1) = \kappa_{\rm 2D}(1) = 1$, and the tiny softening
+   $\epsilon = 10^{-4}$ (which keeps gradients $C^\infty$ at $r = 0$ for
+   $\beta < 1$) contributes only an additive constant $-\epsilon/2$ that
+   cancels identically in `softmax`. The weakly informative prior
+   $\log\beta \sim \mathcal{N}(0,\,0.5^2)$ is centred at the Gaussian model and
+   spans platykurtic ($\beta > 1$; e.g. $\beta = 1.5$ gives
+   $K_{\rm 1D} = 2.42$, $K_{\rm 2D} = 1.70$) and leptokurtic ($\beta < 1$)
+   regimes smoothly.
+3. **Cell-mass quadrature preserved.** As in `gaussian_core`, the core is
+   integrated over each bin/cell via 2-point (1D) or $2 \times 2$ (2D)
+   Gauss-Legendre quadrature in log-space (`logsumexp`) before adding the
+   null-space-projected RW / GMRF deviation.
+
+In 2D, `build_gmrf_transform_2d` also precomputes the exact linear map
+$B = \text{scale}\cdot(I - Q_{\rm ns} Q_{\rm ns}^\top) L^{-\top}$ once per
+grid, replacing sequential triangular solves inside every NUTS leapfrog step
+with a single matvec $B z$ (matching to $< 10^{-13}$).
+
 #### `rw1` (legacy, `prior="rw1"`)
 
 The original prior, kept for comparison. It is an intrinsic first-order
@@ -276,6 +339,49 @@ bins with $\gtrsim 30$ stars. The `KinematicSolver.run` docstring explains
 how each was chosen. With $N_\star \lesssim 20$, or a grid finer than
 $\Delta v \sim \varepsilon_\mathrm{typ}$, the posterior is dominated by the
 prior. That is expected, and the credible intervals widen to reflect it.
+
+---
+
+## Export Uncertainties and the Multinomial Variance Floor
+
+`clip_uncertainties()` summarises the posterior in each bin/cell by its
+marginal median $\hat{h}_m$ and 68% credible half-width
+$\sigma_m^{\rm veldist} = (p_{84} - p_{16})/2$. Because the smoothness prior
+(1D RW or 2D GMRF) correlates neighbouring cells, it borrows strength across
+roughly $\ell^d$ adjacent cells and shrinks the marginal per-cell variance
+below the independent multinomial sampling variance $h_m / N$ — typically by
+$\sim 4\text{--}5\times$ in 1D and $10\text{--}50\times$ in 2D (strongest in
+the wings).
+
+That shrinkage is exact *if the full off-diagonal cell covariance is kept*.
+However, downstream dynamical codes such as Dynamite's NNLS weight solver form
+a **diagonal** $\chi^2 = \sum_m (h_{{\rm mod},m} - \hat{h}_m)^2 / \sigma_m^2$
+that drops all off-diagonal covariances. Dropping correlations when
+$\sigma_m^{\rm veldist} < \sqrt{h_m/N}$ double-counts stars across neighbouring
+cells, over-weights 2D wings relative to peaks by an order of magnitude, and
+puts 1D and 2D histograms on incompatible likelihood scales.
+
+Passing `multinomial_floor=True` to `clip_uncertainties`, `fit_all_bins`,
+`fit_all_bins_2d`, `write_dynamite_kinematics`, or
+`write_dynamite_kinematics_2d` (or calling `apply_multinomial_floor(hist, sigma, n_stars)`
+directly) enforces the parameter-free independent multinomial variance floor in
+normalised mass space:
+
+$$
+\sigma_m^{\mathrm{eff}} = S \cdot \max\!\left(
+  \frac{\sigma_m^{\mathrm{veldist}}}{S},\;
+  \sqrt{\frac{\max(\hat{h}_m / S,\; 1 / N)}{N}}
+\right),
+\qquad S = \sum_m \hat{h}_m.
+$$
+
+Scaling out and back by $S$ makes the floor invariant to arbitrary per-aperture
+normalisation (marginal medians summing to $0.85\text{--}0.95$, unit-sum rows,
+or flux/count-scaled histograms) and idempotent across repeated calls. Because
+a histogram built from $N$ stars cannot carry smaller independent per-cell
+variance than a multinomial sample of $N$ stars, this restores 1D and 2D
+diagonal $\chi^2$ differences to the $\sim 1\times$ per-star log-likelihood
+scale with zero tunable parameters.
 
 ---
 

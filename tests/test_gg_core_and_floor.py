@@ -14,7 +14,10 @@ from scipy.special import gamma
 from veldist.dynamite2d import write_dynamite_kinematics_2d
 from veldist.veldist import (
     KinematicSolver,
+    _core_bin_log_mass_1d,
+    _gg_second_moment_scale_1d,
     apply_multinomial_floor,
+    fit_all_bins,
     write_dynamite_kinematics,
 )
 from veldist.veldist2d import (
@@ -284,3 +287,77 @@ def test_1d_and_2d_dynamite_writers_multinomial_floor(tmp_path) -> None:
     pms_n = pms / pm.sum()
     expected2 = np.sqrt(np.maximum(pm_n, 1.0 / 400.0) / 400.0)
     assert np.allclose(pms_n, expected2, rtol=1e-12)
+
+
+def test_1d_gg_core_nests_gaussian_core_and_preserves_dispersion() -> None:
+    """1D gg_core identically nests gaussian_core at beta=1 and keeps E[d^2]=1 across beta."""
+    assert abs(float(_gg_second_moment_scale_1d(jnp.asarray(1.0))) - 1.0) < 1e-14
+
+    edges = np.linspace(-100.0, 100.0, 42)
+    centers = jnp.asarray(0.5 * (edges[:-1] + edges[1:]), dtype=jnp.float64)
+    width = float(edges[1] - edges[0])
+    v0 = jnp.asarray(3.2)
+    s0 = jnp.asarray(17.5)
+
+    p_gauss = np.asarray(jax.nn.softmax(_core_bin_log_mass_1d(centers, width, v0, s0, beta=None)))
+    p_gg1 = np.asarray(jax.nn.softmax(_core_bin_log_mass_1d(centers, width, v0, s0, beta=jnp.asarray(1.0))))
+    assert np.max(np.abs(p_gauss - p_gg1)) < 1e-13
+
+    # Verify E[d^2] == 1 and exact analytical 1D kurtosis curve across beta
+    c_np = np.asarray(centers)
+    for beta_val in (0.65, 1.0, 1.5, 2.0):
+        h = np.asarray(
+            jax.nn.softmax(
+                _core_bin_log_mass_1d(centers, width, jnp.asarray(0.0), jnp.asarray(16.0), beta=jnp.asarray(beta_val))
+            )
+        )
+        sig = float(np.sqrt(h @ (c_np**2)))
+        kurt = float((h @ (c_np**4)) / (h @ (c_np**2)) ** 2)
+        kurt_exact = float(gamma(2.5 / beta_val) * gamma(0.5 / beta_val) / (gamma(1.5 / beta_val) ** 2))
+        assert abs(sig - 16.0) / 16.0 < 0.025
+        assert abs(kurt - kurt_exact) / kurt_exact < 0.05
+
+
+def test_1d_gg_core_nuts_smoke_and_batch() -> None:
+    """1D KinematicSolver.run(prior='gg_core') and fit_all_bins work end-to-end."""
+    rng = np.random.default_rng(1234)
+    pts = []
+    while sum(len(p) for p in pts) < 120:
+        v = rng.uniform(-45.0, 45.0, size=1000)
+        keep = rng.uniform(0.0, 1.0, size=1000) < np.maximum(1.0 - (v / 45.0) ** 2, 0.0) ** 2
+        pts.append(v[keep])
+    vel = np.concatenate(pts)[:120]
+    err = rng.uniform(1.5, 3.0, size=120)
+
+    solver = KinematicSolver()
+    solver.setup_grid(center=0.0, width=130.0, n_bins=21)
+    solver.add_data(vel, err)
+    samples = solver.run(
+        num_warmup=60,
+        num_samples=80,
+        num_chains=1,
+        ncpu=None,
+        seed=42,
+        prior="gg_core",
+        progress_bar=False,
+    )
+    assert "beta" in samples
+    assert float(np.median(np.asarray(samples["beta"]))) > 1.0
+    solver.clip_uncertainties(multinomial_floor=True)
+    assert solver.clipped_samples is not None
+
+    solvers = fit_all_bins(
+        [{"vel": vel, "err": err}],
+        grid_kwargs={"center": 0.0, "width": 130.0, "n_bins": 21},
+        run_kwargs={
+            "prior": "gg_core",
+            "num_warmup": 50,
+            "num_samples": 60,
+            "num_chains": 1,
+            "ncpu": None,
+        },
+        show_progress=False,
+        multinomial_floor=True,
+    )
+    assert solvers[0] is not None
+    assert solvers[0].clipped_samples is not None

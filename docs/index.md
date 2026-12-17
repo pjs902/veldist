@@ -3,17 +3,21 @@
 Non-parametric Bayesian inference of the line-of-sight velocity distribution
 (LOSVD) from discrete stellar velocities.
 
-`veldist` takes individual stellar velocities and their measurement errors
-and returns a posterior for the intrinsic LOSVD as a histogram. The amount of
-smoothing is inferred from the data rather than set by hand. The default
-prior (`gaussian_core`) falls back to a Gaussian wherever the data say
-little, instead of to a flat histogram; [Methodology](theory) explains why
-that matters.
+`veldist` takes individual stellar velocities (1D line-of-sight velocities or
+2D proper motions with full $2\times 2$ measurement covariances) and returns a
+posterior for the intrinsic velocity distribution as a histogram. The amount of
+smoothing is inferred from the data rather than set by hand. The core-plus-residual
+priors (`gaussian_core`, the backwards-compatible default, and `gg_core`, a
+1-parameter generalized-Gaussian extension recommended for platykurtic /
+escape-truncated or heavy-tailed systems) fall back to a parametric velocity
+distribution wherever the data say little, instead of to a flat histogram;
+[Methodology](theory) explains why that matters.
 
 It is built for resolved stellar kinematics: globular clusters, dwarf
-galaxies and the outer halos of nearby galaxies. It includes a batch
-pipeline for Voronoi-binned data and a writer for Dynamite's `BayesLOSVD`
-input format.
+galaxies and the outer halos of nearby galaxies. It includes batch pipelines
+for Voronoi-binned 1D and 2D data and writers for Dynamite's `BayesLOSVD` and
+`ProperMotions` input formats, including a zero-knob multinomial variance floor
+(`multinomial_floor=True`) for diagonal-$\chi^2$ histogram fitting.
 
 ## Installation
 
@@ -51,8 +55,8 @@ solver.setup_grid(center=0.0, width=100.0, n_bins=50)
 # Add your observational data
 solver.add_data(vel=observed_velocities, err=velocity_errors)
 
-# Run inference
-samples = solver.run(num_warmup=500, num_samples=3000)
+# Run inference (use prior="gg_core" for platykurtic / leptokurtic LOSVDs)
+samples = solver.run(num_warmup=500, num_samples=3000, prior="gg_core")
 
 # Plot results
 solver.plot_result()
@@ -62,7 +66,8 @@ solver.plot_result()
 
 `fit_all_bins` runs the full inference on every bin, and
 `write_dynamite_kinematics` writes the results as Dynamite `BayesLOSVD`
-files.
+files (with `fit_all_bins_2d` and `write_dynamite_kinematics_2d` providing the
+matching 2D proper-motion path).
 
 ```python
 from veldist import fit_all_bins, write_dynamite_kinematics
@@ -70,8 +75,15 @@ from veldist import fit_all_bins, write_dynamite_kinematics
 solvers = fit_all_bins(
     bin_data_list,
     grid_kwargs={"center": 0.0, "width": 600.0, "n_bins": 60},
-    run_kwargs={"num_warmup": 500, "num_samples": 3000, "gpu": False, "seed": 5567},
+    run_kwargs={
+        "prior": "gg_core",
+        "num_warmup": 500,
+        "num_samples": 3000,
+        "gpu": False,
+        "seed": 5567,
+    },
     min_stars=10,
+    multinomial_floor=True,
 )
 
 write_dynamite_kinematics(
@@ -79,6 +91,7 @@ write_dynamite_kinematics(
     output_dir="dynamite_input",
     voronoi_bin_metadata=voronoi_bin_metadata,
     bin_flux_mode="nstars",
+    multinomial_floor=True,
 )
 ```
 

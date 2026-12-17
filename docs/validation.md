@@ -502,6 +502,61 @@ escalation is needed, so none of the fallback options (smaller K,
 `dense_mass=True`, GPU, Pathfinder initialisation, full SVI) were built.
 `PLAN.md` §3.4 has the full numbers and how to reproduce them.
 
+## Generalized-Gaussian core (`prior="gg_core"`) and multinomial floor validation
+
+Both the 1D (`KinematicSolver`) and 2D (`KinematicSolver2D`) solvers support
+`prior="gg_core"`, adding a single orthogonal radial exponent $\beta$
+($\log\beta \sim \mathcal{N}(0, 0.5^2)$) that nests `gaussian_core` identically
+at $\beta = 1$ (unit-tested to $< 10^{-13}$ in `tests/test_gg_core_and_floor.py`).
+
+### 1D synthetic validation (`N = 150`, 21 bins, 6 realisations, 4 chains at `target_accept_prob=0.95`)
+
+Measured across four realistic 1D LOSVD truths with per-star errors
+$1.5\text{--}4.0\;\mathrm{km\,s^{-1}}$ (`experiments/fitstat/veldist2d_core_ab/bench_1d_gg_core.py`):
+
+| Truth ($K_{\rm 1D, true}$) | Prior | $L_2$ error | $2N\,\mathrm{KL}$ | $\Delta K_{\rm 1D}$ | $\Delta\sigma$ (km/s) | Median $\beta$ | Worst $\hat R$ |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Gaussian (`2.98`) | `gaussian_core` | 0.0179 | 1.39 | −0.015 | −0.42 | 1.00 | 1.003 |
+| | `gg_core` | 0.0221 | 1.87 | −0.051 | −0.37 | 1.04 | 1.003 |
+| Skew-normal (`3.27`) | `gaussian_core` | 0.0376 | 4.92 | −0.079 | −0.64 | 1.00 | 1.011 |
+| | `gg_core` | 0.0383 | 5.57 | −0.179 | −0.60 | 1.24 | 1.007 |
+| Platykurtic King (`2.35`) | `gaussian_core` | 0.0385 | 5.83 | +0.418 | −0.55 | 1.00 | 1.005 |
+| | `gg_core` | **0.0344** | **4.56** | **+0.191** | −0.53 | 1.38 | 1.028 |
+| Leptokurtic Student-$t$ (`4.35`) | `gaussian_core` | 0.0287 | 6.36 | −0.677 | −0.84 | 1.00 | 1.011 |
+| | `gg_core` | **0.0281** | **4.75** | **−0.494** | −0.74 | 0.82 | 1.006 |
+
+`gg_core` cuts $2N\,\mathrm{KL}$ by 22–25% and reduces kurtosis bias by more
+than a factor of 2 on platykurtic King truths (and 27% on heavy-tailed
+Student-$t$ truths), at the expected $\sim 0.5$-nat 1-parameter cost on pure
+Gaussian and skew-normal truths.
+
+### 2D synthetic validation (`N = 430`, `23×23` grid, 8 realisations)
+
+Measured across three 2D truths with realistic correlated proper-motion errors
+$0.5\text{--}2.0\;\mathrm{km\,s^{-1}}$ (`experiments/fitstat/veldist2d_core_ab/bench_a_synthetic.py`),
+evaluating both raw marginal uncertainties $\sigma$ and the zero-knob
+multinomial variance floor $\sigma^{\rm eff} = \max(\sigma, \sqrt{\max(\hat h, 1/N)/N})$
+(`cal_raw = med(N σ² / h_true)`):
+
+| Truth ($K_{\rm 2D, true}$) | Prior | $L_2$ error | $2N\,\mathrm{KL}$ | $\Delta K_{\rm 2D}$ | $\Delta P(v>50)$ | `cal_raw` | `cal_fl` | $\kappa_{\rm fl}$ / $r_{\rm fl}$ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| King platykurtic (`1.700`) | `gaussian_core` | 0.0148 | 17.7 | +0.198 | +0.00316 | 0.07 | 1.09 | +0.79 / +0.893 |
+| | `gg_core` | **0.0100** | **8.8** | **−0.006** | **+0.00043** | 0.06 | 1.10 | +0.64 / **+0.969** |
+| | `gmrf` | 0.0380 | 73.3 | +0.618 | +0.01239 | 0.25 | 1.24 | +0.71 / +0.895 |
+| Bivariate Gaussian (`2.063`) | `gaussian_core` | 0.0095 | 9.4 | −0.010 | −0.00056 | 0.03 | 1.12 | +0.40 / +0.959 |
+| | `gg_core` | 0.0101 | 10.1 | −0.043 | −0.00168 | 0.03 | 1.12 | +0.37 / +0.934 |
+| Skew + aniso platy (`1.918`) | `gaussian_core` | 0.0119 | 13.4 | +0.129 | +0.00234 | 0.06 | 1.11 | +0.86 / +0.993 |
+| | `gg_core` | 0.0131 | 13.6 | **+0.049** | +0.00161 | 0.07 | 1.11 | +0.83 / **+0.993** |
+
+On the 529-cell grid ($< 1$ star/cell), `gg_core` halves $2N\,\mathrm{KL}$
+(17.7 → 8.8), eliminates 2D kurtosis bias (+0.198 → −0.006), reduces excess
+escape-tail probability by 7×, and shows negligible regression on pure
+bivariate Gaussian truths. Applying `multinomial_floor=True` restores
+per-cell variance calibration from `cal_raw = 0.03–0.07` (14–30× smoothing
+shrinkage) to `~1.1`, moving diagonal-$\chi^2$ slopes against the exact
+per-star log-likelihood from $\kappa \sim 25\text{--}70$ down to $\sim 0.6\text{--}0.8$
+with correlation $r = 0.93\text{--}0.99$.
+
 ## How to reproduce
 
 These slow tests run real NUTS sampling and take from tens of seconds to

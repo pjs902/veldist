@@ -35,11 +35,29 @@ __all__ = [
     "KinematicSolver",
     "precompute_design_matrix",
     "generate_smooth_curve",
+    "generate_gaussian_core_curve",
+    "generate_gg_core_curve",
+    "apply_multinomial_floor",
     "model",
+    "model_gaussian_core",
+    "model_gg_core",
     "fit_all_bins",
     "write_dynamite_kinematics",
     "set_host_devices",
 ]
+
+#: Weakly informative Normal(0, scale^2) prior scale on log(beta) in the
+#: 1D generalized-Gaussian core (``prior="gg_core"``). Centered at beta = 1
+#: (exact 1D Gaussian), matching the 2D solver.
+GG_LOG_BETA_PRIOR_SCALE = 0.5
+
+#: Clipping bounds on log(beta) keeping gammaln well conditioned
+#: (beta in [0.30, 4.05], spanning 1D kurtosis K in [1.91, 14.5]).
+GG_LOG_BETA_CLIP = (-1.2, 1.4)
+
+#: Tiny radial softening inside (kappa_1d(beta) * d^2 + eps)^beta so gradients
+#: at d = 0 remain C^infty for all beta > 0. Cancels identically in softmax at beta = 1.
+GG_CORE_EPS = 1e-4
 
 # Penalised-complexity prior rate for the Gaussian-core deviation scale.
 # After Sorbye-Rue standardisation sigma3 is the typical log-density departure
@@ -349,6 +367,51 @@ def _null_space_basis(n_bins, order=3):
     return q
 
 
+def _gg_second_moment_scale_1d(beta: jnp.ndarray) -> jnp.ndarray:
+    """Exact 1D radial scale ``kappa_1d(beta)`` so ``E[d^2] = 1`` for all ``beta > 0``.
+
+    For ``p(d) propto exp(-0.5 * (kappa * d^2)^beta)`` on ``(-inf, +inf)``,
+    ``E[d^2] = (2^(1/beta) / kappa) * Gamma(3/(2*beta)) / Gamma(1/(2*beta))``.
+    Setting ``kappa_1d(beta) = 2^(1/beta) * Gamma(3/(2*beta)) / Gamma(1/(2*beta))``
+    gives ``E[d^2] = 1`` identically (with ``kappa_1d(1) = 1``), keeping ``s0``
+    orthogonally decoupled from ``beta``.
+    """
+    inv_b = 1.0 / beta
+    return jnp.exp(inv_b * jnp.log(2.0) + jsp.gammaln(1.5 * inv_b) - jsp.gammaln(0.5 * inv_b))
+
+
+def _core_bin_log_mass_1d(
+    centers: jnp.ndarray,
+    bin_width: float,
+    v0: jnp.ndarray,
+    s0: jnp.ndarray,
+    beta: jnp.ndarray | None = None,
+    eps: float = GG_CORE_EPS,
+) -> jnp.ndarray:
+    """2-point Gauss-Legendre bin log-mass for 1D Gaussian or generalized-Gaussian cores."""
+    s0_c = jnp.clip(s0, 1e-3)
+    nodes = jnp.asarray([-1.0 / jnp.sqrt(3.0), 1.0 / jnp.sqrt(3.0)])
+    offs = 0.5 * bin_width * nodes
+    d = (centers[None, :] + offs[:, None] - v0) / s0_c
+    if beta is None:
+        return jsp.logsumexp(-0.5 * d**2, axis=0)
+    kap = _gg_second_moment_scale_1d(beta)
+    return jsp.logsumexp(-0.5 * jnp.power(kap * d**2 + eps, beta), axis=0)
+
+
+def _sample_rw_deviation_1d(N_bins: int, rw_order: int = 3) -> jnp.ndarray:
+    """Sample the Sørbye-Rue scaled, null-space-projected RW deviation curve."""
+    sigma3 = jnp.asarray(numpyro.sample("sigma3", dist.Exponential(SIGMA3_RATE))) * _rw_deviation_scale(
+        N_bins, rw_order
+    )
+    d3 = jnp.asarray(numpyro.sample("d3", dist.Normal(0.0, 1.0).expand([N_bins]).to_event(1)))
+    w = d3 * sigma3
+    for _ in range(rw_order):
+        w = jnp.cumsum(w)
+    q = jnp.asarray(_null_space_basis(N_bins, rw_order))
+    return w - q @ (q.T @ w)
+
+
 def generate_gaussian_core_curve(N_bins, centers, bin_width=1.0, rw_order=3):
     """Draw a latent log-density curve whose smoothness prior leaves Gaussians
     unpenalised.
@@ -449,57 +512,39 @@ def generate_gaussian_core_curve(N_bins, centers, bin_width=1.0, rw_order=3):
     # median sigma of exactly 0.00, i.e. a delta function, for >99% of
     # draws. LogNormal is bounded away from both 0 and infinity: median
     # span/8 with ~1 dex of spread either side.
-    v0 = numpyro.sample("v0", dist.Normal(mid, span / 4.0))
-    s0 = numpyro.sample("s0", dist.LogNormal(jnp.log(span / 8.0), 1.0))
-    # `intrinsic_pdf` is per-bin probability MASS (precompute_design_matrix
-    # integrates each star's error kernel between bin edges), so the core must
-    # be a Gaussian's bin mass, not its density sampled at bin centres, which
-    # is what softmax(-((c-v0)/s0)^2 / 2) would give:
-    #
-    #   mass = int_bin f ~= h*f(c) + (h^3/24)*f''(c)
-    #
-    # f'' > 0 in the tails and < 0 near the peak, so centre sampling makes the
-    # free core narrower than the Gaussian it represents and biases sigma low
-    # by O(h^2). See the mass-vs-density invariant in CLAUDE.md; this is the
-    # 1D counterpart of the bug fixed in generate_gaussian_core_field_2d.
-    #
-    # Integrate with 2-point Gauss-Legendre in log space, matching
-    # generate_gaussian_core_field_2d.
-    #
-    # NOT via precompute_design_matrix or a raw erf difference, despite both
-    # being exact, and the reason is autodiff rather than accuracy. An erf
-    # difference suffers catastrophic cancellation in the far tails, so it
-    # needs a floor before the log -- and `log(clip(x, eps))` has EXACTLY ZERO
-    # gradient wherever it clips. That is harmless in the design matrix, which
-    # is precomputed and constant, but here `v0` and `s0` are sampled sites:
-    # for a small-s0 draw most bins clip, NUTS loses the gradient in s0, and
-    # the pdf sits collapsed on one bin. Measured: 2/30 SBC simulations failed
-    # that way (std = 0, divide-by-zero in the skew/kurtosis diagnostics),
-    # against a 2% budget, while the 2D core -- same fix, quadrature form --
-    # passed.
-    #
-    # logsumexp over positive quadrature terms cannot cancel, so no floor is
-    # needed and the gradient is finite everywhere. The cost is 2e-5 relative
-    # accuracy instead of exactness, which is irrelevant next to a dead
-    # gradient.
-    s0_c = jnp.clip(s0, 1e-3)
-    nodes = jnp.asarray([-1.0 / jnp.sqrt(3.0), 1.0 / jnp.sqrt(3.0)])
-    offs = 0.5 * bin_width * nodes
-    d = (centers[None, :] + offs[:, None] - v0) / s0_c
-    core = jsp.logsumexp(-0.5 * d**2, axis=0)
+    v0 = jnp.asarray(numpyro.sample("v0", dist.Normal(mid, span / 4.0)))
+    s0 = jnp.asarray(numpyro.sample("s0", dist.LogNormal(jnp.log(span / 8.0), 1.0)))
+    core = _core_bin_log_mass_1d(centers, bin_width, v0, s0, beta=None)
+    deviation = _sample_rw_deviation_1d(N_bins, rw_order=rw_order)
+    return core + deviation
 
-    # --- penalised non-Gaussian deviation ---
-    sigma3 = numpyro.sample("sigma3", dist.Exponential(SIGMA3_RATE)) * _rw_deviation_scale(N_bins, rw_order)
-    d3 = numpyro.sample("d3", dist.Normal(0.0, 1.0).expand([N_bins]).to_event(1))
-    w = d3 * sigma3
-    for _ in range(rw_order):
-        w = jnp.cumsum(w)
 
-    # Project out the null space: polynomials of degree < rw_order. The basis
-    # is a cached constant, so this is a matmul rather than a QR per step.
-    q = jnp.asarray(_null_space_basis(N_bins, rw_order))
-    deviation = w - q @ (q.T @ w)
+def generate_gg_core_curve(N_bins, centers, bin_width=1.0, rw_order=3):
+    """Draw a latent 1D log-density curve: a 1-parameter generalized-Gaussian
+    core plus a penalised RW deviation.
 
+    Replaces the Gaussian core's ``-0.5 * d^2`` with
+    ``-0.5 * (kappa_1d(beta) * d^2 + eps)^beta`` where
+    ``kappa_1d(beta) = 2^(1/beta) * Gamma(3/(2*beta)) / Gamma(1/(2*beta))``
+    keeps ``E[d^2] = 1`` identically for all ``beta > 0`` and
+    ``log(beta) ~ Normal(0, 0.5)``. At ``beta = 1`` this nests
+    :func:`generate_gaussian_core_curve` identically after ``softmax``.
+    ``beta > 1`` captures platykurtic / escape-truncated LOSVDs (e.g.
+    globular clusters), while ``beta < 1`` captures heavy-tailed leptokurtic
+    LOSVDs without forcing the high-DOF RW deviation to fight Gaussian tails.
+    """
+    centers = jnp.asarray(centers)
+    span = jnp.max(centers) - jnp.min(centers)
+    mid = jnp.mean(centers)
+
+    v0 = jnp.asarray(numpyro.sample("v0", dist.Normal(mid, span / 4.0)))
+    s0 = jnp.asarray(numpyro.sample("s0", dist.LogNormal(jnp.log(span / 8.0), 1.0)))
+    log_beta = jnp.asarray(numpyro.sample("log_beta", dist.Normal(0.0, GG_LOG_BETA_PRIOR_SCALE)))
+    beta = jnp.exp(jnp.clip(log_beta, GG_LOG_BETA_CLIP[0], GG_LOG_BETA_CLIP[1]))
+    numpyro.deterministic("beta", beta)
+
+    core = _core_bin_log_mass_1d(centers, bin_width, v0, s0, beta=beta, eps=GG_CORE_EPS)
+    deviation = _sample_rw_deviation_1d(N_bins, rw_order=rw_order)
     return core + deviation
 
 
@@ -563,30 +608,18 @@ def model(matrix, n_bins, bin_width=1.0):
 
 
 def model_gaussian_core(matrix, n_bins, centers, bin_width=1.0, rw_order=3):
-    """NumPyro model with the Gaussian-core smoothness prior.
-
-    Identical to :func:`model` except that the latent curve comes from
-    :func:`generate_gaussian_core_curve` rather than
-    :func:`generate_smooth_curve`. That function's docstring explains why the
-    null space matters.
-
-    Parameters
-    ----------
-    matrix : jnp.ndarray, shape (N_stars, N_bins)
-        Precomputed design matrix M.
-    n_bins : int
-        Number of velocity bins.
-    centers : array-like, shape (N_bins,)
-        Bin centres in velocity.
-    bin_width : float
-        Width of one velocity bin.
-
-    Returns
-    -------
-    None
-        Defines the probabilistic model; returns nothing.
-    """
+    """NumPyro model with the Gaussian-core smoothness prior."""
     latent_curve = generate_gaussian_core_curve(n_bins, centers, bin_width, rw_order)
+    intrinsic_pdf = jax.nn.softmax(latent_curve)
+    numpyro.deterministic("intrinsic_pdf", intrinsic_pdf)
+
+    per_star_prob = jnp.dot(matrix, intrinsic_pdf)
+    numpyro.factor("obs_log_lik", jnp.sum(jnp.log(per_star_prob)))
+
+
+def model_gg_core(matrix, n_bins, centers, bin_width=1.0, rw_order=3):
+    """NumPyro model with the 1-parameter generalized-Gaussian core + RW prior."""
+    latent_curve = generate_gg_core_curve(n_bins, centers, bin_width, rw_order)
     intrinsic_pdf = jax.nn.softmax(latent_curve)
     numpyro.deterministic("intrinsic_pdf", intrinsic_pdf)
 
@@ -879,14 +912,15 @@ class KinematicSolver:
             ``False`` when fitting many bins in a loop (as :func:`fit_all_bins`
             does), so one progress bar over bins is not buried under four per
             bin.
-        prior : {"rw1", "gaussian_core"}
-            Smoothness prior. ``"gaussian_core"`` (default) uses
-            :func:`generate_gaussian_core_curve`, which tends to a Gaussian with
-            infinite smoothing (Merritt 1997, AJ, 114, 228) and avoids the kurtosis
-            and dispersion biases of RW1. ``"rw1"`` is the original first-difference
-            random walk, kept for comparison. It tends to a *uniform* LOSVD across
-            the grid and is known to bias kurtosis high by about +1.1 and the
-            dispersion high by about 4-8%.
+        prior : {"rw1", "gaussian_core", "gg_core"}
+            Smoothness prior. ``"gaussian_core"`` (default for backwards
+            compatibility) uses :func:`generate_gaussian_core_curve`, which tends
+            to a Gaussian with infinite smoothing (Merritt 1997, AJ, 114, 228).
+            ``"gg_core"`` (recommended for non-Gaussian / platykurtic /
+            leptokurtic LOSVDs) uses :func:`generate_gg_core_curve`, adding a
+            single orthogonal shape exponent ``beta`` that nests
+            ``"gaussian_core"`` identically at ``beta = 1``. ``"rw1"`` is the
+            original first-difference random walk, kept for comparison.
 
         Returns
         -------
@@ -897,8 +931,8 @@ class KinematicSolver:
             msg = "No data added."
             raise ValueError(msg)
 
-        if prior not in ("rw1", "gaussian_core"):
-            msg = f"Unknown prior {prior!r}; expected 'rw1' or 'gaussian_core'."
+        if prior not in ("rw1", "gaussian_core", "gg_core"):
+            msg = f"Unknown prior {prior!r}; expected 'rw1', 'gaussian_core', or 'gg_core'."
             raise ValueError(msg)
 
         if gpu is True:
@@ -914,6 +948,9 @@ class KinematicSolver:
         }
         if prior == "gaussian_core":
             model_fn = model_gaussian_core
+            model_kwargs["centers"] = jnp.asarray(self.grid["centers"])
+        elif prior == "gg_core":
+            model_fn = model_gg_core
             model_kwargs["centers"] = jnp.asarray(self.grid["centers"])
         else:
             model_fn = model
