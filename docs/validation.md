@@ -134,6 +134,17 @@ diagonal-$\chi^2$ slopes against the exact per-star log-likelihood from
 $\kappa \sim 25\text{--}70$ down to $0.6\text{--}0.8$ with correlation
 $r = 0.93\text{--}0.99$.
 
+![Synthetic validation of gg_core and the multinomial variance floor](images/fig_gg_core_validation.png)
+
+*Synthetic validation of the default settings (`prior="gg_core"`,
+`multinomial_floor=True`): (a) live 1D platykurtic King recovery ($N = 200$)
+comparing `gg_core` (median and 68% credible interval) against `gaussian_core`
+and `rw1` on a log-density scale; (b) $2N\,\mathrm{KL}$ across the 1D and 2D
+synthetic validation benchmarks above; (c) per-cell uncertainty versus
+normalised cell mass for a live 2D synthetic fit ($N = 430$, $23 \times 23$
+grid), contrasting raw smoothing-shrunk $\sigma_{\mathrm{veldist}}$ with the
+parameter-free multinomial floor $\sigma_{\mathrm{eff}}$.*
+
 ---
 
 ## 1D Calibration Suite

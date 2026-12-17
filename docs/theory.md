@@ -189,6 +189,15 @@ Three properties keep this parameterisation well behaved:
    each bin or cell by 2-point (1D) or $2 \times 2$ (2D) Gauss-Legendre
    quadrature in log space before adding the projected RW-3 / GMRF residual.
 
+![Generalized-Gaussian core family at constant variance](images/fig_gg_core.png)
+
+*The orthogonal generalized-Gaussian core `prior="gg_core"` across four shape
+exponents $\beta$ with $\langle d^2 \rangle \equiv 1$: (a) linear density
+showing flat-topped platykurtic ($\beta > 1$) and peaked leptokurtic
+($\beta < 1$) cores around the nested Gaussian ($\beta = 1$), and (b)
+$\log_{10}$ density showing the sharper escape-velocity cutoff for $\beta > 1$
+versus heavier wings for $\beta < 1$.*
+
 #### `gaussian_core` (Legacy Gaussian Core)
 
 Setting `prior="gaussian_core"` fixes $\beta = 1$ in the formulation above,
