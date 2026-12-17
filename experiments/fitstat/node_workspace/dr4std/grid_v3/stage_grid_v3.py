@@ -95,6 +95,9 @@ def edit(cfg):
             "fixed": False, "value": 0.0, "logarithmic": False, "LaTeX": r"$\alpha_{\mathrm{seg}}$"}},
     }
     cfg["parameter_space_settings"]["generator_settings"]["initial_guess"]["alpha-seg"] = 0.0
+    # user 2026-12-17: ml lower bound 2.4 -> 2.1 (at alpha_seg=2 the best ml sits near 2.27); budget 98 -> 120 for the 8th parameter
+    cfg["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 2.1
+    cfg["parameter_space_settings"]["stopping_criteria"]["n_max_mods"] = 120
     ws = cfg["weight_solver_settings"]
     ws.pop("ridge_lambda")
     ws["ridge_mode"] = "pearson_kl_mrad"
