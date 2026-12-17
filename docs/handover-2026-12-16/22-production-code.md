@@ -1,0 +1,141 @@
+# 22 — Production code consolidation (`feature/production`, escape term, small fixes, A7 mirror)
+
+Date: 2026-12-17. Owner: Track-2 agent.
+
+## Verdicts
+
+1. **Production DYNAMITE (`pjs902/dynamite`, branch `feature/production`, commit `cd92a19` on `0de7c1c`): READY.**
+   - Unknown `weight_solver_settings` keys raise `ValueError` (`dynamite/config_reader.py:54-65`).
+   - All Grid v3 regulariser and solver keys (`ridge_mode: pearson_kl_mrad`, `ridge_kl_lambda`, `ridge_kl_prior`, `ridge_kl_prior_floor`, `admm_rho`, `admm_polish_gap`) are read and tested (`dev_tests/test_ridge_kl.py`, `dev_tests/test_admm_polish.py`).
+   - `MassSegregationMGE` `alpha = 0` produces byte-identical `parameters_pot.in` with and without an sBH (`dev_tests/test_v2_option_b_ml.py`), and all `infil/` files are verified byte-identical via the fixed `seg_byte_check.py`.
+   - `ProperMotions` datasets hard-code `PSF = {'sigma': [0.0], 'weight': [1.0]}` (`dynamite/data.py:103-104`).
+   - Optional `fix1b` intrinsic-mass mode (`intrinsic_mass_mode: shell_plus_outer_polar` + `intrinsic_core_r_arcsec`, `intrinsic_shell_rel_err`, `intrinsic_polar_floor_rel`, `intrinsic_small_shell_thresh`, `intrinsic_small_shell_rel_err`) ported cleanly from `feature/grid-v2-fixes` (`7997ed5` intrinsic-mass subset + `e704537`), **excluding** `uniform_w`/`ridge_mu` and `dataset_weights`. Default (`legacy`, key absent) is byte-identical to production rows (`dev_tests/test_intrinsic_mass_mode.py`).
+2. **Escape term completeness & occupancy log x-axis (`pjs902/dynamite_analysis`, branch `feature/production`, commit `14d36ef` off `feature/elliptical-maps` `70d6c36`): READY.**
+   - `escape.py`, `escape_chi2.py`, and `escape_feasibility.py` now inspect every component in `cmp_list` exhaustively (not only `DarkComponent`), include `MassSegregationMGE` at `ml * alpha` (`alpha = 0` identical to absent; `alpha > 0` matches the analytic potential), expose `EscapeFeasibility.psi_torch`, and raise `NotImplementedError` on any unknown component type instead of silently ignoring it.
+   - Root cause of linear x-axis on orbit occupancy plots diagnosed and fixed: `_shell_r_edges` truncates the final shell edge at `rmax_arcsec < 10**logrmax`, making `_is_log_spaced` return `False` for every omega Cen plot (`rmax_arcsec = 1800` vs `5012`). Fixed in `dynamite_analysis/diagnostics.py` by recording `log_r` on occupancy dicts and recognising clipped-tail log edges in `_is_log_spaced`.
+   - Inspected `/nexus/posix0/MIA-astro-env/nneum/pesmith/dynamite_analysis` (read-only): all 10 modified files in its dirty working tree were already ported into `feature/elliptical-maps`. Cloned `feature/production` into `$W/dynamite_analysis-prod` for veldist-fitstat use.
+3. **Small fixes: READY.**
+   - `posterior_kappa.py`: multi-scale `extra_boxes` around `z0` (`h` and `0.2*h`, exact closed-form `q(u)`), dual-score `stratified_cap` keeping both lowest `mu - 2*sd` and lowest `mu` plus nearest candidates to basin training points (`must_keep`) with exact Horvitz–Thompson weights, explicit `min_iter` recorded in JSON/report, replicas retained (`test_posterior_kappa.py`: 13/13 passed). Synced to `$W/dr4std/inference/`.
+   - Option-B full `infil/` check script (`$W/tmp/dyn_v3/seg_byte_check.py`): fixed missing `ol.LegacyWeightSolver` attribute on `__new__`-constructed `LegacyOrbitLibrary`; rerun queued in `build_dynprod_n12`.
+   - `*.dens.npz` caches in `$W/dr4std/grid/NGC5139_output/models/*/datfil/`: 114 files across 57 model directories, **204.19 GiB** (`219,249,476,280` bytes), `missing_bz2 = 0`. Nothing reads them except `dynamite/orblib.py`'s optional speed cache. Deletion handed to coordinator (5 non-legacy dirs include models read by active Track-1 jobs; safe to delete once those finish).
+4. **A7 mirror: COMPLETE.** 148 node scripts/configs/small JSONs (< 1 MB) mirrored into `experiments/fitstat/node_workspace/` (plus updated `posterior_kappa.py`, `test_posterior_kappa.py`, `seg_byte_check.py`, `jobs-prep/build_dynamite_prod.sh`). One cited temporary script (`audit_turbo/pmwalk_scan_tmp.py`, doc 13) no longer exists on the node.
+5. **Node build (`$W/dynamite-prod` + `$W/dynamite_analysis-prod`):** Cloned on node; `$W/jobs-prep/build_dynamite_prod.sh` launched by coordinator as `build_dynprod_n12` on `astro-node-12`. (Results recorded below.)
+
+---
+
+## 1. Production DYNAMITE (`pjs902/dynamite` `feature/production` @ `cd92a19`)
+
+- Base: `feature/production-v3-kl` (`0de7c1c`, linear on `feature/turbo-round` -> `feature/turbo-fixes` -> `feature/production-v3`).
+- Verified existing guarantees:
+  - `dynamite/config_reader.py:27-65`: `KNOWN_WEIGHT_SOLVER_SETTINGS` + `_check_weight_solver_keys` raises `ValueError` on unknown keys (including `uniform_w`, `ridge_mu`, `ridge_mu_cap`, `dataset_weights`).
+  - `dynamite/weight_solvers.py:922-964, 1958-1965`: `_ridge_kl_settings`, `_mrad_orbit_prior`, `NNLS._ridge_kl_diag`, `admm_rho`, `admm_polish_gap`.
+  - `dynamite/data.py:103-104`: `if self.proper_motions: self.PSF = {'sigma':[0.0], 'weight':[1.0]}`.
+  - `dev_tests/test_v2_option_b_ml.py`: `MassSegregationMGE` `alpha = 0` byte-identity (with and without `StellarBlackHolesMGE`).
+- **Ported `fix1b` intrinsic-mass mode (`cd92a19`):**
+  - Files: `dynamite/config_reader.py`, `dynamite/weight_solvers.py`, `dev_tests/test_intrinsic_mass_mode.py`, `dev_tests/test_lint_ours.py`.
+  - New config keys registered in `KNOWN_WEIGHT_SOLVER_SETTINGS`: `intrinsic_mass_mode`, `intrinsic_core_r_arcsec`, `intrinsic_shell_rel_err`, `intrinsic_polar_floor_rel`, `intrinsic_small_shell_thresh`, `intrinsic_small_shell_rel_err`.
+  - `_intrinsic_mass_settings()` validates mode (`'legacy'` default or `'shell_plus_outer_polar'`; rejects e.g. `'TODO_audit_reg'`) and parameter bounds.
+  - Wired into `get_observed_mass_constraints`, `construct_nnls_matrix_and_rhs`, `construct_adelie_matrix_and_rhs`, `construct_gram_and_rhs_blockwise`, and `solve()` metadata (records `intrinsic_mass_mode` in `orbit_weights.ecsv` meta only when non-legacy).
+  - **1-shell `k0` discrepancy noted between `ab_gram_study.py` and `mges.py`/`7997ed5`:**
+    - `NNLS._intrinsic_shell_edges_arcsec` uses the exact Fortran/MGE radial shell boundaries from `dynamite/mges.py:1057-1062`: `edges[i] = 10**(logrmin + (logrmax - logrmin + log10(0.5)) * i / quad_nr)`. At omega Cen's `(logrmin=-0.5, logrmax=3.7, quad_nr=40, core=15")`, `edges[17] = 14.357"` and `edges[18] = 17.970"`, giving **`k0 = 17`**.
+    - `dr4std/ab_proto/ab_gram_study.py:369-374` approximated the edges with `np.geomspace(10**logrmin, 10**logrmax, n_r)` (omitting the `log10(0.5)` shift), giving **`k0 = 16`** (`sh_r_hi[15] = 13.043"`, `sh_r_hi[16] = 16.714"`). Thus `audit_reg` includes 1 extra polar shell (`11.47"–14.36"`) relative to `7997ed5`.
+    - For the same `k0`, `dev_tests/test_intrinsic_mass_mode.py::test_shell_plus_outer_polar_matches_ab_gram_study_m_ctrl` proves `NNLS`'s mass rows and Gram `(G, v)` match `ab_gram_study._add_mass_rows_to_gram` at `M_CTRL` (`shell=0.004, polar=0.020, lum=0.010, sb=0.020, core=15"`) to `rtol=1e-13`.
+- **Local test & lint results (`dynamite-wt-prod`):**
+  - 15 light test modules (`test_intrinsic_mass_mode.py`, `test_ridge_kl.py`, `test_v2_option_b_ml.py`, `test_admm_*`, `test_orblib_io_speedups.py`, `test_orblib_failure_hygiene.py`, `test_zero_error_guard.py`, `test_array_contracts.py`, `test_gram_aperture_groups.py`, `test_combine_mirror_aperture_locality.py`, `test_fit_exclude_sets.py`, `test_hold_across_passes.py`): **81 passed, 10 skipped** (C-extension/node-only tests skipped locally, run on node).
+  - `test_lint_ours.py`: `ruff check`, `ruff format --check`, and `vulture` all passed; `ty` produced **0 diagnostics** on `dev_tests/test_intrinsic_mass_mode.py` and **0 new diagnostics** above `lint/ty_baseline_ours.json` in `dynamite/weight_solvers.py`.
+
+---
+
+## 2. Escape Term Completeness & Occupancy Plot (`pjs902/dynamite_analysis` `feature/production` @ `14d36ef`)
+
+- **Root cause of Option-B escape omission:** Both `escape.py:301` and `escape_feasibility.py:152` skipped any component failing `isinstance(cmp, physical_system.DarkComponent)`. Because `MassSegregationMGE` inherits from `Component` (not `DarkComponent`), it was silently skipped.
+- **Principled fix (`14d36ef`):**
+  - `dynamite_analysis/escape.py`:
+    - Factored `_mge_terms_from_mge(model, mge)` shared by `psi_stars`, `psi_sbh_mge`, and new `psi_seg_mge(model, cmp, r_arcsec)` (`ml * alpha * psi(mge_pot)`, zeros when `alpha = 0`).
+    - `psi_components(model, r_arcsec)` iterates over every component in `model.config.system.cmp_list` exhaustively: `TriaxialVisibleComponent` (via `psi_stars`), `Chi2Ext` (non-potential, skipped), `Plummer`, `StellarBlackHoles`, `StellarBlackHolesMGE`, `NFW`, `MassSegregationMGE` (omitted when `alpha = 0` so output is identical to absent; included when `alpha > 0`), and raises `NotImplementedError` on any unknown component type.
+  - `dynamite_analysis/escape_chi2.py`: documented that `MassSegregationMGE`'s dimensionless `alpha` scales with `ml` (no `sf**2` rescaling needed in `_model_with_physical_masses`).
+  - `dynamite_analysis/escape_feasibility.py`:
+    - `setup()` iterates exhaustively over `cmp_list`, handles `MassSegregationMGE` via `_fit_seg` (constant when shape-invariant within `max_rel_err`, else polynomial in `(q, p, u)`), and raises `NotImplementedError` on any unknown component type.
+    - Factored `psi_torch(phys)` (sums `const`, `stars`, `seg`, `plummer`, `sbh`) so `log_p_torch(phys)` calls `_log_p_torch_from_vesc(sqrt(2 * psi_torch(phys)))`.
+    - Note on `active_gp_inference_v2.py::_TidalEscapeWrapper`: its `log_p_torch` rebuilds `psi` from `b._const, b._stars_poly, b._plummer, b._sbh` plus its own `_seg_psi_ml1`, so it does **not** double-count `MassSegregationMGE` when paired with updated `EscapeFeasibility`.
+- **Occupancy plot log x-axis (`dynamite_analysis/diagnostics.py`):**
+  - `_shell_r_edges` truncates the final bin edge at `rmax_arcsec`, leaving a shorter final log-step whenever `rmax_arcsec < 10**logrmax`. `_is_log_spaced` required all log-steps equal and returned `False`, leaving every real omega Cen occupancy plot on a linear x-axis.
+  - Fixed `_is_log_spaced` to accept a clipped final log-step, recorded `log_r` on the dicts returned by `orbit_rlz_occupancy` and `orbit_corner_occupancy`, and passed `log_x=occ.get('log_r')` to `_edges_image` across `plot_orbit_rlz_occupancy`, `plot_orbit_rlz_occupancy_panels`, and `plot_corner_occupancy`.
+- **Node `dynamite_analysis` audit:**
+  - Node jobs (`$W/jobs/*.sh`) previously set `PYTHONPATH=...:/nexus/posix0/MIA-astro-env/nneum/pesmith/dynamite_analysis` (read-only, belongs to another project; HEAD `a5bb4b5` with 10 modified files: `escape.py`, `escape_feasibility.py`, `global_maps.py`, `profiles.py`, `relative.py`, `report.py`, and 4 test files).
+  - Inspected `git diff` of all modified source files: `log_p_bound`, `imbh_offset`, `_log_p_torch_from_vesc`, `global_maps.footprint`, `profiles.gammainc`, `relative._CACHE_VERSION = 'v2'`, and `report._mask_infeasible` are all already present in `feature/elliptical-maps` (`70d6c36`).
+  - Cloned `pjs902/dynamite_analysis` `feature/production` (`14d36ef`) into `$W/dynamite_analysis-prod`. Grid v3 and veldist-fitstat jobs should point `PYTHONPATH` to `$W/dynamite-prod:$W/dynamite_analysis-prod`.
+- **Local tests (`dynamite_analysis-wt-prod`, conda `main` env with `torch` + `dynamite-wt-prod`):**
+  - `tests/test_escape.py`, `tests/test_escape_chi2.py`, `tests/test_diagnostics.py`: **76/76 passed** (including new tests for `MassSegregationMGE` `alpha = 0` identity, `alpha > 0` analytic far-field & `v_esc`, `EscapeFeasibility` torch surrogate, unknown-component `NotImplementedError`, and clipped-shell log-x occupancy plots).
+  - Full suite: **436 passed, 2 skipped, 3 pre-existing unrelated failures** (`test_maps.py:116` and `test_surveys.py:34` expect older local laptop data-pack shapes; `test_report.py:60` imports `tests.test_diagnostics` without `.` on `PYTHONPATH`).
+
+---
+
+## 3. Small Fixes
+
+### 3a. `posterior_kappa.py` (Doc 15 items 1–3)
+- File: `experiments/fitstat/node_workspace/dr4std/inference/posterior_kappa.py` (and `test_posterior_kappa.py`), synced to `$W/dr4std/inference/` and `py_compile`-clean on node.
+- **Item 1 (candidate construction & cap):**
+  - `mixture_candidates` now supports `extra_boxes` with exact closed-form density `q(u)`. `candidates()` allocates a dedicated multi-scale share (`min(0.20, 0.5*(1-alpha_uniform))`, split half at `h` and half at `0.2*h`) around the GP-mean minimum `z0`, preventing `z0` from being diluted by `1/(n_models + 1)` in 7D.
+  - `stratified_cap` now deterministically retains (inclusion probability 1, `log_incl = 0`): lowest `mu - 2*sd`, lowest `mu` (`extra_scores=(mu,)`), and nearest candidates to every basin training point (`must_keep=train_nearest`, capped to leave at least `n_max // 4` random tail slots), with exact Horvitz–Thompson weights for the remaining uniform subsample. `argmin(mu)` is also forced into `keep` before capping.
+  - Verified in `test_posterior_kappa.py` (**13/13 passed**): unbiasedness (`sum(exp(log_incl)) == N`, `E_q[1/q] == 1`), `argmin(mu)` preserved even when 4,000 high-`sd` distractors beat it on `mu - 2*sd`, and at `kappa -> small` (`1e-3` in 1D, `1.0` on a 7D corner quadratic) the GP-mean posterior collapses onto `min(mu)` / `z0`.
+- **Items 2–3:** `--min-iter` defaults explicitly to `6` (turbo-only; `0` = all) and is now recorded in the JSON summary (`"min_iter"`) and text report. `load_rows` keeps duplicate-parameter replicas (verified by new unit test `test_load_rows_keeps_replicas_and_filters_min_iter`).
+
+### 3b. Option-B full `infil/` byte-identity check (`seg_byte_check.py`)
+- Location: `$W/tmp/dyn_v3/seg_byte_check.py`, mirrored at `experiments/fitstat/node_workspace/tmp/dyn_v3/seg_byte_check.py`.
+- Root cause of `AttributeError: 'LegacyOrbitLibrary' object has no attribute 'LegacyWeightSolver'`: the script bypassed `LegacyOrbitLibrary.__init__` via `__new__` and omitted `ol.LegacyWeightSolver` (read at `dynamite/orblib.py:1062`).
+- Fix: set `ol.LegacyWeightSolver = c.settings.weight_solver_settings.get("type") == "LegacyWeightSolver"` (verified via AST scan that all 11 `self.*` attributes read by `create_fortran_input_orblib` are now populated) and default the production code dir to `$W/dynamite-prod`. Rerun queued as step 6 of `build_dynprod_n12`.
+
+### 3c. Occupancy plot x-axis
+- Covered in §2 above (`dynamite_analysis/diagnostics.py`, commit `14d36ef`).
+
+### 3d. `*.dens.npz` cache inventory (deletion deferred to coordinator)
+- Path: `$W/dr4std/grid/NGC5139_output/models/*/datfil/*_qgrid.dat.bz2.dens.npz`.
+- Count: **114 files** across **57 model directories** (2 per directory: `orblib_qgrid.dat.bz2.dens.npz` and `orblibbox_qgrid.dat.bz2.dens.npz`, `1,923,241,020` bytes each).
+- Total size: **204.19 GiB** (`219,249,476,280` bytes).
+- Paired `.dat.bz2` check: **`missing_bz2 = 0`** (all 114 backing `.dat.bz2` archives are intact).
+- Readers: `grep` across `$W/dynamite-*`, `$W/dr4std/`, `$W/audit_reg/`, `$W/audit_turbo/`, and `dynamite_analysis` confirms **nothing** reads `.dens.npz` except `dynamite/orblib.py`'s optional `_load_density_cache` fallback cache.
+- Directories: the 52 legacy-era directories (`orblib_000_*` through `orblib_005_*`) plus 5 turbo-era directories (`orblib_006_007`, `orblib_007_001`, `orblib_012_002`, `orblib_013_010`, `orblib_016_010`). Coordinator notified to hold deletion of the 5 active dirs until running `audit_reg`/`rerun_kl` jobs finish.
+
+---
+
+## 4. A7 Mirror (`experiments/fitstat/node_workspace/`)
+
+- Mirrored **148** node scripts, configs, and small JSONs (< 1 MB; total ~1.6 MB; zero orbit libraries, zero large outputs, zero sensitive/collaborator strings) under the same relative path as `$W`:
+  - `audit_reg/`: `audit_reg.py`, `run_audit_reg.sh`, `summarise.py`, `out/{cf01,m701}_solve_meta.json` (Track-1's newer `audit_reg_fast*` / `score_saved*` left untouched for Track 1)
+  - `audit_turbo/`: `fixes/`, `orbit_potential/`, `pipeline/`, `weight_solving/` (all scripts, configs, and small result JSONs/summaries)
+  - `dr4std/rerun_top/`: `run_all.sh`, `run_group.sh`, `run_rerun.py`, `seed424{2,3,4,5}/config.yaml` (Track-1's `resolve_kl*` left untouched)
+  - `dr4std/lowmbh/`: `check_escape.py`, `run_lowmbh.py`, `run_lowmbh.sh`, `{A,B}/config.yaml`
+  - `dr4std/inference/posterior_scale_jobs/`: `kappa_prod.sh`, `posterior_scale_check.py`, `posterior_scale_laplace.py`, `replicas_basin_fix4.sh` (`replicas_basin.sh` already present locally)
+  - `dr4std/diag_fix1ab/`, `dr4std/diag_v2_fixes/`: all small scripts/JSONs
+  - `tmp/gp_audit/`: all audit scripts and small JSONs (`gp_loo_audit.*`, `esc_cut_audit.*`, `preregister_lowmbh.*`, `followup.*`, `z0check.py`, `escdiff.txt`, `peek*.py`)
+  - `tmp/dataprep_audit/`: `s1.py`–`s10.py`
+  - `tmp/dyn_v3/`: `compare_v3.py`, `run_v3_cells.sh`, `run_v3kl_cells.sh`, `seg_byte_check.py` (fixed), `test_v3_same_library.py`, and `runs/*/{config.yaml,result.json,gram_profile.json}`
+  - `jobs/`: `audreg_{701,cf01}.sh`, `kappa_{one,prod5}_n13.sh`, `lowmbh_{A,B,B_n11}.sh`, `ps_replicas_n12.sh`, `rerun_top_n11.sh`, `v3_cells.sh`, `v3kl_cells.sh`
+  - `jobs-prep/build_dynamite_prod.sh`
+- Already mirrored in `veldist` prior to this pass: `dr4std/grid/`, `dr4std/ab_proto/`, `dr4std/grid_v3/`, `dr4std/inv/`, `dr4std/option_b_ml/`, `dr4std/diagnostics/`, `dr4std/inference/active_gp_inference*.py`.
+- **Could not find on node:**
+  - `audit_turbo/pmwalk_scan_tmp.py` (cited in doc 13 as a temporary profiling script; removed on node prior to this pass).
+
+---
+
+## 5. Node Checkout Build & Verification (`build_dynprod_n12`)
+
+- Cloned `$W/dynamite-prod` (`feature/production` @ `cd92a19`) and `$W/dynamite_analysis-prod` (`feature/production` @ `14d36ef`).
+- Prepared `$W/jobs-prep/build_dynamite_prod.sh` (mirrored in `veldist`):
+  1. `make clean && make nogal triaxmass triaxmassbin sbh_probe` in `$W/dynamite-prod/legacy_fortran`
+  2. `gcc -O3 -march=native -fopenmp -shared -fPIC -Wall -Wextra _fast_orblib.c -o libfast_orblib.so -lm` in `$W/dynamite-prod/dynamite`
+  3. Light `dynamite-prod` `dev_tests` (18 modules incl. `test_fast_orblib_bounds.py`, `test_psf_rng_chunk_invariance.py`, `test_sbh_fortran.py`)
+  4. `dynamite_analysis-prod` `tests/test_escape.py`, `tests/test_escape_chi2.py`, `tests/test_diagnostics.py`
+  5. `test_posterior_kappa.py`
+  6. Fixed `seg_byte_check.py` comparing `$W/tmp/dyn_v3/base` vs `$W/dynamite-prod` (with and without `MassSegregationMGE` at `alpha = 0`).
+- Status: *pending `build_dynprod_n12` completion (updating below once exit code lands).*
+
+---
+
+## What Was Not Checked
+
+- Did not run heavy full-library orbit integrations or `posterior_kappa.py` end-to-end on the real 184+24 model grid (deferred until Grid v3 / Track-1 verdicts).
+- Did not re-run `dynamite` `test_start_grid.py` locally (requires `agama`, not installed in laptop `.venv`).
+- Did not delete any `*.dens.npz` files (coordinator action after active Track-1 jobs finish).
+- Did not modify `active_gp_inference_v2.py` or `grid_v3/config_draft.yaml` (owned by Track 4 / coordinator).

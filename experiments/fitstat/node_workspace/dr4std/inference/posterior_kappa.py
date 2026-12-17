@@ -321,29 +321,75 @@ def resolve_kappas(args, rows) -> dict:
     return {"kappas": kap, "measured_info": info}
 
 
-def mixture_candidates(rng, n: int, centres, h: float, alpha: float) -> tuple[np.ndarray, np.ndarray]:
-    """Draw n points in [0,1]^d from alpha*Uniform + (1-alpha)*mean_k Uniform(box_k), box_k = [c_k-h, c_k+h] clipped.
+def mixture_candidates(
+    rng,
+    n: int,
+    centres,
+    h: float,
+    alpha: float,
+    *,
+    extra_boxes: tuple[tuple[np.ndarray, float, float], ...] = (),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Draw n points in [0,1]^d from a defensive mixture of Uniform([0,1]^d), local boxes around
+    ``centres`` (half-width ``h``), and optional ``extra_boxes`` ``(centre, half_width, weight)``.
 
-    Returns (u, log q(u)) with the exact mixture density, so prior/q importance weights stay unbiased while the
-    local boxes resolve the narrow small-kappa posteriors near the models (and the GP-mean minimum).
+    Returns ``(u, log q(u))`` with the exact mixture density, so prior/q importance weights stay unbiased
+    while local (and multi-scale z0) boxes resolve narrow small-kappa posteriors.
     """
     d = centres.shape[1]
     lo, hi = np.clip(centres - h, 0, 1), np.clip(centres + h, 0, 1)
     vol = np.prod(hi - lo, axis=1)
+    w_extra = sum(w for _, _, w in extra_boxes)
+    w_centres = 1.0 - alpha - w_extra
+    if w_centres < -1e-12 or alpha < 0 or any(w < 0 for _, _, w in extra_boxes):
+        msg = f"invalid mixture weights: alpha={alpha}, extra_boxes={w_extra}"
+        raise ValueError(msg)
+    w_centres = max(w_centres, 0.0)
+
     n_u = int(round(alpha * n))
-    k = rng.integers(len(centres), size=n - n_u)
-    u = np.vstack([rng.random((n_u, d)), lo[k] + rng.random((n - n_u, d)) * (hi[k] - lo[k])])
-    inside = np.all((u[:, None, :] >= lo[None]) & (u[:, None, :] <= hi[None]), axis=2)
-    q = alpha + (1.0 - alpha) / len(centres) * (inside / vol[None]).sum(axis=1)
+    parts = [rng.random((n_u, d))]
+    ex_bounds = []
+    n_used = n_u
+    for c_ex, h_ex, w_ex in extra_boxes:
+        c_arr = np.asarray(c_ex, dtype=float).ravel()
+        lo_e, hi_e = np.clip(c_arr - h_ex, 0, 1), np.clip(c_arr + h_ex, 0, 1)
+        vol_e = float(np.prod(hi_e - lo_e))
+        ex_bounds.append((lo_e, hi_e, vol_e, float(w_ex)))
+        n_e = int(round(w_ex * n))
+        if n_e > 0:
+            parts.append(lo_e + rng.random((n_e, d)) * (hi_e - lo_e))
+            n_used += n_e
+    n_c = max(0, n - n_used)
+    if n_c > 0:
+        k = rng.integers(len(centres), size=n_c)
+        parts.append(lo[k] + rng.random((n_c, d)) * (hi[k] - lo[k]))
+    u = np.vstack(parts)
+
+    q = np.full(len(u), alpha, dtype=float)
+    if w_centres > 0.0:
+        inside = np.all((u[:, None, :] >= lo[None]) & (u[:, None, :] <= hi[None]), axis=2)
+        q += (w_centres / len(centres)) * (inside / vol[None]).sum(axis=1)
+    for lo_e, hi_e, vol_e, w_ex in ex_bounds:
+        in_e = np.all((u >= lo_e) & (u <= hi_e), axis=1)
+        q += (w_ex / vol_e) * in_e
     return u, np.log(q)
 
 
-def candidates(adapter, wall_gp, centres, args, rng) -> tuple[np.ndarray, np.ndarray, int]:
+def candidates(adapter, wall_gp, centres, z0, args, rng) -> tuple[np.ndarray, np.ndarray, int]:
     """Feasible mixture candidates minus those a wall GP fitted on ALL models puts above the basin cut.
 
+    Dedicates an explicit multi-scale share of the mixture to the GP-mean minimum ``z0`` so its
+    neighbourhood is densely resolved even in 7D corner bounds.
     Returns (u, log prior/q incl. the escape term when --escape-mode prior, n_wall_excluded).
     """
-    cu, log_q = mixture_candidates(rng, args.n_cand, centres, args.box_half_width, args.alpha_uniform)
+    w_z0_tot = min(0.20, 0.5 * (1.0 - args.alpha_uniform))
+    extra_boxes = (
+        (z0, args.box_half_width, 0.5 * w_z0_tot),
+        (z0, 0.2 * args.box_half_width, 0.5 * w_z0_tot),
+    )
+    cu, log_q = mixture_candidates(
+        rng, args.n_cand, centres, args.box_half_width, args.alpha_uniform, extra_boxes=extra_boxes
+    )
     valid, extra = adapter.feasibility_and_log_prior_extra(adapter.unit_to_theta(cu))
     wall_mu, _ = wall_gp.predict_dy(cu)
     inside = wall_mu < args.basin_cut
@@ -361,25 +407,88 @@ def gp_mean_minimum(gp, train_u, train_dy, extra_starts):
     return fun, best.x, float(best.fun)
 
 
-def stratified_cap(idx, score, n_max: int, rng) -> tuple[np.ndarray, np.ndarray]:
-    """Keep the n_max/2 lowest-score candidates outright and a uniform random subsample of the rest, returning
-    log(1/inclusion probability) so the importance weights stay unbiased (the GP-mean minimiser is never dropped).
+def stratified_cap(
+    idx,
+    score,
+    n_max: int,
+    rng,
+    *,
+    extra_scores: tuple[np.ndarray, ...] = (),
+    must_keep=(),
+) -> tuple[np.ndarray, np.ndarray]:
+    """Importance-preserving stratified cap to ``n_max`` candidates.
+
+    Deterministically keeps (inclusion probability 1, ``log_incl = 0``):
+      - lowest-score candidates (and lowest under each array in ``extra_scores``, e.g. ``mu`` itself,
+        so the GP-mean minimum neighbourhood is never displaced by high-uncertainty far-field points);
+      - any ``must_keep`` indices present in ``idx`` (e.g. nearest candidates to basin training points),
+        capped so at least ``n_max // 4`` slots remain for uniform subsampling of the tail.
+    Draws the remainder uniformly without replacement and returns exact Horvitz-Thompson
+    ``log(1 / inclusion_probability)`` weights so importance estimates remain unbiased.
     """
+    idx = np.asarray(idx, dtype=int)
     if len(idx) <= n_max:
         return idx, np.zeros(len(idx))
-    order = idx[np.argsort(score[idx])]
-    top, rest = order[: n_max // 2], order[n_max // 2 :]
-    pick = rng.choice(rest, n_max - len(top), replace=False)
+
+    all_scores = (score, *extra_scores)
+    per_score = max(1, (n_max // 2) // len(all_scores))
+    chosen: list[int] = []
+    seen: set[int] = set()
+    for sc in all_scores:
+        for i in idx[np.argsort(sc[idx])[:per_score]]:
+            ii = int(i)
+            if ii not in seen:
+                seen.add(ii)
+                chosen.append(ii)
+
+    idx_set = set(idx.tolist())
+    max_det = max(len(chosen), (3 * n_max) // 4)
+    for i in must_keep:
+        if len(chosen) >= max_det:
+            break
+        ii = int(i)
+        if ii in idx_set and ii not in seen:
+            seen.add(ii)
+            chosen.append(ii)
+
+    top = np.asarray(chosen, dtype=int)
+    rest = np.asarray([i for i in idx.tolist() if i not in seen], dtype=int)
+    n_pick = n_max - len(top)
+    if n_pick <= 0 or len(rest) == 0:
+        return top[:n_max], np.zeros(min(len(top), n_max))
+    if n_pick >= len(rest):
+        return np.concatenate([top, rest]), np.zeros(len(top) + len(rest))
+    pick = rng.choice(rest, n_pick, replace=False)
     return np.concatenate([top, pick]), np.concatenate(
         [np.zeros(len(top)), np.full(len(pick), np.log(len(rest) / len(pick)))]
     )
+
+
+def nearest_candidate_indices(cand_u: np.ndarray, train_u: np.ndarray, lengthscales: np.ndarray) -> np.ndarray:
+    """Unique index in ``cand_u`` closest to each point in ``train_u`` (ARD-lengthscale metric)."""
+    a, b = cand_u / lengthscales, train_u / lengthscales
+    best = []
+    for row in b:
+        best.append(int(np.argmin(np.sum((a - row[None, :]) ** 2, axis=1))))
+    return np.unique(np.asarray(best, dtype=int))
 
 
 def posterior_for_kappa(name, kappa, ctx, rng) -> dict:
     """GP-marginalised and GP-mean posterior of M_BH on the candidates that can matter at this kappa."""
     mu, sd = ctx["mu"], ctx["sd"]
     keep = np.where(mu - 5 * sd < np.min(mu + 3 * sd) + 40.0 * kappa)[0]  # others: weight < e^-20 in every draw
-    keep, log_incl = stratified_cap(keep, mu - 2 * sd, ctx["n_cand_max"], rng)
+    # Always guarantee argmin(mu) is inside the candidate pool before capping
+    j_min = int(np.argmin(mu))
+    if j_min not in set(keep.tolist()):
+        keep = np.append(keep, j_min)
+    keep, log_incl = stratified_cap(
+        keep,
+        mu - 2 * sd,
+        ctx["n_cand_max"],
+        rng,
+        extra_scores=(mu,),
+        must_keep=ctx.get("train_nearest", ()),
+    )
     capped = bool(np.any(log_incl != 0))
     cu = ctx["cand_u"][keep]
     lp = ctx["extra_lp"][keep] + log_incl
@@ -442,9 +551,10 @@ def run(args) -> dict:
     # local boxes around EVERY basin model and the GP-mean minimiser (boxes are clipped exactly at the bounds,
     # where the best models sit in mscale, u and rscale)
     centres = np.vstack([gp.X_tr_np, z0[None, :]])
-    cand_u, extra_lp, n_wall = candidates(adapter, wall, centres, args, rng)
+    cand_u, extra_lp, n_wall = candidates(adapter, wall, centres, z0, args, rng)
     mu, sd = gp.predict_dy(cand_u)
     jm = adapter.names.index("m-bh")
+    train_nearest = nearest_candidate_indices(cand_u, gp.X_tr_np, gp.lengthscales)
     ctx = {
         "gp": gp,
         "mu": mu,
@@ -459,6 +569,7 @@ def run(args) -> dict:
         "names": adapter.names,
         "nn": nn_scaled_distance(cand_u, gp.X_tr_np, gp.lengthscales),
         "nn_thr": train_nn_threshold(gp.X_tr_np, gp.lengthscales),
+        "train_nearest": train_nearest,
         "sigma_mc": sig["sigma_mc"],
         "lo": adapter.lo,
         "hi": adapter.hi,
@@ -468,6 +579,7 @@ def run(args) -> dict:
     lap = laplace_sd(fun, z0, free, list(kap["kappas"].values()), jm, adapter.span[jm])
     return {
         "tables": args.tables,
+        "min_iter": int(args.min_iter),
         "n_models": len(rows["y"]),
         "n_basin": len(gp.dy_tr_np),
         "n_repeated_parameter_rows": rows["n_repeated_parameter_rows"],
@@ -494,7 +606,8 @@ def run(args) -> dict:
 def report(s: dict) -> str:
     gm = s["gpmean_min"]
     lines = [
-        f"models {s['n_models']} (basin {s['n_basin']}), best {s['best_model']}, y_min {s['y_min']:.1f}",
+        f"models {s['n_models']} (basin {s['n_basin']}, min_iter {s.get('min_iter', '?')}), "
+        f"best {s['best_model']}, y_min {s['y_min']:.1f}",
         f"sigma_mc {s['sigma_mc']['sigma_mc']:.1f} ({s['sigma_mc']['source']}); escape {s['escape_mode']}",
         f"GP-mean min dy {gm['dy']:+.0f} at log M_BH {gm['theta'][s['names'].index('m-bh')]:.3f}"
         f" (extrapolated below best model: {gm['below_best_model_by_gt_2sigma_mc']})",

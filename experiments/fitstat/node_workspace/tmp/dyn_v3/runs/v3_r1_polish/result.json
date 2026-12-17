@@ -1,0 +1,60 @@
+{
+ "tag": "v3_r1_polish",
+ "code_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/dyn_v3/v3",
+ "library": "orblib_001_001/ml02.66/",
+ "settings": {
+  "type": "NNLS",
+  "number_GH": 2,
+  "GH_sys_err": "0.0 0.0 0.0 0.0 0.3 0.3 0.6 0.6",
+  "lum_intr_rel_err": 0.01,
+  "sb_proj_rel_err": 0.02,
+  "nnls_dtype": "float32",
+  "stream_orblib_reads": true,
+  "nnls_solver": "admm",
+  "gram_blockwise": true,
+  "gram_chunk_rows": 8192,
+  "gram_aperture_group": 128,
+  "admm_alpha": 1.9,
+  "admm_tol": 1e-10,
+  "admm_free_p": true,
+  "ridge_lambda": 0.03,
+  "gram_active_cols": true,
+  "gram_syrk_dtype": "float64",
+  "admm_precision": "float64",
+  "admm_polish_gap": "1e-6"
+ },
+ "wall_s": 1269.002159371972,
+ "gram_s": 1065.0964873470366,
+ "sha_P": "d4496ffea9a03f789b2a78e5b65ed51746986d3f36a580070d7dbd54d861ccea",
+ "sha_q": "19225a389310d3448352f48fb5217d557cbc21791e09bd690c99773c14ffcb6b",
+ "sha_s": 10.536108059808612,
+ "peak_rss_gib": 55.553836822509766,
+ "meta": {
+  "chi2_tot": 651955.4326900542,
+  "chi2_kin": 610356.928530599,
+  "chi2_kinmap": NaN,
+  "admm_status": "optimal",
+  "admm_converged": true,
+  "admm_iterations": 170,
+  "admm_r_pri": 7.147665293634297e-06,
+  "admm_r_dual": 2.1708513694477935e-05,
+  "admm_polished": true,
+  "admm_polish_gap": 0.0,
+  "admm_polish_attempts": 1
+ },
+ "new": {
+  "chi2": 651955.4326900542,
+  "kinchi2": 610356.928530599
+ },
+ "ref": {
+  "chi2": 651955.4326933622,
+  "kinchi2": 610356.9285316601
+ },
+ "vs_grid_max_abs_dw": 1.3931867812178034e-13,
+ "vs_grid_support_sym_diff": 0,
+ "n_support": 12968,
+ "admm_lines": [
+  "ADMM done: status=optimal, iterations=170, rho=1.030000e+00, alpha=1.900, precision=float64, r_pri=7.148e-06, r_dual=2.171e-05, elapsed=202.26s, polished=True (gap=0, attempts=1)",
+  "ADMM QP: status=optimal, 170 iterations, rho=1.030000e+00, pri_resid=7.148e-06, dual_resid=2.171e-05, elapsed=202.26s, sum(w)=1.0000000000 (target 1.0000000000)"
+ ]
+}

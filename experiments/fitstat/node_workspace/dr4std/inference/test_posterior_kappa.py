@@ -131,3 +131,81 @@ def test_stratified_cap_keeps_best_and_is_unbiased():
     assert len(keep) == 1000
     assert np.argmin(score) in keep[:500]
     assert np.sum(np.exp(log_incl)) == pytest.approx(10_000)  # Horvitz-Thompson total recovers N
+
+
+def test_stratified_cap_keeps_mu_min_and_collapses_at_small_kappa():
+    """Even when thousands of far-field high-sd points beat min(mu) on LCB, kappa->0 collapses onto min(mu)."""
+    rng = np.random.default_rng(11)
+    n = 10_000
+    x = rng.random(n)
+    # True GP-mean minimum at index 0 (x=0.42, small sd); 4,000 distractors have huge sd so mu - 2*sd is much lower
+    x[0] = 0.42
+    mu = 5000.0 * (x - 0.42) ** 2
+    sd = np.full(n, 50.0)
+    sd[1000:5000] = 20_000.0
+    mu[0] = 0.0
+    train_nearest = np.array([10, 20, 30])
+
+    keep, log_incl = pk.stratified_cap(
+        np.arange(n), mu - 2.0 * sd, 1000, rng, extra_scores=(mu,), must_keep=train_nearest
+    )
+    assert len(keep) == 1000
+    assert 0 in keep
+    assert log_incl[np.where(keep == 0)[0][0]] == 0.0
+    for ti in train_nearest:
+        assert ti in keep
+        assert log_incl[np.where(keep == ti)[0][0]] == 0.0
+    assert np.sum(np.exp(log_incl)) == pytest.approx(n)
+
+    # At small kappa, the GP-mean posterior collapses onto min(mu)
+    w_mean, _ = pk.draw_posterior(mu[keep][None, :], kappa=1e-3, extra_lp=log_incl)
+    q16, q50, q84 = pk.wquantiles(x[keep], w_mean)
+    assert q50 == pytest.approx(0.42, abs=1e-3)
+    assert q84 - q16 < 1e-2
+
+
+def test_extra_boxes_unbiased_and_resolves_7d_corner_minimum():
+    """Multi-scale extra_boxes around z0 stays unbiased and resolves a 7D corner minimum at small kappa."""
+    rng = np.random.default_rng(19)
+    z0 = np.array([0.4, 0.5, 0.99, 1.0, 0.5, 1.0, 0.5])
+    centres = np.vstack([rng.random((150, 7)), z0[None, :]])
+    extra_boxes = ((z0, 0.05, 0.10), (z0, 0.01, 0.10))
+    u, log_q = pk.mixture_candidates(rng, 20_000, centres, 0.05, 0.4, extra_boxes=extra_boxes)
+    # Importance weight unbiasedness: E_q[1/q] == 1
+    assert np.mean(np.exp(-log_q)) == pytest.approx(1.0, rel=0.05)
+    # Steep 7D quadratic centred at z0: at small kappa, GP-mean posterior collapses onto z0[0]
+    mu = 5e5 * np.sum((u - z0[None, :]) ** 2, axis=1)
+    sd = np.full(len(u), 200.0)
+    keep, log_incl = pk.stratified_cap(np.arange(len(u)), mu - 2.0 * sd, 3000, rng, extra_scores=(mu,))
+    w_mean, _ = pk.draw_posterior(mu[keep][None, :], kappa=1.0, extra_lp=-log_q[keep] + log_incl)
+    q16, q50, q84 = pk.wquantiles(u[keep, 0], w_mean)
+    assert q50 == pytest.approx(z0[0], abs=0.015)
+    assert q84 - q16 < 0.03
+
+
+def test_load_rows_keeps_replicas_and_filters_min_iter(tmp_path):
+    """load_rows keeps duplicate-parameter replicas (fixed noise) and honours --min-iter."""
+    from astropy.table import Table
+
+    tbl = Table(
+        {
+            "p0": [1.0, 2.0, 2.0, 3.0],
+            "all_done": [True, True, True, True],
+            "kinchi2": [100.0, 50.0, 55.0, 60.0],
+            "which_iter": [2, 6, 7, 8],
+            "directory": ["m0", "m1a", "m1b", "m2"],
+        }
+    )
+    p = tmp_path / "all_models.ecsv"
+    tbl.write(p, format="ascii.ecsv")
+
+    class FakeAdapter:
+        @staticmethod
+        def row_to_theta(r):
+            return np.array([float(r["p0"])])
+
+    out_turbo = pk.load_rows([str(p)], FakeAdapter(), min_iter=6)
+    assert len(out_turbo["y"]) == 3  # dropped iter=2, kept both p0=2.0 replicas
+    assert out_turbo["n_repeated_parameter_rows"] == 1
+    out_all = pk.load_rows([str(p)], FakeAdapter(), min_iter=0)
+    assert len(out_all["y"]) == 4

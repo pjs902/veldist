@@ -1,0 +1,260 @@
+system_attributes:
+  distMPc: 0.005494
+  name: NGC5139
+system_components:
+  bh:
+    parameters:
+      m:
+        par_generator_settings:
+          lo: 3.5
+          hi: 5.0
+          step: 0.1
+          minstep: 0.0
+        fixed: false
+        value: 4.30103
+        logarithmic: true
+        LaTeX: $M_\mathrm{BH}/M_\odot$
+      a:
+        fixed: true
+        value: 0.01
+        LaTeX: $a_\mathrm{BHs}$
+    type: Plummer
+    include: true
+    contributes_to_potential: true
+  sbh:
+    parameters:
+      mscale:
+        par_generator_settings:
+          lo: -0.30103
+          hi: 0.30103
+          step: 0.05
+          minstep: 0.01
+        fixed: false
+        value: 0.0
+        logarithmic: true
+        LaTeX: $f_{M,\mathrm{sBH}}$
+      rscale:
+        par_generator_settings:
+          lo: -0.30103
+          hi: 0.30103
+          step: 0.05
+          minstep: 0.01
+        fixed: false
+        value: 0.0
+        logarithmic: true
+        LaTeX: $f_{r,\mathrm{sBH}}$
+    type: StellarBlackHolesMGE
+    mge_pot: mge_sbh_cmc5e3.ecsv
+    include: true
+    contributes_to_potential: true
+  dh:
+    parameters:
+      c:
+        par_generator_settings:
+          lo: 0.0
+          hi: 20.0
+          step: 2.0
+          minstep: 0.1
+        fixed: true
+        value: 5.0
+        LaTeX: $C$
+      f:
+        par_generator_settings:
+          lo: -10.0
+          hi: -5.0
+          step: 0.1
+          minstep: 0.1
+        logarithmic: true
+        fixed: true
+        value: -6.0
+        LaTeX: $\log(M_{200}/M_*)$
+    type: NFW
+    include: true
+    contributes_to_potential: false
+  stars:
+    parameters:
+      q:
+        par_generator_settings:
+          lo: 0.2
+          hi: 0.75
+          step: 0.05
+          minstep: 0.025
+        fixed: false
+        value: 0.4084044281358937
+        LaTeX: $q$
+      p:
+        par_generator_settings:
+          lo: 0.9
+          hi: 0.999
+          step: 0.02
+          minstep: 0.01
+        fixed: false
+        value: 0.99
+        LaTeX: $p$
+      u:
+        par_generator_settings:
+          lo: 0.95
+          hi: 0.9999
+          step: 0.02
+          minstep: 0.01
+        fixed: false
+        value: 0.999
+        LaTeX: $u$
+    type: TriaxialVisibleComponent
+    mge_pot: mge.ecsv
+    mge_lum: mge.ecsv
+    include: true
+    contributes_to_potential: true
+    kinematics:
+      veldist:
+        weight: 1.0
+        type: BayesLOSVD
+        datafile: veldist_kinematics.ecsv
+        aperturefile: veldist_aperture.dat
+        binfile: veldist_bins.dat
+      hst_pm:
+        weight: 1.0
+        type: ProperMotions
+        datafile: hst_veldist_pm_2dhist.npz
+        aperturefile: hst_veldist_aperture.dat
+        binfile: hst_veldist_bins.dat
+      lvm:
+        weight: 1.0
+        type: GaussHermite
+        datafile: lvm_kins.ecsv
+        aperturefile: lvm_aperture.dat
+        binfile: lvm_bins.dat
+      gaia_pm:
+        weight: 1.0
+        type: ProperMotions
+        datafile: gaia_veldist_pm_2dhist.npz
+        aperturefile: gaia_veldist_aperture.dat
+        binfile: gaia_veldist_bins.dat
+      rvs:
+        weight: 1.0
+        type: BayesLOSVD
+        datafile: rvs_veldist_kinematics.ecsv
+        aperturefile: rvs_veldist_aperture.dat
+        binfile: rvs_veldist_bins.dat
+  vesc:
+    type: Chi2Ext
+    parameters:
+      a:
+        par_generator_settings:
+          lo: 0.0
+          hi: 1.0
+          step: 0.1
+          minstep: 0.01
+        fixed: true
+        value: 0.0
+        LaTeX: $\chi^2$ EXT a
+    ext_module: dynamite_analysis.escape_chi2
+    ext_class: EscapeVelocityChi2Ext
+    ext_class_args:
+      mode: bound
+      weight: 0.0
+    ext_chi2: chi2
+    include: true
+system_parameters:
+  ml:
+    par_generator_settings:
+      lo: 2.4
+      hi: 3.4
+      step: 0.2
+      minstep: 0.1
+    fixed: false
+    value: 2.955
+    LaTeX: $Y_\mathrm{r}$
+orblib_settings:
+  nE: 30
+  logrmin: -0.5
+  logrmax: 3.7
+  nI2: 25
+  nI3: 20
+  dithering: 3
+  quad_nr: 40
+  quad_nth: 20
+  quad_nph: 20
+  orbital_periods: 200
+  sampling: 50000
+  starting_orbit: 1
+  number_orbits: -1
+  accuracy: 1.0d-5
+  random_seed: 4242
+  initial_conditions: actions
+weight_solver_settings:
+  type: NNLS
+  number_GH: 2
+  GH_sys_err: 0.0 0.0 0.0 0.0 0.3 0.3 0.6 0.6
+  lum_intr_rel_err: 0.01
+  sb_proj_rel_err: 0.02
+  nnls_dtype: float32
+  stream_orblib_reads: true
+  nnls_solver: admm
+  gram_blockwise: true
+  gram_chunk_rows: 8192
+  gram_aperture_group: 128
+  admm_alpha: 1.9
+  admm_tol: 1.0e-10
+  admm_free_p: true
+  ridge_lambda: 0.03
+  gram_active_cols: true
+  gram_syrk_dtype: float64
+  admm_precision: float64
+parameter_space_settings:
+  generator_type: BayesOptGenerator
+  which_chi2: kinchi2
+  reuse_orblib_across_ml: false
+  generator_settings:
+    batch_size: 12
+    n_orblib_configs: 12
+    n_ml_per_config: 1
+    warmup_mode: sobol
+    n_initial_random: 24
+    initial_guess:
+      m-bh: 20000.0
+      q-stars: 0.4084044281358937
+      p-stars: 0.99
+      u-stars: 0.999
+      ml: 2.955
+      mscale-sbh: 1.0
+      rscale-sbh: 1.0
+    initial_step_size: 0.1
+    acquisition_type: qLogNEI
+    trust_region: true
+    escape_feasibility:
+      module: dynamite_analysis.escape_feasibility
+      class: EscapeFeasibility
+      args:
+        p_incumbent: 0.15865525393145707
+        p_propose: 0.022750131948179195
+        fast_stars: /nexus/posix0/MIA-astro-env/nneum/pesmith/PM_grid/sBH_GP_grid_v4/escape_restart/fast_stars.ecsv
+        imbh_offset:
+        - -0.38
+        - 0.41
+  stopping_criteria:
+    min_delta_chi2_abs: -50000
+    n_max_mods: 98
+    n_max_iter: 10
+io_settings:
+  input_directory: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/input/NGC5139_dr4grid_xeast/
+  output_directory: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/dyn_v3/runs/seg_byte_check/v3_noseg/out/
+  all_models_file: all_models.ecsv
+multiprocessing_settings:
+  total_cores: 64
+  ncpus: 12
+  modeliterator: PooledModelIterator
+  orblib_chunks: 1
+  orblib_box_chunks: 16
+  orblib_tube_chunks: 12
+  orblib_box_chunk_weights: mild_graded
+  orblib_workers: 64
+  orblib_mkl_threads: 16
+  ncpus_weights: 3
+  ncpus_weights_maxtasksperchild: 3
+  defer_orblib_compress: true
+  keep_uncompressed_orblib: false
+  parallel_start_grid: true
+  qgrid_light_only: true
+legacy_settings:
+  directory: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-turbo/legacy_fortran

@@ -1,0 +1,249 @@
+ dynamite_analysis/escape.py             | 71 ++++++++++++++++++++++++++++++--
+ dynamite_analysis/escape_feasibility.py | 73 ++++++++++++++++++++++++++++++---
+ 2 files changed, 136 insertions(+), 8 deletions(-)
+diff --git a/dynamite_analysis/escape.py b/dynamite_analysis/escape.py
+index ba3c9ee..098245d 100644
+--- a/dynamite_analysis/escape.py
++++ b/dynamite_analysis/escape.py
+@@ -47,7 +47,7 @@ __all__ = ['psi_stars', 'psi_bh', 'psi_sbh', 'psi_sbh_mge', 'psi_nfw',
+            'psi_components', 'fast_star_chi2', 'sigma_z_isotropic',
+            'isolated_curves', 'grouped_curves', 'plot_escape_velocity',
+            'HAEBERLE_FAST_STARS', 'load_fast_stars', 'fast_star_speeds',
+-           'bound_chi2', 'v_esc_at']
++           'bound_chi2', 'log_p_bound', 'v_esc_at']
+ 
+ #: Haeberle et al. (2024) fast stars in omega Cen: plane-of-sky speeds
+ #: v2D [km/s] and projected radii r2D [arcsec], stars A-G.
+@@ -375,6 +375,71 @@ def bound_chi2(v_esc, v2d, v2d_err):
+     return -2.0 * log_ndtr((np.asarray(v_esc, float) - v2d) / v2d_err)
+ 
+ 
++_GL_CACHE = {}
++
++
++def _gl_nodes_weights(n):
++    if n not in _GL_CACHE:
++        _GL_CACHE[n] = np.polynomial.legendre.leggauss(int(n))
++    return _GL_CACHE[n]
++
++
++def log_p_bound(v_esc, fast_stars, n_gl=256):
++    """Exact per-star ln P(v_true < v_esc) given Gaussian (v2d, vlos) errors.
++
++    For stars without a finite `vlos` measurement this reduces identically to
++    ``log_ndtr((v_esc - v2d) / v2d_err)``. For stars with independent
++    measurements ``V_2D ~ N(v2d, e2d^2)`` and ``V_z ~ N(vlos, elos^2)``,
++    it evaluates the exact 1D log-space integral
++
++        P(V_2D^2 + V_z^2 < v_esc^2)
++            = int_{-v_esc}^{v_esc} N(u; vlos, elos^2)
++              * Phi((sqrt(v_esc^2 - u^2) - v2d) / e2d) du
++
++    via Gauss-Legendre quadrature on the bracketed support
++    ``[max(-v_esc, min(0, vlos) - 10 elos), min(v_esc, max(0, vlos) + 10 elos)]``,
++    avoiding the linearized-Gaussian breakdown when ``vlos_err`` is large.
++
++    Supports ``v_esc`` of shape ``(n_stars,)`` or ``(n_stars, ...)``.
++    """
++    vesc = np.asarray(v_esc, dtype=float)
++    v2d = np.asarray(fast_stars['v2d'], dtype=float)
++    e2d = np.asarray(fast_stars['v2d_err'], dtype=float)
++    extra_nd = vesc.ndim - 1
++    bshape = (len(v2d),) + (1,) * extra_nd
++    out = log_ndtr((vesc - v2d.reshape(bshape)) / e2d.reshape(bshape))
++
++    if 'vlos' not in fast_stars:
++        return out
++    vz = np.asarray(fast_stars['vlos'], dtype=float)
++    ez = np.asarray(fast_stars['vlos_err'], dtype=float)
++    has = np.isfinite(vz) & np.isfinite(ez) & (ez > 0.0)
++    if not np.any(has):
++        return out
++
++    xi, wi = _gl_nodes_weights(n_gl)
++    log_wi = np.log(wi)
++    log_sqrt_2pi = 0.5 * math.log(2.0 * math.pi)
++
++    out = np.array(out, dtype=float, copy=True)
++    for i in np.flatnonzero(has):
++        ve = np.asarray(vesc[i], dtype=float)
++        ve_pos = np.maximum(ve, 0.0)
++        lo = np.maximum(-ve_pos, min(0.0, float(vz[i])) - 10.0 * float(ez[i]))
++        hi = np.minimum(ve_pos, max(0.0, float(vz[i])) + 10.0 * float(ez[i]))
++        half = 0.5 * (hi - lo)
++        mid = 0.5 * (hi + lo)
++        u = mid[..., None] + half[..., None] * xi
++        v2d_max = np.sqrt(np.maximum(ve_pos[..., None] ** 2 - u ** 2, 0.0))
++        log_pz = -0.5 * ((u - vz[i]) / ez[i]) ** 2 - math.log(float(ez[i])) - log_sqrt_2pi
++        log_p2d = log_ndtr((v2d_max - v2d[i]) / e2d[i])
++        with np.errstate(divide='ignore'):
++            log_jac = np.log(half)[..., None] + log_wi
++        lp = logsumexp(log_jac + log_pz + log_p2d, axis=-1)
++        out[i] = np.where(ve > 0.0, lp, -np.inf)
++    return out
++
++
+ def fast_star_chi2(model, fast_stars, mode='strict', sigma_z_arcsec=None,
+                    n_quad=2001):
+     """Per-star and total chi2 of `fast_stars` against `model`'s v_esc.
+@@ -433,7 +498,7 @@ def fast_star_chi2(model, fast_stars, mode='strict', sigma_z_arcsec=None,
+                                 for _, psi in psi_components(model, r)))
+         per_star = (np.clip(v - v_esc, 0, None) / v_err) ** 2
+     elif mode == 'bound':
+-        per_star = bound_chi2(v_esc_at(model, r), v, v_err)
++        per_star = -2.0 * log_p_bound(v_esc_at(model, r), fast_stars)
+     elif mode == 'marginal':
+         sigma_z = (sigma_z_isotropic(r) if sigma_z_arcsec is None
+                    else float(sigma_z_arcsec))
+@@ -457,7 +522,7 @@ def fast_star_chi2(model, fast_stars, mode='strict', sigma_z_arcsec=None,
+         # log-space throughout: a badly-bound star underflows P_bound to
+         # 0 in linear space, which would hand the fit an infinite chi2.
+         log_p = logsumexp(np.log(trap)[None, :] + log_prior[None, :]
+-                          + log_ndtr((v_esc - v[:, None]) / v_err[:, None]),
++                          + log_p_bound(v_esc, fast_stars),
+                           axis=1)
+         per_star = -2.0 * log_p
+     else:
+diff --git a/dynamite_analysis/escape_feasibility.py b/dynamite_analysis/escape_feasibility.py
+index 8214956..1acb4f7 100644
+--- a/dynamite_analysis/escape_feasibility.py
++++ b/dynamite_analysis/escape_feasibility.py
+@@ -28,6 +28,11 @@ Wiring (parameter_space_settings.generator_settings):
+ label, r_arcsec, v2d, v2d_err and optional vlos, vlos_err (relative to the
+ systemic velocity); stars with a measured vlos are scored on their 3D speed.
+ 
++`imbh_offset` (dx, dy) [arcsec, same frame as the table's dx_arcsec/dy_arcsec]:
++put the IMBH (Plummer) term at that offset from the model centre while the rest
++of the potential stays centred. For a sub-arcsec offset the kinematics are
++assumed unaffected; only this escape term changes. Needs dx_arcsec/dy_arcsec.
++
+ Two evaluators, both from `escape.psi_components` so they cannot drift apart:
+ `log_p_rows` is exact (per all_models row, PHYSICAL masses), `log_p_torch` is a
+ differentiable surrogate for the acquisition optimiser: Plummer terms analytic,
+@@ -67,7 +72,7 @@ class EscapeFeasibility:
+     """Known feasibility constraint: P(all fast stars bound)."""
+ 
+     def __init__(self, fast_stars=None, p_incumbent=PHI_M1, p_propose=PHI_M2,
+-                 n_shape_samples=256, max_rel_err=2e-3):
++                 n_shape_samples=256, max_rel_err=2e-3, imbh_offset=None):
+         self.fast_stars = escape.load_fast_stars(fast_stars)
+         self.log_p_incumbent = math.log(float(p_incumbent))
+         self.log_p_propose = math.log(float(p_propose))
+@@ -75,12 +80,19 @@ class EscapeFeasibility:
+         self.max_rel_err = float(max_rel_err)
+         self.r = np.asarray(self.fast_stars['r_arcsec'], float)
+         self.v, self.e = escape.fast_star_speeds(self.fast_stars)  # 3D if vlos given
++        self.imbh_offset = None if imbh_offset is None else tuple(map(float, imbh_offset))
++        if self.imbh_offset is None:
++            self.r_bh = self.r
++        else:
++            dx = np.asarray(self.fast_stars['dx_arcsec'], float)
++            dy = np.asarray(self.fast_stars['dy_arcsec'], float)
++            self.r_bh = np.hypot(dx - self.imbh_offset[0], dy - self.imbh_offset[1])
+         self._config = None
+         self._row_cache = {}
+ 
+     # ---------------------------------------------------------------- exact
+     def log_p_from_vesc(self, v_esc):
+-        return float(np.sum(log_ndtr((np.asarray(v_esc, float) - self.v) / self.e)))
++        return float(np.sum(escape.log_p_bound(v_esc, self.fast_stars)))
+ 
+     def log_p_rows(self, config, table):
+         """Exact log P per row of `table` (all_models rows; physical masses).
+@@ -94,10 +106,24 @@ class EscapeFeasibility:
+         for k, d in enumerate(np.asarray(table['directory'])):
+             if d not in self._row_cache:
+                 m = _model_with_physical_masses(config, index[d])
+-                self._row_cache[d] = self.log_p_from_vesc(escape.v_esc_at(m, self.r))
++                self._row_cache[d] = self.log_p_from_vesc(self._v_esc(m))
+             out[k] = self._row_cache[d]
+         return out
+ 
++    def _v_esc(self, model):
++        """Exact v_esc at the stars; Plummer terms at the IMBH-offset radii."""
++        if self.imbh_offset is None:
++            return escape.v_esc_at(model, self.r)
++        from dynamite import physical_system as ps
++        to_km = escape.constants.ARC_KM(model.config.system.distMPc)
++        psi = sum(np.asarray(p, float) for lab, p in escape.psi_components(model, self.r)
++                  if not lab.startswith('Central'))
++        for cmp in model.config.system.cmp_list:
++            if isinstance(cmp, ps.Plummer):
++                m, a = escape._plummer_pars_of(model, cmp)
++                psi = psi + escape._plummer_psi(m, a * to_km, self.r_bh * to_km)
++        return np.sqrt(2 * psi)
++
+     # ------------------------------------------------------------ surrogate
+     def setup(self, config):
+         """Fit the differentiable surrogate once. Raises if it is not accurate."""
+@@ -110,6 +136,7 @@ class EscapeFeasibility:
+         base = copy.deepcopy(model.parset)
+         to_km = escape.constants.ARC_KM(config.system.distMPc)
+         self._r_km = self.r * to_km
++        self._rbh_km = self.r_bh * to_km
+         self._G = escape.constants.GRAV_CONST_KM
+ 
+         def set_pars(**kw):
+@@ -233,7 +260,7 @@ class EscapeFeasibility:
+             A = torch.stack(_poly_features(Z, degree), -1)
+             psi = psi + ml * torch.exp(A @ T(coef))
+         for mname, a_km in self._plummer:
+-            psi = psi + self._G * get(mname).unsqueeze(-1) / torch.sqrt(T(self._r_km) ** 2 + a_km ** 2)
++            psi = psi + self._G * get(mname).unsqueeze(-1) / torch.sqrt(T(self._rbh_km) ** 2 + a_km ** 2)
+         for mname, rname, fit in self._sbh:
+             msc = get(mname).unsqueeze(-1) if mname else 1.0
+             if rname is None:
+@@ -244,7 +271,43 @@ class EscapeFeasibility:
+                 logb = sum(T(coef[k]) * t ** k for k in range(len(coef)))
+                 psi = psi + msc * torch.exp(logb)
+         v_esc = torch.sqrt(2.0 * psi)
+-        return torch.special.log_ndtr((v_esc - T(self.v)) / T(self.e)).sum(-1)
++        return self._log_p_torch_from_vesc(v_esc)
++
++    def _log_p_torch_from_vesc(self, v_esc, n_gl=256):
++        import torch
++        T = lambda a: torch.as_tensor(a, dtype=torch.double, device=v_esc.device)
++        v2d = np.asarray(self.fast_stars['v2d'], dtype=float)
++        e2d = np.asarray(self.fast_stars['v2d_err'], dtype=float)
++        if 'vlos' not in self.fast_stars:
++            return torch.special.log_ndtr((v_esc - T(v2d)) / T(e2d)).sum(-1)
++        vz = np.asarray(self.fast_stars['vlos'], dtype=float)
++        ez = np.asarray(self.fast_stars['vlos_err'], dtype=float)
++        has = np.isfinite(vz) & np.isfinite(ez) & (ez > 0.0)
++        if not np.any(has):
++            return torch.special.log_ndtr((v_esc - T(v2d)) / T(e2d)).sum(-1)
++
++        xi_np, wi_np = escape._gl_nodes_weights(n_gl)
++        xi = T(xi_np)
++        log_wi = T(np.log(wi_np))
++        log_sqrt_2pi = 0.5 * math.log(2.0 * math.pi)
++        total = torch.zeros(v_esc.shape[:-1], dtype=torch.double, device=v_esc.device)
++        for i in range(len(v2d)):
++            ve = v_esc[..., i]
++            if not has[i]:
++                total = total + torch.special.log_ndtr((ve - v2d[i]) / e2d[i])
++                continue
++            ve_pos = torch.clamp(ve, min=1e-12)
++            lo = torch.clamp(-ve_pos, min=min(0.0, float(vz[i])) - 10.0 * float(ez[i]))
++            hi = torch.clamp(ve_pos, max=max(0.0, float(vz[i])) + 10.0 * float(ez[i]))
++            half = 0.5 * (hi - lo)
++            mid = 0.5 * (hi + lo)
++            u = mid.unsqueeze(-1) + half.unsqueeze(-1) * xi
++            v2d_max = torch.sqrt(torch.clamp(ve_pos.unsqueeze(-1) ** 2 - u ** 2, min=0.0))
++            log_pz = -0.5 * ((u - float(vz[i])) / float(ez[i])) ** 2 - math.log(float(ez[i])) - log_sqrt_2pi
++            log_p2d = torch.special.log_ndtr((v2d_max - float(v2d[i])) / float(e2d[i]))
++            log_jac = torch.log(torch.clamp(half, min=1e-30)).unsqueeze(-1) + log_wi
++            total = total + torch.logsumexp(log_jac + log_pz + log_p2d, dim=-1)
++        return total
+ 
+ 
+ def dyn_model(config, parset):
+27
+# - {name: label, datatype: string}
+# - {name: r_arcsec, unit: arcsec, datatype: float64}
+# - {name: v2d, unit: km / s, datatype: float64}
+# - {name: v2d_err, unit: km / s, datatype: float64}
+# - {name: vlos, unit: km / s, datatype: float64}
+# - {name: vlos_err, unit: km / s, datatype: float64}
+# - {name: dx_arcsec, unit: arcsec, datatype: float64}
+# - {name: dy_arcsec, unit: arcsec, datatype: float64}

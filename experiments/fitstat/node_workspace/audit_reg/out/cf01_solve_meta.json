@@ -1,0 +1,38 @@
+{
+ "prod_col003": {
+  "status": "optimal",
+  "success": true,
+  "iters": 560,
+  "name": "prod_col003",
+  "mass": "prod",
+  "reg": "col",
+  "lam": 0.03,
+  "reg_value": 16422.13088760134,
+  "solve_s": 1286.4,
+  "nnz": 18353
+ },
+ "fix1b_col003": {
+  "status": "optimal",
+  "success": true,
+  "iters": 950,
+  "name": "fix1b_col003",
+  "mass": "fix1b",
+  "reg": "col",
+  "lam": 0.03,
+  "reg_value": 4152.35288726405,
+  "solve_s": 1917.5,
+  "nnz": 8566
+ },
+ "fix1b_flat1": {
+  "status": "optimal",
+  "success": true,
+  "iters": 19226,
+  "name": "fix1b_flat1",
+  "mass": "fix1b",
+  "reg": "flat",
+  "lam": 1.0,
+  "reg_value": 48.48072016275514,
+  "solve_s": 29252.1,
+  "nnz": 3799
+ }
+}

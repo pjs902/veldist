@@ -1,0 +1,29 @@
+{
+ "code": "turbo",
+ "code_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-turbo",
+ "library": "orblib_001_001/ml02.66/",
+ "which_iter": 1,
+ "wall_s": 1489.4520391419064,
+ "ref": {
+  "chi2": 651955.4326933622,
+  "kinchi2": 610356.9285316601,
+  "kinmapchi2": NaN,
+  "chi2_ext_added": 0.0
+ },
+ "new": {
+  "chi2": 651955.4326933324,
+  "kinchi2": 610356.9285316182,
+  "kinmapchi2": NaN
+ },
+ "max_abs_dw": 1.2830014828324465e-14,
+ "L1_dw": 3.869884442879648e-12,
+ "max_rel_dw_on_w_gt_1em6_wmax": 2.5318402477771192e-08,
+ "n_support_ref": 12968,
+ "n_support_new": 12968,
+ "support_sym_diff": 0,
+ "d_chi2": -2.9802322387695312e-08,
+ "d_kinchi2": -4.190951585769653e-08,
+ "admm_status_lines": [
+  "ADMM QP: status=optimal, 463 iterations, rho=1.030000e+00, pri_resid=5.089e-11, dual_resid=9.027e-11, elapsed=223.51s, sum(w)=1.0000000000 (target 1.0000000000)"
+ ]
+}

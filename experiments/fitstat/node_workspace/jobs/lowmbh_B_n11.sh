@@ -1,0 +1,1 @@
+while [ ! -f /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/logs/rerun_top_n11.exit ]; do sleep 300; done; bash /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/lowmbh/run_lowmbh.sh B

@@ -1,0 +1,9166 @@
+{
+ "summary": {
+  "n_rows": 184,
+  "par_cols": [
+   "m-bh",
+   "a-bh",
+   "mscale-sbh",
+   "rscale-sbh",
+   "c-dh",
+   "f-dh",
+   "q-stars",
+   "p-stars",
+   "u-stars",
+   "a-vesc",
+   "ml"
+  ],
+  "orb_pars": [
+   "m-bh",
+   "a-bh",
+   "mscale-sbh",
+   "rscale-sbh",
+   "c-dh",
+   "f-dh",
+   "q-stars",
+   "p-stars",
+   "u-stars"
+  ],
+  "duplicate_directories": {},
+  "duplicate_parameter_rows": [],
+  "rows_nan_pars": [],
+  "rows_not_all_done": [],
+  "rows_md5_mismatch": [],
+  "max_abs_d_kinchi2": 0.0,
+  "rows_kinchi2_mismatch": [],
+  "chi2_ext_added_values": [
+   0.0
+  ],
+  "stale_locks": [],
+  "size_ql_by_iter": {
+   "0": [
+    "16"
+   ],
+   "1": [
+    "16"
+   ],
+   "2": [
+    "16"
+   ],
+   "3": [
+    "16"
+   ],
+   "4": [
+    "16"
+   ],
+   "5": [
+    "16"
+   ],
+   "6": [
+    "1"
+   ],
+   "7": [
+    "1"
+   ],
+   "8": [
+    "1"
+   ],
+   "9": [
+    "1"
+   ],
+   "10": [
+    "1"
+   ],
+   "11": [
+    "1"
+   ],
+   "12": [
+    "1"
+   ],
+   "13": [
+    "1"
+   ],
+   "14": [
+    "1"
+   ],
+   "15": [
+    "1"
+   ],
+   "16": [
+    "1"
+   ]
+  },
+  "layout_by_iter": {
+   "0": [
+    "orblib:2;orblibbox:2"
+   ],
+   "1": [
+    "orblib:2;orblibbox:2"
+   ],
+   "2": [
+    "orblib:4;orblibbox:24"
+   ],
+   "3": [
+    "orblib:4;orblibbox:24"
+   ],
+   "4": [
+    "orblib:4;orblibbox:24"
+   ],
+   "5": [
+    "orblib:4;orblibbox:24"
+   ],
+   "6": [
+    "orblib:12;orblibbox:16"
+   ],
+   "7": [
+    "orblib:12;orblibbox:16"
+   ],
+   "8": [
+    "orblib:12;orblibbox:16"
+   ],
+   "9": [
+    "orblib:12;orblibbox:16"
+   ],
+   "10": [
+    "orblib:12;orblibbox:16"
+   ],
+   "11": [
+    "orblib:12;orblibbox:16"
+   ],
+   "12": [
+    "orblib:12;orblibbox:16"
+   ],
+   "13": [
+    "orblib:12;orblibbox:16"
+   ],
+   "14": [
+    "orblib:12;orblibbox:16"
+   ],
+   "15": [
+    "orblib:12;orblibbox:16"
+   ],
+   "16": [
+    "orblib:12;orblibbox:16"
+   ]
+  },
+  "plain_dat_left": [
+   [
+    52,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    53,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    54,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    55,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    56,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    57,
+    [
+     "orblib_losvd_hist.dat",
+     "orblib_pm_hist.dat",
+     "orblib_qgrid.dat",
+     "orblibbox_losvd_hist.dat",
+     "orblibbox_pm_hist.dat",
+     "orblibbox_qgrid.dat"
+    ]
+   ],
+   [
+    58,
+    [
+     "orblib_p581157_c0_losvd_hist.dat",
+     "orblib_p581157_c0_pm_hist.dat",
+     "orblib_p581157_c0_qgrid.dat",
+     "orblib_p581157_c10_losvd_hist.dat",
+     "orblib_p581157_c10_pm_hist.dat",
+     "orblib_p581157_c10_qgrid.dat",
+     "orblib_p581157_c11_losvd_hist.dat",
+     "orblib_p581157_c11_pm_hist.dat",
+     "orblib_p581157_c11_qgrid.dat",
+     "orblib_p581157_c1_losvd_hist.dat",
+     "orblib_p581157_c1_pm_hist.dat",
+     "orblib_p581157_c1_qgrid.dat",
+     "orblib_p581157_c2_losvd_hist.dat",
+     "orblib_p581157_c2_pm_hist.dat",
+     "orblib_p581157_c2_qgrid.dat",
+     "orblib_p581157_c3_losvd_hist.dat",
+     "orblib_p581157_c3_pm_hist.dat",
+     "orblib_p581157_c3_qgrid.dat",
+     "orblib_p581157_c4_losvd_hist.dat",
+     "orblib_p581157_c4_pm_hist.dat",
+     "orblib_p581157_c4_qgrid.dat",
+     "orblib_p581157_c5_losvd_hist.dat",
+     "orblib_p581157_c5_pm_hist.dat",
+     "orblib_p581157_c5_qgrid.dat",
+     "orblib_p581157_c6_losvd_hist.dat",
+     "orblib_p581157_c6_pm_hist.dat",
+     "orblib_p581157_c6_qgrid.dat",
+     "orblib_p581157_c7_losvd_hist.dat",
+     "orblib_p581157_c7_pm_hist.dat",
+     "orblib_p581157_c7_qgrid.dat",
+     "orblib_p581157_c8_losvd_hist.dat",
+     "orblib_p581157_c8_pm_hist.dat",
+     "orblib_p581157_c8_qgrid.dat",
+     "orblib_p581157_c9_losvd_hist.dat",
+     "orblib_p581157_c9_pm_hist.dat",
+     "orblib_p581157_c9_qgrid.dat",
+     "orblib_p655367_c0_losvd_hist.dat",
+     "orblib_p655367_c0_pm_hist.dat",
+     "orblib_p655367_c0_qgrid.dat",
+     "orblib_p655367_c1_losvd_hist.dat",
+     "orblib_p655367_c1_pm_hist.dat",
+     "orblib_p655367_c1_qgrid.dat",
+     "orblib_p655367_c2_losvd_hist.dat",
+     "orblib_p655367_c2_pm_hist.dat",
+     "orblib_p655367_c2_qgrid.dat",
+     "orblib_p655367_c3_losvd_hist.dat",
+     "orblib_p655367_c3_pm_hist.dat",
+     "orblib_p655367_c3_qgrid.dat",
+     "orblib_p655367_c4_losvd_hist.dat",
+     "orblib_p655367_c4_pm_hist.dat",
+     "orblib_p655367_c4_qgrid.dat",
+     "orblib_p655367_c5_losvd_hist.dat",
+     "orblib_p655367_c5_pm_hist.dat",
+     "orblib_p655367_c5_qgrid.dat",
+     "orblibbox_p581157_c0_losvd_hist.dat",
+     "orblibbox_p581157_c0_pm_hist.dat",
+     "orblibbox_p581157_c0_qgrid.dat",
+     "orblibbox_p581157_c10_losvd_hist.dat",
+     "orblibbox_p581157_c10_pm_hist.dat",
+     "orblibbox_p581157_c10_qgrid.dat",
+     "orblibbox_p581157_c11_losvd_hist.dat",
+     "orblibbox_p581157_c11_pm_hist.dat",
+     "orblibbox_p581157_c11_qgrid.dat",
+     "orblibbox_p581157_c12_losvd_hist.dat",
+     "orblibbox_p581157_c12_pm_hist.dat",
+     "orblibbox_p581157_c12_qgrid.dat",
+     "orblibbox_p581157_c13_losvd_hist.dat",
+     "orblibbox_p581157_c13_pm_hist.dat",
+     "orblibbox_p581157_c13_qgrid.dat",
+     "orblibbox_p581157_c14_losvd_hist.dat",
+     "orblibbox_p581157_c14_pm_hist.dat",
+     "orblibbox_p581157_c14_qgrid.dat",
+     "orblibbox_p581157_c15_losvd_hist.dat",
+     "orblibbox_p581157_c15_pm_hist.dat",
+     "orblibbox_p581157_c15_qgrid.dat",
+     "orblibbox_p581157_c1_losvd_hist.dat",
+     "orblibbox_p581157_c1_pm_hist.dat",
+     "orblibbox_p581157_c1_qgrid.dat",
+     "orblibbox_p581157_c2_losvd_hist.dat",
+     "orblibbox_p581157_c2_pm_hist.dat",
+     "orblibbox_p581157_c2_qgrid.dat",
+     "orblibbox_p581157_c3_losvd_hist.dat",
+     "orblibbox_p581157_c3_pm_hist.dat",
+     "orblibbox_p581157_c3_qgrid.dat",
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat",
+     "orblibbox_p581157_c5_losvd_hist.dat",
+     "orblibbox_p581157_c5_pm_hist.dat",
+     "orblibbox_p581157_c5_qgrid.dat",
+     "orblibbox_p581157_c6_losvd_hist.dat",
+     "orblibbox_p581157_c6_pm_hist.dat",
+     "orblibbox_p581157_c6_qgrid.dat",
+     "orblibbox_p581157_c7_losvd_hist.dat",
+     "orblibbox_p581157_c7_pm_hist.dat",
+     "orblibbox_p581157_c7_qgrid.dat",
+     "orblibbox_p581157_c8_losvd_hist.dat",
+     "orblibbox_p581157_c8_pm_hist.dat",
+     "orblibbox_p581157_c8_qgrid.dat",
+     "orblibbox_p581157_c9_losvd_hist.dat",
+     "orblibbox_p581157_c9_pm_hist.dat",
+     "orblibbox_p581157_c9_qgrid.dat",
+     "orblibbox_p655367_c0_losvd_hist.dat",
+     "orblibbox_p655367_c0_pm_hist.dat",
+     "orblibbox_p655367_c0_qgrid.dat",
+     "orblibbox_p655367_c10_losvd_hist.dat",
+     "orblibbox_p655367_c10_pm_hist.dat",
+     "orblibbox_p655367_c10_qgrid.dat",
+     "orblibbox_p655367_c11_losvd_hist.dat",
+     "orblibbox_p655367_c11_pm_hist.dat",
+     "orblibbox_p655367_c11_qgrid.dat",
+     "orblibbox_p655367_c12_losvd_hist.dat",
+     "orblibbox_p655367_c12_pm_hist.dat",
+     "orblibbox_p655367_c12_qgrid.dat",
+     "orblibbox_p655367_c13_losvd_hist.dat",
+     "orblibbox_p655367_c13_pm_hist.dat",
+     "orblibbox_p655367_c13_qgrid.dat",
+     "orblibbox_p655367_c14_losvd_hist.dat",
+     "orblibbox_p655367_c14_pm_hist.dat",
+     "orblibbox_p655367_c14_qgrid.dat",
+     "orblibbox_p655367_c15_losvd_hist.dat",
+     "orblibbox_p655367_c15_pm_hist.dat",
+     "orblibbox_p655367_c15_qgrid.dat",
+     "orblibbox_p655367_c1_losvd_hist.dat",
+     "orblibbox_p655367_c1_pm_hist.dat",
+     "orblibbox_p655367_c1_qgrid.dat",
+     "orblibbox_p655367_c2_losvd_hist.dat",
+     "orblibbox_p655367_c2_pm_hist.dat",
+     "orblibbox_p655367_c2_qgrid.dat",
+     "orblibbox_p655367_c3_losvd_hist.dat",
+     "orblibbox_p655367_c3_pm_hist.dat",
+     "orblibbox_p655367_c3_qgrid.dat",
+     "orblibbox_p655367_c4_losvd_hist.dat",
+     "orblibbox_p655367_c4_pm_hist.dat",
+     "orblibbox_p655367_c4_qgrid.dat",
+     "orblibbox_p655367_c5_losvd_hist.dat",
+     "orblibbox_p655367_c5_pm_hist.dat",
+     "orblibbox_p655367_c5_qgrid.dat",
+     "orblibbox_p655367_c6_losvd_hist.dat",
+     "orblibbox_p655367_c6_pm_hist.dat",
+     "orblibbox_p655367_c6_qgrid.dat",
+     "orblibbox_p655367_c7_losvd_hist.dat",
+     "orblibbox_p655367_c7_pm_hist.dat",
+     "orblibbox_p655367_c7_qgrid.dat",
+     "orblibbox_p655367_c8_losvd_hist.dat",
+     "orblibbox_p655367_c8_pm_hist.dat",
+     "orblibbox_p655367_c8_qgrid.dat",
+     "orblibbox_p655367_c9_losvd_hist.dat",
+     "orblibbox_p655367_c9_pm_hist.dat",
+     "orblibbox_p655367_c9_qgrid.dat"
+    ]
+   ],
+   [
+    59,
+    [
+     "orblibbox_p581157_c12_losvd_hist.dat",
+     "orblibbox_p581157_c12_pm_hist.dat",
+     "orblibbox_p581157_c12_qgrid.dat",
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat"
+    ]
+   ],
+   [
+    60,
+    [
+     "orblib_p581157_c0_losvd_hist.dat",
+     "orblib_p581157_c0_pm_hist.dat",
+     "orblib_p581157_c0_qgrid.dat",
+     "orblib_p581157_c1_losvd_hist.dat",
+     "orblib_p581157_c1_pm_hist.dat",
+     "orblib_p581157_c1_qgrid.dat",
+     "orblib_p581157_c2_losvd_hist.dat",
+     "orblib_p581157_c2_pm_hist.dat",
+     "orblib_p581157_c2_qgrid.dat",
+     "orblib_p581157_c3_losvd_hist.dat",
+     "orblib_p581157_c3_pm_hist.dat",
+     "orblib_p581157_c3_qgrid.dat",
+     "orblib_p581157_c4_losvd_hist.dat",
+     "orblib_p581157_c4_pm_hist.dat",
+     "orblib_p581157_c4_qgrid.dat",
+     "orblib_p581157_c5_losvd_hist.dat",
+     "orblib_p581157_c5_pm_hist.dat",
+     "orblib_p581157_c5_qgrid.dat",
+     "orblib_p581157_c6_losvd_hist.dat",
+     "orblib_p581157_c6_pm_hist.dat",
+     "orblib_p581157_c6_qgrid.dat",
+     "orblib_p581157_c7_losvd_hist.dat",
+     "orblib_p581157_c7_pm_hist.dat",
+     "orblib_p581157_c7_qgrid.dat",
+     "orblib_p581157_c8_losvd_hist.dat",
+     "orblib_p581157_c8_pm_hist.dat",
+     "orblib_p581157_c8_qgrid.dat",
+     "orblib_p581157_c9_losvd_hist.dat",
+     "orblib_p581157_c9_pm_hist.dat",
+     "orblib_p581157_c9_qgrid.dat",
+     "orblibbox_p581157_c0_losvd_hist.dat",
+     "orblibbox_p581157_c0_pm_hist.dat",
+     "orblibbox_p581157_c0_qgrid.dat",
+     "orblibbox_p581157_c10_losvd_hist.dat",
+     "orblibbox_p581157_c10_pm_hist.dat",
+     "orblibbox_p581157_c10_qgrid.dat",
+     "orblibbox_p581157_c11_losvd_hist.dat",
+     "orblibbox_p581157_c11_pm_hist.dat",
+     "orblibbox_p581157_c11_qgrid.dat",
+     "orblibbox_p581157_c12_losvd_hist.dat",
+     "orblibbox_p581157_c12_pm_hist.dat",
+     "orblibbox_p581157_c12_qgrid.dat",
+     "orblibbox_p581157_c13_losvd_hist.dat",
+     "orblibbox_p581157_c13_pm_hist.dat",
+     "orblibbox_p581157_c13_qgrid.dat",
+     "orblibbox_p581157_c14_losvd_hist.dat",
+     "orblibbox_p581157_c14_pm_hist.dat",
+     "orblibbox_p581157_c14_qgrid.dat",
+     "orblibbox_p581157_c15_losvd_hist.dat",
+     "orblibbox_p581157_c15_pm_hist.dat",
+     "orblibbox_p581157_c15_qgrid.dat",
+     "orblibbox_p581157_c1_losvd_hist.dat",
+     "orblibbox_p581157_c1_pm_hist.dat",
+     "orblibbox_p581157_c1_qgrid.dat",
+     "orblibbox_p581157_c2_losvd_hist.dat",
+     "orblibbox_p581157_c2_pm_hist.dat",
+     "orblibbox_p581157_c2_qgrid.dat",
+     "orblibbox_p581157_c3_losvd_hist.dat",
+     "orblibbox_p581157_c3_pm_hist.dat",
+     "orblibbox_p581157_c3_qgrid.dat",
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat",
+     "orblibbox_p581157_c5_losvd_hist.dat",
+     "orblibbox_p581157_c5_pm_hist.dat",
+     "orblibbox_p581157_c5_qgrid.dat",
+     "orblibbox_p581157_c6_losvd_hist.dat",
+     "orblibbox_p581157_c6_pm_hist.dat",
+     "orblibbox_p581157_c6_qgrid.dat",
+     "orblibbox_p581157_c7_losvd_hist.dat",
+     "orblibbox_p581157_c7_pm_hist.dat",
+     "orblibbox_p581157_c7_qgrid.dat",
+     "orblibbox_p581157_c8_losvd_hist.dat",
+     "orblibbox_p581157_c8_pm_hist.dat",
+     "orblibbox_p581157_c8_qgrid.dat",
+     "orblibbox_p581157_c9_losvd_hist.dat",
+     "orblibbox_p581157_c9_pm_hist.dat",
+     "orblibbox_p581157_c9_qgrid.dat"
+    ]
+   ],
+   [
+    61,
+    [
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat"
+    ]
+   ],
+   [
+    62,
+    [
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat"
+    ]
+   ],
+   [
+    63,
+    [
+     "orblibbox_p581157_c4_losvd_hist.dat",
+     "orblibbox_p581157_c4_pm_hist.dat",
+     "orblibbox_p581157_c4_qgrid.dat"
+    ]
+   ]
+  ]
+ },
+ "rows": [
+  {
+   "row": 0,
+   "iter": 0,
+   "dir": "orblib_000_000/ml03.18/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "71cad0b0868877bdd4d2f1d6744f67a0",
+   "md5_disk": "71cad0b0868877bdd4d2f1d6744f67a0",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97920:2",
+    "orblibbox_p97920:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 1,
+   "iter": 0,
+   "dir": "orblib_000_001/ml02.58/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5f266ac3ecc4e0441adace47d6616b12",
+   "md5_disk": "5f266ac3ecc4e0441adace47d6616b12",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97921:2",
+    "orblibbox_p97921:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 2,
+   "iter": 0,
+   "dir": "orblib_000_002/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "53a0538d7336f1f8f992ad181308efb4",
+   "md5_disk": "53a0538d7336f1f8f992ad181308efb4",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97922:2",
+    "orblibbox_p97922:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 3,
+   "iter": 0,
+   "dir": "orblib_000_003/ml03.03/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "55ec1126026bd2bfcdd29153ba7d9a48",
+   "md5_disk": "55ec1126026bd2bfcdd29153ba7d9a48",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97923:2",
+    "orblibbox_p97923:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 4,
+   "iter": 0,
+   "dir": "orblib_000_004/ml02.68/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ea711c69c40247f963e3dae4d3fe84d6",
+   "md5_disk": "ea711c69c40247f963e3dae4d3fe84d6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97924:2",
+    "orblibbox_p97924:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 5,
+   "iter": 0,
+   "dir": "orblib_000_005/ml03.37/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8530c3f9d9224a6b838cfaf7e41ba733",
+   "md5_disk": "8530c3f9d9224a6b838cfaf7e41ba733",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97925:2",
+    "orblibbox_p97925:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 6,
+   "iter": 0,
+   "dir": "orblib_000_006/ml02.46/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "faab67b7b49ffdb5214ec048a7e0d311",
+   "md5_disk": "faab67b7b49ffdb5214ec048a7e0d311",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97926:2",
+    "orblibbox_p97926:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 7,
+   "iter": 0,
+   "dir": "orblib_000_007/ml02.77/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3d4c4e997811c08e50b9d14079b2805a",
+   "md5_disk": "3d4c4e997811c08e50b9d14079b2805a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97927:2",
+    "orblibbox_p97927:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 8,
+   "iter": 0,
+   "dir": "orblib_000_008/ml03.32/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3e6462c20fcf6fac2f631090cbc18751",
+   "md5_disk": "3e6462c20fcf6fac2f631090cbc18751",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97928:2",
+    "orblibbox_p97928:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 9,
+   "iter": 1,
+   "dir": "orblib_001_000/ml03.05/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "572a35eaba3432799989215ca43864de",
+   "md5_disk": "572a35eaba3432799989215ca43864de",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97929:2",
+    "orblibbox_p97929:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 10,
+   "iter": 1,
+   "dir": "orblib_001_001/ml02.66/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "38004c455b4a4ac4518fc2dce0961017",
+   "md5_disk": "38004c455b4a4ac4518fc2dce0961017",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97930:2",
+    "orblibbox_p97930:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 11,
+   "iter": 1,
+   "dir": "orblib_001_002/ml03.26/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9d16820c628e41ac2dafd6f8743ffc91",
+   "md5_disk": "9d16820c628e41ac2dafd6f8743ffc91",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97931:2",
+    "orblibbox_p97931:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 12,
+   "iter": 1,
+   "dir": "orblib_001_003/ml02.81/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ab8845df26a12218d9448b4a67a50f8f",
+   "md5_disk": "ab8845df26a12218d9448b4a67a50f8f",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97931:2",
+    "orblibbox_p97931:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 13,
+   "iter": 1,
+   "dir": "orblib_001_004/ml03.37/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c5db5150a45879a81767c570ad8ed138",
+   "md5_disk": "c5db5150a45879a81767c570ad8ed138",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97920:2",
+    "orblibbox_p97920:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 14,
+   "iter": 1,
+   "dir": "orblib_001_005/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8554737af58848b207b9efc7368a3c95",
+   "md5_disk": "8554737af58848b207b9efc7368a3c95",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97922:2",
+    "orblibbox_p97922:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 15,
+   "iter": 1,
+   "dir": "orblib_001_006/ml03.31/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1bbe21d2112eed342e440bd7f53149ab",
+   "md5_disk": "1bbe21d2112eed342e440bd7f53149ab",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97926:2",
+    "orblibbox_p97926:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 16,
+   "iter": 1,
+   "dir": "orblib_001_007/ml02.45/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "254e82537c80699b3c838775192c09bd",
+   "md5_disk": "254e82537c80699b3c838775192c09bd",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97923:2",
+    "orblibbox_p97923:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 17,
+   "iter": 1,
+   "dir": "orblib_001_008/ml02.97/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e720c26f4fca95f9e4249f2868c2a91d",
+   "md5_disk": "e720c26f4fca95f9e4249f2868c2a91d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p97921:2",
+    "orblibbox_p97921:2"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 18,
+   "iter": 2,
+   "dir": "orblib_002_000/ml03.19/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e0096fc43db711b6f990e51e639d0283",
+   "md5_disk": "e0096fc43db711b6f990e51e639d0283",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 19,
+   "iter": 2,
+   "dir": "orblib_002_001/ml02.80/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "547f2c8cd8bc89023fc8af0c239df236",
+   "md5_disk": "547f2c8cd8bc89023fc8af0c239df236",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 20,
+   "iter": 2,
+   "dir": "orblib_002_002/ml03.04/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "4d9239195a19d068eecd12c1cec6c478",
+   "md5_disk": "4d9239195a19d068eecd12c1cec6c478",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 21,
+   "iter": 2,
+   "dir": "orblib_002_003/ml03.37/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5cea333621b9c206d8909f4271d15ba9",
+   "md5_disk": "5cea333621b9c206d8909f4271d15ba9",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 22,
+   "iter": 2,
+   "dir": "orblib_002_004/ml02.45/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "33401bdf9cc1706fc116e2ab2eba72e7",
+   "md5_disk": "33401bdf9cc1706fc116e2ab2eba72e7",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 23,
+   "iter": 2,
+   "dir": "orblib_002_005/ml03.10/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "0cc8c49765f93384895aa270e847b89e",
+   "md5_disk": "0cc8c49765f93384895aa270e847b89e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 24,
+   "iter": 2,
+   "dir": "orblib_002_006/ml02.68/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f4897be5252d44883328852ec4fb781d",
+   "md5_disk": "f4897be5252d44883328852ec4fb781d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 25,
+   "iter": 2,
+   "dir": "orblib_002_007/ml03.31/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "d46f2cee0214fdbe366c9002aed0935c",
+   "md5_disk": "d46f2cee0214fdbe366c9002aed0935c",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 26,
+   "iter": 3,
+   "dir": "orblib_003_000/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "d7a42c185bf273d2b14372fab5523245",
+   "md5_disk": "d7a42c185bf273d2b14372fab5523245",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 27,
+   "iter": 3,
+   "dir": "orblib_003_001/ml02.75/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1d3ffb30105f826f52c1d03738510dff",
+   "md5_disk": "1d3ffb30105f826f52c1d03738510dff",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 28,
+   "iter": 3,
+   "dir": "orblib_003_002/ml02.51/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5e5f45f16e8ae9adc9938d5c4d157ad1",
+   "md5_disk": "5e5f45f16e8ae9adc9938d5c4d157ad1",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 29,
+   "iter": 3,
+   "dir": "orblib_003_003/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "0fc261de492395100bcff332dcd61cfb",
+   "md5_disk": "0fc261de492395100bcff332dcd61cfb",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 30,
+   "iter": 3,
+   "dir": "orblib_003_004/ml02.68/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9fda38e1d2265587dfad75f329e59142",
+   "md5_disk": "9fda38e1d2265587dfad75f329e59142",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 31,
+   "iter": 3,
+   "dir": "orblib_003_005/ml03.02/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "618ed68d079b8bd6be9004e0b2f3315d",
+   "md5_disk": "618ed68d079b8bd6be9004e0b2f3315d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 32,
+   "iter": 3,
+   "dir": "orblib_003_006/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "d2fa60315db8d60f9cdeb5cef8d599d5",
+   "md5_disk": "d2fa60315db8d60f9cdeb5cef8d599d5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 33,
+   "iter": 3,
+   "dir": "orblib_003_007/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "eda0c2acb74c6f92e0a06a707c37f94f",
+   "md5_disk": "eda0c2acb74c6f92e0a06a707c37f94f",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 34,
+   "iter": 4,
+   "dir": "orblib_004_000/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "de8a3901e6c2023a9f4acf3b3894a46e",
+   "md5_disk": "de8a3901e6c2023a9f4acf3b3894a46e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 35,
+   "iter": 4,
+   "dir": "orblib_004_001/ml02.78/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "db7c9954424a6dba6fc1d4beae867bcb",
+   "md5_disk": "db7c9954424a6dba6fc1d4beae867bcb",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 36,
+   "iter": 4,
+   "dir": "orblib_004_002/ml03.15/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "69ef39b795c63ed7aae71b3ab80604c5",
+   "md5_disk": "69ef39b795c63ed7aae71b3ab80604c5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 37,
+   "iter": 4,
+   "dir": "orblib_004_003/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6075ef4dd7c38238c763d9e8ec7785f4",
+   "md5_disk": "6075ef4dd7c38238c763d9e8ec7785f4",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 38,
+   "iter": 4,
+   "dir": "orblib_004_004/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f00486ba746a93d6bbf7c9120520bda8",
+   "md5_disk": "f00486ba746a93d6bbf7c9120520bda8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 39,
+   "iter": 4,
+   "dir": "orblib_004_005/ml02.97/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e1be3b030e9adc1b93e5d7a71aaf29de",
+   "md5_disk": "e1be3b030e9adc1b93e5d7a71aaf29de",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 40,
+   "iter": 4,
+   "dir": "orblib_004_006/ml02.98/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ec9ce67db150288b6ac97ac8cea98206",
+   "md5_disk": "ec9ce67db150288b6ac97ac8cea98206",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 41,
+   "iter": 5,
+   "dir": "orblib_005_000/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "cc6e751a9681afd0ccdf9026c0877b62",
+   "md5_disk": "cc6e751a9681afd0ccdf9026c0877b62",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 42,
+   "iter": 5,
+   "dir": "orblib_005_001/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b3d8df7f6ea382975d1c81d6423db58b",
+   "md5_disk": "b3d8df7f6ea382975d1c81d6423db58b",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 43,
+   "iter": 5,
+   "dir": "orblib_005_002/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c16efd4577de8d474954ef5f0bcc871e",
+   "md5_disk": "c16efd4577de8d474954ef5f0bcc871e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 44,
+   "iter": 5,
+   "dir": "orblib_005_003/ml03.02/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "059585772de705778a564ed5510b4d96",
+   "md5_disk": "059585772de705778a564ed5510b4d96",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 45,
+   "iter": 5,
+   "dir": "orblib_005_004/ml02.82/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "28bc815159c1653453f4e0e61f66653d",
+   "md5_disk": "28bc815159c1653453f4e0e61f66653d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 46,
+   "iter": 5,
+   "dir": "orblib_005_005/ml02.40/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "93cf33e27a6ab22c77c8b0de38a00a33",
+   "md5_disk": "93cf33e27a6ab22c77c8b0de38a00a33",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 47,
+   "iter": 5,
+   "dir": "orblib_005_006/ml03.25/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "558964103fb2d40fe5a63649fc1721c6",
+   "md5_disk": "558964103fb2d40fe5a63649fc1721c6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 48,
+   "iter": 5,
+   "dir": "orblib_005_007/ml02.80/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "36b2a6d605fff7bb5d76b44c8bafe951",
+   "md5_disk": "36b2a6d605fff7bb5d76b44c8bafe951",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 49,
+   "iter": 5,
+   "dir": "orblib_005_008/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "89ae2547442fb87ffea775f536932a5c",
+   "md5_disk": "89ae2547442fb87ffea775f536932a5c",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 50,
+   "iter": 5,
+   "dir": "orblib_005_009/ml02.82/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c739b933660af19551fbaaa8c95a7c62",
+   "md5_disk": "c739b933660af19551fbaaa8c95a7c62",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 51,
+   "iter": 5,
+   "dir": "orblib_005_010/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e13a13cfbce8fb821669601ba262a7aa",
+   "md5_disk": "e13a13cfbce8fb821669601ba262a7aa",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2949467:4",
+    "orblibbox_p2949467:24"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     16,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 52,
+   "iter": 6,
+   "dir": "orblib_006_000/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "461237ac6041fa74f74269045110434d",
+   "md5_disk": "461237ac6041fa74f74269045110434d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581377:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581377:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 53,
+   "iter": 6,
+   "dir": "orblib_006_001/ml03.02/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "aef6ed0c6aa66386a50f46157f86fc43",
+   "md5_disk": "aef6ed0c6aa66386a50f46157f86fc43",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581378:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581378:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 54,
+   "iter": 6,
+   "dir": "orblib_006_002/ml02.78/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3e758553187c4f7c1ededebbb5272af7",
+   "md5_disk": "3e758553187c4f7c1ededebbb5272af7",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581379:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581379:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 55,
+   "iter": 6,
+   "dir": "orblib_006_003/ml03.01/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c483a0ae7ab1cfce66538815c555b6a5",
+   "md5_disk": "c483a0ae7ab1cfce66538815c555b6a5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581380:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581380:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 56,
+   "iter": 6,
+   "dir": "orblib_006_004/ml02.75/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9e0894251d9b89e1fde0ce607cec4ea8",
+   "md5_disk": "9e0894251d9b89e1fde0ce607cec4ea8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581381:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581381:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 57,
+   "iter": 6,
+   "dir": "orblib_006_005/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "638089ca0044e09fd71d4f3887c60a51",
+   "md5_disk": "638089ca0044e09fd71d4f3887c60a51",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581382:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581382:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_losvd_hist.dat",
+    "orblib_pm_hist.dat",
+    "orblib_qgrid.dat",
+    "orblibbox_losvd_hist.dat",
+    "orblibbox_pm_hist.dat",
+    "orblibbox_qgrid.dat"
+   ]
+  },
+  {
+   "row": 58,
+   "iter": 6,
+   "dir": "orblib_006_006/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "bf9f216b3c11cea3bd0837928c7b551c",
+   "md5_disk": "bf9f216b3c11cea3bd0837928c7b551c",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581383:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581383:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_p581157_c0_losvd_hist.dat",
+    "orblib_p581157_c0_pm_hist.dat",
+    "orblib_p581157_c0_qgrid.dat",
+    "orblib_p581157_c10_losvd_hist.dat",
+    "orblib_p581157_c10_pm_hist.dat",
+    "orblib_p581157_c10_qgrid.dat",
+    "orblib_p581157_c11_losvd_hist.dat",
+    "orblib_p581157_c11_pm_hist.dat",
+    "orblib_p581157_c11_qgrid.dat",
+    "orblib_p581157_c1_losvd_hist.dat",
+    "orblib_p581157_c1_pm_hist.dat",
+    "orblib_p581157_c1_qgrid.dat",
+    "orblib_p581157_c2_losvd_hist.dat",
+    "orblib_p581157_c2_pm_hist.dat",
+    "orblib_p581157_c2_qgrid.dat",
+    "orblib_p581157_c3_losvd_hist.dat",
+    "orblib_p581157_c3_pm_hist.dat",
+    "orblib_p581157_c3_qgrid.dat",
+    "orblib_p581157_c4_losvd_hist.dat",
+    "orblib_p581157_c4_pm_hist.dat",
+    "orblib_p581157_c4_qgrid.dat",
+    "orblib_p581157_c5_losvd_hist.dat",
+    "orblib_p581157_c5_pm_hist.dat",
+    "orblib_p581157_c5_qgrid.dat",
+    "orblib_p581157_c6_losvd_hist.dat",
+    "orblib_p581157_c6_pm_hist.dat",
+    "orblib_p581157_c6_qgrid.dat",
+    "orblib_p581157_c7_losvd_hist.dat",
+    "orblib_p581157_c7_pm_hist.dat",
+    "orblib_p581157_c7_qgrid.dat",
+    "orblib_p581157_c8_losvd_hist.dat",
+    "orblib_p581157_c8_pm_hist.dat",
+    "orblib_p581157_c8_qgrid.dat",
+    "orblib_p581157_c9_losvd_hist.dat",
+    "orblib_p581157_c9_pm_hist.dat",
+    "orblib_p581157_c9_qgrid.dat",
+    "orblib_p655367_c0_losvd_hist.dat",
+    "orblib_p655367_c0_pm_hist.dat",
+    "orblib_p655367_c0_qgrid.dat",
+    "orblib_p655367_c1_losvd_hist.dat",
+    "orblib_p655367_c1_pm_hist.dat",
+    "orblib_p655367_c1_qgrid.dat",
+    "orblib_p655367_c2_losvd_hist.dat",
+    "orblib_p655367_c2_pm_hist.dat",
+    "orblib_p655367_c2_qgrid.dat",
+    "orblib_p655367_c3_losvd_hist.dat",
+    "orblib_p655367_c3_pm_hist.dat",
+    "orblib_p655367_c3_qgrid.dat",
+    "orblib_p655367_c4_losvd_hist.dat",
+    "orblib_p655367_c4_pm_hist.dat",
+    "orblib_p655367_c4_qgrid.dat",
+    "orblib_p655367_c5_losvd_hist.dat",
+    "orblib_p655367_c5_pm_hist.dat",
+    "orblib_p655367_c5_qgrid.dat",
+    "orblibbox_p581157_c0_losvd_hist.dat",
+    "orblibbox_p581157_c0_pm_hist.dat",
+    "orblibbox_p581157_c0_qgrid.dat",
+    "orblibbox_p581157_c10_losvd_hist.dat",
+    "orblibbox_p581157_c10_pm_hist.dat",
+    "orblibbox_p581157_c10_qgrid.dat",
+    "orblibbox_p581157_c11_losvd_hist.dat",
+    "orblibbox_p581157_c11_pm_hist.dat",
+    "orblibbox_p581157_c11_qgrid.dat",
+    "orblibbox_p581157_c12_losvd_hist.dat",
+    "orblibbox_p581157_c12_pm_hist.dat",
+    "orblibbox_p581157_c12_qgrid.dat",
+    "orblibbox_p581157_c13_losvd_hist.dat",
+    "orblibbox_p581157_c13_pm_hist.dat",
+    "orblibbox_p581157_c13_qgrid.dat",
+    "orblibbox_p581157_c14_losvd_hist.dat",
+    "orblibbox_p581157_c14_pm_hist.dat",
+    "orblibbox_p581157_c14_qgrid.dat",
+    "orblibbox_p581157_c15_losvd_hist.dat",
+    "orblibbox_p581157_c15_pm_hist.dat",
+    "orblibbox_p581157_c15_qgrid.dat",
+    "orblibbox_p581157_c1_losvd_hist.dat",
+    "orblibbox_p581157_c1_pm_hist.dat",
+    "orblibbox_p581157_c1_qgrid.dat",
+    "orblibbox_p581157_c2_losvd_hist.dat",
+    "orblibbox_p581157_c2_pm_hist.dat",
+    "orblibbox_p581157_c2_qgrid.dat",
+    "orblibbox_p581157_c3_losvd_hist.dat",
+    "orblibbox_p581157_c3_pm_hist.dat",
+    "orblibbox_p581157_c3_qgrid.dat",
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat",
+    "orblibbox_p581157_c5_losvd_hist.dat",
+    "orblibbox_p581157_c5_pm_hist.dat",
+    "orblibbox_p581157_c5_qgrid.dat",
+    "orblibbox_p581157_c6_losvd_hist.dat",
+    "orblibbox_p581157_c6_pm_hist.dat",
+    "orblibbox_p581157_c6_qgrid.dat",
+    "orblibbox_p581157_c7_losvd_hist.dat",
+    "orblibbox_p581157_c7_pm_hist.dat",
+    "orblibbox_p581157_c7_qgrid.dat",
+    "orblibbox_p581157_c8_losvd_hist.dat",
+    "orblibbox_p581157_c8_pm_hist.dat",
+    "orblibbox_p581157_c8_qgrid.dat",
+    "orblibbox_p581157_c9_losvd_hist.dat",
+    "orblibbox_p581157_c9_pm_hist.dat",
+    "orblibbox_p581157_c9_qgrid.dat",
+    "orblibbox_p655367_c0_losvd_hist.dat",
+    "orblibbox_p655367_c0_pm_hist.dat",
+    "orblibbox_p655367_c0_qgrid.dat",
+    "orblibbox_p655367_c10_losvd_hist.dat",
+    "orblibbox_p655367_c10_pm_hist.dat",
+    "orblibbox_p655367_c10_qgrid.dat",
+    "orblibbox_p655367_c11_losvd_hist.dat",
+    "orblibbox_p655367_c11_pm_hist.dat",
+    "orblibbox_p655367_c11_qgrid.dat",
+    "orblibbox_p655367_c12_losvd_hist.dat",
+    "orblibbox_p655367_c12_pm_hist.dat",
+    "orblibbox_p655367_c12_qgrid.dat",
+    "orblibbox_p655367_c13_losvd_hist.dat",
+    "orblibbox_p655367_c13_pm_hist.dat",
+    "orblibbox_p655367_c13_qgrid.dat",
+    "orblibbox_p655367_c14_losvd_hist.dat",
+    "orblibbox_p655367_c14_pm_hist.dat",
+    "orblibbox_p655367_c14_qgrid.dat",
+    "orblibbox_p655367_c15_losvd_hist.dat",
+    "orblibbox_p655367_c15_pm_hist.dat",
+    "orblibbox_p655367_c15_qgrid.dat",
+    "orblibbox_p655367_c1_losvd_hist.dat",
+    "orblibbox_p655367_c1_pm_hist.dat",
+    "orblibbox_p655367_c1_qgrid.dat",
+    "orblibbox_p655367_c2_losvd_hist.dat",
+    "orblibbox_p655367_c2_pm_hist.dat",
+    "orblibbox_p655367_c2_qgrid.dat",
+    "orblibbox_p655367_c3_losvd_hist.dat",
+    "orblibbox_p655367_c3_pm_hist.dat",
+    "orblibbox_p655367_c3_qgrid.dat",
+    "orblibbox_p655367_c4_losvd_hist.dat",
+    "orblibbox_p655367_c4_pm_hist.dat",
+    "orblibbox_p655367_c4_qgrid.dat",
+    "orblibbox_p655367_c5_losvd_hist.dat",
+    "orblibbox_p655367_c5_pm_hist.dat",
+    "orblibbox_p655367_c5_qgrid.dat",
+    "orblibbox_p655367_c6_losvd_hist.dat",
+    "orblibbox_p655367_c6_pm_hist.dat",
+    "orblibbox_p655367_c6_qgrid.dat",
+    "orblibbox_p655367_c7_losvd_hist.dat",
+    "orblibbox_p655367_c7_pm_hist.dat",
+    "orblibbox_p655367_c7_qgrid.dat",
+    "orblibbox_p655367_c8_losvd_hist.dat",
+    "orblibbox_p655367_c8_pm_hist.dat",
+    "orblibbox_p655367_c8_qgrid.dat",
+    "orblibbox_p655367_c9_losvd_hist.dat",
+    "orblibbox_p655367_c9_pm_hist.dat",
+    "orblibbox_p655367_c9_qgrid.dat"
+   ]
+  },
+  {
+   "row": 59,
+   "iter": 6,
+   "dir": "orblib_006_007/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "176018daf7cf408fa72b2a3fca97caea",
+   "md5_disk": "176018daf7cf408fa72b2a3fca97caea",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1905092:12",
+    "orblib_p581157:12",
+    "orblib_p581384:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p1905092:16",
+    "orblibbox_p581157:16",
+    "orblibbox_p581384:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblibbox_p581157_c12_losvd_hist.dat",
+    "orblibbox_p581157_c12_pm_hist.dat",
+    "orblibbox_p581157_c12_qgrid.dat",
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat"
+   ]
+  },
+  {
+   "row": 60,
+   "iter": 6,
+   "dir": "orblib_006_008/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b2ed551b131eb1c60172f90a12a7ec55",
+   "md5_disk": "b2ed551b131eb1c60172f90a12a7ec55",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581377:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581377:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblib_p581157_c0_losvd_hist.dat",
+    "orblib_p581157_c0_pm_hist.dat",
+    "orblib_p581157_c0_qgrid.dat",
+    "orblib_p581157_c1_losvd_hist.dat",
+    "orblib_p581157_c1_pm_hist.dat",
+    "orblib_p581157_c1_qgrid.dat",
+    "orblib_p581157_c2_losvd_hist.dat",
+    "orblib_p581157_c2_pm_hist.dat",
+    "orblib_p581157_c2_qgrid.dat",
+    "orblib_p581157_c3_losvd_hist.dat",
+    "orblib_p581157_c3_pm_hist.dat",
+    "orblib_p581157_c3_qgrid.dat",
+    "orblib_p581157_c4_losvd_hist.dat",
+    "orblib_p581157_c4_pm_hist.dat",
+    "orblib_p581157_c4_qgrid.dat",
+    "orblib_p581157_c5_losvd_hist.dat",
+    "orblib_p581157_c5_pm_hist.dat",
+    "orblib_p581157_c5_qgrid.dat",
+    "orblib_p581157_c6_losvd_hist.dat",
+    "orblib_p581157_c6_pm_hist.dat",
+    "orblib_p581157_c6_qgrid.dat",
+    "orblib_p581157_c7_losvd_hist.dat",
+    "orblib_p581157_c7_pm_hist.dat",
+    "orblib_p581157_c7_qgrid.dat",
+    "orblib_p581157_c8_losvd_hist.dat",
+    "orblib_p581157_c8_pm_hist.dat",
+    "orblib_p581157_c8_qgrid.dat",
+    "orblib_p581157_c9_losvd_hist.dat",
+    "orblib_p581157_c9_pm_hist.dat",
+    "orblib_p581157_c9_qgrid.dat",
+    "orblibbox_p581157_c0_losvd_hist.dat",
+    "orblibbox_p581157_c0_pm_hist.dat",
+    "orblibbox_p581157_c0_qgrid.dat",
+    "orblibbox_p581157_c10_losvd_hist.dat",
+    "orblibbox_p581157_c10_pm_hist.dat",
+    "orblibbox_p581157_c10_qgrid.dat",
+    "orblibbox_p581157_c11_losvd_hist.dat",
+    "orblibbox_p581157_c11_pm_hist.dat",
+    "orblibbox_p581157_c11_qgrid.dat",
+    "orblibbox_p581157_c12_losvd_hist.dat",
+    "orblibbox_p581157_c12_pm_hist.dat",
+    "orblibbox_p581157_c12_qgrid.dat",
+    "orblibbox_p581157_c13_losvd_hist.dat",
+    "orblibbox_p581157_c13_pm_hist.dat",
+    "orblibbox_p581157_c13_qgrid.dat",
+    "orblibbox_p581157_c14_losvd_hist.dat",
+    "orblibbox_p581157_c14_pm_hist.dat",
+    "orblibbox_p581157_c14_qgrid.dat",
+    "orblibbox_p581157_c15_losvd_hist.dat",
+    "orblibbox_p581157_c15_pm_hist.dat",
+    "orblibbox_p581157_c15_qgrid.dat",
+    "orblibbox_p581157_c1_losvd_hist.dat",
+    "orblibbox_p581157_c1_pm_hist.dat",
+    "orblibbox_p581157_c1_qgrid.dat",
+    "orblibbox_p581157_c2_losvd_hist.dat",
+    "orblibbox_p581157_c2_pm_hist.dat",
+    "orblibbox_p581157_c2_qgrid.dat",
+    "orblibbox_p581157_c3_losvd_hist.dat",
+    "orblibbox_p581157_c3_pm_hist.dat",
+    "orblibbox_p581157_c3_qgrid.dat",
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat",
+    "orblibbox_p581157_c5_losvd_hist.dat",
+    "orblibbox_p581157_c5_pm_hist.dat",
+    "orblibbox_p581157_c5_qgrid.dat",
+    "orblibbox_p581157_c6_losvd_hist.dat",
+    "orblibbox_p581157_c6_pm_hist.dat",
+    "orblibbox_p581157_c6_qgrid.dat",
+    "orblibbox_p581157_c7_losvd_hist.dat",
+    "orblibbox_p581157_c7_pm_hist.dat",
+    "orblibbox_p581157_c7_qgrid.dat",
+    "orblibbox_p581157_c8_losvd_hist.dat",
+    "orblibbox_p581157_c8_pm_hist.dat",
+    "orblibbox_p581157_c8_qgrid.dat",
+    "orblibbox_p581157_c9_losvd_hist.dat",
+    "orblibbox_p581157_c9_pm_hist.dat",
+    "orblibbox_p581157_c9_qgrid.dat"
+   ]
+  },
+  {
+   "row": 61,
+   "iter": 6,
+   "dir": "orblib_006_009/ml02.78/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "fcefb37c09a1531c62bf268c5cdcec8b",
+   "md5_disk": "fcefb37c09a1531c62bf268c5cdcec8b",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581378:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581378:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat"
+   ]
+  },
+  {
+   "row": 62,
+   "iter": 6,
+   "dir": "orblib_006_010/ml02.82/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f2f7a4215b0211d18403d488b1ab28d8",
+   "md5_disk": "f2f7a4215b0211d18403d488b1ab28d8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581379:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581379:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat"
+   ]
+  },
+  {
+   "row": 63,
+   "iter": 6,
+   "dir": "orblib_006_011/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "261e876872ef398a731caa2694688807",
+   "md5_disk": "261e876872ef398a731caa2694688807",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p581157:12",
+    "orblib_p581380:12",
+    "orblib_p655367:12",
+    "orblib_p670243:12",
+    "orblibbox_p581157:16",
+    "orblibbox_p581380:16",
+    "orblibbox_p655367:16",
+    "orblibbox_p670243:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": [
+    "orblibbox_p581157_c4_losvd_hist.dat",
+    "orblibbox_p581157_c4_pm_hist.dat",
+    "orblibbox_p581157_c4_qgrid.dat"
+   ]
+  },
+  {
+   "row": 64,
+   "iter": 7,
+   "dir": "orblib_007_000/ml02.97/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "115db4f82ddb8bf967a1b003a9dc10b8",
+   "md5_disk": "115db4f82ddb8bf967a1b003a9dc10b8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886798:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886798:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 65,
+   "iter": 7,
+   "dir": "orblib_007_001/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1ddcc9db1041d4480b54e4557dab2af5",
+   "md5_disk": "1ddcc9db1041d4480b54e4557dab2af5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886799:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886799:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 66,
+   "iter": 7,
+   "dir": "orblib_007_002/ml03.00/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "692610af8902d9c643fe70b1fdf64e66",
+   "md5_disk": "692610af8902d9c643fe70b1fdf64e66",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886800:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886800:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 67,
+   "iter": 7,
+   "dir": "orblib_007_003/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6869b92326f96c0da629162f2a3f7576",
+   "md5_disk": "6869b92326f96c0da629162f2a3f7576",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886802:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886802:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 68,
+   "iter": 7,
+   "dir": "orblib_007_004/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9797b13b6df167c8870becc5623fd23f",
+   "md5_disk": "9797b13b6df167c8870becc5623fd23f",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886803:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886803:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 69,
+   "iter": 7,
+   "dir": "orblib_007_005/ml03.00/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "bd60a806ecd938dc8c8873176b33aa8c",
+   "md5_disk": "bd60a806ecd938dc8c8873176b33aa8c",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886804:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886804:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 70,
+   "iter": 7,
+   "dir": "orblib_007_006/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5c78c8190dcd522a6ae378ba33b182a2",
+   "md5_disk": "5c78c8190dcd522a6ae378ba33b182a2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886805:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886805:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 71,
+   "iter": 7,
+   "dir": "orblib_007_007/ml02.98/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "804961c4810dc5e75607a897294b79b2",
+   "md5_disk": "804961c4810dc5e75607a897294b79b2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886806:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886806:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 72,
+   "iter": 7,
+   "dir": "orblib_007_008/ml02.84/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5ba0e2c73ccab4ddb8e4545946b830eb",
+   "md5_disk": "5ba0e2c73ccab4ddb8e4545946b830eb",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886798:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886798:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 73,
+   "iter": 7,
+   "dir": "orblib_007_009/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "0a50522743feadf2f4cb002f12003375",
+   "md5_disk": "0a50522743feadf2f4cb002f12003375",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886799:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886799:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 74,
+   "iter": 7,
+   "dir": "orblib_007_010/ml02.96/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "7405c80b9c222470acd962999563011d",
+   "md5_disk": "7405c80b9c222470acd962999563011d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886800:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886800:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 75,
+   "iter": 7,
+   "dir": "orblib_007_011/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8e3c0f144b9bfaa654170ee94a71a0c0",
+   "md5_disk": "8e3c0f144b9bfaa654170ee94a71a0c0",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p886570:12",
+    "orblib_p886802:12",
+    "orblibbox_p886570:16",
+    "orblibbox_p886802:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 76,
+   "iter": 8,
+   "dir": "orblib_008_000/ml02.92/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6b091574dd27f235290f5cffcbece852",
+   "md5_disk": "6b091574dd27f235290f5cffcbece852",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423376:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423376:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 77,
+   "iter": 8,
+   "dir": "orblib_008_001/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "cfba68e5b14e5335b78dd175b87347f5",
+   "md5_disk": "cfba68e5b14e5335b78dd175b87347f5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423377:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423377:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 78,
+   "iter": 8,
+   "dir": "orblib_008_002/ml02.84/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c54c8a60044af6351d838882df9ac9c5",
+   "md5_disk": "c54c8a60044af6351d838882df9ac9c5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423391:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423391:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 79,
+   "iter": 8,
+   "dir": "orblib_008_003/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5d7c41128ec285fe3881ef3aaa5b7b55",
+   "md5_disk": "5d7c41128ec285fe3881ef3aaa5b7b55",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423393:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423393:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 80,
+   "iter": 8,
+   "dir": "orblib_008_004/ml02.82/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "56e98686fdfe5ef00956d0513475ff12",
+   "md5_disk": "56e98686fdfe5ef00956d0513475ff12",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423407:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423407:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 81,
+   "iter": 8,
+   "dir": "orblib_008_005/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "0f920bade7d5e0110a0301ea4d3328d6",
+   "md5_disk": "0f920bade7d5e0110a0301ea4d3328d6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423421:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423421:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 82,
+   "iter": 8,
+   "dir": "orblib_008_006/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "50f183a68b4ad384101379d571c90f66",
+   "md5_disk": "50f183a68b4ad384101379d571c90f66",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423422:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423422:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 83,
+   "iter": 8,
+   "dir": "orblib_008_007/ml02.80/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5646120b044b96ebdbc5f33e405a1fbc",
+   "md5_disk": "5646120b044b96ebdbc5f33e405a1fbc",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423436:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423436:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 84,
+   "iter": 8,
+   "dir": "orblib_008_008/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "2f068f4bd74722f28e10a6247056ca22",
+   "md5_disk": "2f068f4bd74722f28e10a6247056ca22",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423376:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423376:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 85,
+   "iter": 8,
+   "dir": "orblib_008_009/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "996ec3954676a7769180cbad0f490806",
+   "md5_disk": "996ec3954676a7769180cbad0f490806",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423377:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423377:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 86,
+   "iter": 8,
+   "dir": "orblib_008_010/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "06ffc6ed32632abe2b09f5684cdb5689",
+   "md5_disk": "06ffc6ed32632abe2b09f5684cdb5689",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423391:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423391:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 87,
+   "iter": 8,
+   "dir": "orblib_008_011/ml02.81/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "74331f17fb5ac4d7be34d291e39a4d12",
+   "md5_disk": "74331f17fb5ac4d7be34d291e39a4d12",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1388228:12",
+    "orblib_p1423393:12",
+    "orblibbox_p1388228:16",
+    "orblibbox_p1423393:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 88,
+   "iter": 9,
+   "dir": "orblib_009_000/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5a93e192a244f2f44f83bdf0418668d7",
+   "md5_disk": "5a93e192a244f2f44f83bdf0418668d7",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960532:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960532:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 89,
+   "iter": 9,
+   "dir": "orblib_009_001/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f3eb9fbdf60e3c01652e80161bb19236",
+   "md5_disk": "f3eb9fbdf60e3c01652e80161bb19236",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960546:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960546:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 90,
+   "iter": 9,
+   "dir": "orblib_009_002/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f5abcf95f2cf68076c5bb25ba67c2d48",
+   "md5_disk": "f5abcf95f2cf68076c5bb25ba67c2d48",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960547:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960547:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 91,
+   "iter": 9,
+   "dir": "orblib_009_003/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "fe9bc6e4a16868abc8209ad16fac496f",
+   "md5_disk": "fe9bc6e4a16868abc8209ad16fac496f",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960548:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960548:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 92,
+   "iter": 9,
+   "dir": "orblib_009_004/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8c50657c251c5aa8568f620121ee7122",
+   "md5_disk": "8c50657c251c5aa8568f620121ee7122",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960562:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960562:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 93,
+   "iter": 9,
+   "dir": "orblib_009_005/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e1bbb0b6d5f3db111f07f9a2095b8a32",
+   "md5_disk": "e1bbb0b6d5f3db111f07f9a2095b8a32",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960563:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960563:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 94,
+   "iter": 9,
+   "dir": "orblib_009_006/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "34759d7ca6bf41c43800a2b2d19a67c8",
+   "md5_disk": "34759d7ca6bf41c43800a2b2d19a67c8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960564:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960564:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 95,
+   "iter": 9,
+   "dir": "orblib_009_007/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3bafc6bbfc2722516f8b714891082b68",
+   "md5_disk": "3bafc6bbfc2722516f8b714891082b68",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960578:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960578:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 96,
+   "iter": 9,
+   "dir": "orblib_009_008/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8ed075dcd01814a2a1d7691b1ad7c552",
+   "md5_disk": "8ed075dcd01814a2a1d7691b1ad7c552",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960532:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960532:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 97,
+   "iter": 9,
+   "dir": "orblib_009_009/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "73a4fc9a9de8e526c00d40781126783a",
+   "md5_disk": "73a4fc9a9de8e526c00d40781126783a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960546:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960546:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 98,
+   "iter": 9,
+   "dir": "orblib_009_010/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "4ba832c2a2d5b748c305c0147f3902d0",
+   "md5_disk": "4ba832c2a2d5b748c305c0147f3902d0",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960548:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960548:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 99,
+   "iter": 9,
+   "dir": "orblib_009_011/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "53cdd5e885e35cc3534202e3e819360d",
+   "md5_disk": "53cdd5e885e35cc3534202e3e819360d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1825394:12",
+    "orblib_p1960547:12",
+    "orblibbox_p1825394:16",
+    "orblibbox_p1960547:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 100,
+   "iter": 10,
+   "dir": "orblib_010_000/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5e409527b54721e9c83ab47ae4f01e14",
+   "md5_disk": "5e409527b54721e9c83ab47ae4f01e14",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028621:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028621:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 101,
+   "iter": 10,
+   "dir": "orblib_010_001/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e84592edff3257c0813647d409079ad0",
+   "md5_disk": "e84592edff3257c0813647d409079ad0",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028622:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028622:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 102,
+   "iter": 10,
+   "dir": "orblib_010_002/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f36b16ef9163f9e92f47064c949b6cde",
+   "md5_disk": "f36b16ef9163f9e92f47064c949b6cde",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028623:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028623:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 103,
+   "iter": 10,
+   "dir": "orblib_010_003/ml02.99/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e98ba15682de8839ff80fb84a4328442",
+   "md5_disk": "e98ba15682de8839ff80fb84a4328442",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028624:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028624:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 104,
+   "iter": 10,
+   "dir": "orblib_010_004/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f641c62c0cbcfa9125084410d3300418",
+   "md5_disk": "f641c62c0cbcfa9125084410d3300418",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028625:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028625:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 105,
+   "iter": 10,
+   "dir": "orblib_010_005/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f0ad2a07c208da1a707dbfb95c33cc26",
+   "md5_disk": "f0ad2a07c208da1a707dbfb95c33cc26",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028626:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028626:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 106,
+   "iter": 10,
+   "dir": "orblib_010_006/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6ad59d139dacd57d3935e92338b180fc",
+   "md5_disk": "6ad59d139dacd57d3935e92338b180fc",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028627:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028627:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 107,
+   "iter": 10,
+   "dir": "orblib_010_007/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "93ae797e671b838bf691010bf505b4ee",
+   "md5_disk": "93ae797e671b838bf691010bf505b4ee",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028628:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028628:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 108,
+   "iter": 10,
+   "dir": "orblib_010_008/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "a0998a026c56f07b78764fa49c026183",
+   "md5_disk": "a0998a026c56f07b78764fa49c026183",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028621:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028621:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 109,
+   "iter": 10,
+   "dir": "orblib_010_009/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "2e1d0c45a58f23f8cdf0b0c4a99e69d8",
+   "md5_disk": "2e1d0c45a58f23f8cdf0b0c4a99e69d8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028622:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028622:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 110,
+   "iter": 10,
+   "dir": "orblib_010_010/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "a9c0d824ea87e24dd5ef304f8a43ea57",
+   "md5_disk": "a9c0d824ea87e24dd5ef304f8a43ea57",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028623:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028623:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 111,
+   "iter": 10,
+   "dir": "orblib_010_011/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1cbd71b4f3cbd063f0844ce772bb76f2",
+   "md5_disk": "1cbd71b4f3cbd063f0844ce772bb76f2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2940298:12",
+    "orblib_p3028624:12",
+    "orblibbox_p2940298:16",
+    "orblibbox_p3028624:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 112,
+   "iter": 11,
+   "dir": "orblib_011_000/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "afe21978edfe81b93cea1b8c6642b0d7",
+   "md5_disk": "afe21978edfe81b93cea1b8c6642b0d7",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682962:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682962:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 113,
+   "iter": 11,
+   "dir": "orblib_011_001/ml02.96/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1116881faa4f73a544cb21e6cb5bbe46",
+   "md5_disk": "1116881faa4f73a544cb21e6cb5bbe46",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682963:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682963:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 114,
+   "iter": 11,
+   "dir": "orblib_011_002/ml02.96/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "039ae28a8f0b7d9cdb2c718bf33e1a63",
+   "md5_disk": "039ae28a8f0b7d9cdb2c718bf33e1a63",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682964:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682964:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 115,
+   "iter": 11,
+   "dir": "orblib_011_003/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e23e12cee31d91560b60b8ffb252644d",
+   "md5_disk": "e23e12cee31d91560b60b8ffb252644d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682965:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682965:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 116,
+   "iter": 11,
+   "dir": "orblib_011_004/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c28ba6a5feaf08148bb51b8619e86568",
+   "md5_disk": "c28ba6a5feaf08148bb51b8619e86568",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682966:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682966:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 117,
+   "iter": 11,
+   "dir": "orblib_011_005/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3823e46c1e9847dde2228c1a79375862",
+   "md5_disk": "3823e46c1e9847dde2228c1a79375862",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682967:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682967:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 118,
+   "iter": 11,
+   "dir": "orblib_011_006/ml02.97/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1a005646900849ba939c7dcd6f5c4b27",
+   "md5_disk": "1a005646900849ba939c7dcd6f5c4b27",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682968:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682968:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 119,
+   "iter": 11,
+   "dir": "orblib_011_007/ml03.00/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b84a271a874d9572087b52ed0a885020",
+   "md5_disk": "b84a271a874d9572087b52ed0a885020",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682969:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682969:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 120,
+   "iter": 11,
+   "dir": "orblib_011_008/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "04c46a22cd1d0a1127039cf3465ed4ac",
+   "md5_disk": "04c46a22cd1d0a1127039cf3465ed4ac",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682962:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682962:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 121,
+   "iter": 11,
+   "dir": "orblib_011_009/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "91e55646a47e985c3ff683514e1d9ff6",
+   "md5_disk": "91e55646a47e985c3ff683514e1d9ff6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682963:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682963:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 122,
+   "iter": 11,
+   "dir": "orblib_011_010/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9f3cca1bf980036e6019497a78e9b05d",
+   "md5_disk": "9f3cca1bf980036e6019497a78e9b05d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682964:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682964:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 123,
+   "iter": 11,
+   "dir": "orblib_011_011/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b87e6104d12c41c062afa25f25191be4",
+   "md5_disk": "b87e6104d12c41c062afa25f25191be4",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1671485:12",
+    "orblib_p1682966:12",
+    "orblibbox_p1671485:16",
+    "orblibbox_p1682966:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 124,
+   "iter": 12,
+   "dir": "orblib_012_000/ml02.79/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "9e2753822d96ee3a5a72e40410cac958",
+   "md5_disk": "9e2753822d96ee3a5a72e40410cac958",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510003:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510003:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 125,
+   "iter": 12,
+   "dir": "orblib_012_001/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ca16d8b7a5fc481a0cac39496e8451f7",
+   "md5_disk": "ca16d8b7a5fc481a0cac39496e8451f7",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510004:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510004:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 126,
+   "iter": 12,
+   "dir": "orblib_012_002/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6fa7aaa1dd89d96a3a5b6d7eecdd09cb",
+   "md5_disk": "6fa7aaa1dd89d96a3a5b6d7eecdd09cb",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510005:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510005:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 127,
+   "iter": 12,
+   "dir": "orblib_012_003/ml02.98/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "573f8aa4e93a8b111edfc27c2c703d32",
+   "md5_disk": "573f8aa4e93a8b111edfc27c2c703d32",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510006:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510006:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 128,
+   "iter": 12,
+   "dir": "orblib_012_004/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5d62988eaddb56f43cce720a1b867657",
+   "md5_disk": "5d62988eaddb56f43cce720a1b867657",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510007:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510007:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 129,
+   "iter": 12,
+   "dir": "orblib_012_005/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b551868c40ba9507af4771d52f0dec65",
+   "md5_disk": "b551868c40ba9507af4771d52f0dec65",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510008:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510008:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 130,
+   "iter": 12,
+   "dir": "orblib_012_006/ml02.82/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "57e83297f8b6026ac3a19b643db95375",
+   "md5_disk": "57e83297f8b6026ac3a19b643db95375",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510009:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510009:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 131,
+   "iter": 12,
+   "dir": "orblib_012_007/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "871668e8beccfaa05897833b70cd0a16",
+   "md5_disk": "871668e8beccfaa05897833b70cd0a16",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510010:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510010:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 132,
+   "iter": 12,
+   "dir": "orblib_012_008/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c2eca93da002e6fda6fe56d9cabd56a3",
+   "md5_disk": "c2eca93da002e6fda6fe56d9cabd56a3",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510003:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510003:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 133,
+   "iter": 12,
+   "dir": "orblib_012_009/ml02.99/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "40372bf88fe276c19741088dcdf90755",
+   "md5_disk": "40372bf88fe276c19741088dcdf90755",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510004:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510004:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 134,
+   "iter": 12,
+   "dir": "orblib_012_010/ml02.79/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "71fca64182dcd9725a65b326fc781c55",
+   "md5_disk": "71fca64182dcd9725a65b326fc781c55",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510005:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510005:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 135,
+   "iter": 12,
+   "dir": "orblib_012_011/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "1a968332f8542a6257179aeabf9c9d2a",
+   "md5_disk": "1a968332f8542a6257179aeabf9c9d2a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p480910:12",
+    "orblib_p510007:12",
+    "orblibbox_p480910:16",
+    "orblibbox_p510007:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 136,
+   "iter": 13,
+   "dir": "orblib_013_000/ml02.84/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b110a8115eaf5e2dc8a6bc0c8c29b300",
+   "md5_disk": "b110a8115eaf5e2dc8a6bc0c8c29b300",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283648:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283648:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 137,
+   "iter": 13,
+   "dir": "orblib_013_001/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "a476c43e47e7bbceb22e40798d831286",
+   "md5_disk": "a476c43e47e7bbceb22e40798d831286",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283765:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283765:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 138,
+   "iter": 13,
+   "dir": "orblib_013_002/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "704dbc13e00668ba878c83116ce9c31e",
+   "md5_disk": "704dbc13e00668ba878c83116ce9c31e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283920:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283920:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 139,
+   "iter": 13,
+   "dir": "orblib_013_003/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5028feffc866fe4d5dd18b4b9c371406",
+   "md5_disk": "5028feffc866fe4d5dd18b4b9c371406",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284029:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284029:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 140,
+   "iter": 13,
+   "dir": "orblib_013_004/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "809254674f2a2a93b19c58796e5784ef",
+   "md5_disk": "809254674f2a2a93b19c58796e5784ef",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284124:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284124:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 141,
+   "iter": 13,
+   "dir": "orblib_013_005/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5384d8b06bbff5e9c1baa2a243270bb9",
+   "md5_disk": "5384d8b06bbff5e9c1baa2a243270bb9",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284138:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284138:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 142,
+   "iter": 13,
+   "dir": "orblib_013_006/ml02.92/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "0f4d0a4e2a28b5a345fc488f6055ffe8",
+   "md5_disk": "0f4d0a4e2a28b5a345fc488f6055ffe8",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284139:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284139:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 143,
+   "iter": 13,
+   "dir": "orblib_013_007/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "94f87c96d1c988404f3c95ed56d2b5f6",
+   "md5_disk": "94f87c96d1c988404f3c95ed56d2b5f6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284153:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284153:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 144,
+   "iter": 13,
+   "dir": "orblib_013_008/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "def7eb9d9bc045f2b4bb8c95578ea5df",
+   "md5_disk": "def7eb9d9bc045f2b4bb8c95578ea5df",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283648:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283648:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 145,
+   "iter": 13,
+   "dir": "orblib_013_009/ml02.91/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "dcda1c4b73aa8e6fb61f53691ee7adbe",
+   "md5_disk": "dcda1c4b73aa8e6fb61f53691ee7adbe",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283765:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283765:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 146,
+   "iter": 13,
+   "dir": "orblib_013_010/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5934eb0483c7dce0f572933deae4b890",
+   "md5_disk": "5934eb0483c7dce0f572933deae4b890",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1283920:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1283920:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 147,
+   "iter": 13,
+   "dir": "orblib_013_011/ml03.02/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "210d3536edf4a55c085cee4d524fb5d1",
+   "md5_disk": "210d3536edf4a55c085cee4d524fb5d1",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1161516:12",
+    "orblib_p1284029:12",
+    "orblibbox_p1161516:16",
+    "orblibbox_p1284029:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 148,
+   "iter": 14,
+   "dir": "orblib_014_000/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b62c9d96a3d15538df44123a75df0d4a",
+   "md5_disk": "b62c9d96a3d15538df44123a75df0d4a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183309:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183309:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 149,
+   "iter": 14,
+   "dir": "orblib_014_001/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "44de635917bd6c6e80bd389d6a7023d6",
+   "md5_disk": "44de635917bd6c6e80bd389d6a7023d6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183312:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183312:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 150,
+   "iter": 14,
+   "dir": "orblib_014_002/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "fed44545576b15ed927c06395bf42eb2",
+   "md5_disk": "fed44545576b15ed927c06395bf42eb2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183317:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183317:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 151,
+   "iter": 14,
+   "dir": "orblib_014_003/ml02.84/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "82b2154259bb7238a7aa9e36e5b79981",
+   "md5_disk": "82b2154259bb7238a7aa9e36e5b79981",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183322:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183322:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 152,
+   "iter": 14,
+   "dir": "orblib_014_004/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "929e1d5ad3fcf85421538794984ff024",
+   "md5_disk": "929e1d5ad3fcf85421538794984ff024",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183333:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183333:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 153,
+   "iter": 14,
+   "dir": "orblib_014_005/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "82e4dbc4516e4e4237c0521b7c605a08",
+   "md5_disk": "82e4dbc4516e4e4237c0521b7c605a08",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183341:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183341:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 154,
+   "iter": 14,
+   "dir": "orblib_014_006/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "fd83896677882630cf2947fca1b66b97",
+   "md5_disk": "fd83896677882630cf2947fca1b66b97",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183345:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183345:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 155,
+   "iter": 14,
+   "dir": "orblib_014_007/ml02.96/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8f5f20b7d385971459e8377767d76af2",
+   "md5_disk": "8f5f20b7d385971459e8377767d76af2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183349:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183349:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 156,
+   "iter": 14,
+   "dir": "orblib_014_008/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5cad3626480caf8b965778032785412d",
+   "md5_disk": "5cad3626480caf8b965778032785412d",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183309:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183309:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 157,
+   "iter": 14,
+   "dir": "orblib_014_009/ml02.93/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "f7abb77b5b52c9514b6c24a08e114ec2",
+   "md5_disk": "f7abb77b5b52c9514b6c24a08e114ec2",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183317:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183317:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 158,
+   "iter": 14,
+   "dir": "orblib_014_010/ml03.03/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c1baf348a5c6d9d75a5f11d3683a140a",
+   "md5_disk": "c1baf348a5c6d9d75a5f11d3683a140a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183312:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183312:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 159,
+   "iter": 14,
+   "dir": "orblib_014_011/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "e201f6cede19a0acd1bb5332155f2b35",
+   "md5_disk": "e201f6cede19a0acd1bb5332155f2b35",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p4071570:12",
+    "orblib_p4183322:12",
+    "orblibbox_p4071570:16",
+    "orblibbox_p4183322:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 160,
+   "iter": 15,
+   "dir": "orblib_015_000/ml02.94/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "6444daaef74dcc5ba74a9351d9f5ac3e",
+   "md5_disk": "6444daaef74dcc5ba74a9351d9f5ac3e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710620:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710620:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 161,
+   "iter": 15,
+   "dir": "orblib_015_001/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b7f6142dbf71ce8b22191e5f77f2e65a",
+   "md5_disk": "b7f6142dbf71ce8b22191e5f77f2e65a",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710621:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710621:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 162,
+   "iter": 15,
+   "dir": "orblib_015_002/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "610fae7cec02ce96a652e628b88516e3",
+   "md5_disk": "610fae7cec02ce96a652e628b88516e3",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710626:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710626:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 163,
+   "iter": 15,
+   "dir": "orblib_015_003/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ce0c27cb83677d29a6c686a37137f802",
+   "md5_disk": "ce0c27cb83677d29a6c686a37137f802",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710632:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710632:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 164,
+   "iter": 15,
+   "dir": "orblib_015_004/ml02.90/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ffa0c8a9aeca84ad31aa020207ed1e89",
+   "md5_disk": "ffa0c8a9aeca84ad31aa020207ed1e89",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710638:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710638:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 165,
+   "iter": 15,
+   "dir": "orblib_015_005/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "35e2b8952260517f6feda4dbee7e4734",
+   "md5_disk": "35e2b8952260517f6feda4dbee7e4734",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710644:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710644:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 166,
+   "iter": 15,
+   "dir": "orblib_015_006/ml02.99/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "cba9927f136cb70b56ec3b0613ac67fd",
+   "md5_disk": "cba9927f136cb70b56ec3b0613ac67fd",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710650:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710650:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 167,
+   "iter": 15,
+   "dir": "orblib_015_007/ml02.95/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "c88de88d3fbcafd7fade45b363e4110e",
+   "md5_disk": "c88de88d3fbcafd7fade45b363e4110e",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710657:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710657:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 168,
+   "iter": 15,
+   "dir": "orblib_015_008/ml02.87/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b881b9d32c7e3d70b010e6c12ecfe93f",
+   "md5_disk": "b881b9d32c7e3d70b010e6c12ecfe93f",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710620:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710620:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 169,
+   "iter": 15,
+   "dir": "orblib_015_009/ml02.84/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "7a8399f32a4e5954b5a0d91a09973111",
+   "md5_disk": "7a8399f32a4e5954b5a0d91a09973111",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710621:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710621:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 170,
+   "iter": 15,
+   "dir": "orblib_015_010/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "abb0b21d1ae463c1ee0fd18925949ff3",
+   "md5_disk": "abb0b21d1ae463c1ee0fd18925949ff3",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710632:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710632:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 171,
+   "iter": 15,
+   "dir": "orblib_015_011/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "8d06ef5e5723c063b1f288dc8a4abdce",
+   "md5_disk": "8d06ef5e5723c063b1f288dc8a4abdce",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p1693950:12",
+    "orblib_p1710650:12",
+    "orblibbox_p1693950:16",
+    "orblibbox_p1710650:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 172,
+   "iter": 16,
+   "dir": "orblib_016_000/ml02.97/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "544e0061ee7a2aa8426e6b86e75ff7e0",
+   "md5_disk": "544e0061ee7a2aa8426e6b86e75ff7e0",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663527:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663527:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 173,
+   "iter": 16,
+   "dir": "orblib_016_001/ml02.89/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "2d7059eb5d1856b81d43d5a5fa356d29",
+   "md5_disk": "2d7059eb5d1856b81d43d5a5fa356d29",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663528:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663528:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 174,
+   "iter": 16,
+   "dir": "orblib_016_002/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "45021413048562b50730fa45069d8924",
+   "md5_disk": "45021413048562b50730fa45069d8924",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663529:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663529:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 175,
+   "iter": 16,
+   "dir": "orblib_016_003/ml02.81/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "d5f68e52d0480774aecbb9f5831cddcf",
+   "md5_disk": "d5f68e52d0480774aecbb9f5831cddcf",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663530:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663530:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 176,
+   "iter": 16,
+   "dir": "orblib_016_004/ml02.83/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "a07e7fc603f49fb11700bb2fe7064a36",
+   "md5_disk": "a07e7fc603f49fb11700bb2fe7064a36",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663531:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663531:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 177,
+   "iter": 16,
+   "dir": "orblib_016_005/ml02.92/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "3bb168ebdb1564daea8c3bac3828bf01",
+   "md5_disk": "3bb168ebdb1564daea8c3bac3828bf01",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663532:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663532:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 178,
+   "iter": 16,
+   "dir": "orblib_016_006/ml02.78/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "57e64671f3acd3759764401600277641",
+   "md5_disk": "57e64671f3acd3759764401600277641",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663533:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663533:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 179,
+   "iter": 16,
+   "dir": "orblib_016_007/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "aae1b42191a66ef352aea8b4ec77eab5",
+   "md5_disk": "aae1b42191a66ef352aea8b4ec77eab5",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663534:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663534:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 180,
+   "iter": 16,
+   "dir": "orblib_016_008/ml02.88/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "ac29cef0fd1a9fa375e7ab1bb623a9ca",
+   "md5_disk": "ac29cef0fd1a9fa375e7ab1bb623a9ca",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663527:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663527:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 181,
+   "iter": 16,
+   "dir": "orblib_016_009/ml03.00/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "5882eb1b40347cceba11d4bb09764387",
+   "md5_disk": "5882eb1b40347cceba11d4bb09764387",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663528:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663528:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 182,
+   "iter": 16,
+   "dir": "orblib_016_010/ml02.86/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "b089e3135ef5e1331a739769f7706242",
+   "md5_disk": "b089e3135ef5e1331a739769f7706242",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663529:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663529:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  },
+  {
+   "row": 183,
+   "iter": 16,
+   "dir": "orblib_016_011/ml02.85/",
+   "all_done": true,
+   "orblib_done": true,
+   "weights_done": true,
+   "nan_pars": [],
+   "has_weights": true,
+   "d_chi2": 0.0,
+   "ratio_chi2": 1.0,
+   "d_kinchi2": 0.0,
+   "ratio_kinchi2": 1.0,
+   "d_kinmapchi2": 0.0,
+   "ratio_kinmapchi2": NaN,
+   "tube_box_done": true,
+   "tube_done": true,
+   "box_done": true,
+   "building.lock": false,
+   "md5_expected": "71fca93ae4515f76edfceadb0ab564f6",
+   "md5_disk": "71fca93ae4515f76edfceadb0ab564f6",
+   "md5_ok": true,
+   "chunk_layouts": [
+    "orblib_p2663319:12",
+    "orblib_p2663530:12",
+    "orblibbox_p2663319:16",
+    "orblibbox_p2663530:16"
+   ],
+   "qgrid_file": "orblib_qgrid.dat.bz2",
+   "qgrid_hdr": [
+    [
+     15000,
+     30,
+     25,
+     20,
+     3
+    ],
+    [
+     1,
+     20,
+     20,
+     40
+    ]
+   ],
+   "plain_dat": []
+  }
+ ]
+}

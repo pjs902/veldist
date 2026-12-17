@@ -1,0 +1,63 @@
+{
+ "tag": "v3_kl10_polish",
+ "code_dir": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/dyn_v3/v3",
+ "library": "orblib_001_001/ml02.66/",
+ "settings": {
+  "type": "NNLS",
+  "number_GH": 2,
+  "GH_sys_err": "0.0 0.0 0.0 0.0 0.3 0.3 0.6 0.6",
+  "lum_intr_rel_err": 0.01,
+  "sb_proj_rel_err": 0.02,
+  "nnls_dtype": "float32",
+  "stream_orblib_reads": true,
+  "nnls_solver": "admm",
+  "gram_blockwise": true,
+  "gram_chunk_rows": 8192,
+  "gram_aperture_group": 128,
+  "admm_alpha": 1.9,
+  "admm_tol": 1e-10,
+  "admm_free_p": true,
+  "gram_active_cols": true,
+  "gram_syrk_dtype": "float64",
+  "admm_precision": "float64",
+  "ridge_mode": "pearson_kl_mrad",
+  "ridge_kl_lambda": 10,
+  "admm_polish_gap": "1e-6"
+ },
+ "wall_s": 1844.297875629738,
+ "gram_s": 1100.81041455362,
+ "sha_P": "d4496ffea9a03f789b2a78e5b65ed51746986d3f36a580070d7dbd54d861ccea",
+ "sha_q": "19225a389310d3448352f48fb5217d557cbc21791e09bd690c99773c14ffcb6b",
+ "sha_s": 10.809801795519888,
+ "peak_rss_gib": 55.55249786376953,
+ "meta": {
+  "chi2_tot": 639593.5881737769,
+  "chi2_kin": 603050.7884238177,
+  "chi2_kinmap": NaN,
+  "admm_status": "unknown",
+  "admm_converged": false,
+  "admm_iterations": 4000,
+  "admm_r_pri": 9.16283485738078e-06,
+  "admm_r_dual": 3.675322097327941e-05,
+  "admm_polished": false,
+  "admm_polish_gap": Infinity,
+  "admm_polish_attempts": 8,
+  "ridge_kl_lambda": 10.0,
+  "ridge_kl_penalty": 154.3729217770549
+ },
+ "new": {
+  "chi2": 639593.5881737769,
+  "kinchi2": 603050.7884238177
+ },
+ "ref": {
+  "chi2": 651955.4326933622,
+  "kinchi2": 610356.9285316601
+ },
+ "vs_grid_max_abs_dw": 0.0026956161290992387,
+ "vs_grid_support_sym_diff": 6179,
+ "n_support": 7705,
+ "admm_lines": [
+  "ADMM done: status=unknown, iterations=4000, rho=1.000034e+00, alpha=1.900, precision=float64, r_pri=9.163e-06, r_dual=3.675e-05, elapsed=741.44s, polished=False (gap=inf, attempts=8)",
+  "ADMM QP: status=unknown, 4000 iterations, rho=1.000034e+00, pri_resid=9.163e-06, dual_resid=3.675e-05, elapsed=741.44s, sum(w)=1.0000000000 (target 1.0000000000)"
+ ]
+}
