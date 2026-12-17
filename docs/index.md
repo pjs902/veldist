@@ -1,29 +1,30 @@
 # veldist
 
-Non-parametric Bayesian inference of the line-of-sight velocity distribution
-(LOSVD) from discrete stellar velocities.
+Non-parametric Bayesian inference of 1D line-of-sight velocity distributions
+(LOSVDs) and 2D proper-motion velocity distributions from discrete stellar
+kinematics.
 
-`veldist` takes individual stellar velocities and their measurement errors
-and returns a posterior for the intrinsic LOSVD as a histogram. The amount of
-smoothing is inferred from the data rather than set by hand. The default
-prior (`gaussian_core`) falls back to a Gaussian wherever the data say
-little, instead of to a flat histogram; [Methodology](theory) explains why
-that matters.
+`veldist` takes individual stellar velocities (1D radial velocities with
+per-star uncertainties, or 2D proper motions with full $2 \times 2$ measurement
+covariances) and returns a posterior over the intrinsic velocity distribution
+represented as a histogram. The smoothing scale is inferred from the data
+rather than fixed by hand. The default prior (`prior="gg_core"`, a
+one-parameter generalized-Gaussian core plus a non-parametric smoothness
+residual that reduces identically to `prior="gaussian_core"` at $\beta = 1$)
+falls back to a smooth parametric distribution where the data are sparse,
+rather than to a uniform histogram. See [Methodology](theory) for the full
+formulation.
 
-It is built for resolved stellar kinematics: globular clusters, dwarf
-galaxies and the outer halos of nearby galaxies. It includes a batch
-pipeline for Voronoi-binned data and a writer for Dynamite's `BayesLOSVD`
-input format.
+The package is designed for resolved stellar kinematics in globular clusters,
+dwarf galaxies, and the extended halos of nearby galaxies. It includes batch
+pipelines for Voronoi-binned 1D and 2D datasets and output writers for
+Dynamite's `BayesLOSVD` and `ProperMotions` input formats, with a
+parameter-free multinomial variance floor (`multinomial_floor=True`) enabled by
+default for diagonal-$\chi^2$ fitting.
 
 ## Installation
 
-(pypi coming soon)
-
-```bash
-pip install -e .
-```
-
-Or for development:
+Install from source:
 
 ```bash
 git clone https://github.com/pjs902/veldist.git
@@ -37,32 +38,28 @@ pip install -e .
 import veldist
 from veldist import KinematicSolver
 
-# Make 4 CPU devices visible, so the 4 sampling chains run in parallel.
-# Must come before any other JAX work: the device count is fixed when JAX
-# initialises its backend. Results are identical without it, just ~4x slower.
+# Expose 4 CPU devices to JAX so the 4 NUTS chains run in parallel.
+# Must be called before any other JAX work; results are identical without it,
+# just ~4x slower.
 veldist.set_host_devices(4)
 
-# Initialize solver
 solver = KinematicSolver()
-
-# Set up velocity grid
 solver.setup_grid(center=0.0, width=100.0, n_bins=50)
-
-# Add your observational data
 solver.add_data(vel=observed_velocities, err=velocity_errors)
 
-# Run inference
-samples = solver.run(num_warmup=500, num_samples=3000)
+# Run NUTS inference (defaults: prior="gg_core", num_warmup=500, num_samples=3000)
+samples = solver.run()
 
-# Plot results
 solver.plot_result()
 ```
 
-## Batch workflow (Voronoi bins) and Dynamite output
+## Batch Workflow and Dynamite Export
 
-`fit_all_bins` runs the full inference on every bin, and
-`write_dynamite_kinematics` writes the results as Dynamite `BayesLOSVD`
-files.
+`fit_all_bins` runs the inference pipeline over a list of Voronoi bins
+(defaulting to `prior="gg_core"` and `multinomial_floor=True`), and
+`write_dynamite_kinematics` writes Dynamite `BayesLOSVD` inputs. The 2D
+proper-motion equivalents are `fit_all_bins_2d` in `veldist.veldist2d` and
+`write_dynamite_kinematics_2d` in `veldist.dynamite2d`.
 
 ```python
 from veldist import fit_all_bins, write_dynamite_kinematics
@@ -82,9 +79,9 @@ write_dynamite_kinematics(
 )
 ```
 
-Bins with fewer than `min_stars` stars come back as `None` and are masked in
-`bins.dat`. The Dynamite writer needs `astropy`. [Examples](examples) has a
-complete walkthrough, including kinematic maps.
+Bins with fewer than `min_stars` stars are returned as `None` and masked in
+`bins.dat`. See [Examples](examples) for single-bin 1D and 2D walkthroughs,
+matched grids, and kinematic summary maps.
 
 ```{toctree}
 :hidden:
@@ -98,4 +95,4 @@ api
 
 ## License
 
-MIT License - see LICENSE file for details.
+MIT License. See the `LICENSE` file in the repository for details.

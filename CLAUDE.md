@@ -9,12 +9,9 @@ or completed.
 
 ## Session Completion
 
-**When ending a work session**, work is NOT complete until `git push` succeeds.
-
 1. Update `TASKS.md` for anything completed or newly needed.
-2. Run quality gates (if code changed) - tests, linters, builds.
-3. `git pull --rebase && git push`, then `git status` to confirm up to date
-   with origin.
+2. Run quality gates (if code changed) — tests, linters, builds.
+3. Commit and push all project work: nothing may live only in temp dirs, worktrees, agent scratch or on the nodes.
 
 ## Build & Test
 
@@ -33,7 +30,7 @@ pytest tests/ -v --tb=short
 
 Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run them** — `KinematicSolver.run` defaults to `num_chains=4`, which a GitHub runner serialises, making the suite hours rather than minutes. They are `workflow_dispatch`-only (Actions tab → Run workflow).
 
-**Run them locally before merging anything that touches the model, the prior, or the sampler:**
+**Run them before merging anything that touches the model, the prior, or the sampler — on an astronode (launch.sh), not the laptop** (laptop RAM; the full suite in one process reached 32 GB):
 
 ```bash
 # Make the 4 chains parallel; without this they serialise and it is ~4x slower.
@@ -50,19 +47,23 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 `veldist` infers the intrinsic Line-of-Sight Velocity Distribution (LOSVD) from discrete stellar velocities with per-star measurement errors. The core idea: pre-compute a static design matrix M (N_stars × N_bins) that encodes the convolution of each star's Gaussian measurement error with each velocity bin, then infer the bin weights via NUTS MCMC.
 
 **Source layout:** `src/veldist/`
-- `veldist.py` — all inference logic: `precompute_design_matrix`, `model` (NumPyro probabilistic model), `KinematicSolver` class, `fit_all_bins` (batch pipeline), `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
+- `veldist.py` — 1D inference logic: `precompute_design_matrix`, `model` / `model_gaussian_core` / `model_gg_core`, `apply_multinomial_floor`, `KinematicSolver`, `fit_all_bins`, `write_dynamite_kinematics` (Dynamite ECSV/aperture/bins output)
+- `veldist2d.py` — 2D (proper-motion) bivariate deconvolution: `setup_grid_2d`, `precompute_design_matrix_2d`, `build_gmrf_precision`, `build_gmrf_transform_2d`, `model_2d`, `model_gaussian_core_2d`, `model_gg_core_2d`, `KinematicSolver2D`, `fit_all_bins_2d` (with `pad_bucket` caching and `multinomial_floor`)
+- `dynamite2d.py` — DYNAMITE 2D (`ProperMotions`/`Histogram2D`) output writer (`write_dynamite_kinematics_2d`: `.npz`, `aperture.dat`, `bins.dat`)
+- `fitstat.py` — reference per-star likelihood and Laplace-approximation fit statistics (`stat_exact`, `laplace_terms`, `laplace_rows`, `stat_laplace`, `sharpen_matrix`, `stat_diag`, and relative-mode shift helpers)
 - `analysis.py` — post-inference statistics. Three families, deliberately not
   interchangeable: `compute_summary` (ordinary moments, primary API, 10 scalars
   per bin), `compute_percentile_summary` (robust Bowley/Moors analogues), and
   `gauss_hermite_fit` (literature-comparable h3/h4). Each has a `_maps` batch
   variant. Helpers: `cdf_percentile`, `tail_weight`, `bimodality_score`,
   `half_68ci`. `compute_moments` is legacy.
+- Supporting modules: `binning.py` (spatial binning), `baseline.py` (baseline estimators), `calibration.py` and `calibration2d.py` (1D/2D SBC and recovery calibration harnesses).
 
 **Key data flow:**
 1. `KinematicSolver.setup_grid(center, width, n_bins)` — defines the velocity histogram grid
 2. `KinematicSolver.add_data(vel, err)` → `precompute_design_matrix` — bakes observations into M once (avoids recomputing per MCMC step)
-3. `KinematicSolver.run()` → NUTS on `model(matrix, n_bins, bin_width)` — infers the latent curve `x`, `smoothness_sigma` (physical, resolution-independent hyperparameter on the intrinsic RW1 random-walk prior — see `docs/theory.md`), and the `intrinsic_pdf` deterministic (probability mass per bin, each sample sums to 1, `= softmax(x)`)
-4. `KinematicSolver.clip_uncertainties()` — post-processes samples into per-bin median + half-68CI, with uncertainty floors (prevents Dynamite NNLS failures from zero-uncertainty bins)
+3. `KinematicSolver.run(prior=...)` — NUTS on `model_gg_core` (default: 1-parameter orthogonal generalized-Gaussian core + RW-3 deviation; nests `gaussian_core` identically at `beta=1`), `model_gaussian_core` (legacy Gaussian core), or `model` (legacy RW1), yielding `intrinsic_pdf` (probability mass per bin, sums to 1, `= softmax(x)`). In 2D (`KinematicSolver2D`), `prior="gg_core"` is also the default (with `prior="gaussian_core"` and `"gmrf"` retained as options), using the precomputed `B @ z` GMRF deviation transform (`build_gmrf_transform_2d`) and optional `pad_bucket` compilation caching (`pad_bucket=None` default; use e.g. `256` for large multi-bin runs).
+4. `KinematicSolver.clip_uncertainties(multinomial_floor=...)` — post-processes samples into per-bin median + half-68CI, with relative/absolute floors (preventing Dynamite NNLS zeros). Batch and writer paths (`fit_all_bins`, `write_dynamite_kinematics`, `fit_all_bins_2d`, `write_dynamite_kinematics_2d`) default to `multinomial_floor=True` (`apply_multinomial_floor`, enforcing $\sigma_{\rm eff} = \max(\sigma_{\rm veldist}, \sqrt{\max(\hat{h}, 1/N)/N})$ in normalised mass space for diagonal-$\chi^2$ fitting in both 1D and 2D; pass `multinomial_floor=False` for raw marginal uncertainties; raw `intrinsic_pdf` posterior samples are untouched).
 5. `write_dynamite_kinematics(solvers, output_dir, voronoi_bin_metadata)` — writes three Dynamite input files: ECSV kinematics, `aperture.dat`, `bins.dat`
 
    **The writers do no frame handling and no frame validation** — `angle_deg` and the sky orientation of the positions/PM components are written verbatim and are entirely the caller's responsibility. Two ways to get this wrong, both of which silently invert fitted rotation while leaving surface brightness and sigma looking correct:
@@ -84,7 +85,7 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 
   Because `f''` is positive in the tails and negative near the peak, centre-sampling under-weights the tails and **under-estimates the dispersion by O(h^2)**. The failure mode is nasty: it is invisible on fine grids, scales away as you refine (so it looks like a resolution problem you can buy your way out of), and biases *second* moments while leaving means untouched.
 
-  This exact bug lived in `generate_gaussian_core_field_2d`, where `softmax(-quad/2)` produced the Gaussian density at cell centres rather than its cell mass -- so the free, unpenalised Gaussian core was systematically narrower than the Gaussian it was meant to represent. It cost roughly half of a measured `sigma_y` bias that ran from -0.250 (K=15) to -0.050 (K=29). See `docs/handoff-2d-tilt-recovery.md`.
+  This exact bug once lived in `generate_gaussian_core_field_2d`, where `softmax(-quad/2)` produced the Gaussian density at cell centres rather than its cell mass, making the free core systematically narrower than intended (fixed by 2x2 Gauss-Legendre quadrature).
 
   **When writing or reviewing any code that builds a per-cell quantity, state which one it is.** If it is mass and comes from a smooth density, it needs cell integration (exact, quadrature, or the second-order `+ (h^2/24) f''/f` term), not point evaluation. The same question applies to anything comparing model output against an analytic truth: `_discretised_truth_moments` integrates the truth over cells for precisely this reason.
 - Marginal per-bin medians from `clip_uncertainties` intentionally sum to 0.85–0.95, not 1 — this is expected because marginals are taken independently from a joint simplex posterior.

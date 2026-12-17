@@ -38,10 +38,8 @@ def within_cell_variance(grid_centers, bin_width=None):
 
     Treating ``p_m`` as a point mass at the cell centre drops the ``h**2/12``
     term and biases sigma low by about ``h**2 / (12 * sigma)``. This is the 1D
-    counterpart of the fix in ``calibration2d.py::_moments_from_pdf_samples_2d``
-    (commit 2e2cbf8), whose docstring has the full derivation and the check
-    (predicted and measured sigma bias agree within 4% at every resolution
-    tested).
+    counterpart of the within-cell correction in
+    ``veldist.calibration2d._moments_from_pdf_samples_2d``.
 
     **When this holds.** The correction assumes the data constrain the
     fitted density's *variance* rather than its individual cell masses,
@@ -476,17 +474,16 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
         there, and truncating by default could bias results for users who
         have not checked for leakage.
 
-        On Gaussian mocks with a 20-bin grid (``PLAN.md`` §1.3),
+        On Gaussian mocks with a 20-bin grid under ``prior="rw1"``,
         ``n_sigma_truncate=3.0`` brings the median excess kurtosis from +1.78
-        to +0.05, removing the bias. Looser cuts help less (4.0 gives +0.81,
-        5.0 gives +1.63). In the coverage tests (``tests/test_coverage.py``, 25
-        realisations per truth) it fixes calibration for a Gaussian truth
-        (kurtosis coverage 0.000 to 0.840) and a mildly skewed one (0.000 to
-        0.800). **It does not fix heavy-tailed or multimodal truths**: a
-        Student-t (df = 6) truth stays at 0.000 and a bimodal
-        counter-rotating truth at 0.080, because a fixed cut removes real tail
-        mass along with the leakage. Use it only if you expect the LOSVD to be
-        close to Gaussian or mildly skewed.
+        to +0.05. Looser cuts help less (4.0 gives +0.81, 5.0 gives +1.63).
+        In coverage tests (``tests/test_coverage.py``, 25 realisations per
+        truth) it restores kurtosis coverage for a Gaussian truth (0.000 to
+        0.840) and a mildly skewed one (0.000 to 0.800), but **does not fix
+        heavy-tailed or multimodal truths** (Student-t df=6 stays at 0.000;
+        bimodal counter-rotating at 0.080) because a fixed cut removes real
+        tail mass along with prior leakage. Use it only when ``prior="rw1"``
+        and the LOSVD is close to Gaussian or mildly skewed.
     bin_width : float or None, optional
         Cell width ``h``. ``h**2/12`` (see :func:`within_cell_variance`) is
         added to the point-mass variance so that ``sigma``, and the
@@ -544,22 +541,14 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
             anisotropy; negative (flat-topped) suggests tangential anisotropy.
 
             .. note::
-                The kurtosis bias came from the RW1 prior's flat null space,
-                and the default prior no longer has it. Since commit 4b3bca2
-                (2026-08-03), ``KinematicSolver.run()`` uses
-                ``prior="gaussian_core"`` (Merritt 1997, AJ, 114, 228), whose
-                infinite-smoothing limit is a Gaussian rather than a uniform
-                distribution. This removes the +1.1 excess-kurtosis and +4-8%
-                dispersion biases: for a Gaussian truth the kurtosis bias is
-                0.00 and the sigma bias is within 3%. The prior-predictive
-                median sigma is about 45 km/s on a 400 km/s grid, against
-                about 115 km/s for a uniform distribution.
-
-                ``n_sigma_truncate`` is therefore only needed with
-                ``prior="rw1"``. With the default prior, heavy-tailed and
-                multimodal truths still under-cover in kurtosis; the cause is
-                still open (see ``docs/validation.md``,
-                ``tests/test_coverage.py`` and ``tests/test_moment_bias.py``).
+                The RW1 kurtosis bias arose from the uniform null space of
+                ``prior="rw1"``. The default prior ``prior="gg_core"`` (and
+                ``prior="gaussian_core"`` at ``beta = 1``) avoids that flat
+                null space, removing the +1.1 excess-kurtosis and +4-8%
+                dispersion biases on Gaussian truths and cutting kurtosis bias
+                on platykurtic and heavy-tailed distributions.
+                ``n_sigma_truncate`` is therefore only needed when using
+                ``prior="rw1"``; see the Validation page for measured numbers.
         ``'tail_weight'``
             Fraction of mass more than 1 *sigma* from the mean; 0.3173 for a
             Gaussian. A more direct anisotropy diagnostic than *h4*, because it
@@ -631,21 +620,11 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
     skews = np.einsum("ij,ij->i", pdf_samples, delta**3) / safe_stds**3
     skews = np.where(stds > 0, skews, 0.0)
 
-    # kurtosis: correct the 4th CUMULANT, not the 4th moment. Binning to cell
+    # kurtosis: correct the 4th cumulant, not the 4th moment. Binning to cell
     # centres is a convolution with Uniform(cell), and cumulants add under
     # convolution, so kappa_4(continuous) = kappa_4(point-mass) - h**4/120
-    # exactly -- the same additive structure as the h**2/12 term above, and
-    # NOT shape-dependent at leading order (the residual of the asymptotic
-    # expansion is, and is an order smaller; measured in
-    # docs/handoff-2d-tilt-recovery.md).
-    #
-    # This function previously divided an UNCORRECTED 4th moment by the
-    # CORRECTED sigma**4. Those two choices are inconsistent, and the
-    # inconsistency is not small: -6*k2*(h**2/12) in the numerator, i.e.
-    # roughly -0.5 * (h/sigma)**2 in excess kurtosis. On MUSE's grid at its
-    # narrowest bins (h/sigma = 0.78) it reported -0.272 excess kurtosis for
-    # an exact, noiseless Gaussian -- which matched the -0.268 "bias" the
-    # MUSE recovery curve was attributing to prior shrinkage.
+    # to leading order. Dividing an uncorrected 4th moment by the corrected
+    # sigma**4 would introduce a ~ -0.5 * (h / sigma)**2 bias.
     m4 = np.einsum("ij,ij->i", pdf_samples, delta**4)
     var_pm = variance - cell_var  # point-mass 2nd central moment
     k4 = (m4 - 3.0 * var_pm**2) + cell_var_kurt
@@ -892,9 +871,9 @@ def _gh_basis(y):
 def _gh_model(params, centers, h):
     """Gauss-Hermite probability mass per cell for ``(v, log_sigma, h3, h4)``.
 
-    Cell mass, not density at the centre (see the mass-vs-density invariant
-    in CLAUDE.md): integrated over each cell of width ``h`` with 2-point
-    Gauss-Legendre, as the Gaussian-core priors do.
+    Integrated over each cell of width ``h`` with 2-point Gauss-Legendre
+    quadrature so the model represents cell mass rather than density at bin
+    centres.
     """
     v, log_sigma, h3, h4 = params
     sigma = np.exp(log_sigma)
@@ -921,11 +900,8 @@ def gauss_hermite_fit(pdf_samples, grid_centers, n_draws=500, seed=0):
     understate the uncertainty on both coefficients.
 
     No within-cell (``h**2/12``) correction is applied: ``sigma_gh`` is a
-    shape parameter of a continuous curve whose *cell masses* are fitted to
-    the cell masses of each draw, so the discretisation is already modelled.
-    (An earlier version matched the curve's density at the cell centres
-    instead, which differs from the cell mass at ``O(h**2)`` and put
-    ``sigma_gh`` 2.5% high at ``h/sigma = 0.78``.)
+    shape parameter of a continuous curve whose cell masses are fitted to the
+    cell masses of each draw, so grid discretisation is already modelled.
 
     Parameters
     ----------

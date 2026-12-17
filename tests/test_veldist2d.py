@@ -873,7 +873,9 @@ def test_fit_all_bins_2d_returns_list_same_length():
     grid_kwargs = {"center": (0.0, 0.0), "width": (30.0, 30.0), "n_bins": 5}
     run_kwargs = {"num_warmup": 2, "num_samples": 2, "seed": 100}
 
-    solvers = fit_all_bins_2d(bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False)
+    solvers = fit_all_bins_2d(
+        bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False, failure_log_path=None
+    )
 
     assert len(solvers) == 3
     for solver in solvers:
@@ -892,7 +894,12 @@ def test_fit_all_bins_2d_skips_below_min_stars():
 
     with pytest.warns(UserWarning, match="Skipping"):
         solvers = fit_all_bins_2d(
-            bin_data_list, grid_kwargs, run_kwargs=run_kwargs, min_stars=10, show_progress=False
+            bin_data_list,
+            grid_kwargs,
+            run_kwargs=run_kwargs,
+            min_stars=10,
+            show_progress=False,
+            failure_log_path=None,
         )
 
     assert len(solvers) == 3
@@ -965,7 +972,9 @@ def test_fit_all_bins_2d_uses_distinct_seeds_per_bin():
 
     veldist2d_module.KinematicSolver2D.run = spy_run
     try:
-        fit_all_bins_2d(bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False)
+        fit_all_bins_2d(
+            bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False, failure_log_path=None
+        )
     finally:
         veldist2d_module.KinematicSolver2D.run = original_run
 
@@ -1132,7 +1141,9 @@ def test_fit_all_bins_2d_thins_returned_samples():
     grid_kwargs = {"center": (0.0, 0.0), "width": (30.0, 30.0), "n_bins": 5}
     run_kwargs = {"num_warmup": 2, "num_samples": 20, "seed": 100}
 
-    solvers = fit_all_bins_2d(bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False)
+    solvers = fit_all_bins_2d(
+        bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False, failure_log_path=None
+    )
     s = solvers[0]
 
     assert list(s.samples) == ["intrinsic_pdf"]  # latent x dropped
@@ -1144,7 +1155,7 @@ def test_fit_all_bins_2d_thins_returned_samples():
 
     # thin=1 keeps every draw (still float32, still no latent x)
     solvers = fit_all_bins_2d(
-        bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False, thin=1
+        bin_data_list, grid_kwargs, run_kwargs=run_kwargs, show_progress=False, thin=1, failure_log_path=None
     )
     assert solvers[0].samples["intrinsic_pdf"].shape == (20, 25)
 

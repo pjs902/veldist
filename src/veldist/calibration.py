@@ -55,24 +55,16 @@ EXKURT_PER_H4 = 8.0 * np.sqrt(6.0)
 
 #: Measured mapping from the robust proxies in ``compute_percentile_summary``
 #: to Gauss-Hermite coefficients, over ``make_truths()`` at OMEGACAT's grid
-#: (``sigma=OMEGACAT.sigma_max``; re-measured 2026-10-31 after the cell-edge
-#: percentile and cell-mass GH fixes moved both ratios by ~1%),
-#: restricted to the amplitude envelope ``measure_proxy_to_gh``'s defaults
-#: describe (|h3| <= 0.15, |h4| <= 0.10). Each entry is the dict
-#: ``measure_proxy_to_gh`` returns: ``slope``, ``median_ratio``,
-#: ``ratio_std``, ``n_truths``, ``outliers``. ``median_ratio`` is the number
-#: to apply in practice: it is robust to ``cold_disk_component``, whose
-#: proxy and GH coefficient have opposite sign and which both mappings flag
-#: as an ``outliers`` entry. Regenerate with ``measure_proxy_to_gh`` if the
-#: truth library or the grid changes. Do not apply this conversion outside
-#: the envelope it was measured over. The two mappings are not equally
-#: trustworthy: ``kurtosis_pct_to_h4`` rests on 5 ratio-eligible truths and
-#: its flagged outlier, ``cold_disk_component``, has an unambiguous sign
-#: flip. ``skew_pct_to_h3`` rests on only 3 ratio-eligible truths, one of
-#: which is that same flagged outlier, and a MAD outlier test on 3 points
-#: has very little power, so the h3 ``median_ratio`` and its ``outliers``
-#: entry should be read with substantially less confidence than the h4
-#: ones.
+#: (``sigma=OMEGACAT.sigma_max``), restricted to the amplitude envelope
+#: ``|h3| <= 0.15`` and ``|h4| <= 0.10``. Each entry is the dict returned by
+#: ``measure_proxy_to_gh``: ``slope``, ``median_ratio``, ``ratio_std``,
+#: ``n_truths``, ``outliers``. Apply ``median_ratio`` in practice because it
+#: is robust to ``cold_disk_component``, where proxy and GH coefficient have
+#: opposite signs. Regenerate with ``measure_proxy_to_gh`` if the truth
+#: library or grid changes, and do not extrapolate outside the amplitude
+#: envelope. ``kurtosis_pct_to_h4`` rests on 5 ratio-eligible truths whereas
+#: ``skew_pct_to_h3`` rests on only 3 (including ``cold_disk_component``), so
+#: the h3 ratio is less tightly constrained than h4.
 PROXY_TO_GH = {
     "skew_pct_to_h3": {
         "slope": 1.1994649694543449,
@@ -368,22 +360,11 @@ OMEGACAT = ObservingProfile(
     rotation_span=10.0,
 )
 
-#: What the production MUSE notebook actually produces, measured 2026-09-01
-#: by replaying ``muse_veldist.ipynb``'s own binning call
-#: (``do_powerbin(target_capacity=140)``, cell_width=15, 163 bins) on the real
-#: catalogue. ``OMEGACAT`` above is the hand-picked stand-in it replaces.
-#:
-#: Every scalar that differs, differs in the same direction -- the hand-picked
-#: profile understates the real spread:
-#:   rotation_span  10.0  -> 17.9  (1.8x; this one enters grid_width directly)
-#:   err_median      2.5  ->  4.0  (1.6x)
-#:   err_log_sigma   0.4  ->  0.62 (1.55x; the error tail is much heavier)
-#: The dispersion range is the exception: measured 10.4-20.0 is NARROWER than
-#: the assumed 7.0-22.0, so the assumed grid was wide enough there by luck.
-#:
-#: rotation_span is the full ptp of the per-bin mean velocity, not the 5-95
-#: span (13.8): the grid has to hold the worst bin, and a percentile range
-#: discards exactly the tail that defines it.
+#: Measured oMEGACat MUSE line-of-sight profile (163 spatial bins, median 152
+#: stars/bin). Compared with the earlier hand-typed ``OMEGACAT`` estimate,
+#: the measured catalogue has a larger rotation span (17.9 vs 10.0 km/s),
+#: larger median error (4.0 vs 2.5 km/s), broader error tail (0.62 vs 0.4),
+#: and a narrower dispersion range (10.37-20.01 vs 7.0-22.0 km/s).
 OMEGACAT_MEASURED = ObservingProfile(
     name="oMEGACat_measured",
     n_stars=152,
@@ -767,12 +748,11 @@ def calibrate(
     """Fit mock realisations of each truth and measure coverage and
     efficiency.
 
-    ``sigma`` defaults to the widest LOSVD in the profile. **Run it at
-    ``profile.sigma_min`` as well.** With the original hand-typed omega Cen
-    profile (7-22 km/s), err/sigma ran from 0.11 to 0.36 and the informative
-    fraction of bins from 95% to 30%, so a regularisation tuned at one end
-    need not be calibrated at the other; the narrowest bins sat in the
-    dwarf-spheroidal regime (Amorisco & Evans 2012 give 0.33 for Sculptor).
+    ``sigma`` defaults to ``profile.sigma_max``; run at ``profile.sigma_min``
+    as well because ``err / sigma`` and the informative fraction of bins vary
+    across a cluster field. ``prior`` defaults to ``"gaussian_core"`` for
+    historical calibration comparability (pass ``prior="gg_core"`` to evaluate
+    the solver default).
     """
     from veldist.veldist import KinematicSolver
     from veldist.analysis import compute_summary
@@ -816,8 +796,8 @@ def calibrate(
 
 
 #: Metrics tracked by the recovery curve. ``v_mean`` and ``sigma`` are the
-#: gating pair per ``TASKS.md``; the shape metrics are reported for interest
-#: and are expected to need far more information before they calibrate.
+#: primary calibrated pair; ``skewness`` and ``kurtosis`` are reported for
+#: diagnostic comparison.
 RECOVERY_METRICS = ["v_mean", "sigma", "skewness", "kurtosis"]
 
 
@@ -1020,7 +1000,9 @@ def recovery_curve(
         Mock realisations per (ivar, truth) cell.
     seed : int
     num_warmup, num_samples, prior
-        Passed to ``KinematicSolver.run``.
+        Passed to ``KinematicSolver.run``. ``prior`` defaults to
+        ``"gaussian_core"`` for historical calibration comparability (pass
+        ``prior="gg_core"`` to evaluate the solver default).
 
     Returns
     -------
@@ -1197,7 +1179,7 @@ def measure_proxy_to_gh(truths, sigma, n_bins, grid_width, max_h3=0.15, max_h4=0
     names_kurt, proxies_kurt, gh4 = [], [], []
     for t in truths:
         pdf, _ = t.scaled(sigma)
-        # Cell mass, not density at the centre (CLAUDE.md invariant): 2-point Gauss-Legendre.
+        # Cell mass (2-point Gauss-Legendre), not density at bin centres.
         off = 0.5 * (edges[1] - edges[0]) / np.sqrt(3.0)
         mass = np.asarray(pdf(centers - off), dtype=float) + np.asarray(pdf(centers + off), dtype=float)
         mass = mass / mass.sum()

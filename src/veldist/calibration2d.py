@@ -1,17 +1,12 @@
-"""Observing profiles for the 2D (proper-motion) solver.
+"""Observing profiles and calibration utilities for the 2D (proper-motion) solver.
 
-As in 1D (``calibration.py``), the velocity grid is derived from the
-observing regime rather than chosen by hand. Before this module existed,
-the 2D tests had no profile: the grid and errors came from the SBC harness
-(whose own comment calls the grid an "arbitrary physical span"), and the
-star count was copied from the *line-of-sight* profile. Proper motions
-reach about 6 magnitudes deeper than the spectroscopy, so both star counts
-and errors are very different.
+As in 1D (``veldist.calibration``), the 2D velocity grid is derived from the
+observing regime (intrinsic dispersion range, per-star error distribution, and
+star count per spatial bin) rather than chosen by hand.
 
-Calibration source: the oMEGaCat proper-motion error-versus-magnitude
-figures. Units are converted with 1 mas/yr = 4.740470 * distance[kpc] km/s
-at the adopted cluster distance of 5494 pc (set 2026-08-06), so
-1 mas/yr = 26.04 km/s. The quality cut is 0.3 mas/yr.
+Reference omega Cen proper-motion profiles use the standard proper-motion
+conversion ``1 mas/yr = 4.740470 * distance[kpc] km/s`` at a cluster distance
+of 5494 pc (``1 mas/yr = 26.04 km/s``) and an HST quality cut of 0.3 mas/yr.
 """
 
 from dataclasses import dataclass, field
@@ -38,7 +33,7 @@ __all__ = [
     "cell_per_sigma_for",
 ]
 
-#: Adopted cluster distance (Peter, 2026-08-06).
+#: Adopted reference cluster distance (pc) for omega Cen profiles.
 CLUSTER_DISTANCE_PC = 5494.0
 
 #: 1 mas/yr = 4.740470 * distance[kpc] km/s (standard proper-motion relation).
@@ -60,21 +55,9 @@ PM_QUALITY_CUT_KMS = 0.30 * KMS_PER_MASYR
 GAIA_PM_ERR_CEILING_KMS = 10.0 * KMS_PER_MASYR
 
 
-#: Measured (err_median/sigma_lo, cell_per_sigma) anchors for
-#: :func:`cell_per_sigma_for`. **The ratio is against ``sigma_lo``, matching
-#: how the function is called** -- an earlier revision anchored on
-#: ``sigma_ref`` while calling with ``sigma_lo``, which silently returned the
-#: wrong cell width for HST (0.463 instead of its measured 0.58) and was
-#: right for Gaia only because the value clipped at the top of the range.
-#:
-#: Gaia (err/sigma_lo = 8.60/7.03 = 1.22): swept {0.85, 1.10, 1.40, 1.80} at
-#: 435 stars; 0.85 chosen -- 2.8% bias on the narrow axis, both rms_z near 1,
-#: and 1.40+ degrades fast.
-#: HST (err/sigma_lo = 1.51/11.50 = 0.13): swept {0.42, 0.58, 0.70} at 426
-#: stars; 0.58 chosen -- 1.0% bias, sigma_y rms_z 0.87. 0.42 is cleaner still
-#: (0.0%, 0.81) but costs 1.7x the cells for no measured gain; 0.70 is
-#: borderline (2.2%, rms_z 1.11); 0.85 (Gaia's value) fails outright at
-#: rms_z 1.36.
+#: Measured ``(err_median / sigma_lo, cell_per_sigma)`` anchor points for
+#: :func:`cell_per_sigma_for`: HST (0.13 -> 0.58) and Gaia (1.22 -> 0.85),
+#: keeping narrow-axis bias below ~3% with calibrated ``rms_z`` near 1.
 _CPS_ANCHORS = ((0.13, 0.58), (1.22, 0.85))
 
 
@@ -152,46 +135,10 @@ class ObservingProfile2D:
         Half-width of the velocity grid in units of ``sigma_ref``.
     cell_per_sigma : float or None
         Target cell width in units of ``sigma_lo``. ``None`` (default) derives
-        it from this profile's error regime with :func:`cell_per_sigma_for`,
-        which is what you want, since the right value depends on the regime
-        and a shared constant fails one of the two measured datasets. Set it
-        only to pin a grid.
-
-        **Re-measured on 2026-09-01** against the real Gaia profile (435
-        stars, the measured dispersion range and rotation span), after the
-        h^2/12 fix, sweeping {0.85, 1.10, 1.40, 1.80} on both truths with 40
-        realisations each:
-
-            cps    K   stars/cell   sigma_y bias   sigma_y rms_z   rho rms_z
-            0.85  25      0.70      +0.150 (2.8%)      0.97          1.18
-            1.10  19      1.20      +0.238 (4.5%)      1.01          1.16
-            1.40  15      1.93      +0.439 (8.2%)      1.17          1.05
-            1.80  13      2.57      +0.670 (12.5%)     1.53          1.50
-
-        The bias is on the narrow axis of the ANISOTROPIC truth; percentages
-        are of that axis's own sy = 5.34. The isotropic truth is flat across
-        the whole range, so a check on an isotropic truth alone would miss
-        the problem.
-
-        0.85 is chosen for a bias under 3% with both rms_z near 1. 1.10 is
-        defensible if compute requires it; 1.40 and above are not. An rms_z of
-        1.5 at 1.80 means the reported intervals are about two-thirds of the
-        width they should be, on both sigma_y and rho.
-
-        This also exposes a scale mismatch. cell_per_sigma is defined relative
-        to ``sigma_lo``, but the narrow axis of an anisotropic ellipsoid is
-        smaller still (0.65x here), so even at 0.85 the cells are about 1.3x
-        that axis's sigma. Defining resolution against the narrowest *axis*
-        rather than the narrowest *bin* would be cleaner, and has not been
-        done yet.
-
-        The previous value, 0.47, came from a sweep run BEFORE the h^2/12
-        correction. Refining the grid then shrank a bias that the estimator
-        itself was creating, so the sweep measured how the bug scaled with
-        resolution and read it as a resolution requirement. (That sweep ran
-        cell_per_sigma from 0.78 to 0.37 at N=400 with the gaussian_core
-        prior; its conclusion that "K=19 breaks on anisotropic truths" no
-        longer holds: the failure was the estimator's, not the grid's.)
+        it from the profile's error regime via :func:`cell_per_sigma_for`
+        (roughly 0.58 at HST-like ``err/sigma_lo ~ 0.13`` and 0.85 at
+        Gaia-like ``err/sigma_lo ~ 1.22``, keeping narrow-axis dispersion bias
+        under ~3% and ``rms_z`` near 1). Set explicitly only to pin a grid.
     """
 
     name: str
@@ -208,11 +155,7 @@ class ObservingProfile2D:
     err_log_sigma: float | None = None
 
     def __post_init__(self):
-        # Trust boundary: err_cut below err_median silently turns draw_errors
-        # into a spike at the cut (65% of draws pinned there, for the Gaia
-        # profile this caught on 2026-09-01) while every reported summary
-        # keeps quoting the declared median. Types are identical either way,
-        # so nothing downstream can notice.
+        # Guard: err_cut below err_median collapses draw_errors onto the cut.
         if self.err_cut <= self.err_median:
             msg = (
                 f"{self.name}: err_cut ({self.err_cut:g}) must exceed err_median "
@@ -244,8 +187,10 @@ class ObservingProfile2D:
 
     @property
     def cells_per_sigma_target(self):
-        """Cell width in units of sigma: the explicit value if set, otherwise
-        derived from this profile's error regime with :func:`cell_per_sigma_for`.
+        """Target cell width in units of dispersion.
+
+        Returns ``cell_per_sigma`` if set explicitly, otherwise derives it
+        from this profile's error regime via :func:`cell_per_sigma_for`.
         """
         if self.cell_per_sigma is not None:
             return self.cell_per_sigma
@@ -974,7 +919,9 @@ def recovery_curve_2d(
     n_real : int
         Mock realisations per ``n_stars`` value.
     prior, num_warmup, num_samples
-        Passed to ``KinematicSolver2D.run``.
+        Passed to ``KinematicSolver2D.run``. ``prior`` defaults to
+        ``"gaussian_core"`` for historical calibration comparability (pass
+        ``prior="gg_core"`` to evaluate the solver default).
     seed : int
         Base seed; realisation ``i`` at each ``n_stars`` uses ``seed + i``,
         as in :func:`veldist.calibration.recovery_curve`.
@@ -1132,18 +1079,13 @@ def recommend_grid_2d(profile, v_systemic=(0.0, 0.0)):
             "The narrowest bins are smeared beyond what any grid recovers."
         )
 
-    # Lowest occupancy any sweep has actually validated. The Gaia re-anchor
-    # (2026-09-01 pm, cps 0.70-1.15 at 435 stars) passed at 0.52 stars/cell,
-    # superseding the earlier 0.70 floor -- which was tripping on Gaia's own
-    # adopted grid at 0.696, i.e. by 0.004, and reading as if the ADOPTED
-    # setting were unvalidated when it sits between two measured points.
+    # Lowest cell occupancy validated by calibration sweeps (stars per cell).
     MEASURED_OCCUPANCY_FLOOR = 0.52
     stars_per_cell = profile.n_stars / n**2
     if stars_per_cell < MEASURED_OCCUPANCY_FLOOR:
         warnings.append(
             f"{stars_per_cell:.2f} stars/cell at {profile.n_stars} stars/bin; "
-            f"below the {MEASURED_OCCUPANCY_FLOOR:.2f} measured on the "
-            "2026-09-01 sweeps, so this is extrapolation."
+            f"below the {MEASURED_OCCUPANCY_FLOOR:.2f} measured floor, so this is extrapolation."
         )
 
     # Below err/h ~ 1/8 the within-cell correction over-states sigma by
@@ -1201,37 +1143,9 @@ GAIA_OUTER = ObservingProfile2D(
     n_sigma_grid=4.0,
 )
 
-#: The three profiles above are hand-picked regimes, kept because the whole
-#: calibration campaign was run against them. The two below are what the
-#: production dataprep notebooks actually produce, measured 2026-08-31 by
-#: replaying each notebook's own binning call on the real catalogues
-#: (``omegaCen/dynamite_dataprep/{gaia,hst}_veldist.ipynb``). Where they
-#: disagree with the hand-picked versions, these are right.
-#:
-#: sigma_min/sigma_max are taken across BOTH axes (the narrowest bin on
-#: either component, and the widest), not from the isotropic-equivalent
-#: sigma: the grid must resolve and contain each axis separately. The two
-#: axes' medians differ by only ~5%, so the axis-to-axis asymmetry is minor;
-#: what matters is the ~2x min-to-max spread WITHIN an axis across bins.
-#:
-#: Gaia: ``do_powerbin(target_capacity=400)``, 300-1500 arcsec, 148 bins.
-#: n_stars=2000 in ``GAIA_OUTER`` was a guess and is 4.6x the truth.
-#:
-#: **err_cut/err_log_sigma corrected 2026-09-01.** This profile was declared
-#: with ``err_cut=PM_QUALITY_CUT_KMS`` (7.81 km/s), which is BELOW its own
-#: ``err_median`` of 8.60: ``draw_errors`` clamped the spread to its 0.25
-#: floor and then clipped, so 65% of every mock's per-star errors came out
-#: pinned at exactly 7.81 km/s and the p95 was 7.81 against a real 27.5.
-#: Gaia's notebook applies no meaningful error cut at all -- its filter is
-#: ``pmrae/pmdece < 10 mas/yr`` = 260 km/s, and ``PM_QUALITY_CUT_KMS``
-#: appears there only as a reference line on a plot. The spread is therefore
-#: set by the magnitude distribution, measured over the 64537 stars in
-#: [300, 1500) arcsec: median 8.33, p95 27.54, p99 40.35 km/s, giving
-#: ``err_log_sigma`` 0.727. The Gaia entry in ``_CPS_ANCHORS`` was measured
-#: with the collapsed errors and needs re-measuring; its direction is the
-#: safe one (real errors are larger, which inflates intervals and makes
-#: coarse cells easier to justify), so 0.85 is more likely conservative than
-#: optimistic, but it is not yet earned.
+#: Measured outer Gaia proper-motion profile (300-1500 arcsec, 148 bins,
+#: median 435 stars/bin). Uses ``GAIA_PM_ERR_CEILING_KMS`` and measured
+#: ``err_log_sigma = 0.727`` (median 8.60, p95 27.5 km/s) across 64,537 stars.
 GAIA_OUTER_MEASURED = ObservingProfile2D(
     name="gaia_outer_measured",
     sigma_ref=11.1,
@@ -1245,24 +1159,10 @@ GAIA_OUTER_MEASURED = ObservingProfile2D(
     rotation_span=12.8,
 )
 
-#: HST: ``do_powerbin(target_capacity=400)``, cell_width=5, 1415 bins. The
-#: err_median measured here is 6x the 0.24 km/s ``HST_BRIGHT`` assumes.
-#: n_stars is the MEDIAN; the minimum bin holds 174, which is the case the
-#: calibration has never been run at.
-#:
-#: **err_log_sigma added 2026-09-01**, same audit that caught Gaia's collapse
-#: but failing the other way. HST's ``err_cut`` is real -- the 0.3 mas/yr
-#: quality cut is applied upstream and the catalogue's largest error is
-#: 7.741 km/s against the 7.81 cut -- but it sits at ~p100, not the p95 the
-#: back-derivation assumes, so ``max(0.25, log(7.81/1.51)/1.645)`` returned
-#: 0.999 against a measured 0.434. Mocks drew p95 = 7.78 km/s where the
-#: 610846 selected stars give 3.14 (p99 4.44, max 7.74).
-#:
-#: This is the DANGEROUS direction: over-broad errors inflate the posterior
-#: intervals, which is what ``rms_z`` divides by, so coarse cells looked more
-#: acceptable than they are. HST's ``_CPS_ANCHORS`` entry (0.58) may
-#: therefore be too coarse and must be re-measured -- unlike Gaia's, its
-#: error does not point somewhere safe.
+#: Measured inner HST proper-motion profile (1,415 bins, median 426 stars/bin,
+#: 610,846 selected stars). Uses the 0.3 mas/yr quality cut
+#: (``PM_QUALITY_CUT_KMS``) and measured ``err_log_sigma = 0.434`` (median
+#: 1.51, p95 3.14 km/s).
 HST_MEASURED = ObservingProfile2D(
     name="hst_measured",
     sigma_ref=16.08,

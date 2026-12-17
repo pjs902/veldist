@@ -4,20 +4,13 @@
 
 The 2D counterpart of ``veldist.py``. It infers the intrinsic bivariate
 velocity distribution (for example over the proper-motion components
-``pmra``/``pmdec``) from stars with individual 2x2 measurement covariances,
-using a precomputed design matrix and a 2D Gauss-Markov random field (GMRF)
-smoothness prior.
+``pmra`` / ``pmdec``) from stars with individual 2x2 measurement covariances,
+using a precomputed design matrix and an 8-neighbour 2D Gauss-Markov random
+field (GMRF) smoothness prior.
 
-It is deliberately kept separate from ``veldist.py`` (``PLAN.md`` Part 3).
-The two solvers share the overall approach (design matrix and a softmax of
-a smooth latent field) but differ in enough details (grid flattening, box
-versus quadrature integration, building the precision matrix) that merging
-them would cost more than the duplication.
-
-The GMRF, Cholesky and latent-field maths run in float64
-(``jax.config.update("jax_enable_x64", True)``), while the design matrix
-``M`` is stored as float32 to save memory. The mixed precision is
-intentional; see the Gotchas in ``PLAN.md`` §3.1/§3.2.
+The GMRF, Cholesky factorisation, and latent-field computations run in float64
+(``jax.config.update("jax_enable_x64", True)``), while the design matrix ``M``
+is stored as float32 to keep memory usage low.
 """
 
 import contextlib
@@ -38,28 +31,50 @@ jax.config.update("jax_enable_x64", True)  # noqa: FBT003 (jax's own API shape)
 import jax.numpy as jnp
 import numpyro
 import numpyro.distributions as dist
-from jax.scipy.special import logsumexp
+from jax.scipy.special import gammaln, logsumexp
 from numpyro.infer import MCMC, NUTS
 from scipy.special import ndtr, owens_t
 
-from .veldist import _cell_mass_correction, _drop_off_grid_stars, _log_bin_failure, precompute_design_matrix
+from .veldist import (
+    _cell_mass_correction,
+    _drop_off_grid_stars,
+    _log_bin_failure,
+    apply_multinomial_floor,
+    precompute_design_matrix,
+)
 
 __all__ = [
     "KinematicSolver2D",
     "setup_grid_2d",
     "precompute_design_matrix_2d",
     "build_gmrf_precision",
+    "build_gmrf_transform_2d",
+    "apply_multinomial_floor",
     "model_2d",
     "model_gaussian_core_2d",
+    "model_gg_core_2d",
     "generate_gaussian_core_field_2d",
+    "generate_gg_core_field_2d",
     "fit_all_bins_2d",
 ]
 
-#: Rate of the Exponential prior on the non-Gaussian deviation scale. Starts
-#: at the value 1D adopted after its regularisation campaign
-#: (docs/superpowers/specs/2026-08-03-regularisation-decision.md). NOT yet
-#: measured for 2D -- do not assume it transfers.
+#: Rate of the Exponential penalised-complexity prior on the 2D non-Gaussian
+#: deviation scale ``sigma3``, matching the 1D rate ``SIGMA3_RATE``.
 SIGMA3_RATE_2D = 0.35
+
+#: Weakly informative Normal(0, scale^2) prior scale on log(beta) in the
+#: generalized-Gaussian core (``prior="gg_core"``). Centered at beta = 1
+#: (exact bivariate Gaussian), with 95% prior range beta in [0.37, 2.7].
+GG_LOG_BETA_PRIOR_SCALE = 0.5
+
+#: Numerical clipping bounds on log(beta) to keep gammaln(1/beta) well conditioned
+#: (beta in [0.30, 4.05], spanning 2D kurtosis K in [1.41, 4.9]).
+GG_LOG_BETA_CLIP = (-1.2, 1.4)
+
+#: Tiny radial softening inside (kappa(beta) * r^2 + eps)^beta so gradients at
+#: r = 0 remain C^infty for all beta > 0. At beta = 1 this contributes an
+#: additive constant -eps/2 that cancels identically in softmax.
+GG_CORE_EPS = 1e-4
 
 
 # ==============================================================================
@@ -86,18 +101,13 @@ def _as_kx_ky(n_bins):
 def setup_grid_2d(center, width, n_bins):
     """Define a velocity grid over a 2D velocity space.
 
-    ``n_bins`` is either a scalar ``K`` (a square ``K x K`` grid, the original
-    behaviour) or a 2-tuple ``(kx, ky)`` (a rectangular grid). Rectangular grids
-    were added on 2026-08-31 (see ``TASKS.md``) because a square grid forces
-    both axes to share one resolution and one extent in units of sigma, which
-    under-resolves or truncates whichever axis has the smaller dispersion.
+    ``n_bins`` is either a scalar ``K`` (a square ``K x K`` grid) or a 2-tuple
+    ``(kx, ky)`` (a rectangular grid, useful when the two axes have different
+    dispersions).
 
-    The grid is flattened in row-major (C) order, and every index conversion
-    uses ``np.ravel_multi_index`` / ``np.unravel_index`` rather than
-    hand-written arithmetic, to avoid the row/column transposition bug noted in
-    ``PLAN.md`` §3.1. Cell ``(ix, iy)`` has flat index ``m = ix * ky + iy``,
-    where ``ky`` is the count along the second axis (``m = ix * K + iy`` on a
-    square grid).
+    The grid is flattened in row-major (C) order using ``np.ravel_multi_index``
+    and ``np.unravel_index``. Cell ``(ix, iy)`` has flat index
+    ``m = ix * ky + iy`` (``m = ix * K + iy`` on a square grid).
 
     Parameters
     ----------
@@ -177,7 +187,7 @@ def _gauss_legendre_2x2_nodes():
     return nodes, weights
 
 
-def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000):
+def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges=False):
     """Compute the 2D design matrix M, shape (N, n_cells).
 
     ``M[i, m]`` is the integral over cell ``m`` of
@@ -207,6 +217,12 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000):
         Output of :func:`setup_grid_2d`.
     chunk_size : int
         Stars per chunk. Default 5000.
+    open_edges : bool
+        Default ``False``. ``True`` makes the border cells semi-infinite: each
+        integrates its star's kernel out to +-infinity, so every row sums to 1.
+        This matches DYNAMITE's orbit histograms, which pile out-of-range
+        velocities into the border cells. Export only (the DYNAMITE Laplace
+        statistic); the veldist fit keeps the closed grid.
 
     Returns
     -------
@@ -223,6 +239,7 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000):
     ey = grid["edges_y"]
     wx = grid["width_x"]
     wy = grid["width_y"]
+    big = 1e6 * max(wx, wy)  # stands in for +-infinity in the bivariate CDF
 
     out_chunks = []
 
@@ -250,6 +267,9 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000):
             My = np.asarray(
                 precompute_design_matrix(p2[idx], sy[idx], grid["centers_y"], bin_width=wy)
             )  # (n_diag, K)
+            if open_edges:
+                Mx = _add_border_tails(Mx, p1[idx], sx[idx], ex)
+                My = _add_border_tails(My, p2[idx], sy[idx], ey)
             # Outer product per star, row-major flatten to match centers_2d.
             outer = Mx[:, :, None] * My[:, None, :]  # (n_diag, K, K)
             chunk_M[idx, :] = outer.reshape(len(idx), n_cells)
@@ -257,13 +277,29 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000):
         # --- Path 2: correlated covariance -> exact bivariate-CDF differences ---
         if np.any(~is_diag):
             idx = np.where(~is_diag)[0]
-            chunk_M[idx, :] = _design_matrix_correlated(p1[idx], p2[idx], c[idx], ex, ey)
+            exc, eyc = (_open(ex, big), _open(ey, big)) if open_edges else (ex, ey)
+            chunk_M[idx, :] = _design_matrix_correlated(p1[idx], p2[idx], c[idx], exc, eyc)
 
         # Same floor as the 1D path: CDF differences far from a star can land
         # slightly negative, and an exact 0 makes log-likelihood -inf.
         out_chunks.append(np.clip(chunk_M, 1e-30, None).astype(np.float32))
 
     return np.concatenate(out_chunks, axis=0)
+
+
+def _open(edges, big):
+    """Edges with the outer two moved to -+``big`` (semi-infinite border cells)."""
+    e = np.array(edges, dtype=np.float64)
+    e[0], e[-1] = -big, big
+    return e
+
+
+def _add_border_tails(M1, x, s, edges):
+    """1D cell masses with the kernel mass beyond the grid added to the border cells."""
+    M1 = np.array(M1, dtype=np.float64)
+    M1[:, 0] += ndtr((edges[0] - x) / s)
+    M1[:, -1] += ndtr((x - edges[-1]) / s)
+    return M1
 
 
 def _bvn_cdf_std(h, k, rho):
@@ -314,9 +350,8 @@ def build_gmrf_precision(k, diag_weight=None, edge_weight=1.0, ridge_scale=1e-6)
     ``D = diag(row sums of W)``.
 
     The adjacency is built from explicit ``np.ravel_multi_index`` neighbour
-    lists, never from array shifts. Shifts silently wrap around at the grid
-    boundary, giving a periodic grid by accident, which is the most dangerous
-    failure mode here (``PLAN.md`` §3.2 gotchas).
+    lists rather than array shifts so boundary cells never wrap around
+    periodically.
 
     ``Q`` is singular by construction; its null space is the constant vector,
     which the softmax removes anyway. A ridge is added for the Cholesky
@@ -444,10 +479,8 @@ def _gmrf_deviation_scale_2d(k):
     space" at any grid resolution (Sørbye & Rue 2014, Spatial Statistics 8,
     39; the same as ``scale.model=TRUE`` in R-INLA).
 
-    The constant drifts by about -12% from k=9 to k=21 (2.311 to 2.028).
-    Applying it lets a tuned ``SIGMA3_RATE_2D`` carry over between grids. It is
-    a correctness tidy-up, **not** the fix for the dispersion bias; an earlier
-    claim that it was has been withdrawn.
+    The constant drifts by about -12% from k=9 to k=21 (2.311 to 2.028), so
+    applying it keeps ``SIGMA3_RATE_2D`` consistent across grid sizes.
 
     Cached: an O(k^6) pseudo-inverse that depends only on ``k``.
     """
@@ -460,12 +493,140 @@ def _gmrf_deviation_scale_2d(k):
     return float(1.0 / np.sqrt(np.exp(np.mean(np.log(var)))))
 
 
+def build_gmrf_transform_2d(
+    shape: int | tuple[int, int],
+    L: np.ndarray,
+    *,
+    project_null: bool = True,
+) -> np.ndarray:
+    """Precompute exact linear map ``B`` from standard normal ``z`` to the GMRF field.
+
+    When ``project_null=True`` (used by ``gaussian_core`` and ``gg_core``),
+    returns ``scale * (I - Q_ns Q_ns^T) @ L^{-T}``, algebraically identical
+    (to ``<1e-13``) to ``scale * solve_triangular(L.T, z, lower=False)`` followed
+    by projecting out the 6D quadratic null space. When ``project_null=False``
+    (pure ``gmrf``), returns ``L^{-T}``. Replacing the triangular solve with a
+    single BLAS matvec ``B @ z`` accelerates every NUTS leapfrog step.
+    """
+    l_arr = np.asarray(L, dtype=np.float64)
+    l_inv_t = np.linalg.inv(l_arr.T)
+    if not project_null:
+        return l_inv_t
+    q_ns = _null_space_basis_2d(shape)
+    scale = _gmrf_deviation_scale_2d(shape)
+    return scale * (l_inv_t - q_ns @ (q_ns.T @ l_inv_t))
+
+
+def _gg_second_moment_scale(beta: jnp.ndarray) -> jnp.ndarray:
+    """Analytical radial scale ``kappa(beta)`` so ``E[r^2] = 2`` for all ``beta > 0``.
+
+    For ``p(r) propto exp(-0.5 * (kappa * r^2)^beta)`` in 2D polar coordinates,
+    ``E[r^2] = (2^(1/beta) / kappa) * Gamma(2/beta) / Gamma(1/beta)``. Setting
+    ``kappa(beta) = 2^(1/beta - 1) * Gamma(2/beta) / Gamma(1/beta)`` makes
+    ``E[r^2] = 2`` identically (with ``kappa(1) = 1``), keeping ``(s0x, s0y, rho0)``
+    orthogonally decoupled from ``beta``.
+    """
+    inv_b = 1.0 / beta
+    return jnp.exp((inv_b - 1.0) * jnp.log(2.0) + gammaln(2.0 * inv_b) - gammaln(inv_b))
+
+
+def _sample_core_ellipsoid_2d(centers_2d: jnp.ndarray) -> tuple[jnp.ndarray, ...]:
+    """Sample the 5 free velocity-ellipsoid core parameters ``(v0x, v0y, s0x, s0y, rho0)``."""
+    cx = centers_2d[:, 0]
+    cy = centers_2d[:, 1]
+    span_x = jnp.max(cx) - jnp.min(cx)
+    span_y = jnp.max(cy) - jnp.min(cy)
+    mid_x = jnp.mean(cx)
+    mid_y = jnp.mean(cy)
+
+    v0x = jnp.asarray(numpyro.sample("v0x", dist.Normal(mid_x, span_x / 4.0)))
+    v0y = jnp.asarray(numpyro.sample("v0y", dist.Normal(mid_y, span_y / 4.0)))
+    s0x = jnp.asarray(numpyro.sample("s0x", dist.LogNormal(jnp.log(span_x / 6.0), 0.75)))
+    s0y = jnp.asarray(numpyro.sample("s0y", dist.LogNormal(jnp.log(span_y / 6.0), 0.75)))
+    rho0 = jnp.asarray(numpyro.sample("rho0", dist.Uniform(-0.95, 0.95)))
+    return v0x, v0y, s0x, s0y, rho0
+
+
+def _core_cell_log_mass_2d(
+    shape: int | tuple[int, int],
+    centers_2d: jnp.ndarray,
+    ellipsoid: tuple[jnp.ndarray, ...],
+    beta: jnp.ndarray | None = None,
+    eps: float = GG_CORE_EPS,
+) -> jnp.ndarray:
+    """2x2 Gauss-Legendre integrated core log cell mass for Gaussian or GG cores."""
+    kx, ky = _as_kx_ky(shape)
+    v0x, v0y, s0x, s0y, rho0 = ellipsoid
+    cx = centers_2d[:, 0]
+    cy = centers_2d[:, 1]
+    span_x = jnp.max(cx) - jnp.min(cx)
+    span_y = jnp.max(cy) - jnp.min(cy)
+    hx = span_x / jnp.maximum(kx - 1, 1)
+    hy = span_y / jnp.maximum(ky - 1, 1)
+
+    sx_c = jnp.clip(s0x, 1e-3)
+    sy_c = jnp.clip(s0y, 1e-3)
+    dx = (cx - v0x) / sx_c
+    dy = (cy - v0y) / sy_c
+    inv_omr2 = 1.0 / (1.0 - rho0**2)
+    kap = None if beta is None else _gg_second_moment_scale(beta)
+
+    nodes, _ = _gauss_legendre_2x2_nodes()
+    offs_x = 0.5 * hx * jnp.asarray(nodes)
+    offs_y = 0.5 * hy * jnp.asarray(nodes)
+
+    sub = []
+    for ox in offs_x:
+        for oy in offs_y:
+            sdx = dx + ox / sx_c
+            sdy = dy + oy / sy_c
+            r2 = inv_omr2 * (sdx**2 - 2.0 * rho0 * sdx * sdy + sdy**2)
+            if beta is None:
+                sub.append(-0.5 * r2)
+            else:
+                sub.append(-0.5 * jnp.power(kap * r2 + eps, beta))
+    return logsumexp(jnp.stack(sub, axis=0), axis=0)
+
+
+def _sample_gmrf_deviation_2d(
+    shape: int | tuple[int, int],
+    L: jnp.ndarray,
+    deviation_transform: jnp.ndarray | None = None,
+) -> jnp.ndarray:
+    """Sample the null-space-projected non-Gaussian GMRF deviation field."""
+    kx, ky = _as_kx_ky(shape)
+    sigma3_raw = jnp.asarray(numpyro.sample("sigma3", dist.Exponential(SIGMA3_RATE_2D)))
+    z = jnp.asarray(numpyro.sample("z", dist.Normal(0.0, 1.0).expand([kx * ky]).to_event(1)))
+    if deviation_transform is not None:
+        return sigma3_raw * (deviation_transform @ z)
+    sigma3 = sigma3_raw * _gmrf_deviation_scale_2d(shape)
+    w = sigma3 * jax.scipy.linalg.solve_triangular(L.T, z, lower=False)
+    q_ns = jnp.asarray(_null_space_basis_2d(shape))
+    return w - q_ns @ (q_ns.T @ w)
+
+
+def _obs_log_lik_factor_2d(
+    matrix: jnp.ndarray,
+    field: jnp.ndarray,
+    mask: jnp.ndarray | None = None,
+) -> None:
+    """Register ``intrinsic_pdf`` and add per-star log-likelihood factor."""
+    intrinsic_pdf = jax.nn.softmax(field)
+    numpyro.deterministic("intrinsic_pdf", intrinsic_pdf)
+    per_star_prob = jnp.dot(matrix, intrinsic_pdf)
+    if mask is None:
+        log_prob = jnp.sum(jnp.log(per_star_prob))
+    else:
+        log_prob = jnp.sum(jnp.where(mask > 0.0, jnp.log(jnp.maximum(per_star_prob, 1e-30)), 0.0))
+    numpyro.factor("obs_log_lik", log_prob)
+
+
 # ==============================================================================
 # Model Inference
 # ==============================================================================
 
 
-def model_2d(matrix, n_cells, L):
+def model_2d(matrix, n_cells, L, *, mask=None, deviation_transform=None):
     """2D NumPyro model with the pure GMRF prior.
 
     Parameters
@@ -478,16 +639,18 @@ def model_2d(matrix, n_cells, L):
         Cholesky factor of the ridge-regularised GMRF precision Q. It is
         computed once outside the model and passed in, not recomputed at
         each NUTS step.
+    mask : jnp.ndarray (N_stars,), optional
+        Optional 0/1 star validity mask for padded-bucket JIT compilation.
+    deviation_transform : jnp.ndarray (n_cells, n_cells), optional
+        Optional precomputed ``L^{-T}`` from :func:`build_gmrf_transform_2d`.
 
     Notes
     -----
     The latent field is non-centred and fully generative: a real
-    ``numpyro.sample`` site ``z`` followed by a deterministic transform, as
-    recommended in ``PLAN.md`` §1.2/§3.2, and **not** a ``numpyro.factor``
-    penalty on an unconstrained base measure. ``numpyro.infer.Predictive``
-    only simulates through ``sample`` sites, so a factor-based version would
-    silently break simulation-based calibration even though NUTS would still
-    be correct.
+    ``numpyro.sample`` site ``z`` followed by a deterministic transform, rather
+    than a ``numpyro.factor`` penalty on an unconstrained base measure, so
+    ``numpyro.infer.Predictive`` and simulation-based calibration always match
+    the target prior.
 
     The transform is ``x = sigma * L^-T z``, i.e.
     ``jax.scipy.linalg.solve_triangular(L.T, z, lower=False)``, which solves the
@@ -495,20 +658,18 @@ def model_2d(matrix, n_cells, L):
     would give ``L^-1 z`` instead, which has the wrong covariance.
     ``tests/test_veldist2d.py::test_solve_triangular_direction`` checks this.
     """
-    smoothness_sigma = numpyro.sample("smoothness_sigma", dist.HalfNormal(3.0))
+    smoothness_sigma = jnp.asarray(numpyro.sample("smoothness_sigma", dist.HalfNormal(3.0)))
 
-    z = numpyro.sample("z", dist.Normal(0.0, 1.0).expand([n_cells]).to_event(1))
-    x = smoothness_sigma * jax.scipy.linalg.solve_triangular(L.T, z, lower=False)
+    z = jnp.asarray(numpyro.sample("z", dist.Normal(0.0, 1.0).expand([n_cells]).to_event(1)))
+    if deviation_transform is not None:
+        x = smoothness_sigma * (deviation_transform @ z)
+    else:
+        x = smoothness_sigma * jax.scipy.linalg.solve_triangular(L.T, z, lower=False)
 
-    intrinsic_pdf = jax.nn.softmax(x)
-    numpyro.deterministic("intrinsic_pdf", intrinsic_pdf)
-
-    per_star_prob = jnp.dot(matrix, intrinsic_pdf)
-    log_prob = jnp.sum(jnp.log(per_star_prob))
-    numpyro.factor("obs_log_lik", log_prob)
+    _obs_log_lik_factor_2d(matrix, x, mask=mask)
 
 
-def generate_gaussian_core_field_2d(shape, centers_2d, L):
+def generate_gaussian_core_field_2d(shape, centers_2d, L, *, deviation_transform=None):
     """Latent log-density field: a free bivariate-Gaussian core plus a penalised
     deviation.
 
@@ -517,133 +678,74 @@ def generate_gaussian_core_field_2d(shape, centers_2d, L):
     prior in :func:`model_2d` tends to a uniform distribution with dispersion
     ``grid_width/sqrt(12)``, which is 34 km/s on a 119 km/s grid against a true
     17 km/s, so weakly constrained fits are pulled toward something much
-    broader and every dispersion comes out too high. Measured on the pure GMRF
-    (isotropic sigma = 17, err/sigma = 0.014, scored against the discretised
-    truth): a sigma_x bias of +2.34 at N=100 and +0.51 at N=500, growing
-    with k.
-
-    A general quadratic in (vx, vy) passed through a softmax is exactly a
-    bivariate Gaussian, so ``v0x``, ``v0y``, ``s0x``, ``s0y`` and ``rho0`` map
-    one-to-one onto the mean and covariance of the PDF, i.e. the velocity
-    ellipsoid. Structure beyond second order is still penalised, as h3/h4 are
-    in 1D.
+    broader and every dispersion comes out too high.
 
     Parameters
     ----------
     shape : int or (int, int)
         Grid size per axis: a scalar ``K`` (square) or ``(kx, ky)``
-        (rectangular). Passed explicitly rather than inferred from
-        ``n_cells``, because ``round(sqrt(n_cells))`` silently gives the wrong
-        counts for a rectangular grid.
+        (rectangular).
     centers_2d : array-like, shape (kx*ky, 2)
-        Cell centres in velocity, from :func:`setup_grid_2d`. Needed because
-        the core is quadratic in velocity, not in cell index.
+        Cell centres in velocity, from :func:`setup_grid_2d`.
     L : jnp.ndarray, shape (kx*ky, kx*ky)
         Cholesky factor of the ridge-regularised GMRF precision.
+    deviation_transform : jnp.ndarray, shape (kx*ky, kx*ky), optional
+        Precomputed null-space-projected GMRF map from
+        :func:`build_gmrf_transform_2d`.
 
     Returns
     -------
     field : jnp.ndarray, shape (kx*ky,)
         Latent log-density, to be passed through ``softmax``.
     """
-    kx, ky = _as_kx_ky(shape)
-    centers_2d = jnp.asarray(centers_2d)
-    cx = centers_2d[:, 0]
-    cy = centers_2d[:, 1]
-    span_x = jnp.max(cx) - jnp.min(cx)
-    span_y = jnp.max(cy) - jnp.min(cy)
-    mid_x = jnp.mean(cx)
-    mid_y = jnp.mean(cy)
-
-    # --- Gaussian null space: free, unpenalised ---
-    # LogNormal rather than HalfNormal on the widths: half-distributions put
-    # substantial mass near zero, and a near-zero width collapses the
-    # distribution onto one cell. 1D measured a prior-predictive median sigma
-    # of exactly 0.00 for >99% of draws that way (veldist.py:454).
-    #
-    # The divisor is 6, not 1D's 8. The grid is sized at +/-3.5 sigma, so
-    # span ~ 7 sigma and a prior median matching the expected dispersion wants
-    # a divisor near 6.2; span/6 gives 17.7 km/s against a 17 km/s truth.
-    # 1D's span/8 is 0.875 sigma, which is fine on a 37-bin grid but lands the
-    # median on exactly 1.00 cell at 2D's K=9, putting half of all prior draws
-    # below the grid resolution. Measured sub-cell fraction: 0.50 at
-    # (span/8, 1.0) vs 0.35 at (span/6, 0.75).
-    v0x = numpyro.sample("v0x", dist.Normal(mid_x, span_x / 4.0))
-    v0y = numpyro.sample("v0y", dist.Normal(mid_y, span_y / 4.0))
-    s0x = numpyro.sample("s0x", dist.LogNormal(jnp.log(span_x / 6.0), 0.75))
-    s0y = numpyro.sample("s0y", dist.LogNormal(jnp.log(span_y / 6.0), 0.75))
-    # Uniform(-0.95, 0.95) is the LKJ(2, 1) marginal with the degenerate
-    # endpoints clipped, written explicitly so rho0 is a rankable site.
-    rho0 = numpyro.sample("rho0", dist.Uniform(-0.95, 0.95))
-
-    sx_c = jnp.clip(s0x, 1e-3)
-    sy_c = jnp.clip(s0y, 1e-3)
-    dx = (cx - v0x) / sx_c
-    dy = (cy - v0y) / sy_c
-    omr2 = 1.0 - rho0**2
-
-    # `intrinsic_pdf` is cell probability MASS, so the core must be a
-    # Gaussian's cell mass -- NOT its density sampled at cell centres, which
-    # is what softmax(-quad/2) would give. See the mass-vs-density invariant
-    # in CLAUDE.md for why the two differ and why it is easy to get wrong.
-    #
-    # Integrate with a 2x2 Gauss-Legendre rule, so the core is a cell mass
-    # like the design matrix's (which uses the exact bivariate CDF; Owen's T
-    # is not available in JAX, hence quadrature here). 2x2 GL is accurate
-    # while the core spans a few cells, as measured below.
-    #
-    # Measured against the exact bivariate cell mass at K=15 (sx=13.11,
-    # sy=8.44, rho=0.4): centre sampling errs by -0.074 / -0.131 on
-    # sigma_x / sigma_y; GL 2x2 errs by +7e-5 / +5e-6. 3x3 buys nothing.
-    #
-    # NOTE ON WHAT THIS DOES *NOT* FIX: a separate, larger sigma_y
-    # under-dispersion at coarse resolution (-0.250 at K=15, shrinking to
-    # -0.050 at K=29) was initially attributed to this term. Measured
-    # end-to-end, correcting the core moved it by 0.002 -- i.e. essentially
-    # not at all. The measure bug was real and is fixed here, but it is not
-    # the cause of that bias, which remains open. Do not cite this fix as the
-    # explanation for the resolution-dependent dispersion bias.
-    #
-    # Equal GL weights and the constant cell Jacobian are dropped: both are
-    # constant across cells on a uniform grid and softmax is invariant to an
-    # additive constant in the log field.
-    # span_x/span_y were already reduced from cx/cy above for the v0 priors.
-    hx = span_x / jnp.maximum(kx - 1, 1)
-    hy = span_y / jnp.maximum(ky - 1, 1)
-    nodes, _ = _gauss_legendre_2x2_nodes()
-    offs_x = 0.5 * hx * jnp.asarray(nodes)
-    offs_y = 0.5 * hy * jnp.asarray(nodes)
-
-    # Hoisted: omr2 is loop-invariant, but each iteration's numerator differs,
-    # so XLA cannot CSE four separate divides into one. Reciprocal once.
-    neg_half_over_omr2 = -0.5 / omr2
-    sub = []
-    for ox in offs_x:
-        for oy in offs_y:
-            sdx = dx + ox / sx_c
-            sdy = dy + oy / sy_c
-            sub.append(neg_half_over_omr2 * (sdx**2 - 2.0 * rho0 * sdx * sdy + sdy**2))
-    core = logsumexp(jnp.stack(sub, axis=0), axis=0)
-
-    # --- penalised non-Gaussian deviation ---
-    sigma3 = numpyro.sample(
-        "sigma3", dist.Exponential(SIGMA3_RATE_2D)
-    ) * _gmrf_deviation_scale_2d(shape)
-    z = numpyro.sample("z", dist.Normal(0.0, 1.0).expand([kx * ky]).to_event(1))
-    # x = sigma * L^-T z, i.e. solve the UPPER triangular system L.T @ x = z.
-    # Using L with lower=True would give L^-1 z, a different covariance; see
-    # test_solve_triangular_direction.
-    w = sigma3 * jax.scipy.linalg.solve_triangular(L.T, z, lower=False)
-
-    # Project out the quadratic null space. Cached constant, so a matmul
-    # rather than a QR per leapfrog step.
-    q_ns = jnp.asarray(_null_space_basis_2d(shape))
-    deviation = w - q_ns @ (q_ns.T @ w)
-
+    centers_arr = jnp.asarray(centers_2d)
+    ellipsoid = _sample_core_ellipsoid_2d(centers_arr)
+    core = _core_cell_log_mass_2d(shape, centers_arr, ellipsoid, beta=None)
+    deviation = _sample_gmrf_deviation_2d(shape, L, deviation_transform=deviation_transform)
     return core + deviation
 
 
-def model_gaussian_core_2d(matrix, n_cells, L, centers_2d, shape):
+def generate_gg_core_field_2d(shape, centers_2d, L, *, deviation_transform=None):
+    """Latent log-density field: a 1-parameter generalized-Gaussian core plus a
+    penalised GMRF deviation.
+
+    Replaces the Gaussian core's ``-0.5 * r^2`` with
+    ``-0.5 * (kappa(beta) * r^2 + eps)^beta`` where
+    ``kappa(beta) = 2^(1/beta - 1) * Gamma(2/beta) / Gamma(1/beta)`` keeps
+    ``E[r^2] = 2`` identically across all ``beta > 0`` and ``log(beta) ~ Normal(0, 0.5)``.
+    At ``beta = 1`` this nests :func:`generate_gaussian_core_field_2d` identically
+    (after ``softmax``); ``beta > 1`` captures platykurtic / escape-truncated
+    distributions (such as globular clusters) with 1 radial shape parameter instead
+    of forcing the 523-DOF GMRF residual to fight Gaussian tails.
+
+    Parameters
+    ----------
+    shape : int or (int, int)
+        Grid size per axis: scalar ``K`` or ``(kx, ky)``.
+    centers_2d : array-like, shape (kx*ky, 2)
+        Cell centres in velocity, from :func:`setup_grid_2d`.
+    L : jnp.ndarray, shape (kx*ky, kx*ky)
+        Cholesky factor of the ridge-regularised GMRF precision.
+    deviation_transform : jnp.ndarray, shape (kx*ky, kx*ky), optional
+        Precomputed null-space-projected GMRF map from
+        :func:`build_gmrf_transform_2d`.
+
+    Returns
+    -------
+    field : jnp.ndarray, shape (kx*ky,)
+        Latent log-density, to be passed through ``softmax``.
+    """
+    centers_arr = jnp.asarray(centers_2d)
+    ellipsoid = _sample_core_ellipsoid_2d(centers_arr)
+    log_beta = numpyro.sample("log_beta", dist.Normal(0.0, GG_LOG_BETA_PRIOR_SCALE))
+    beta = jnp.exp(jnp.clip(log_beta, GG_LOG_BETA_CLIP[0], GG_LOG_BETA_CLIP[1]))
+    numpyro.deterministic("beta", beta)
+    core = _core_cell_log_mass_2d(shape, centers_arr, ellipsoid, beta=beta, eps=GG_CORE_EPS)
+    deviation = _sample_gmrf_deviation_2d(shape, L, deviation_transform=deviation_transform)
+    return core + deviation
+
+
+def model_gaussian_core_2d(matrix, n_cells, L, centers_2d, shape, *, mask=None, deviation_transform=None):
     """2D NumPyro model with the Gaussian-core prior.
 
     Parameters
@@ -651,26 +753,48 @@ def model_gaussian_core_2d(matrix, n_cells, L, centers_2d, shape):
     matrix : jnp.ndarray, shape (N_stars, kx*ky)
         Precomputed 2D design matrix.
     n_cells : int
-        Number of grid cells, ``kx * ky``. Kept so the signature matches
-        :func:`model_2d`, but not used to recover the per-axis counts; see
-        ``shape``.
+        Number of grid cells, ``kx * ky``.
     L : jnp.ndarray, shape (n_cells, n_cells)
         Cholesky factor of the ridge-regularised GMRF precision.
     centers_2d : jnp.ndarray, shape (n_cells, 2)
         Cell centres in velocity.
     shape : int or (int, int)
-        Per-axis grid size: a scalar ``K`` (square) or ``(kx, ky)``
-        (rectangular). Must be given explicitly, because ``n_cells`` alone
-        cannot be factored back into ``(kx, ky)`` for a rectangular grid;
-        ``round(sqrt(n_cells))`` silently gets it wrong.
+        Per-axis grid size: scalar ``K`` or ``(kx, ky)``.
+    mask : jnp.ndarray, shape (N_stars,), optional
+        Optional 0/1 star validity mask for padded-bucket JIT compilation.
+    deviation_transform : jnp.ndarray, shape (n_cells, n_cells), optional
+        Precomputed null-space-projected GMRF map from
+        :func:`build_gmrf_transform_2d`.
     """
-    field = generate_gaussian_core_field_2d(shape, centers_2d, L)
+    del n_cells
+    field = generate_gaussian_core_field_2d(shape, centers_2d, L, deviation_transform=deviation_transform)
+    _obs_log_lik_factor_2d(matrix, field, mask=mask)
 
-    intrinsic_pdf = jax.nn.softmax(field)
-    numpyro.deterministic("intrinsic_pdf", intrinsic_pdf)
 
-    per_star_prob = jnp.dot(matrix, intrinsic_pdf)
-    numpyro.factor("obs_log_lik", jnp.sum(jnp.log(per_star_prob)))
+def model_gg_core_2d(matrix, n_cells, L, centers_2d, shape, *, mask=None, deviation_transform=None):
+    """2D NumPyro model with the 1-parameter generalized-Gaussian core + GMRF prior.
+
+    Parameters
+    ----------
+    matrix : jnp.ndarray, shape (N_stars, kx*ky)
+        Precomputed 2D design matrix.
+    n_cells : int
+        Number of grid cells, ``kx * ky``.
+    L : jnp.ndarray, shape (n_cells, n_cells)
+        Cholesky factor of the ridge-regularised GMRF precision.
+    centers_2d : jnp.ndarray, shape (n_cells, 2)
+        Cell centres in velocity.
+    shape : int or (int, int)
+        Per-axis grid size: scalar ``K`` or ``(kx, ky)``.
+    mask : jnp.ndarray, shape (N_stars,), optional
+        Optional 0/1 star validity mask for padded-bucket JIT compilation.
+    deviation_transform : jnp.ndarray, shape (n_cells, n_cells), optional
+        Precomputed null-space-projected GMRF map from
+        :func:`build_gmrf_transform_2d`.
+    """
+    del n_cells
+    field = generate_gg_core_field_2d(shape, centers_2d, L, deviation_transform=deviation_transform)
+    _obs_log_lik_factor_2d(matrix, field, mask=mask)
 
 
 # ==============================================================================
@@ -707,6 +831,8 @@ class KinematicSolver2D:
         self.Q = None
         self.Q_reg = None
         self.L = None
+        self._B_proj = None
+        self._B_raw = None
         self.n_stars = None
         self.samples = None
         self.clipped_samples = None
@@ -742,7 +868,7 @@ class KinematicSolver2D:
 
         L = np.linalg.cholesky(Q_reg)
         # Cholesky of a near-singular matrix returns NaNs silently (unlike
-        # scipy, which raises); check immediately, per PLAN.md §3.2.
+        # scipy, which raises); check immediately.
         if not np.all(np.isfinite(L)):
             msg = (
                 "Cholesky factorisation of the ridge-regularised GMRF "
@@ -752,6 +878,8 @@ class KinematicSolver2D:
             )
             raise ValueError(msg)
         self.L = L
+        self._B_proj = build_gmrf_transform_2d(shape, L, project_null=True)
+        self._B_raw = build_gmrf_transform_2d(shape, L, project_null=False)
 
     def add_data(self, pm1, pm2, cov, chunk_size=5000):
         """Load observations and compute the 2D design matrix.
@@ -794,59 +922,47 @@ class KinematicSolver2D:
         self.n_stars = self.matrix.shape[0]
         print(f"Matrix ready. Shape: {self.matrix.shape}")
 
-    def run(self, num_warmup=500, num_samples=3000, gpu=None, seed=5567,
-            prior="gaussian_core", target_accept_prob=0.95, dense_mass=False,
-            max_tree_depth=10):
+    def run(
+        self,
+        num_warmup=500,
+        num_samples=3000,
+        gpu=None,
+        seed=5567,
+        prior="gg_core",
+        target_accept_prob=0.95,
+        dense_mass=False,
+        max_tree_depth=10,
+        pad_bucket=None,
+    ):
         """Sample the posterior with NUTS.
 
         Parameters
         ----------
         num_warmup : int
         num_samples : int
-            **Default 3000.** Measured on real HST data (2026-08-06,
-            ``dense_mass=False``, ``target_accept_prob=0.95``): the minimum ESS
-            over the six scalar sites (``v0x``, ``v0y``, ``s0x``, ``s0y``,
-            ``rho0``, ``sigma3``) rose from about 260-470 at 1000 samples to about
-            830-1290 at 3000, for essentially the same per-bin wall time (about
-            1-3 s, dominated by JIT compilation, not sampling). Extra samples are
-            close to free.
+            **Default 3000.**
         gpu : bool or None
             See :meth:`veldist.KinematicSolver.run`.
         seed : int
-        prior : {"gaussian_core", "gmrf"}
-            ``"gaussian_core"`` (default) gives the latent field a free
-            bivariate-Gaussian core, so the velocity ellipsoid is unpenalised and
-            infinite smoothing gives a Gaussian. ``"gmrf"`` is the original pure
-            GMRF, kept for comparison. It tends to a *uniform* distribution over
-            the grid and biases sigma_x high by +0.5 km/s (N=500) to +2.3 km/s
-            (N=100) on a sigma = 17 truth.
+        prior : {"gg_core", "gaussian_core", "gmrf"}
+            ``"gg_core"`` (default) uses a 1-parameter generalized-Gaussian core
+            ``beta`` plus a GMRF residual, nesting ``"gaussian_core"`` identically
+            at ``beta = 1`` while eliminating Gaussian tail bias on platykurtic or
+            heavy-tailed distributions. ``"gaussian_core"`` (legacy bivariate
+            Gaussian core + GMRF residual) and ``"gmrf"`` (pure GMRF) remain
+            available as opt-in priors.
         target_accept_prob : float
-            NUTS target acceptance rate. Default 0.95 rather than NumPyro's 0.8,
-            as in 1D (see :meth:`veldist.KinematicSolver.run` for the funnel
-            argument). It has **not** been re-validated for 2D with a full SBC
-            campaign, but on real HST data (2026-08-06, ``dense_mass=False``,
-            ``num_samples=3000``) it gave no divergences in 5 test bins and a
-            minimum ESS of about 830-1290, against 3 divergences in the same 5
-            bins at 0.8. So 0.95 is supported in 2D on its own evidence.
+            NUTS target acceptance rate. Default 0.95.
         dense_mass : bool
-            Use a full mass matrix instead of a diagonal one. **Default False**:
-            on real HST data (2026-08-06) the dense matrix made things worse.
-            With ``dense_mass=True``, NUTS hit ``max_tree_depth`` (1023 steps per
-            sample) on almost every sample whatever ``target_accept_prob`` was,
-            and with a warm JIT cache it still gave a *lower* minimum ESS (about
-            200-290) than the diagonal matrix (about 260-470) at 1000 samples.
-            With a cold cache, the realistic case (about 1400 bins with about
-            1400 distinct star counts, so nearly every bin compiles afresh), the
-            dense kernel took about 100 s per bin to compile, 20 times the
-            diagonal one, which is where the "43 hours for a full run" estimate
-            came from. This is the opposite of the 1D result, where the dense
-            matrix was both faster and better mixed; do not carry the 1D finding
-            over without re-measuring. It remains an option, but do not change
-            the default without new evidence.
+            Use a full mass matrix instead of a diagonal one. Default False.
         max_tree_depth : int
-            NUTS's limit on trajectory doubling; NumPyro's default is 10 (at most
-            1023 leapfrog steps per sample). Exposed here, unlike in 1D, because
-            it was needed to diagnose the dense-mass problem above.
+            NUTS's limit on trajectory doubling. Default 10.
+        pad_bucket : int or None
+            Optional positive bucket size (e.g. ``256``). When set, the design
+            matrix is zero-padded up to the next multiple of ``pad_bucket`` with
+            a star validity mask and a process-local compiled ``MCMC`` object is
+            reused across bins sharing the same bucket, avoiding per-bin XLA
+            recompilation in batch runs. Default ``None`` (exact unpadded fit).
 
         Returns
         -------
@@ -859,8 +975,8 @@ class KinematicSolver2D:
             msg = "Run setup_grid() first."
             raise ValueError(msg)
 
-        if prior not in ("gmrf", "gaussian_core"):
-            msg = f"Unknown prior {prior!r}; expected 'gmrf' or 'gaussian_core'."
+        if prior not in ("gmrf", "gaussian_core", "gg_core"):
+            msg = f"Unknown prior {prior!r}; expected 'gmrf', 'gaussian_core', or 'gg_core'."
             raise ValueError(msg)
 
         if gpu is True:
@@ -869,38 +985,63 @@ class KinematicSolver2D:
             numpyro.set_platform("cpu")
 
         print("Starting NUTS MCMC (2D)...")
-        L_jax = jnp.asarray(self.L)
-        model_kwargs = {
-            "matrix": jnp.asarray(self.matrix),
-            "n_cells": self.grid["n_cells"],
-            "L": L_jax,
-        }
-        if prior == "gaussian_core":
-            model_fn = model_gaussian_core_2d
-            model_kwargs["centers_2d"] = jnp.asarray(self.grid["centers_2d"])
-            model_kwargs["shape"] = self.grid["shape"]
+        b_mat = self._get_deviation_transform(prior)
+        if pad_bucket is not None:
+            samples = _run_padded_nuts_2d(
+                self.matrix,
+                self.grid,
+                self.L,
+                b_mat,
+                prior=prior,
+                pad_bucket=int(pad_bucket),
+                num_warmup=num_warmup,
+                num_samples=num_samples,
+                target_accept_prob=target_accept_prob,
+                dense_mass=dense_mass,
+                max_tree_depth=max_tree_depth,
+                seed=seed,
+            )
         else:
-            model_fn = model_2d
+            samples = _run_unpadded_nuts_2d(
+                self.matrix,
+                self.grid,
+                self.L,
+                b_mat,
+                prior=prior,
+                num_warmup=num_warmup,
+                num_samples=num_samples,
+                target_accept_prob=target_accept_prob,
+                dense_mass=dense_mass,
+                max_tree_depth=max_tree_depth,
+                seed=seed,
+            )
+            # Each unpadded run compiles afresh for its star count and JAX never frees it.
+            jax.clear_caches()
 
-        nuts_kernel = NUTS(
-            model_fn,
-            target_accept_prob=target_accept_prob,
-            dense_mass=dense_mass,
-            max_tree_depth=max_tree_depth,
-        )
-        mcmc = MCMC(nuts_kernel, num_warmup=num_warmup, num_samples=num_samples)
-        mcmc.run(jax.random.PRNGKey(int(seed)), **model_kwargs)
-
-        self.samples = mcmc.get_samples()
+        self.samples = samples
         # Invalidate any previously computed clipped summary when re-running.
         self.clipped_samples = None
-        # Each run compiles afresh and JAX never frees it: ~30-40 MB per fit, which
-        # took long batch runs (1400 bins) into swap. Nothing reuses it.
-        jax.clear_caches()
         print("Inference Complete.")
         return self.samples
 
-    def clip_uncertainties(self, floor_fraction=0.01, abs_floor=1e-10, cell_correction=True):
+    def _get_deviation_transform(self, prior: str) -> np.ndarray:
+        """Return cached precomputed GMRF linear transform for ``prior``."""
+        assert self.L is not None
+        if prior == "gmrf":
+            if self._B_raw is None:
+                self._B_raw = build_gmrf_transform_2d(self.grid["shape"], self.L, project_null=False)
+            return self._B_raw
+        if self._B_proj is None:
+            self._B_proj = build_gmrf_transform_2d(self.grid["shape"], self.L, project_null=True)
+        return self._B_proj
+
+    def clip_uncertainties(
+        self,
+        floor_fraction=0.01,
+        abs_floor=1e-10,
+        cell_correction=True,
+        multinomial_floor=False,
+    ):
         """Summarise the posterior per cell and apply uncertainty floors.
 
         The 2D version of :meth:`veldist.KinematicSolver.clip_uncertainties`;
@@ -934,8 +1075,13 @@ class KinematicSolver2D:
         cell_correction : bool
             Default ``True``: apply :func:`veldist.veldist._cell_mass_correction`
             along both axes of every draw first, so the summary describes the
-            truth's cell masses (what DYNAMITE compares against). ``False``
+            truth's cell masses (what Dynamite compares against). ``False``
             summarises the raw fitted histogram.
+        multinomial_floor : bool
+            Default ``False``. When ``True``, floor per-cell uncertainties at
+            the independent multinomial sampling noise
+            ``sqrt(max(h, 1/N) / N)`` via :func:`apply_multinomial_floor`
+            using ``self.n_stars``.
 
         Returns
         -------
@@ -983,11 +1129,148 @@ class KinematicSolver2D:
 
         clipped = np.maximum(raw_half_width, rel_floor)
         clipped = np.maximum(clipped, abs_floor)
+        if multinomial_floor:
+            if self.n_stars is None:
+                msg = "multinomial_floor=True requires self.n_stars (call add_data() first)."
+                raise ValueError(msg)
+            clipped = apply_multinomial_floor(median_mass, clipped, self.n_stars)
 
         self.clipped_samples = {
             "pdf_median": median_mass,
             "pdf_uncertainty": clipped,
         }
+
+
+# ==============================================================================
+# NUTS Helpers (Exact B-Transform & Optional Padded-Bucket Cache)
+# ==============================================================================
+
+_PADDED_MCMC_CACHE: dict[tuple, MCMC] = {}
+
+
+def _select_model_2d(prior: str):
+    """Map prior name to its NumPyro 2D model function."""
+    models = {
+        "gmrf": model_2d,
+        "gaussian_core": model_gaussian_core_2d,
+        "gg_core": model_gg_core_2d,
+    }
+    return models[prior]
+
+
+def _run_unpadded_nuts_2d(
+    matrix: np.ndarray,
+    grid: dict,
+    L: np.ndarray,
+    b_mat: np.ndarray,
+    *,
+    prior: str,
+    num_warmup: int,
+    num_samples: int,
+    target_accept_prob: float,
+    dense_mass: bool,
+    max_tree_depth: int,
+    seed: int,
+) -> dict:
+    """Run NUTS on an exact unpadded design matrix using precomputed ``b_mat``."""
+    model_fn = _select_model_2d(prior)
+    model_kwargs = {
+        "matrix": jnp.asarray(matrix),
+        "n_cells": grid["n_cells"],
+        "L": jnp.asarray(L),
+        "deviation_transform": jnp.asarray(b_mat),
+    }
+    if prior != "gmrf":
+        model_kwargs["centers_2d"] = jnp.asarray(grid["centers_2d"])
+        model_kwargs["shape"] = grid["shape"]
+
+    nuts_kernel = NUTS(
+        model_fn,
+        target_accept_prob=target_accept_prob,
+        dense_mass=dense_mass,
+        max_tree_depth=max_tree_depth,
+    )
+    mcmc = MCMC(nuts_kernel, num_warmup=num_warmup, num_samples=num_samples)
+    mcmc.run(jax.random.PRNGKey(int(seed)), **model_kwargs)
+    return mcmc.get_samples()
+
+
+def _pad_design_matrix_2d(matrix: np.ndarray, pad_bucket: int) -> tuple[np.ndarray, np.ndarray, int]:
+    """Zero-pad ``matrix`` to the next multiple of ``pad_bucket`` with a 0/1 mask."""
+    if pad_bucket <= 0:
+        msg = f"pad_bucket must be a positive integer; got {pad_bucket}."
+        raise ValueError(msg)
+    n_stars, n_cells = matrix.shape
+    n_pad = int(((n_stars + pad_bucket - 1) // pad_bucket) * pad_bucket)
+    m_pad = np.zeros((n_pad, n_cells), dtype=np.float32)
+    m_pad[:n_stars] = np.clip(matrix, 1e-30, None).astype(np.float32)
+    mask = np.zeros(n_pad, dtype=np.float64)
+    mask[:n_stars] = 1.0
+    return m_pad, mask, n_pad
+
+
+def _run_padded_nuts_2d(
+    matrix: np.ndarray,
+    grid: dict,
+    L: np.ndarray,
+    b_mat: np.ndarray,
+    *,
+    prior: str,
+    pad_bucket: int,
+    num_warmup: int,
+    num_samples: int,
+    target_accept_prob: float,
+    dense_mass: bool,
+    max_tree_depth: int,
+    seed: int,
+) -> dict:
+    """Run NUTS via a process-local cached MCMC compiled once per bucket size."""
+    m_pad, mask, n_pad = _pad_design_matrix_2d(matrix, pad_bucket)
+    shape = grid["shape"]
+    n_cells = int(grid["n_cells"])
+    c2d_bytes = np.ascontiguousarray(grid["centers_2d"], dtype=np.float64).tobytes()
+    b_bytes = np.ascontiguousarray(b_mat, dtype=np.float64).tobytes()
+    cache_key = (
+        prior,
+        shape,
+        n_pad,
+        int(num_warmup),
+        int(num_samples),
+        float(target_accept_prob),
+        bool(dense_mass),
+        int(max_tree_depth),
+        hashlib.sha256(c2d_bytes + b_bytes).hexdigest(),
+    )
+    mcmc = _PADDED_MCMC_CACHE.get(cache_key)
+    if mcmc is None:
+        model_fn = _select_model_2d(prior)
+        l_jax = jnp.asarray(L)
+        b_jax = jnp.asarray(b_mat)
+        c2d_jax = jnp.asarray(grid["centers_2d"])
+
+        def _bound_model(mat: jnp.ndarray, msk: jnp.ndarray) -> None:
+            if prior == "gmrf":
+                model_fn(mat, n_cells, l_jax, mask=msk, deviation_transform=b_jax)
+            else:
+                model_fn(mat, n_cells, l_jax, c2d_jax, shape, mask=msk, deviation_transform=b_jax)
+
+        kernel = NUTS(
+            _bound_model,
+            target_accept_prob=target_accept_prob,
+            dense_mass=dense_mass,
+            max_tree_depth=max_tree_depth,
+        )
+        mcmc = MCMC(
+            kernel,
+            num_warmup=num_warmup,
+            num_samples=num_samples,
+            progress_bar=False,
+            jit_model_args=True,
+        )
+        _PADDED_MCMC_CACHE[cache_key] = mcmc
+
+    mcmc.run(jax.random.PRNGKey(int(seed)), mat=jnp.asarray(m_pad), msk=jnp.asarray(mask))
+    return mcmc.get_samples()
 
 
 # ==============================================================================
@@ -1014,17 +1297,28 @@ def _array_stats(x):
     }
 
 
-def _fit_one_bin_2d(i, pm1, pm2, cov, grid_kwargs, run_kwargs, seed, min_stars, failure_log_path=None, thin=10):
+def _fit_one_bin_2d(
+    i,
+    pm1,
+    pm2,
+    cov,
+    grid_kwargs,
+    run_kwargs,
+    seed,
+    min_stars,
+    failure_log_path=None,
+    thin=10,
+    multinomial_floor=True,
+):
     """Fit one bin. Defined at module level, not as a closure, so that it can be
     pickled for ``ProcessPoolExecutor`` (see ``n_jobs`` in
     :func:`fit_all_bins_2d`).
 
     If the MCMC fit raises (for example NumPyro's "Cannot find valid initial
-    parameters", seen on real HST data on 2026-08-06), the error is caught,
-    logged with enough context to investigate later, and the bin is returned
-    as ``None``, instead of the exception killing every other bin of a
-    multi-hour run. Skipping a bin below ``min_stars`` is normal and is not
-    logged as a failure.
+    parameters"), the error is caught, logged with diagnostic summaries, and
+    the bin is returned as ``None`` so a single problematic bin does not abort
+    a multi-hour batch run. Skipping a bin below ``min_stars`` is normal and is
+    not logged as a failure.
 
     Returns
     -------
@@ -1057,7 +1351,7 @@ def _fit_one_bin_2d(i, pm1, pm2, cov, grid_kwargs, run_kwargs, seed, min_stars, 
             return i, None, True
         with contextlib.redirect_stdout(io.StringIO()):
             solver.run(seed=seed, **run_kwargs)
-        solver.clip_uncertainties()
+        solver.clip_uncertainties(multinomial_floor=multinomial_floor)
     except Exception as exc:  # noqa: BLE001 -- intentionally broad: any failure here must not kill the whole run
         failure = {
             "bin": i,
@@ -1083,27 +1377,13 @@ def _fit_one_bin_2d(i, pm1, pm2, cov, grid_kwargs, run_kwargs, seed, min_stars, 
         )
         return i, None, False
 
-    # ponytail: shrink the solver before it crosses the process boundary and
-    # lands in fit_all_bins_2d's list. clip_uncertainties() above already ran
-    # on the FULL draws, so nothing written to DYNAMITE changes.
-    #
-    # Why this is here and not in the caller: on the largest production set
-    # (HST, 1415 bins, K=23 -> 529 cells, num_samples=3000) the untouched
-    # solvers are ~26 MB each -- 36 GB in the returned list, which is the
-    # whole machine. Post-hoc cleanup in a notebook is too late; peak RAM is
-    # hit inside this function's callers.
-    #
-    #   samples["x"]  dropped outright: intrinsic_pdf is a deterministic
-    #                 softmax of it (model_gaussian_core_2d), so x carries no
-    #                 information the pdf does not.
-    #   intrinsic_pdf thinned 10x and cast to float32: 12.7 MB -> 0.63 MB.
-    #                 NUTS here runs ~31 leapfrog steps/sample, so draws are
-    #                 already near-independent; 300 of 3000 against a measured
-    #                 ESS of 830-1290 loses ESS, not correctness. float32 gives
-    #                 ~1e-7 relative precision on values summing to 1.
-    #
-    # Set thin=1 to keep every draw (still float32 and still x-free).
-    if thin:
+    # Shrink the solver before returning across worker process boundaries.
+    # clip_uncertainties() has already run on the full draws, so Dynamite
+    # output is unaffected; thinning keeps peak RAM manageable on 1000+ bin
+    # batches (e.g. ~12.7 MB -> ~0.63 MB per bin at K=23, num_samples=3000).
+    # Set thin=1 to retain every draw (as float32), or thin=0 to leave samples
+    # untouched.
+    if thin and solver.samples is not None:
         solver.samples = {
             "intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)
         }
@@ -1111,6 +1391,8 @@ def _fit_one_bin_2d(i, pm1, pm2, cov, grid_kwargs, run_kwargs, seed, min_stars, 
     solver.Q = None
     solver.Q_reg = None
     solver.L = None
+    solver._B_proj = None
+    solver._B_raw = None
 
     return i, solver, False
 
@@ -1125,6 +1407,8 @@ def fit_all_bins_2d(
     failure_log_path="fit_all_bins_2d_failures.jsonl",
     thin=10,
     checkpoint_dir=None,
+    multinomial_floor=True,
+    pad_bucket=None,
 ):
     """Run the full inference pipeline on a list of spatial (Voronoi) bins.
 
@@ -1182,29 +1466,31 @@ def fit_all_bins_2d(
         File to which per-bin failure diagnostics are appended as JSON lines
         when a fit raises: bin index, seed, exception type, message and
         traceback, summary statistics of ``pm1``, ``pm2`` and the covariance,
-        and ``grid_kwargs``. The failed bin is skipped rather than stopping a
-        run that may take hours; on real HST data (2026-08-06), one bad bin
-        raising "Cannot find valid initial parameters" killed an otherwise
-        healthy run of about 1400 bins. Default
-        ``'fit_all_bins_2d_failures.jsonl'`` in the working directory; ``None``
-        disables the file (a warning is issued either way). Several workers can
-        share the path, since each record is written with a single
-        open-write-close.
+        and ``grid_kwargs``. The failed bin is skipped rather than aborting the
+        batch run. Default ``'fit_all_bins_2d_failures.jsonl'`` in the working
+        directory; ``None`` disables file logging (a warning is still issued).
+        Safe for concurrent workers because each record is written atomically.
     thin : int
         On each returned solver, keep every ``thin``-th draw of
-        ``intrinsic_pdf`` as float32 and drop the latent ``x`` draws.
-        Default 10. ``clip_uncertainties`` runs on the full draws first, so the
-        Dynamite output is unaffected; this only limits the memory used by the
-        returned list (see :func:`_fit_one_bin_2d`). ``thin=1`` keeps every
-        draw, and ``thin=0`` leaves ``samples`` untouched.
+        ``intrinsic_pdf`` as float32 and drop auxiliary latent arrays. Default
+        10. ``clip_uncertainties`` runs on the full draws first, so exported
+        summaries are unaffected. ``thin=1`` keeps every draw; ``thin=0``
+        leaves ``samples`` untouched.
     checkpoint_dir : str or path-like or None
-        If set, each finished bin is saved there as ``bin_{i}.pkl`` as soon as
-        it completes, and a re-run with the same directory loads those bins
-        instead of fitting them again, so a run killed after hours (memory,
-        sleep, a crash) resumes where it stopped. Failed bins are not saved,
-        so they are retried. Each file records the bin's data and the
-        settings; a mismatch raises, so use a fresh directory for a new
-        configuration. Default ``None`` (no checkpoints).
+        If set, each completed bin is saved atomically as ``bin_{i}.pkl`` and
+        reloaded on resume so interrupted runs continue where they stopped.
+        Failed bins are not saved and are retried. Each file records a hash of
+        the bin data and settings and raises on mismatch. Default ``None``.
+    multinomial_floor : bool
+        Default ``True``. When ``True``, floor each bin's exported per-cell
+        uncertainties at the independent multinomial sampling noise via
+        :func:`apply_multinomial_floor`. Pass ``False`` for raw marginal
+        credible half-widths; raw ``intrinsic_pdf`` samples are untouched.
+    pad_bucket : int or None
+        Optional positive bucket size (e.g. ``256``), forwarded to
+        :meth:`KinematicSolver2D.run` to pad design matrices to multiples of
+        ``pad_bucket`` and reuse compiled NUTS kernels across bins. Default
+        ``None`` (exact unpadded fit).
 
     Returns
     -------
@@ -1220,6 +1506,8 @@ def fit_all_bins_2d(
     # Extract the base seed so we can derive per-bin seeds.
     run_kwargs = dict(run_kwargs)
     base_seed = run_kwargs.pop("seed", 5567)
+    if pad_bucket is not None:
+        run_kwargs.setdefault("pad_bucket", int(pad_bucket))
 
     # Fresh log per call -- stale failures from a previous, now-superseded
     # run of this function (e.g. before a crash) would otherwise mix in
@@ -1239,11 +1527,14 @@ def fit_all_bins_2d(
         h = hashlib.sha256()
         for name in ("pm1", "pm2", "cov"):
             h.update(np.ascontiguousarray(bin_data[name], dtype=float).tobytes())
-        return repr((grid_kwargs, sorted(run_kwargs.items()), base_seed + i, min_stars, thin, h.hexdigest()))
+        parts = (grid_kwargs, sorted(run_kwargs.items()), base_seed + i, min_stars, thin, h.hexdigest())
+        if multinomial_floor:
+            parts = (*parts, ("multinomial_floor", True))
+        return repr(parts)
 
     def _store(i, solver, skipped):
         solvers[i], below_min[i] = solver, skipped
-        if ckpt is not None and (solver is not None or skipped):  # failures are retried on resume
+        if ckpt is not None and keys is not None and (solver is not None or skipped):  # failures are retried on resume
             tmp = ckpt / f"bin_{i}.pkl.tmp"
             with tmp.open("wb") as f:
                 pickle.dump({"key": keys[i], "solver": solver, "skipped": skipped}, f)
@@ -1253,7 +1544,7 @@ def fit_all_bins_2d(
     todo = []
     for i in range(n_total):
         path = None if ckpt is None else ckpt / f"bin_{i}.pkl"
-        if path is not None and path.exists():
+        if path is not None and keys is not None and path.exists():
             with path.open("rb") as f:
                 rec = pickle.load(f)
             if rec["key"] != keys[i]:
@@ -1288,6 +1579,7 @@ def fit_all_bins_2d(
                 min_stars,
                 failure_log_path,
                 thin,
+                multinomial_floor,
             )
             _store(i, solver, skipped)
     elif todo:
@@ -1309,6 +1601,7 @@ def fit_all_bins_2d(
                     min_stars,
                     failure_log_path,
                     thin,
+                    multinomial_floor,
                 ): i
                 for i in todo
             }

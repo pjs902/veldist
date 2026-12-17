@@ -8,7 +8,7 @@ the pass condition. Measured over 60 realisations, the ratio of interval
 widths is 0.999 +/- 0.003 for v_mean and 1.016 +/- 0.005 for sigma.
 
 Across all nine mock truths in the truth library, the two methods tie on
-v_mean and sigma (260 paired fits, 18 of 18 cells, maximum |t| = 1.41; paired
+v_mean and sigma (260 paired fits, 18 of 18 cells, maximum ``|t| = 1.41``; paired
 sd about 0.05 km/s against errors of about 1 km/s). That is expected:
 ``Truth.scaled`` gives every truth the same second moment, so any correct
 estimator recovers sigma regardless of shape. The MLE's sigma bias is a
