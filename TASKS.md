@@ -7,6 +7,7 @@
 4. [agent drafts] Grid v2 config: PSF=0; new code + fixes; mass rows from audit_reg; M_rad-prior KL only if needed for conditioning; Option-B M/L nested; elliptical Gaia-DR4 HST add-back; intrinsic moments on for final models.
 4b. Regularisation: ADOPTED (user 2026-12-17), pending confirmation by audit_reg + replica re-solve: quadratic-KL (Pearson) toward the luminous M_rad prior, λ fixed by rule before looking at M_BH (smallest λ that converges with penalty below realisation noise; Δχ²_IMBH flat over ×10 in λ). Decide from audit_reg (bias, iterations) + a re-solve of the rerun_top seed replicas with each scheme (does KL cut seed noise and the kurtosis rings?). No new integration needed.
 4c. [agent] Audit the GP / BAPE / pocoMC inference pipeline (15-gp-pocomc-audit.md) before using it for any posterior.
+4d. [agent] Audit all data prep + proper Gaia DR4 handling + new elliptical add-back (16-dataprep-audit.md); data side iterates in parallel with the code side.
 5. Paper 1: fill results, regenerate every figure from the final grid, keep it simple.
 
 
