@@ -24,8 +24,8 @@ def test_rerun_groups_drops_reproductions_and_matches_by_value():
     kin = np.array([553257.75, 554663.03, 555247.95])
     rep = np.array([[16498.3, 2.9081], [16498.3, 2.9081 * (1 + 1e-6)], [12287.2, 2.9149], [9999.0, 3.0]])
     rkin = np.array([553257.75, 553494.79, 554334.13, 1.0])  # first = same-seed reproduction, last unmatched
-    groups, unmatched, repro = pk.rerun_groups(ref, kin, rep, rkin)
-    assert (unmatched, repro) == (1, 1)
+    groups, unmatched, repro, identical = pk.rerun_groups(ref, kin, rep, rkin)
+    assert (unmatched, repro, identical) == (1, 1, 2)  # the ml-perturbed replica is not seed-only
     assert sorted(map(tuple, groups)) == [(553257.75, 553494.79), (554663.03, 554334.13)]
 
 
@@ -53,6 +53,8 @@ def test_fit_kappa_recovers_slope_and_checks_kinchi2():
     assert out["datasets"] == ["gaia_pm", "hst_pm"]  # LVM has no exact term
     assert out["kappa"] == pytest.approx(4.7, rel=1e-6)
     assert max(abs(v) for v in out["kinchi2_check"].values()) < 1e-6
+    with pytest.raises(KeyError):
+        pk.fit_kappa(sc, "nll_exact_shape", {"orblib_999_000/ml02.90/": 0.0})
 
 
 def test_data_limited_width_scales_as_sqrt_kappa():

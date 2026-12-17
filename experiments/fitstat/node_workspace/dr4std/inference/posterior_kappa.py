@@ -18,7 +18,8 @@ GP-mean minimum (the converged, data-limited limit), and extrapolation flags.
 kappa: --kappa, or fitted from ab_scorecard JSON(s) (--kappa-json) as the slope of total chi2_unw against
 total -2lnL_exact over models (sets with an exact term only; LVM has none). sqrt(2N) = 1263.4 is the
 vdB09 value used in run_final_audited_posteriors.py (--kappa-vdb).
-sigma_mc: --sigma-mc, or pooled within-model sd from seed-replica tables (--rerun-tables, e.g. rerun_top).
+sigma_mc: --sigma-mc, or pooled within-model sd from replica tables (--rerun-tables). Use ml-perturbed replicas
+(posterior_scale_jobs/replicas_basin.sh); seed-only replicas (rerun_top) are flagged as a lower bound.
 Kinematics only unless --escape-mode prior|hard (the escape term is not divided by kappa, as in v2).
 
 Node (needs torch/botorch/pocomc, i.e. ENV_mkl, and dynamite-turbo for --config):
@@ -69,21 +70,24 @@ def rerun_groups(phys_ref, kin_ref, phys_rep, kin_rep, rtol=1e-5) -> tuple[list,
     """Group replica kinchi2 with the reference row of identical parameters (matched by value, not name).
 
     A replica equal to its reference within 0.01 is a reproduction (same seed), not a new realisation: dropped.
-    Returns (groups, n_unmatched, n_reproductions).
+    Returns (groups, n_unmatched, n_reproductions, n_identical_params). Replicas with parameters IDENTICAL to their
+    reference (seed-only) sample the orbit output phase and PSF draws but not the trajectory chaos that separates
+    neighbouring grid points, so they give a lower bound on sigma_mc; perturb ml (replicas_basin.sh) for the nugget.
     """
     groups: dict[int, list] = {}
-    unmatched = repro = 0
+    unmatched = repro = identical = 0
     for p, k in zip(phys_rep, kin_rep, strict=True):
         m = np.where(np.all(np.isclose(phys_ref, p, rtol=rtol, atol=0.0), axis=1))[0]
         if len(m) != 1:
             unmatched += 1
             continue
         i = int(m[0])
+        identical += int(np.array_equal(phys_ref[i], p))
         if abs(k - kin_ref[i]) < 0.01:
             repro += 1
             continue
         groups.setdefault(i, [float(kin_ref[i])]).append(float(k))
-    return list(groups.values()), unmatched, repro
+    return list(groups.values()), unmatched, repro, identical
 
 
 def fit_kappa(scorecard: dict, nll_key: str = "nll_exact_shape", kin_by_model: dict | None = None) -> dict:
@@ -118,9 +122,13 @@ def fit_kappa(scorecard: dict, nll_key: str = "nll_exact_shape", kin_by_model: d
         },
     }
     if kin_by_model is not None:  # chi2_unw summed over ALL sets must reproduce the grid kinchi2
+        kin_by_model = {k.rstrip("/"): v for k, v in kin_by_model.items()}
+        missing = [e["model"] for e in entries if e["model"].rstrip("/") not in kin_by_model]
+        if missing:
+            raise KeyError(f"scorecard models not in the tables: {missing}")
         out["kinchi2_check"] = {
             e["model"]: float(
-                sum(v["chi2_unw"][0] for v in e["datasets"].values()) - kin_by_model.get(e["model"], np.nan)
+                sum(v["chi2_unw"][0] for v in e["datasets"].values()) - kin_by_model[e["model"].rstrip("/")]
             )
             for e in entries
         }
@@ -271,7 +279,7 @@ def resolve_sigma_mc(args, rows, adapter) -> dict:
     if not args.rerun_tables:
         sys.exit("give --sigma-mc or --rerun-tables (no default: sigma_mc must be measured)")
     rep = load_rows(args.rerun_tables, adapter, min_iter=-1, dedup=False)  # replicas share parameters
-    groups, unmatched, repro = rerun_groups(
+    groups, unmatched, repro, identical = rerun_groups(
         adapter.theta_to_phys_array(rows["theta"]), rows["y"], adapter.theta_to_phys_array(rep["theta"]), rep["y"]
     )
     out = pooled_sigma_mc(groups)
