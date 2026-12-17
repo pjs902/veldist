@@ -4,12 +4,13 @@ Date: 2026-12-17. Owner: Track-2 agent.
 
 ## Verdicts
 
-1. **Production DYNAMITE (`pjs902/dynamite`, branch `feature/production`, commit `cd92a19` on `0de7c1c`): READY.**
+1. **Production DYNAMITE (`pjs902/dynamite`, branch `feature/production`, commit `5728c59` on `cd92a19` / `0de7c1c`): READY.**
    - Unknown `weight_solver_settings` keys raise `ValueError` (`dynamite/config_reader.py:54-65`).
    - All Grid v3 regulariser and solver keys (`ridge_mode: pearson_kl_mrad`, `ridge_kl_lambda`, `ridge_kl_prior`, `ridge_kl_prior_floor`, `admm_rho`, `admm_polish_gap`) are read and tested (`dev_tests/test_ridge_kl.py`, `dev_tests/test_admm_polish.py`).
    - `MassSegregationMGE` `alpha = 0` produces byte-identical `parameters_pot.in` with and without an sBH (`dev_tests/test_v2_option_b_ml.py`), and all `infil/` files are verified byte-identical via the fixed `seg_byte_check.py`.
    - `ProperMotions` datasets hard-code `PSF = {'sigma': [0.0], 'weight': [1.0]}` (`dynamite/data.py:103-104`).
    - Optional `fix1b` intrinsic-mass mode (`intrinsic_mass_mode: shell_plus_outer_polar` + `intrinsic_core_r_arcsec`, `intrinsic_shell_rel_err`, `intrinsic_polar_floor_rel`, `intrinsic_small_shell_thresh`, `intrinsic_small_shell_rel_err`) ported cleanly from `feature/grid-v2-fixes` (`7997ed5` intrinsic-mass subset + `e704537`), **excluding** `uniform_w`/`ridge_mu` and `dataset_weights`. Default (`legacy`, key absent) is byte-identical to production rows (`dev_tests/test_intrinsic_mass_mode.py`).
+   - `_AdmmPolish` hardened (`5728c59`) against weak-KL rank-deficient bulk adds (Cauchy-interlacing halving in `_next_support`) and boundary-orbit flickering (unconditional `periodic = 250` trigger, `max_attempts = 60`, `max_rounds = 60`); verified locally (`34 passed`, `ruff`/`ty`/`vulture` clean) and on `astro-node-12` (`test_polish_n12`: **52/52 passed** in 61.5 s, `exit 0`, `libfast_orblib.so OK`).
 2. **Escape term completeness & occupancy log x-axis (`pjs902/dynamite_analysis`, branch `feature/production`, commit `14d36ef` off `feature/elliptical-maps` `70d6c36`): READY.**
    - `escape.py`, `escape_chi2.py`, and `escape_feasibility.py` now inspect every component in `cmp_list` exhaustively (not only `DarkComponent`), include `MassSegregationMGE` at `ml * alpha` (`alpha = 0` identical to absent; `alpha > 0` matches the analytic potential), expose `EscapeFeasibility.psi_torch`, and raise `NotImplementedError` on any unknown component type instead of silently ignoring it.
    - Root cause of linear x-axis on orbit occupancy plots diagnosed and fixed: `_shell_r_edges` truncates the final shell edge at `rmax_arcsec < 10**logrmax`, making `_is_log_spaced` return `False` for every omega Cen plot (`rmax_arcsec = 1800` vs `5012`). Fixed in `dynamite_analysis/diagnostics.py` by recording `log_r` on occupancy dicts and recognising clipped-tail log edges in `_is_log_spaced`.
@@ -19,11 +20,11 @@ Date: 2026-12-17. Owner: Track-2 agent.
    - Option-B full `infil/` check script (`$W/tmp/dyn_v3/seg_byte_check.py`): fixed missing `ol.LegacyWeightSolver` attribute on `__new__`-constructed `LegacyOrbitLibrary`; rerun queued in `build_dynprod_n12`.
    - `*.dens.npz` caches in `$W/dr4std/grid/NGC5139_output/models/*/datfil/`: 114 files across 57 model directories, **204.19 GiB** (`219,249,476,280` bytes), `missing_bz2 = 0`. Nothing reads them except `dynamite/orblib.py`'s optional speed cache. Deletion handed to coordinator (5 non-legacy dirs include models read by active Track-1 jobs; safe to delete once those finish).
 4. **A7 mirror: COMPLETE.** 148 node scripts/configs/small JSONs (< 1 MB) mirrored into `experiments/fitstat/node_workspace/` (plus updated `posterior_kappa.py`, `test_posterior_kappa.py`, `seg_byte_check.py`, `jobs-prep/build_dynamite_prod.sh`). One cited temporary script (`audit_turbo/pmwalk_scan_tmp.py`, doc 13) no longer exists on the node.
-5. **Node build (`$W/dynamite-prod` + `$W/dynamite_analysis-prod`):** Cloned, compiled, and verified on `astro-node-12` (`build_dynprod_n12`): Fortran (7 executables) + `libfast_orblib.so` built cleanly; `dynamite-prod` **81 passed, 10 skipped**; `dynamite_analysis-prod` **76/76 passed**; `test_posterior_kappa.py` **13/13 passed**; `seg_byte_check.py` ran to completion with zero `AttributeError` and verified byte-identity across all 5 `infil/` files (the single 1-line diff in `prod_seg0`'s `orblib*.in` was `1.0 1.0` -> `1.0 0.0` on `kins psf 3` because the original script pointed `base` at `grid/input/` [LVM PSF 1.0] and `seg0` at `grid_v3/input/` [LVM PSF 0.0]; script updated to use `grid_v3/input/` for both).
+5. **Node build (`$W/dynamite-prod` + `$W/dynamite_analysis-prod`):** Cloned, compiled, and verified on `astro-node-12` (`build_dynprod_n12`, plus `test_polish_n12` after pulling `5728c59`): Fortran (7 executables) + `libfast_orblib.so` built cleanly; `dynamite-prod` **81 passed, 10 skipped** (+ **52/52 passed** in `test_polish_n12` at `5728c59`); `dynamite_analysis-prod` **76/76 passed**; `test_posterior_kappa.py` **13/13 passed**; `seg_byte_check.py` ran to completion with zero `AttributeError` and verified byte-identity across all 5 `infil/` files (the single 1-line diff in `prod_seg0`'s `orblib*.in` was `1.0 1.0` -> `1.0 0.0` on `kins psf 3` because the original script pointed `base` at `grid/input/` [LVM PSF 1.0] and `seg0` at `grid_v3/input/` [LVM PSF 0.0]; script updated to use `grid_v3/input/` for both).
 
 ---
 
-## 1. Production DYNAMITE (`pjs902/dynamite` `feature/production` @ `cd92a19`)
+## 1. Production DYNAMITE (`pjs902/dynamite` `feature/production` @ `5728c59`)
 
 - Base: `feature/production-v3-kl` (`0de7c1c`, linear on `feature/turbo-round` -> `feature/turbo-fixes` -> `feature/production-v3`).
 - Verified existing guarantees:
@@ -40,6 +41,16 @@ Date: 2026-12-17. Owner: Track-2 agent.
     - `NNLS._intrinsic_shell_edges_arcsec` uses the exact Fortran/MGE radial shell boundaries from `dynamite/mges.py:1057-1062`: `edges[i] = 10**(logrmin + (logrmax - logrmin + log10(0.5)) * i / quad_nr)`. At omega Cen's `(logrmin=-0.5, logrmax=3.7, quad_nr=40, core=15")`, `edges[17] = 14.357"` and `edges[18] = 17.970"`, giving **`k0 = 17`**.
     - `dr4std/ab_proto/ab_gram_study.py:369-374` approximated the edges with `np.geomspace(10**logrmin, 10**logrmax, n_r)` (omitting the `log10(0.5)` shift), giving **`k0 = 16`** (`sh_r_hi[15] = 13.043"`, `sh_r_hi[16] = 16.714"`). Thus `audit_reg` includes 1 extra polar shell (`11.47"–14.36"`) relative to `7997ed5`.
     - For the same `k0`, `dev_tests/test_intrinsic_mass_mode.py::test_shell_plus_outer_polar_matches_ab_gram_study_m_ctrl` proves `NNLS`'s mass rows and Gram `(G, v)` match `ab_gram_study._add_mass_rows_to_gram` at `M_CTRL` (`shell=0.004, polar=0.020, lum=0.010, sb=0.020, core=15"`) to `rtol=1e-13`.
+- **Hardened `_AdmmPolish` for weak-KL & collinear supports (`5728c59`):**
+  - Root cause found by Track 1's real-library KL audit (`audit_reg_fast.py`): in `0de7c1c`, `_AdmmPolish._attempt` bulk-added all violating `lam < 0` orbits at once; under weak KL (`ridge_shift ~ 1e-12..1e-16`), `P_{S_new}` became numerically rank-deficient so `dpotrf` returned `info > 0` on Round 2 and aborted the attempt. In addition, a flickering boundary orbit could prevent exact 10-iteration support-freeze from triggering polish.
+  - Fix in `dynamite/weight_solvers.py` (`_AdmmPolish`):
+    - `_next_support()` sorts violating orbits `lam < 0` most-negative first, tries the full bulk add first (zero change on well-conditioned solves), and on `dpotrf` failure halves `k -> k//2 -> ... -> 1 -> 0` (at `k = 0`, `S[xS > 0] <= S` is a principal submatrix of a PD matrix so Cauchy interlacing guarantees it is PD).
+    - `step()` adds an unconditional periodic polish check every `periodic = 250` iterations (and raises `max_attempts = 60`, `max_rounds = 60`) so a flickering boundary orbit cannot starve polish.
+  - Tests in `dev_tests/test_admm_polish.py`:
+    - `test_rank_deficient_collinear_weak_kl_certifies`: constructs a collinear weak-KL problem (`shift ~ 2e-16..3.6e-12`) and explicitly asserts full bulk add `S_bulk` fails `_solve_on_support` (`dpotrf` non-PD) while `_attempt(S0)` and full `AdmmNonNegSolver` certify to `<= 1e-4` and match Lawson–Hanson.
+    - `test_periodic_polish_triggers_despite_flickering_orbit`: verifies `step()` triggers on the periodic cadence even when the active set changes every iteration.
+  - Local verification on `5728c59`: `test_admm_polish.py`, `test_ridge_kl.py`, `test_intrinsic_mass_mode.py` (**34 passed**); `ruff check`, `ruff format --check`, `ty check`, and `vulture` all clean.
+  - Pulled fast-forward into `$W/dynamite-prod` (compiled Fortran executables + `libfast_orblib.so` remain intact; pure Python change). Verified on `astro-node-12` via `$W/jobs-prep/test_dynamite_prod_polish.sh` (`$W/logs/test_polish_n12.log`, 2026-12-17 14:51–14:53 UTC): `libfast_orblib.so OK`, **52 passed** in 61.53 s (`test_admm_polish.py`, `test_admm_free_p.py`, `test_admm_mixed_precision.py`, `test_admm_relaxation.py`, `test_ridge_kl.py`, `test_intrinsic_mass_mode.py`), `exit 0`.
 - **Local test & lint results (`dynamite-wt-prod`):**
   - 15 light test modules (`test_intrinsic_mass_mode.py`, `test_ridge_kl.py`, `test_v2_option_b_ml.py`, `test_admm_*`, `test_orblib_io_speedups.py`, `test_orblib_failure_hygiene.py`, `test_zero_error_guard.py`, `test_array_contracts.py`, `test_gram_aperture_groups.py`, `test_combine_mirror_aperture_locality.py`, `test_fit_exclude_sets.py`, `test_hold_across_passes.py`): **81 passed, 10 skipped** (C-extension/node-only tests skipped locally, run on node).
   - `test_lint_ours.py`: `ruff check`, `ruff format --check`, and `vulture` all passed; `ty` produced **0 diagnostics** on `dev_tests/test_intrinsic_mass_mode.py` and **0 new diagnostics** above `lint/ty_baseline_ours.json` in `dynamite/weight_solvers.py`.
@@ -112,7 +123,7 @@ Date: 2026-12-17. Owner: Track-2 agent.
   - `tmp/dataprep_audit/`: `s1.py`–`s10.py`
   - `tmp/dyn_v3/`: `compare_v3.py`, `run_v3_cells.sh`, `run_v3kl_cells.sh`, `seg_byte_check.py` (fixed), `test_v3_same_library.py`, and `runs/*/{config.yaml,result.json,gram_profile.json}`
   - `jobs/`: `audreg_{701,cf01}.sh`, `kappa_{one,prod5}_n13.sh`, `lowmbh_{A,B,B_n11}.sh`, `ps_replicas_n12.sh`, `rerun_top_n11.sh`, `v3_cells.sh`, `v3kl_cells.sh`
-  - `jobs-prep/build_dynamite_prod.sh`
+  - `jobs-prep/build_dynamite_prod.sh`, `jobs-prep/test_dynamite_prod_polish.sh`
 - Already mirrored in `veldist` prior to this pass: `dr4std/grid/`, `dr4std/ab_proto/`, `dr4std/grid_v3/`, `dr4std/inv/`, `dr4std/option_b_ml/`, `dr4std/diagnostics/`, `dr4std/inference/active_gp_inference*.py`.
 - **Could not find on node:**
   - `audit_turbo/pmwalk_scan_tmp.py` (cited in doc 13 as a temporary profiling script; removed on node prior to this pass).
@@ -121,7 +132,7 @@ Date: 2026-12-17. Owner: Track-2 agent.
 
 ## 5. Node Checkout Build & Verification (`build_dynprod_n12`)
 
-- Cloned `$W/dynamite-prod` (`feature/production` @ `cd92a19`) and `$W/dynamite_analysis-prod` (`feature/production` @ `14d36ef`).
+- Cloned `$W/dynamite-prod` (`feature/production` @ `cd92a19`, later fast-forward pulled to `5728c59`) and `$W/dynamite_analysis-prod` (`feature/production` @ `14d36ef`).
 - Prepared `$W/jobs-prep/build_dynamite_prod.sh` (mirrored in `veldist`):
   1. `make clean && make nogal triaxmass triaxmassbin sbh_probe` in `$W/dynamite-prod/legacy_fortran`
   2. `gcc -O3 -march=native -fopenmp -shared -fPIC -Wall -Wextra _fast_orblib.c -o libfast_orblib.so -lm` in `$W/dynamite-prod/dynamite`
@@ -138,6 +149,8 @@ Date: 2026-12-17. Owner: Track-2 agent.
   6. `seg_byte_check.py`: ran all 3 configs (`base`, `prod_noseg`, `prod_seg0`) to completion with zero `AttributeError` (all 5 `infil/` files written: `orblib.in`, `orblibbox.in`, `orbstart.in`, `parameters_lum.in`, `parameters_pot.in`):
      - `prod_noseg == base`: **True** on all 5/5 files.
      - `prod_seg0 == base`: **True** on `orbstart.in`, `parameters_lum.in`, `parameters_pot.in`; `diff -u` on `orblib.in` and `orblibbox.in` showed **1 line only**: `-1.0 1.0 [kins psf 3]` vs `+1.0 0.0 [kins psf 3]` (LVM PSF 1.0 in `dr4std/grid/input/` vs 0.0 in `dr4std/grid_v3/input/`, an artifact of `seg_byte_check.py` pointing only `seg_cfg` at `grid_v3/input/`). Updated `seg_byte_check.py` to set `grid_v3/input/` on both `base_cfg` and `seg_cfg`.
+- **Follow-up `_AdmmPolish` hardening test (`$W/logs/test_polish_n12.log`, `astro-node-12`, 2026-12-17 14:51–14:53 UTC):**
+  - After fast-forward pulling `5728c59` into `$W/dynamite-prod` (no Fortran/C rebuild required), `$W/jobs-prep/test_dynamite_prod_polish.sh` verified `orblib_new_mirror` + `libfast_orblib.so OK` and passed all 6 ADMM/KL/intrinsic-mass test modules (**52 passed** in 61.53 s, `exit 0`).
 
 ---
 
