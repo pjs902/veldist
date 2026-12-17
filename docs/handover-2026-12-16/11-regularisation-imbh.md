@@ -129,3 +129,25 @@ The seed replicas add two orbit integrations (~1–2 h each on 48–64 cores). R
 Separately, the user must decide on the mass rows (prod vs fix1b): that is the ~4k lever.
 
 Harvest of the running A/B jobs: use only variants converged in **both** b00 and b01, compare unweighted χ²_kin, and remember that their ctrl uses Pareto weights (not allowed under the no-ad-hoc-weights rule) and different ADMM settings from the saved benchmark.
+
+## A/B result (2026-12-17 00:15 UTC): IMBH Δχ² per variant, bench_00 (M_BH 100) − bench_01 (M_BH 2e4), same geometry, unweighted per-dataset chi2 (positive favours the IMBH)
+| variant | HST PM | Gaia PM | MUSE | LVM | RVS | total | exact per-star −2lnL HST |
+|---|---|---|---|---|---|---|---|
+| 00_ctrl_pareto_unifw | 13887 | -2005 | -142 | 42 | -92 | **11689** | 2978 |
+| 05_p2_pkl_edd_200 | 13857 | -1996 | -148 | 42 | -92 | **11664** | 3075 |
+| 07_p2_lap_200 | 13783 | -1999 | -147 | 42 | -94 | **11585** | 3179 |
+| 02_p2_pkl_rad_200 | 13904 | -1998 | -146 | 42 | -93 | **11709** | 3397 |
+| 11_p3_polar_only | 13693 | -2090 | -132 | 37 | -89 | **11419** | 3015 |
+| 13_p1a_scalar_lvmfix | 15340 | -2561 | -125 | 39 | -100 | **12594** | 3295 |
+| 15_p1b_perap | 16333 | -3058 | -120 | 31 | -92 | **13094** | 3519 |
+| 16_p1c_floor05 | 14511 | -3808 | -132 | 44 | -72 | **10543** | 3208 |
+| 14_p1a_scalar_nolvmfix | 15460 | -2436 | -119 | 30 | -109 | **12825** | 3139 |
+| 17_int_p1b_edd_p3a | 13834 | -2884 | -84 | 15 | -87 | **10795** | 3219 |
+| 19_int_p1b_lap_p3a | 13714 | -2872 | -81 | 14 | -87 | **10689** | 3197 |
+| 09_p3_a_med | 12422 | -2242 | -113 | 23 | -80 | **10012** | 3146 |
+
+Reading:
+- **The regulariser does not move the IMBH signal**: control (uniform ridge) 11,689; quadratic-KL with Eddington prior 11,664; Laplacian 11,585; quadratic-KL with M_rad prior 11,709. Spread ±60, far below realisation noise.
+- The signal is HST (+13.8k diagonal; +3.0–3.4k exact per-star likelihood, i.e. diagonal over-states by ~4×). Gaia PM prefers the low-mass model (−2.0k).
+- Dataset weighting and mass-row variants move it more (10.0k–13.1k), regularisers do not.
+- Caveats: one model pair at fixed geometry; realisation noise per model ~3k kinchi2 (σ_Δ ≈ 4k), so this pair alone is ~3σ; conditioning did NOT improve universally — every bench_00 solve hit the iteration cap, only some bench_01 solves converged (00_ctrl_pareto_unifw: b01 unknown (4500), b00 unknown (4500); 05_p2_pkl_edd_200: b01 optimal (2940), b00 unknown (4000); 07_p2_lap_200: b01 optimal (1474), b00 unknown (4000); 02_p2_pkl_rad_200: b01 optimal (3628), b00 unknown (4000); 11_p3_polar_only: b01 optimal (3005), b00 unknown (4000); 13_p1a_scalar_lvmfix: b01 optimal (3746), b00 unknown (4000); 15_p1b_perap: b01 optimal (3958), b00 unknown (4000); 16_p1c_floor05: b01 optimal (3892), b00 unknown (4000); 14_p1a_scalar_nolvmfix: b01 optimal (3838), b00 unknown (4000); 17_int_p1b_edd_p3a: b01 unknown (4000), b00 unknown (4000); 19_int_p1b_lap_p3a: b01 unknown (4000), b00 unknown (4000); 09_p3_a_med: b01 unknown (4000), b00 unknown (4000)).

@@ -1,0 +1,110 @@
+{
+  "00_ctrl_pareto_unifw": {
+    "name": "00_ctrl_pareto_unifw",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4500,
+    "asm_s": 132.5,
+    "solve_s": 1587.08,
+    "sum_w": 1.0
+  },
+  "05_p2_pkl_edd_200": {
+    "name": "05_p2_pkl_edd_200",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 158.91,
+    "solve_s": 1408.71,
+    "sum_w": 1.0000000000000002
+  },
+  "07_p2_lap_200": {
+    "name": "07_p2_lap_200",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 188.35,
+    "solve_s": 2112.48,
+    "sum_w": 1.0000000000000004
+  },
+  "02_p2_pkl_rad_200": {
+    "name": "02_p2_pkl_rad_200",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 139.49,
+    "solve_s": 2285.52,
+    "sum_w": 1.0
+  },
+  "11_p3_polar_only": {
+    "name": "11_p3_polar_only",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 104.7,
+    "solve_s": 1918.3,
+    "sum_w": 0.9999999999999999
+  },
+  "13_p1a_scalar_lvmfix": {
+    "name": "13_p1a_scalar_lvmfix",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 104.67,
+    "solve_s": 1511.27,
+    "sum_w": 1.0000000000000002
+  },
+  "15_p1b_perap": {
+    "name": "15_p1b_perap",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 101.29,
+    "solve_s": 1356.4,
+    "sum_w": 1.0000000000000002
+  },
+  "16_p1c_floor05": {
+    "name": "16_p1c_floor05",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 96.2,
+    "solve_s": 1487.06,
+    "sum_w": 1.0
+  },
+  "14_p1a_scalar_nolvmfix": {
+    "name": "14_p1a_scalar_nolvmfix",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 98.95,
+    "solve_s": 1526.64,
+    "sum_w": 1.0
+  },
+  "17_int_p1b_edd_p3a": {
+    "name": "17_int_p1b_edd_p3a",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 75.48,
+    "solve_s": 1515.3,
+    "sum_w": 1.0
+  },
+  "19_int_p1b_lap_p3a": {
+    "name": "19_int_p1b_lap_p3a",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 89.39,
+    "solve_s": 1707.8,
+    "sum_w": 0.9999999999999998
+  },
+  "09_p3_a_med": {
+    "name": "09_p3_a_med",
+    "admm_status": "unknown",
+    "admm_success": false,
+    "admm_iters": 4000,
+    "asm_s": 137.92,
+    "solve_s": 1751.42,
+    "sum_w": 1.0
+  }
+}
