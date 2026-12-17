@@ -40,7 +40,7 @@ def write_dynamite_kinematics_2d(
     bins_filename="bins.dat",
     star_data=None,
     sharpen=False,
-    multinomial_floor=False,
+    multinomial_floor=True,
 ):
     """
     Write Dynamite ProperMotions/Histogram2D input files for a set of
@@ -130,9 +130,10 @@ def write_dynamite_kinematics_2d(
         small negative side lobes (kept: the sparse cut is on ``|row|``).
         Default False.
     multinomial_floor : bool
-        Default ``False``. When ``True``, floor ``PM_2dhist_sigma`` per cell at
+        Default ``True``. When ``True``, floor ``PM_2dhist_sigma`` per cell at
         the independent multinomial sampling noise ``sqrt(max(h, 1/N) / N)`` in
         normalised mass space via :func:`veldist.veldist.apply_multinomial_floor`.
+        Pass ``False`` to write the raw marginal posterior uncertainties.
 
     Raises
     ------
@@ -260,12 +261,8 @@ def write_dynamite_kinematics_2d(
         )
         raise ValueError(msg)
 
-    if multinomial_floor:
-        PM_2dhist_sigma = apply_multinomial_floor(PM_2dhist, PM_2dhist_sigma, nstarbin)
-
-    # Guard: no zero/negative uncertainties (would corrupt Dynamite's NNLS
-    # matrices exactly as in 1D -- K**2 cells per aperture means more
-    # exposure to this failure mode than 1D's n_bins).
+    # Guard: no zero/negative uncertainties (check BEFORE applying multinomial_floor
+    # so silently corrupted or unclipped <= 0 inputs are never masked).
     if not np.all(PM_2dhist_sigma > 0):
         msg = (
             "Zero or negative uncertainty found in PM_2dhist_sigma after "
@@ -273,6 +270,9 @@ def write_dynamite_kinematics_2d(
             "projection. Check clip_uncertainties() floor settings."
         )
         raise ValueError(msg)
+
+    if multinomial_floor:
+        PM_2dhist_sigma = apply_multinomial_floor(PM_2dhist, PM_2dhist_sigma, nstarbin)
 
     binID_dynamite = np.arange(1, n_solved + 1)
 

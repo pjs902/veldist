@@ -33,12 +33,11 @@ v_int = rng.normal(0.0, 20.0, n_stars)
 errors = rng.uniform(5.0, 15.0, n_stars)
 v_obs = v_int + rng.normal(0.0, errors)
 
-# Set up the velocity grid and run inference
-# Use prior="gg_core" for platykurtic (escape-truncated) or heavy-tailed systems
+# Set up the velocity grid and run inference (defaults to prior="gg_core")
 solver = KinematicSolver()
 solver.setup_grid(center=0.0, width=200.0, n_bins=50)
 solver.add_data(vel=v_obs, err=errors)
-solver.run(num_warmup=500, num_samples=3000, prior="gg_core", gpu=False)
+solver.run(num_warmup=500, num_samples=3000, gpu=False)
 
 solver.plot_result()
 ```
@@ -127,9 +126,8 @@ from veldist import fit_all_bins, write_dynamite_kinematics
 solvers = fit_all_bins(
     bin_data_list,
     grid_kwargs={"center": 0.0, "width": 600.0, "n_bins": 60},
-    run_kwargs={"prior": "gg_core", "num_warmup": 500, "num_samples": 3000, "gpu": False, "seed": 5567},
-    min_stars=10,
-    multinomial_floor=True,  # recommended for diagonal-chi^2 fits (Dynamite NNLS)
+    run_kwargs={"num_warmup": 500, "num_samples": 3000, "gpu": False, "seed": 5567},
+    min_stars=10,  # defaults: prior="gg_core", multinomial_floor=True
 )
 ```
 
@@ -182,8 +180,7 @@ write_dynamite_kinematics(
     solvers=solvers,
     output_dir="dynamite_input",
     voronoi_bin_metadata=voronoi_bin_metadata,
-    bin_flux_mode="nstars",   # use N_stars as the bin flux proxy
-    multinomial_floor=True,   # floor dlosvd at sqrt(max(h, 1/N) / N) in mass space
+    bin_flux_mode="nstars",   # use N_stars as the bin flux proxy; multinomial_floor=True by default
 )
 ```
 
@@ -303,18 +300,16 @@ from veldist.dynamite2d import write_dynamite_kinematics_2d
 solvers = fit_all_bins_2d(
     bin_data_list,  # [{'pm1': ..., 'pm2': ..., 'cov': ...}, ...]
     grid_kwargs={"center": (0.0, 0.0), "width": (profile.grid_width,) * 2, "n_bins": profile.n_bins},
-    run_kwargs={"prior": "gg_core", "num_warmup": 300, "num_samples": 1000, "gpu": False},
+    run_kwargs={"num_warmup": 300, "num_samples": 1000, "gpu": False},  # defaults to prior="gg_core"
     min_stars=10,
-    n_jobs=4,                # fit bins concurrently via ProcessPoolExecutor; default is 1 (sequential)
-    pad_bucket=256,          # pad M to multiples of 256 so each worker compiles NUTS once
-    multinomial_floor=True,  # zero-knob multinomial floor for Dynamite diagonal chi^2
+    n_jobs=4,        # fit bins concurrently via ProcessPoolExecutor; default is 1 (sequential)
+    pad_bucket=256,  # pad M to multiples of 256 so each worker compiles NUTS once
 )
 
 write_dynamite_kinematics_2d(
     solvers=solvers,
     output_dir="dynamite_input_2d",
-    voronoi_bin_metadata=voronoi_bin_metadata,
-    multinomial_floor=True,
+    voronoi_bin_metadata=voronoi_bin_metadata,  # defaults to multinomial_floor=True
 )
 ```
 
@@ -386,13 +381,13 @@ corresponds to $h_3 < 0$.
 features GH fitting cannot represent, such as the heavy tails of a radially
 anisotropic system or the two peaks of kinematically distinct populations.
 
-> **Kurtosis bias:** `prior="gaussian_core"` removes the +1.1 kurtosis bias of
-> `prior="rw1"` on Gaussian truths, but on strongly platykurtic
-> (escape-truncated) or heavy-tailed distributions it still pulls tails toward
-> Gaussian at low star counts per cell. Use `prior="gg_core"` whenever
-> non-Gaussian kurtosis or escape cutoffs are expected; it nests
-> `gaussian_core` identically at $\beta = 1$ with negligible overhead on pure
-> Gaussian truths. See {doc}`theory` and {doc}`validation` for details.
+> **Kurtosis bias:** the default prior (`prior="gg_core"`) adds a single
+> orthogonal shape exponent $\beta$ that nests `prior="gaussian_core"`
+> identically at $\beta = 1$ with negligible overhead on pure Gaussian truths,
+> while preventing Gaussian-tail kurtosis bias on platykurtic
+> (escape-truncated) or heavy-tailed distributions. Pass
+> `prior="gaussian_core"` or `prior="rw1"` to reproduce legacy runs. See
+> {doc}`theory` and {doc}`validation` for details.
 
 ![Summary metrics on two example LOSVDs](images/fig_summary_metrics.png)
 

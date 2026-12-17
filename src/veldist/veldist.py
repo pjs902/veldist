@@ -842,7 +842,7 @@ class KinematicSolver:
         num_samples=3000,
         gpu=None,
         seed=5567,
-        prior="gaussian_core",
+        prior="gg_core",
         target_accept_prob=TARGET_ACCEPT_PROB,
         dense_mass=DENSE_MASS,
         num_chains=NUM_CHAINS,
@@ -912,15 +912,15 @@ class KinematicSolver:
             ``False`` when fitting many bins in a loop (as :func:`fit_all_bins`
             does), so one progress bar over bins is not buried under four per
             bin.
-        prior : {"rw1", "gaussian_core", "gg_core"}
-            Smoothness prior. ``"gaussian_core"`` (default for backwards
-            compatibility) uses :func:`generate_gaussian_core_curve`, which tends
-            to a Gaussian with infinite smoothing (Merritt 1997, AJ, 114, 228).
-            ``"gg_core"`` (recommended for non-Gaussian / platykurtic /
-            leptokurtic LOSVDs) uses :func:`generate_gg_core_curve`, adding a
-            single orthogonal shape exponent ``beta`` that nests
-            ``"gaussian_core"`` identically at ``beta = 1``. ``"rw1"`` is the
-            original first-difference random walk, kept for comparison.
+        prior : {"gg_core", "gaussian_core", "rw1"}
+            Smoothness prior. ``"gg_core"`` (default) uses
+            :func:`generate_gg_core_curve`, adding a single orthogonal shape
+            exponent ``beta`` that nests ``"gaussian_core"`` identically at
+            ``beta = 1`` while eliminating Gaussian-tail bias on platykurtic or
+            heavy-tailed LOSVDs. ``"gaussian_core"`` uses
+            :func:`generate_gaussian_core_curve` (legacy Gaussian core,
+            Merritt 1997, AJ, 114, 228). ``"rw1"`` is the original
+            first-difference random walk, kept for comparison.
 
         Returns
         -------
@@ -1347,7 +1347,7 @@ def fit_all_bins(
     show_progress=True,
     thin=10,
     failure_log_path=None,
-    multinomial_floor=False,
+    multinomial_floor=True,
 ):
     """Run the full inference pipeline on a list of Voronoi bins.
 
@@ -1654,7 +1654,7 @@ def write_dynamite_kinematics(
     star_data=None,
     sharpen=False,
     normalize_rows=False,
-    multinomial_floor=False,
+    multinomial_floor=True,
 ):
     """Write Dynamite BayesLOSVD input files for a set of fitted bins.
 
@@ -1829,6 +1829,16 @@ def write_dynamite_kinematics(
         losvd_all[out_i] = solver.clipped_samples["losvd_median"]
         dlosvd_all[out_i] = solver.clipped_samples["losvd_uncertainty"]
 
+    # Guard: no zero/negative uncertainties (check BEFORE multinomial_floor so
+    # silently corrupted or unclipped <= 0 inputs are never masked).
+    if not np.all(dlosvd_all > 0):
+        msg = (
+            "Zero or negative uncertainty found after clipping. "
+            "This would cause econ zeros in Dynamite. "
+            "Check clip_uncertainties() floor settings."
+        )
+        raise ValueError(msg)
+
     if multinomial_floor:
         missing_n = [orig_i for orig_i in solved_indices if solvers[orig_i].n_stars is None]
         if missing_n:
@@ -1839,15 +1849,6 @@ def write_dynamite_kinematics(
             raise ValueError(msg)
         n_stars_arr = np.array([float(solvers[orig_i].n_stars) for orig_i in solved_indices])
         dlosvd_all = apply_multinomial_floor(losvd_all, dlosvd_all, n_stars_arr)
-
-    # Guard: no zero uncertainties (would corrupt Dynamite's NNLS matrices).
-    if not np.all(dlosvd_all > 0):
-        msg = (
-            "Zero or negative uncertainty found after clipping. "
-            "This would cause econ zeros in Dynamite. "
-            "Check clip_uncertainties() floor settings."
-        )
-        raise ValueError(msg)
 
     # ------------------------------------------------------------------
     # Compute v and sigma from normalised median LOSVD (per format spec)

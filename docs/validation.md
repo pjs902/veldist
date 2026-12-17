@@ -502,12 +502,17 @@ escalation is needed, so none of the fallback options (smaller K,
 `dense_mass=True`, GPU, Pathfinder initialisation, full SVI) were built.
 `PLAN.md` §3.4 has the full numbers and how to reproduce them.
 
-## Generalized-Gaussian core (`prior="gg_core"`) and multinomial floor validation
+## Generalized-Gaussian core (`prior="gg_core"`, default) and multinomial floor validation
 
-Both the 1D (`KinematicSolver`) and 2D (`KinematicSolver2D`) solvers support
-`prior="gg_core"`, adding a single orthogonal radial exponent $\beta$
-($\log\beta \sim \mathcal{N}(0, 0.5^2)$) that nests `gaussian_core` identically
-at $\beta = 1$ (unit-tested to $< 10^{-13}$ in `tests/test_gg_core_and_floor.py`).
+Both the 1D (`KinematicSolver`) and 2D (`KinematicSolver2D`) solvers now
+default to `prior="gg_core"`, adding a single orthogonal radial exponent
+$\beta$ ($\log\beta \sim \mathcal{N}(0, 0.5^2)$) that nests legacy
+`prior="gaussian_core"` identically at $\beta = 1$ (unit-tested to $< 10^{-13}$
+in `tests/test_gg_core_and_floor.py`). All 1D and 2D batch/export paths
+(`fit_all_bins`, `write_dynamite_kinematics`, `fit_all_bins_2d`,
+`write_dynamite_kinematics_2d`) default to `multinomial_floor=True` (with
+`multinomial_floor=False` available for raw marginal uncertainties; raw MCMC
+`intrinsic_pdf` draws remain unmodified).
 
 ### 1D synthetic validation (`N = 150`, 21 bins, 6 realisations, 4 chains at `target_accept_prob=0.95`)
 

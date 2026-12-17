@@ -11,13 +11,14 @@ the strength of that prior is a free hyperparameter that is marginalised over
 during sampling. Measurement errors enter the likelihood exactly, star by
 star.
 
-`KinematicSolver.run()` offers three smoothness priors: `prior="gaussian_core"`
-(the backwards-compatible default), `prior="gg_core"` (a 1-parameter
-generalized-Gaussian extension recommended for non-Gaussian / escape-truncated
-or heavy-tailed systems), and `prior="rw1"` (legacy). `KinematicSolver2D.run()`
-offers the matching 2D trio: `"gaussian_core"`, `"gg_core"`, and `"gmrf"`. They
-differ only in the base shape they fall back to when the data are uninformative.
-The histogram representation, the likelihood and the sampler are shared.
+`KinematicSolver.run()` offers three smoothness priors: `prior="gg_core"` (the
+default, a 1-parameter generalized-Gaussian core plus RW-3 residual),
+`prior="gaussian_core"` (legacy Gaussian core, nested identically at
+$\beta = 1$), and `prior="rw1"` (legacy first-order random walk).
+`KinematicSolver2D.run()` offers the matching 2D trio: `"gg_core"` (default),
+`"gaussian_core"`, and `"gmrf"`. They differ only in the base shape they fall
+back to when the data are uninformative. The histogram representation, the
+likelihood and the sampler are shared.
 
 The closest earlier work is the penalised-likelihood method of Merritt (1997)
 and Saha & Williams (1994). `veldist` replaces their hand-tuned smoothing
@@ -80,7 +81,7 @@ real LOSVDs are smooth. The two priors below disagree about what "smooth"
 means when the data cannot decide, and this matters: the shape the prior
 prefers is the shape you get in low-$N$ bins and in the wings of every bin.
 
-#### `gaussian_core` (default)
+#### `gaussian_core` (legacy, `prior="gaussian_core"`)
 
 `generate_gaussian_core_curve` in `src/veldist/veldist.py` writes the log of
 the LOSVD as a Gaussian core plus a penalised deviation:
@@ -160,7 +161,7 @@ reasonable shape instead of spreading mass toward the grid edges.
 (the scale of the default exponential prior, centre) and $\sigma_3 = 4$
 (strongly non-Gaussian, right).*
 
-#### `gg_core` (generalized-Gaussian core, recommended for non-Gaussian tails)
+#### `gg_core` (default: generalized-Gaussian core)
 
 When a system's true velocity distribution is systematically platykurtic (for
 example, a globular cluster with a finite escape velocity cutoff) or
@@ -361,10 +362,12 @@ $\sigma_m^{\rm veldist} < \sqrt{h_m/N}$ double-counts stars across neighbouring
 cells, over-weights 2D wings relative to peaks by an order of magnitude, and
 puts 1D and 2D histograms on incompatible likelihood scales.
 
-Passing `multinomial_floor=True` to `clip_uncertainties`, `fit_all_bins`,
-`fit_all_bins_2d`, `write_dynamite_kinematics`, or
-`write_dynamite_kinematics_2d` (or calling `apply_multinomial_floor(hist, sigma, n_stars)`
-directly) enforces the parameter-free independent multinomial variance floor in
+`multinomial_floor=True` is **enabled by default** in `fit_all_bins`,
+`fit_all_bins_2d`, `write_dynamite_kinematics`, and
+`write_dynamite_kinematics_2d` (pass `multinomial_floor=False` to export raw
+marginal uncertainties, or call `apply_multinomial_floor(hist, sigma, n_stars)`
+directly; raw MCMC `intrinsic_pdf` posterior samples are never modified). It
+enforces the parameter-free independent multinomial variance floor in
 normalised mass space:
 
 $$

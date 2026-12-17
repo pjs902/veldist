@@ -18,12 +18,12 @@ kurtosis, tail weight) and their uncertainties are derived without additional
 assumptions.
 
 Designed for resolved stellar kinematics in globular clusters, dwarf
-galaxies, and the extended halos of nearby galaxies. Supports both the
-classic `gaussian_core` prior and the 1-parameter generalized-Gaussian core
-prior (`prior="gg_core"`, recommended for platykurtic / escape-truncated or
-heavy-tailed systems), a batch pipeline for Voronoi-binned data, and writers
-for Dynamite's 1D `BayesLOSVD` and 2D `ProperMotions` input formats with an
-optional zero-knob multinomial variance floor (`multinomial_floor=True`) for
+galaxies, and the extended halos of nearby galaxies. Uses the 1-parameter
+generalized-Gaussian core prior (`prior="gg_core"`, default in both 1D and 2D,
+with legacy `prior="gaussian_core"` and `"rw1"`/`"gmrf"` retained as options),
+a batch pipeline for Voronoi-binned data, and writers for Dynamite's 1D
+`BayesLOSVD` and 2D `ProperMotions` input formats with the zero-knob
+multinomial variance floor enabled by default (`multinomial_floor=True`) for
 diagonal-$\chi^2$ histogram fitting.
 
 ## Installation
@@ -56,8 +56,8 @@ solver.setup_grid(center=0.0, width=100.0, n_bins=50)
 # Add your observational data
 solver.add_data(vel=observed_velocities, err=velocity_errors)
 
-# Run inference (use prior="gg_core" for platykurtic/leptokurtic distributions)
-samples = solver.run(num_warmup=500, num_samples=1000, prior="gg_core")
+# Run inference (defaults to prior="gg_core")
+samples = solver.run(num_warmup=500, num_samples=1000)
 
 # Plot results
 solver.plot_result()
@@ -67,26 +67,20 @@ solver.plot_result()
 
 `veldist` includes batch pipelines for Voronoi-binned 1D radial velocities and
 2D proper motions, plus writers for Dynamite's `BayesLOSVD` and
-`ProperMotions` input formats.
+`ProperMotions` input formats. Both batch and writer APIs default to
+`prior="gg_core"` and `multinomial_floor=True`.
 
 ### 1D LOSVDs (`BayesLOSVD`)
 
 ```python
 from veldist import fit_all_bins, write_dynamite_kinematics
 
-# 1) Solve all bins (skips bins with too few stars as None)
+# 1) Solve all bins (defaults: prior="gg_core", multinomial_floor=True)
 solvers = fit_all_bins(
     bin_data_list,  # [{'vel': ..., 'err': ...}, ...]
     grid_kwargs={"center": 0.0, "width": 600.0, "n_bins": 60},
-    run_kwargs={
-        "prior": "gg_core",
-        "num_warmup": 500,
-        "num_samples": 3000,
-        "gpu": False,
-        "seed": 5567,
-    },
+    run_kwargs={"num_warmup": 500, "num_samples": 3000, "gpu": False, "seed": 5567},
     min_stars=10,
-    multinomial_floor=True,  # zero-knob floor for diagonal-chi^2 fitting
 )
 
 # 2) Write Dynamite inputs (ECSV + aperture.dat + bins.dat)
@@ -95,7 +89,6 @@ write_dynamite_kinematics(
     output_dir="dynamite_input",
     voronoi_bin_metadata=voronoi_bin_metadata,
     bin_flux_mode="nstars",  # or "uniform" / "custom"
-    multinomial_floor=True,
 )
 ```
 
@@ -108,24 +101,22 @@ from veldist.dynamite2d import write_dynamite_kinematics_2d
 solvers_2d = fit_all_bins_2d(
     pm_bin_data_list,  # [{'pm1': ..., 'pm2': ..., 'cov': ...}, ...]
     grid_kwargs={"center": (0.0, 0.0), "width": (136.0, 136.0), "n_bins": 23},
-    run_kwargs={"prior": "gg_core", "num_warmup": 300, "num_samples": 1000},
+    run_kwargs={"num_warmup": 300, "num_samples": 1000},
     n_jobs=8,
-    pad_bucket=256,          # reuse compiled NUTS kernels across bins
-    multinomial_floor=True,  # floor sigma at sqrt(max(h, 1/N) / N)
+    pad_bucket=256,  # reuse compiled NUTS kernels across bins in large runs
 )
 
 write_dynamite_kinematics_2d(
     solvers=solvers_2d,
     output_dir="dynamite_input_2d",
     voronoi_bin_metadata=voronoi_bin_metadata,
-    multinomial_floor=True,
 )
 ```
 
 Notes:
 
-- `prior="gg_core"` adds one orthogonal radial shape parameter $\beta$ ($\log\beta \sim \mathcal{N}(0, 0.5^2)$) that nests `prior="gaussian_core"` identically at $\beta = 1$, preventing Gaussian-tail kurtosis bias on platykurtic (escape-truncated) or heavy-tailed systems while retaining the full non-parametric RW / GMRF residual.
-- `multinomial_floor=True` applies the parameter-free floor $\sigma_{\mathrm{eff}} = \max(\sigma_{\mathrm{veldist}}, \sqrt{\max(\hat{h}, 1/N)/N})$ in normalised mass space, preventing smoothing-induced variance shrinkage from distorting diagonal-$\chi^2$ fits such as Dynamite NNLS.
+- `prior="gg_core"` (default in 1D and 2D) adds one orthogonal radial shape parameter $\beta$ ($\log\beta \sim \mathcal{N}(0, 0.5^2)$) that nests legacy `prior="gaussian_core"` identically at $\beta = 1$, preventing Gaussian-tail kurtosis bias on platykurtic (escape-truncated) or heavy-tailed systems while retaining the full non-parametric RW / GMRF residual. Pass `prior="gaussian_core"` to reproduce legacy Gaussian-core runs.
+- `multinomial_floor=True` (default in `fit_all_bins*` and `write_dynamite_kinematics*`) applies the parameter-free floor $\sigma_{\mathrm{eff}} = \max(\sigma_{\mathrm{veldist}}, \sqrt{\max(\hat{h}, 1/N)/N})$ in normalised mass space, preventing smoothing-induced variance shrinkage from distorting diagonal-$\chi^2$ fits such as Dynamite NNLS. Pass `multinomial_floor=False` for raw marginal uncertainties; raw MCMC `intrinsic_pdf` draws are never modified.
 - `fit_all_bins` and `fit_all_bins_2d` seed bin `i` with `seed + i` to decorrelate chains across bins.
 - `truncate_losvd()` is optional and intended only for diagnosed tail contamination cases.
 - `write_dynamite_kinematics` requires `astropy` (included in project dependencies).

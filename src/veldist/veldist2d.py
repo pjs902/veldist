@@ -947,7 +947,7 @@ class KinematicSolver2D:
         num_samples=3000,
         gpu=None,
         seed=5567,
-        prior="gaussian_core",
+        prior="gg_core",
         target_accept_prob=0.95,
         dense_mass=False,
         max_tree_depth=10,
@@ -963,14 +963,13 @@ class KinematicSolver2D:
         gpu : bool or None
             See :meth:`veldist.KinematicSolver.run`.
         seed : int
-        prior : {"gaussian_core", "gg_core", "gmrf"}
-            ``"gaussian_core"`` (default for backwards compatibility) gives the
-            latent field a free bivariate-Gaussian core plus a GMRF residual.
-            ``"gg_core"`` (recommended for platykurtic / escape-truncated
-            systems such as globular clusters) replaces the Gaussian core with a
-            1-parameter generalized-Gaussian core ``beta`` that nests
-            ``"gaussian_core"`` identically at ``beta = 1`` while eliminating
-            Gaussian tail bias. ``"gmrf"`` is the pure GMRF prior.
+        prior : {"gg_core", "gaussian_core", "gmrf"}
+            ``"gg_core"`` (default) uses a 1-parameter generalized-Gaussian core
+            ``beta`` plus a GMRF residual, nesting ``"gaussian_core"`` identically
+            at ``beta = 1`` while eliminating Gaussian tail bias on platykurtic or
+            heavy-tailed distributions. ``"gaussian_core"`` (legacy bivariate
+            Gaussian core + GMRF residual) and ``"gmrf"`` (pure GMRF) remain
+            available as opt-in priors.
         target_accept_prob : float
             NUTS target acceptance rate. Default 0.95.
         dense_mass : bool
@@ -1323,7 +1322,7 @@ def _fit_one_bin_2d(
     min_stars,
     failure_log_path=None,
     thin=10,
-    multinomial_floor=False,
+    multinomial_floor=True,
 ):
     """Fit one bin. Defined at module level, not as a closure, so that it can be
     pickled for ``ProcessPoolExecutor`` (see ``n_jobs`` in
@@ -1437,7 +1436,7 @@ def fit_all_bins_2d(
     failure_log_path="fit_all_bins_2d_failures.jsonl",
     thin=10,
     checkpoint_dir=None,
-    multinomial_floor=False,
+    multinomial_floor=True,
     pad_bucket=None,
 ):
     """Run the full inference pipeline on a list of spatial (Voronoi) bins.

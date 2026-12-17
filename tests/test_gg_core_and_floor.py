@@ -350,14 +350,57 @@ def test_1d_gg_core_nuts_smoke_and_batch() -> None:
         [{"vel": vel, "err": err}],
         grid_kwargs={"center": 0.0, "width": 130.0, "n_bins": 21},
         run_kwargs={
-            "prior": "gg_core",
             "num_warmup": 50,
             "num_samples": 60,
             "num_chains": 1,
             "ncpu": None,
         },
         show_progress=False,
-        multinomial_floor=True,
     )
     assert solvers[0] is not None
     assert solvers[0].clipped_samples is not None
+
+
+def test_default_api_uses_gg_core_and_multinomial_floor(tmp_path) -> None:
+    """Default API uses prior='gg_core' (1D & 2D) and multinomial_floor=True on writers/batch."""
+    import inspect
+
+    assert inspect.signature(KinematicSolver.run).parameters["prior"].default == "gg_core"
+    assert inspect.signature(KinematicSolver2D.run).parameters["prior"].default == "gg_core"
+    assert inspect.signature(fit_all_bins).parameters["multinomial_floor"].default is True
+    assert inspect.signature(fit_all_bins_2d).parameters["multinomial_floor"].default is True
+    assert inspect.signature(write_dynamite_kinematics).parameters["multinomial_floor"].default is True
+    assert inspect.signature(write_dynamite_kinematics_2d).parameters["multinomial_floor"].default is True
+
+    # Opt-out multinomial_floor=False preserves raw marginal uncertainties verbatim
+    s2 = KinematicSolver2D()
+    s2.setup_grid(center=(0.0, 0.0), width=(100.0, 100.0), n_bins=9)
+    s2.n_stars = 400
+    c2 = s2.grid["centers_2d"]
+    h2 = np.exp(-0.5 * (c2[:, 0] ** 2 + c2[:, 1] ** 2) / 16.0**2)
+    h2 = 0.88 * h2 / h2.sum()
+    raw_sig = np.full(81, 1e-6)
+    s2.clipped_samples = {"pdf_median": h2, "pdf_uncertainty": raw_sig}
+    meta = {
+        "bins": [{"xbin": 0.0, "ybin": 0.0}],
+        "aperture": {
+            "x_start": -5.0,
+            "y_start": -5.0,
+            "x_size": 10.0,
+            "y_size": 10.0,
+            "angle_deg": 0.0,
+            "nx": 1,
+            "ny": 1,
+        },
+        "pixel_bin_ids": np.array([[1]]),
+    }
+
+    # Default (multinomial_floor=True) floors sigma
+    write_dynamite_kinematics_2d([s2], tmp_path / "default_on", meta)
+    z_on = np.load(tmp_path / "default_on/pm_2dhist.npz")
+    assert np.all(z_on["PM_2dhist_sigma"] > 1e-4)
+
+    # Explicit opt-out (multinomial_floor=False) preserves raw sigma verbatim
+    write_dynamite_kinematics_2d([s2], tmp_path / "opt_out", meta, multinomial_floor=False)
+    z_off = np.load(tmp_path / "opt_out/pm_2dhist.npz")
+    assert np.allclose(z_off["PM_2dhist_sigma"].ravel(), raw_sig, rtol=1e-13)
