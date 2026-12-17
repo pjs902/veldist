@@ -1,23 +1,31 @@
 #!/usr/bin/env python3
-"""Stage the Grid v3 config ($W/dr4std/grid_v3/config_draft.yaml). Never launches anything.
+"""Stage the Grid v3 config ($W/dr4std/grid_v3/config_draft.yaml) for the locked production stack.
 
-Starts from dr4std/grid/config_turbo_v3.yaml and applies all user-approved Grid v3 decisions
-(docs/handover-2026-12-16/20-execution-log.md & 26-optionb-gridv3-design.md):
-  - Code: $W/dynamite-prod (feature/production), legacy_settings.directory = default
-  - Regulariser: quadratic-KL (pearson_kl_mrad, admm_rho=0.3, admm_polish_gap=1e-6);
-    TODO sentinels retained ONLY for Track-1 outputs (ridge_kl_lambda, intrinsic_mass_mode)
-    and Option-B A/B decision (--seg-decision).
-  - Priors: log10 M_BH in [2.0, 5.0], log10 mscale-sbh in [-0.3, 1.0],
-    log10 rscale-sbh in [-0.3, 0.5], ml in [2.1, 3.4].
-  - No dataset weights, no DM, PSF = 0, NO escape_feasibility block (dead config removed),
-    vesc.weight = 0.0 (fast stars enter only as soft likelihood in posterior_kappa.py).
-  - Input: pack v2 ($W/dr4std/pack_v2/) by default (or --input-dir fallback until built);
-    LVM is automatically omitted from kinematics if lvm_kins.ecsv is absent (or --drop-lvm).
-  - Budget: 252 models (21 batches of 12, driven by grid_v3_driver.py fixed-noise BAPE).
+Locked stack (2026-12-17):
+  - Engine: $W/dynamite-prod (pjs902/dynamite feature/production @ 9da0f3d, legacy_settings=default)
+    + $W/dynamite_analysis-prod (14d36ef, Option-B escape fix)
+  - Integrator: orblib_settings.integrator = dprkn8 (Dense76 / FREE76)
+  - 3D mass & weight solver: intrinsic_mass_mode = shell_plus_outer_polar (fix1b),
+    nnls_solver = mf_wseqp (mf_wseqp_tol = 1e-10, mf_wseqp_precision = mixed),
+    ridge_mode = pearson_kl_mrad (ridge_kl_prior = mass_radmass, floor = 1e-5)
+  - Data pack: $W/dr4std/pack_v2_gg_floor (4 datasets: HST PM elliptical DR4 add-back,
+    Gaia DR4 PM, MUSE, Gaia DR4 RVS; NO LVM; unified gg_core + multinomial_floor=True).
+    Never mutates pack_v2_gg_floor: if --seg-decision keep_8d is passed, creates a symlinked
+    input dir $W/dr4std/grid_v3/input_with_seg/ with canonical mge_seg_limepy_d017.ecsv copied.
+  - Priors: log10 M_BH [2.0, 5.0], log10 mscale-sbh [-0.3, 1.0], log10 rscale-sbh [-0.3, 0.5],
+    ml [2.1, 3.4], q [0.2, 0.75], p [0.9, 0.999], u [0.95, 0.9999].
+  - Invariants: no dataset weights (all 1.0), no DM halo, PSF = 0, no LVM, no escape_feasibility,
+    vesc.weight = 0.0, defer_orblib_compress = true, qgrid_light_only = true.
+  - Sampling: 252 models = Wave 1 Sobol (120) + Waves 2-3 GP-weighted Sobol active infill (120)
+    + 12 blind verification/replicas (driven by grid_v3_driver.py + run_grid_v3_pocomc.py).
 
-Run:
-  ENV_mkl/bin/python stage_grid_v3.py                  # writes draft with remaining TODOs
-  ENV_mkl/bin/python stage_grid_v3.py --kl-lambda 10 --intrinsic-mass-mode legacy --seg-decision drop_7d
+ONLY TWO TODO sentinels remain until Wave 3 & optb_ab finish:
+  1. TODO_wave3_kl_lambda  (--kl-lambda <LAMBDA_REC> from Wave 3 floored validation)
+  2. TODO_option_b_ab      (--seg-decision drop_7d|keep_8d from optb_ab)
+
+Usage:
+  ENV_mkl/bin/python stage_grid_v3.py
+  ENV_mkl/bin/python stage_grid_v3.py --kl-lambda 0.45 --seg-decision drop_7d
 """
 
 from __future__ import annotations
@@ -29,20 +37,16 @@ import shutil
 from pathlib import Path
 
 import yaml
-from astropy.table import Table
 
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 BASE_CFG = W / "dr4std/grid/config_turbo_v3.yaml"
-BASE_INPUT = W / "dr4std/grid/input/NGC5139_dr4grid_xeast"
-PACK_V2_DEFAULT = W / "dr4std/pack_v2"
+PACK_DEFAULT = W / "dr4std/pack_v2_gg_floor"
 SEG_MGE = W / "dr4std/option_b_ml/mge_seg_limepy_d017.ecsv"
 G3 = W / "dr4std/grid_v3"
-G3_IN_FALLBACK = G3 / "input"
+G3_IN_SEG = G3 / "input_with_seg"
 G3_OUT = G3 / "NGC5139_output"
-LVM = "lvm_kins.ecsv"
 
-TODO_LAMBDA = "TODO_track1_lambda"
-TODO_MASS = "TODO_track1_mass_mode"
+TODO_LAMBDA = "TODO_wave3_kl_lambda"
 TODO_SEG = "TODO_option_b_ab"
 
 
@@ -50,72 +54,71 @@ def md5(p: Path) -> str:
     return hashlib.md5(p.read_bytes()).hexdigest()  # noqa: S324
 
 
-def build_header(seg_decision: str, kl_lambda: str, mass_mode: str, input_dir: Path) -> str:
+def stage_input_with_seg(pack_dir: Path, seg_mge: Path, dst_dir: Path) -> Path:
+    """Create read-only symlinked input dir pointing at pack_dir/* + canonical seg ECSV."""
+    dst_dir.mkdir(parents=True, exist_ok=True)
+    if pack_dir.is_dir():
+        for item in pack_dir.iterdir():
+            if item.name == seg_mge.name:
+                continue
+            link = dst_dir / item.name
+            if link.is_symlink() and link.resolve() == item.resolve():
+                continue
+            if link.is_symlink():
+                link.unlink()
+            if not link.exists():
+                os.symlink(item, link)
+    if seg_mge.is_file():
+        dst_seg = dst_dir / seg_mge.name
+        if dst_seg.is_symlink():
+            dst_seg.unlink()
+        shutil.copy2(seg_mge, dst_seg)
+        assert md5(dst_seg) == md5(seg_mge)
+    return dst_dir
+
+
+def build_header(seg_decision: str, kl_lambda: str, input_dir: Path, total_cores: int, *, reuse_ml: bool) -> str:
     return f"""\
 # Grid v3 config (paper 1, omega Cen, Gaia DR4). Generated by stage_grid_v3.py.
 # DO NOT LAUNCH until check_grid_v3_gate.py prints GATE-PASS (zero TODO sentinels).
 #
-# Code: $W/dynamite-prod (pjs902/dynamite feature/production, set via PYTHONPATH).
-#   legacy_settings.directory = default -> resolves to $W/dynamite-prod/legacy_fortran.
-# Driver: grid_v3_driver.py (Fixed-Noise Basin-Targeted BAPE: 48 Sobol + 72 T=2000 + 120 T=1000
-#   + 12 verification/replicas = 252 models = 21 batches of 12; NO escape cut, NO pocoMC, fixed budget).
-# Data input: {input_dir}/ (pack v2 once Track 3 completes; LVM omitted if dropped in pack v2).
-# PSF = 0: ProperMotions forced 0 in dynamite/data.py; LOS datasets verified 0 in ECSV meta.
-# No dataset weights (all 1.0); no DM (dh.contributes_to_potential = false); no escape_feasibility.
+# Locked Production Stack (2026-12-17):
+#   Engine      : $W/dynamite-prod (feature/production @ 9da0f3d, legacy_settings=default)
+#                 + $W/dynamite_analysis-prod (14d36ef, Option-B escape fix)
+#   Env (sh)    : DYNAMITE_PM_FLOAT32=1, MKL_ENABLE_INSTRUCTIONS=AVX512_E4,
+#                 GOMP_SPINCOUNT=0, OMP_WAIT_POLICY=PASSIVE, unpinned threads
+#   Integrator  : dprkn8 (Dense76 / FREE76 fused AVX-512)
+#   Mass / NNLS : intrinsic_mass_mode=shell_plus_outer_polar (fix1b) + nnls_solver=mf_wseqp
+#   Regulariser : pearson_kl_mrad (mass_radmass, floor 1e-5, lambda={kl_lambda})
+#   Data pack   : {input_dir}/ (4 sets: HST PM ellip DR4, Gaia DR4 PM, MUSE, Gaia DR4 RVS; NO LVM)
+#   Sampling    : grid_v3_driver.py (252 models = Wave 1 Sobol 120 + Waves 2-3 GP-weighted Sobol
+#                 active infill 120 + 12 blind verify/replicas; fixed budget, NO escape cut)
+#   Posterior   : run_grid_v3_pocomc.py (pocoMC on converged fixed-noise GP + 64 joint GP draws)
+#   reuse_ml    : {reuse_ml} (must stay false with mf_wseqp unless 2D PM velocity-rescaling is added)
+#   Cores       : {total_cores} (6.4-6.8 core-h/model -> ~26-28 h on 64 c / ~17-19 h on 96 c)
 #
-# Tidal radius & outer cutoff note:
-#   orblib_settings.logrmax = 3.7 (5012" = 133.5 pc) encloses 99.98% of mge.ecsv light (sigma_max = 1773")
-#   so the orbit potential/energy shells are complete; kinematic data and the escape tidal zero-point
-#   (r_t ~ 2800-2900", Harris 2010 / Track 3 audit) define the physical equilibrium boundary.
-#
-# Status of Track-1 & Track-4 decisions:
-#   ridge_kl_lambda     : {kl_lambda}
-#   intrinsic_mass_mode : {mass_mode}
-#   Option-B seg (A/B)  : {seg_decision}  (7-D alpha_seg=0 unless A/B passes pre-registered rule)
+# Open gates (ONLY 2 remaining):
+#   ridge_kl_lambda    : {kl_lambda}
+#   Option-B seg (A/B) : {seg_decision}  (7-D alpha_seg=0 unless optb_ab passes pre-registered rule)
 #
 # Final models: re-integrate selected models with multiprocessing_settings.qgrid_light_only: false
 # so full intrinsic moments (beta(r), intrinsic figures) are produced; grid models keep it true.
 """
 
 
-def stage_fallback_input() -> None:
-    """Stage $W/dr4std/grid_v3/input/ from frozen production pack + PSF=0 LVM + regenerated Option-B MGE."""
-    G3_IN_FALLBACK.mkdir(parents=True, exist_ok=True)
-    for item in BASE_INPUT.iterdir():
-        if item.name == LVM:
-            continue
-        dst = G3_IN_FALLBACK / item.name
-        if not dst.is_symlink() and not dst.exists():
-            os.symlink(item, dst)
-    if SEG_MGE.is_file():
-        shutil.copy2(SEG_MGE, G3_IN_FALLBACK / SEG_MGE.name)
-    src_md5 = md5(BASE_INPUT / LVM)
-    dst = G3_IN_FALLBACK / LVM
-    if dst.is_symlink():
-        dst.unlink()
-    t = Table.read(BASE_INPUT / LVM, format="ascii.ecsv")
-    t.meta["PSF"] = {"sigma": [0.0], "weight": [1.0]}
-    t.write(dst, format="ascii.ecsv", overwrite=True)
-    assert md5(BASE_INPUT / LVM) == src_md5, "production lvm_kins.ecsv changed"
-    back = Table.read(dst, format="ascii.ecsv")
-    assert back.meta["PSF"]["sigma"] == [0.0]
-
-
 def apply_edits(cfg: dict, args: argparse.Namespace, input_dir: Path) -> dict:
     sc = cfg["system_components"]
-    # Decided prior bounds (20-execution-log.md & 26-optionb-gridv3-design.md)
     sc["bh"]["parameters"]["m"]["par_generator_settings"].update({"lo": 2.0, "hi": 5.0})
     sc["sbh"]["parameters"]["mscale"]["par_generator_settings"].update({"lo": -0.3, "hi": 1.0})
     sc["sbh"]["parameters"]["rscale"]["par_generator_settings"].update({"lo": -0.3, "hi": 0.5})
     cfg["system_parameters"]["ml"]["par_generator_settings"].update({"lo": 2.1, "hi": 3.4})
 
-    # Drop LVM if requested or absent from pack v2
-    if args.drop_lvm or (input_dir.is_dir() and not (input_dir / LVM).exists()):
-        sc["stars"]["kinematics"].pop("lvm", None)
+    # LVM dropped in Pack v2 (4 datasets: veldist, hst_pm, gaia_pm, rvs)
+    sc["stars"]["kinematics"].pop("lvm", None)
 
-    # Option-B segregation component (7-D default unless A/B passes)
+    # Option-B segregation component (7-D default unless optb_ab passes)
     gs = cfg["parameter_space_settings"]["generator_settings"]
-    gs.pop("escape_feasibility", None)  # dead config under production code; must not exist
+    gs.pop("escape_feasibility", None)
     gs["initial_guess"].pop("alpha-seg", None)
     if args.seg_decision == "keep_8d":
         sc["seg"] = {
@@ -151,32 +154,48 @@ def apply_edits(cfg: dict, args: argparse.Namespace, input_dir: Path) -> dict:
     else:  # drop_7d
         sc.pop("seg", None)
 
-    # Quadratic-KL regulariser (Track 1 finalises lambda & intrinsic_mass_mode)
+    # Locked integrator: DPRKN8
+    cfg["orblib_settings"]["integrator"] = "dprkn8"
+
+    # Locked 3D mass mode (fix1b) + Matrix-Free WSEQP + Quadratic-KL regulariser
     ws = cfg["weight_solver_settings"]
-    ws.pop("ridge_lambda", None)
-    ws.pop("dataset_weights", None)
+    for k in (
+        "ridge_lambda",
+        "dataset_weights",
+        "admm_rho",
+        "admm_alpha",
+        "admm_tol",
+        "admm_free_p",
+        "admm_precision",
+        "admm_polish_gap",
+    ):
+        ws.pop(k, None)
+    ws["nnls_solver"] = "mf_wseqp"
+    ws["mf_wseqp_tol"] = 1.0e-10
+    ws["mf_wseqp_precision"] = "mixed"
     ws["ridge_mode"] = "pearson_kl_mrad"
     ws["ridge_kl_prior"] = "mass_radmass"
     ws["ridge_kl_prior_floor"] = 1.0e-5
     ws["ridge_kl_lambda"] = float(args.kl_lambda) if args.kl_lambda != TODO_LAMBDA else TODO_LAMBDA
-    ws["admm_rho"] = 0.3
-    ws["admm_polish_gap"] = 1.0e-6
-    if args.intrinsic_mass_mode == "legacy":
-        ws.pop("intrinsic_mass_mode", None)
-    elif args.intrinsic_mass_mode == "shell_plus_outer_polar":
-        ws["intrinsic_mass_mode"] = "shell_plus_outer_polar"
-        ws["intrinsic_core_r_arcsec"] = 15.0
-        ws["intrinsic_shell_rel_err"] = 0.004
-        ws["intrinsic_polar_floor_rel"] = 0.02
-    else:
-        ws["intrinsic_mass_mode"] = TODO_MASS
+    ws["intrinsic_mass_mode"] = "shell_plus_outer_polar"
+    ws["intrinsic_core_r_arcsec"] = 15.0
+    ws["intrinsic_shell_rel_err"] = 0.004
+    ws["intrinsic_polar_floor_rel"] = 0.02
 
-    # Budget & I/O
-    gs["n_initial_random"] = 48
+    # Parameter space & budget
+    cfg["parameter_space_settings"]["reuse_orblib_across_ml"] = bool(args.reuse_ml)
+    gs["n_initial_random"] = 120
     cfg["parameter_space_settings"]["stopping_criteria"].update({"n_max_mods": 252, "n_max_iter": 21})
+
+    # I/O & Multiprocessing
     cfg["io_settings"]["input_directory"] = str(input_dir) + "/"
     cfg["io_settings"]["output_directory"] = str(G3_OUT) + "/"
     cfg["legacy_settings"]["directory"] = "default"
+    mp = cfg["multiprocessing_settings"]
+    mp["total_cores"] = int(args.total_cores)
+    mp["orblib_workers"] = int(args.total_cores)
+    mp["defer_orblib_compress"] = True
+    mp["qgrid_light_only"] = True
     return cfg
 
 
@@ -189,41 +208,44 @@ def flat(d: dict, pre: str = "") -> dict:
 
 
 def parse_args() -> argparse.Namespace:
-    ap = argparse.ArgumentParser(description="Stage Grid v3 config_draft.yaml.")
+    ap = argparse.ArgumentParser(description="Stage Grid v3 config_draft.yaml for the locked stack.")
     ap.add_argument("--base-cfg", type=Path, default=BASE_CFG)
-    ap.add_argument("--input-dir", type=Path, default=PACK_V2_DEFAULT, help="Data pack directory (default pack_v2).")
-    ap.add_argument("--stage-fallback-input", action="store_true", help="Also refresh $W/dr4std/grid_v3/input/ fallback.")
+    ap.add_argument("--input-dir", type=Path, default=PACK_DEFAULT, help="Frozen pack_v2_gg_floor directory.")
     ap.add_argument("--out-cfg", type=Path, default=G3 / "config_draft.yaml")
-    ap.add_argument("--kl-lambda", default=TODO_LAMBDA, help="Numeric lambda from Track 1, or TODO_track1_lambda.")
+    ap.add_argument("--kl-lambda", default=TODO_LAMBDA, help="Numeric lambda_rec from Wave 3, or TODO_wave3_kl_lambda.")
+    ap.add_argument("--seg-decision", choices=[TODO_SEG, "drop_7d", "keep_8d"], default=TODO_SEG)
+    ap.add_argument("--total-cores", type=int, default=64)
     ap.add_argument(
-        "--intrinsic-mass-mode",
-        choices=[TODO_MASS, "legacy", "shell_plus_outer_polar"],
-        default=TODO_MASS,
+        "--reuse-ml",
+        action="store_true",
+        help="Enable reuse_orblib_across_ml (ONLY if Track 2 adds 2D PM velocity-scaling to mf_wseqp).",
     )
-    ap.add_argument(
-        "--seg-decision",
-        choices=[TODO_SEG, "drop_7d", "keep_8d"],
-        default=TODO_SEG,
-    )
-    ap.add_argument("--drop-lvm", action="store_true", help="Explicitly omit LVM kinematics.")
     return ap.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    if args.stage_fallback_input:
-        stage_fallback_input()
+    effective_input = args.input_dir
+    if args.seg_decision == "keep_8d":
+        effective_input = stage_input_with_seg(args.input_dir, SEG_MGE, G3_IN_SEG)
+
     base = yaml.safe_load(args.base_cfg.read_text())
-    cfg = apply_edits(yaml.safe_load(args.base_cfg.read_text()), args, args.input_dir)
-    header = build_header(args.seg_decision, str(args.kl_lambda), args.intrinsic_mass_mode, args.input_dir)
+    cfg = apply_edits(yaml.safe_load(args.base_cfg.read_text()), args, effective_input)
+    header = build_header(
+        args.seg_decision, str(args.kl_lambda), effective_input, args.total_cores, reuse_ml=bool(args.reuse_ml)
+    )
     args.out_cfg.parent.mkdir(parents=True, exist_ok=True)
     args.out_cfg.write_text(header + yaml.safe_dump(cfg, sort_keys=False))
 
-    # Invariants asserted rather than assumed
     kin = cfg["system_components"]["stars"]["kinematics"]
+    assert "lvm" not in kin, "LVM must be dropped in Grid v3"
     assert all(v["weight"] == 1.0 for v in kin.values()) and "dataset_weights" not in cfg["weight_solver_settings"]
     assert cfg["system_components"]["dh"]["contributes_to_potential"] is False
+    assert cfg["orblib_settings"]["integrator"] == "dprkn8"
+    assert cfg["weight_solver_settings"]["nnls_solver"] == "mf_wseqp"
+    assert cfg["weight_solver_settings"]["intrinsic_mass_mode"] == "shell_plus_outer_polar"
     assert cfg["multiprocessing_settings"]["qgrid_light_only"] is True
+    assert cfg["multiprocessing_settings"]["defer_orblib_compress"] is True
     assert "escape_feasibility" not in cfg["parameter_space_settings"]["generator_settings"]
     assert cfg["system_components"]["vesc"]["ext_class_args"]["weight"] == 0.0
     assert cfg["legacy_settings"]["directory"] == "default"

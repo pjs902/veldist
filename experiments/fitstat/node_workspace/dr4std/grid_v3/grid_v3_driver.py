@@ -1,25 +1,29 @@
 #!/usr/bin/env python3
-"""Grid v3 Fixed-Noise Basin-Targeted BAPE Driver (252 models = 21 batches of 12).
+"""Grid v3 3-Wave GP-Weighted Sobol Active-Infill Driver (252 models = 21 batches of 12).
 
-Replaces DYNAMITE's BayesOptGenerator and legacy active_gp_inference v1/v2 for Grid v3
-(docs/handover-2026-12-16/15-gp-pocomc-audit.md & 26-optionb-gridv3-design.md):
-  - NO escape cut in design (fast stars enter ONLY as soft likelihood in posterior_kappa.py).
-  - NO pocoMC and NO early stop gate (fixed model budget: 252 models = 21 batches of 12).
-  - FIXED observation noise sigma_mc (from Track-1 KL replica measurement, default 250.0)
-    mapped cleanly through a linlog warp (linear for dy <= 30k, smooth log above so far-field
-    walls stay informative without distorting the basin). Exact Matérn-5/2 ARD GP with BoTorch
-    Gamma priors matching posterior_kappa.py inside the basin.
-  - Schedule (all multiples of 12 -> 100% 64-core pool utilization):
-      Phase 1  (N =   0 ->  48,  4 batches): feasible scrambled Sobol across full prior box
-      Phase 2a (N =  48 -> 120,  6 batches): fixed-noise KB-BAPE at T_acq = 2000 (discovery)
-      Phase 2b (N = 120 -> 240, 10 batches): fixed-noise KB-BAPE at T_acq = 1000 (densification)
-      Phase 3  (N = 240 -> 252,  1 batch)  : 6 pre-registered blind IID basin verification points
-                                             + 6 ml-perturbed noise replicas (3 at best + 3 at #2)
+Implements the user-approved 252-model Grid v3 design on the locked production stack
+(DPRKN8 + fix1b + mf_wseqp + DYNAMITE_PM_FLOAT32=1 + pack_v2_gg_floor):
+  - Wave 1 (N =   0 -> 120, 10 batches of 12): Global space-filling feasible scrambled Sobol
+    across the full widened prior box (log10 M_BH [2,5], log10 mscale [-0.3,1.0],
+    log10 rscale [-0.3,0.5], ml [2.1,3.4], q/p/u, optional alpha_seg [0,1.5]).
+  - Wave 2 (N = 120 -> 180,  5 batches of 12): Batched GP-weighted Sobol active infill
+    maximising a(theta) = p_GP(theta) * sigma_GP(theta) with exact Kriging-Believer Schur
+    variance downdates targeting the 3-sigma credible region (T_wave2, default adaptive
+    max(t_wave2, 0.75 * basin_sd) so the acquisition neither explodes nor collapses).
+  - Wave 3 (N = 180 -> 240,  5 batches of 12): Tighter GP-weighted Sobol active infill
+    concentrating inside the 3-sigma credible region (T_wave3) for high-precision pocoMC
+    marginalisation and evidence (ln Z) accuracy (< 5-10% GP interpolation error).
+  - Final Verify & Replica Batch (N = 240 -> 252, 1 batch of 12):
+    6 pre-registered blind IID verification draws from p_GP(theta) + 6 ml-perturbed
+    replicas (3 at best + 3 at #2 distinct basin model) to certify OOS z-scores and
+    measure sigma_mc directly on Grid v3.
+
+Key invariants:
+  - Fixed model budget (252 models = 21 batches of 12); NO early stop gate.
+  - NO escape cut in design (fast stars enter only as soft likelihood in run_grid_v3_pocomc.py).
+  - Fixed-noise LinLog Matérn-5/2 ARD GP matching run_grid_v3_pocomc.py (sigma_mc measured from
+    Wave-3 fix1b+mf_wseqp replicas; tiny under fix1b+mf_wseqp).
   - Resumable from all_models.ecsv; never touches production dr4std/grid/.
-  - Uses $W/dynamite-prod via PooledModelIterator + _NoOpGen with CPU affinity & MKL guards.
-
-Usage (always via run_grid_v3.sh / $W/launch.sh after check_grid_v3_gate.py passes):
-  PYTHONPATH=$W/dynamite-prod ENV_mkl/bin/python -u grid_v3_driver.py --config config_draft.yaml --sigma-mc 250
 """
 
 from __future__ import annotations
@@ -38,7 +42,6 @@ faulthandler.enable()
 
 import numpy as np  # noqa: E402
 from astropy.table import Table  # noqa: E402
-from scipy.special import roots_hermitenorm  # noqa: E402
 from scipy.stats import qmc  # noqa: E402
 
 _SAVED_AFFINITY = os.sched_getaffinity(0) if hasattr(os, "sched_getaffinity") else None
@@ -78,14 +81,11 @@ try:
 except Exception:  # noqa: BLE001
     pass
 
-GH_X, GH_W = roots_hermitenorm(15)
-GH_W = GH_W / np.sqrt(2.0 * np.pi)
-
 
 class LinLogFixedNoiseGP:
     """Matérn-5/2 ARD GP on [0,1]^d with linlog warp and fixed observation noise sigma_mc."""
 
-    def __init__(self, sigma_mc: float = 250.0, basin_cut: float = 30000.0) -> None:
+    def __init__(self, sigma_mc: float = 25.0, basin_cut: float = 15000.0) -> None:
         self.sigma_mc = float(sigma_mc)
         self.basin_cut = float(basin_cut)
         self.y_min = 0.0
@@ -135,14 +135,6 @@ class LinLogFixedNoiseGP:
             return mu, sd
 
 
-def bape_sd(mu_dy: np.ndarray, sd: np.ndarray, temp: float) -> np.ndarray:
-    arg = np.clip(-(mu_dy[:, None] + sd[:, None] * GH_X[None, :]) / (2.0 * temp), -700.0, 50.0)
-    vals = np.exp(arg)
-    m1 = vals @ GH_W
-    m2 = (vals**2) @ GH_W
-    return np.sqrt(np.maximum(0.0, m2 - m1**2))
-
-
 class ParAdapter:
     """Thin DYNAMITE ParameterSpace <-> unit-cube adapter (triaxiality check only, NO escape cut)."""
 
@@ -156,7 +148,11 @@ class ParAdapter:
         self.hi = np.array([float(p.par_generator_settings["hi"]) for p in self.free_params])
         self.log_mask = np.array([bool(p.logarithmic) for p in self.free_params])
         self.qobs = float(self.stars.qobs)
-        self.qpu_idx = {p.name.split("-")[0]: j for j, p in enumerate(self.free_params) if p.name.split("-")[0] in ("q", "p", "u")}
+        self.qpu_idx = {
+            p.name.split("-")[0]: j
+            for j, p in enumerate(self.free_params)
+            if p.name.split("-")[0] in ("q", "p", "u")
+        }
 
     @property
     def dim(self) -> int:
@@ -191,7 +187,6 @@ class ParAdapter:
         u = raw[:, self.qpu_idx["u"]]
         tri = (q <= p) & (u >= np.maximum(q / self.qobs, p)) & (u <= np.minimum(p / self.qobs, 1.0))
         ok = in_box & tri
-        # Exact DYNAMITE validate_parset check on passing rows
         for i in np.where(ok)[0]:
             if not self.stars.validate_parset({"q": float(q[i]), "p": float(p[i]), "u": float(u[i])}):
                 ok[i] = False
@@ -202,7 +197,7 @@ class ParAdapter:
         parts: list[np.ndarray] = []
         tot = 0
         while tot < n:
-            u = eng.random(2048)
+            u = eng.random(4096)
             ok = self.feasible_mask(u)
             if np.any(ok):
                 parts.append(u[ok])
@@ -231,38 +226,48 @@ class ParAdapter:
 
 
 def build_candidate_pool(adapter: ParAdapter, X_tr: np.ndarray, y_tr: np.ndarray, seed: int) -> np.ndarray:
-    """Defensive 10k feasible candidate pool: 5k global Sobol + 5k multi-scale local around top 12."""
-    glob = adapter.sample_sobol(5000, seed=seed)
+    """16k feasible Sobol + multi-scale local pool around top 16 models."""
+    glob = adapter.sample_sobol(8000, seed=seed)
     rng = np.random.default_rng(seed + 1000)
-    top = X_tr[np.argsort(y_tr)[: min(12, len(y_tr))]]
+    top = X_tr[np.argsort(y_tr)[: min(16, len(y_tr))]]
     loc_parts: list[np.ndarray] = []
     got = 0
-    while got < 5000:
-        base = top[rng.integers(0, len(top), size=1500)]
-        scale = rng.choice([0.05, 0.12, 0.25], size=(1500, 1))
+    while got < 8000:
+        base = top[rng.integers(0, len(top), size=2000)]
+        scale = rng.choice([0.04, 0.10, 0.22], size=(2000, 1))
         prop = np.clip(base + rng.normal(0.0, 1.0, size=base.shape) * scale, 0.0, 1.0)
         ok = adapter.feasible_mask(prop)
         if np.any(ok):
             loc_parts.append(prop[ok])
             got += int(np.sum(ok))
-    return np.vstack([glob, np.vstack(loc_parts)[:5000]])
+    return np.vstack([glob, np.vstack(loc_parts)[:8000]])
 
 
-def select_bape_kb_batch(gp: LinLogFixedNoiseGP, cand: np.ndarray, batch_size: int, temp: float) -> np.ndarray:
-    """Select batch_size points via 15-pt GH BAPE with exact rank-1 Schur Kriging-Believer downdates."""
+def select_gp_weighted_sobol_batch(
+    gp: LinLogFixedNoiseGP,
+    cand: np.ndarray,
+    batch_size: int,
+    temp: float,
+) -> tuple[np.ndarray, float]:
+    """Batched GP-weighted Sobol active infill: a(theta) = p_GP(theta) * sigma_GP(theta) with KB downdates."""
     mu_g, sd_g = gp.predict_g(cand, full_cov=False)
     mu_dy = gp.inv(mu_g)
-    mu_shift = mu_dy - float(min(0.0, np.min(mu_dy)))
-    sc0 = bape_sd(mu_shift, sd_g, temp)
-    top_idx = np.argsort(sc0)[-min(3000, len(cand)) :]
+    mu_shift = mu_dy - float(np.min(mu_dy))
+    basin_sd = float(np.median(sd_g[np.argsort(mu_shift)[: min(400, len(mu_shift))]]))
+    t_eff = max(float(temp), 0.75 * basin_sd)
+
+    log_p0 = -0.5 * mu_shift / t_eff
+    score0 = np.exp(np.clip(log_p0, -700.0, 0.0)) * sd_g
+    top_idx = np.argsort(score0)[-min(3000, len(cand)) :]
     C = cand[top_idx]
-    mu_c = mu_shift[top_idx]
+    p_c = np.exp(np.clip(log_p0[top_idx], -700.0, 0.0))
+
     _, cov = gp.predict_g(C, full_cov=True)
     var = np.maximum(1e-12, np.diag(cov).copy())
     chosen = []
     used = np.zeros(len(C), dtype=bool)
     for _ in range(batch_size):
-        sc = bape_sd(mu_c, np.sqrt(var), temp)
+        sc = p_c * np.sqrt(var)
         sc[used] = -1.0
         j = int(np.argmax(sc))
         chosen.append(C[j])
@@ -271,32 +276,33 @@ def select_bape_kb_batch(gp: LinLogFixedNoiseGP, cand: np.ndarray, batch_size: i
         col = cov[:, j].copy()
         cov -= np.outer(col, col) / denom
         var = np.maximum(1e-12, np.diag(cov).copy())
-    return np.asarray(chosen)
+    return np.asarray(chosen), t_eff
 
 
-def select_phase3_verify_and_replicas(
+def select_verify_and_replicas(
     gp: LinLogFixedNoiseGP,
     adapter: ParAdapter,
     X_tr: np.ndarray,
     y_tr: np.ndarray,
     out_dir: Path,
+    temp_verify: float,
     seed: int,
 ) -> np.ndarray:
-    """6 pre-registered blind IID basin verification points + 6 ml-perturbed noise replicas (3 best + 3 #2)."""
+    """6 pre-registered blind IID verification draws from p_GP(theta) + 6 ml-perturbed noise replicas."""
     cand = build_candidate_pool(adapter, X_tr, y_tr, seed=seed)
     mu_g, sd_g = gp.predict_g(cand, full_cov=False)
     mu_dy = gp.inv(mu_g)
-    lw = -0.5 * (mu_dy - np.min(mu_dy)) / 1000.0
+    lw = -0.5 * (mu_dy - np.min(mu_dy)) / max(temp_verify, 1.0)
     w = np.exp(lw - np.max(lw))
     w /= w.sum()
     rng = np.random.default_rng(seed + 99)
     idx_v = rng.choice(len(cand), size=6, replace=False, p=w)
     X_ver = cand[idx_v]
-    # Pre-register blind predictions before running
     prereg = {
         "n_train": int(len(y_tr)),
         "y_min_train": float(gp.y_min),
         "sigma_mc_assumed": float(gp.sigma_mc),
+        "temp_verify": float(temp_verify),
         "verify_points_unit": X_ver.tolist(),
         "pred_dy": mu_dy[idx_v].tolist(),
         "pred_sd_lat": sd_g[idx_v].tolist(),
@@ -304,7 +310,6 @@ def select_phase3_verify_and_replicas(
     }
     (out_dir / "preregister_verify.json").write_text(json.dumps(prereg, indent=2) + "\n")
 
-    # 6 ml-perturbed replicas: 3 at best model, 3 at second-best distinct model (|dx| > 0.05)
     order = np.argsort(y_tr)
     p1 = X_tr[order[0]]
     p2 = p1
@@ -337,16 +342,16 @@ def run_batch(dyn, config, adapter: ParAdapter, X_batch: np.ndarray, which_iter:
 
 
 def parse_args() -> argparse.Namespace:
-    ap = argparse.ArgumentParser(description="Grid v3 fixed-noise basin-targeted BAPE driver (252 models).")
+    ap = argparse.ArgumentParser(description="Grid v3 3-wave GP-weighted Sobol driver (252 models).")
     ap.add_argument("--config", type=Path, required=True)
-    ap.add_argument("--sigma-mc", type=float, default=250.0, help="Fixed basin library noise [chi2 units].")
-    ap.add_argument("--basin-cut", type=float, default=30000.0, help="Linlog warp knee [chi2 units].")
+    ap.add_argument("--sigma-mc", type=float, default=25.0, help="Fixed basin library noise from Wave 3 [chi2 units].")
+    ap.add_argument("--basin-cut", type=float, default=15000.0, help="Linlog warp knee [chi2 units].")
     ap.add_argument("--batch-size", type=int, default=12)
-    ap.add_argument("--n-sobol", type=int, default=48, help="Phase 1 space-filling Sobol models (4x12).")
-    ap.add_argument("--n-discover", type=int, default=72, help="Phase 2a BAPE discovery models at T=2000 (6x12).")
-    ap.add_argument("--n-refine", type=int, default=120, help="Phase 2b BAPE densification models at T=1000 (10x12).")
-    ap.add_argument("--t-discover", type=float, default=2000.0)
-    ap.add_argument("--t-refine", type=float, default=1000.0)
+    ap.add_argument("--n-wave1", type=int, default=120, help="Wave 1 space-filling Sobol models (10x12).")
+    ap.add_argument("--n-wave2", type=int, default=60, help="Wave 2 GP-weighted Sobol models (5x12).")
+    ap.add_argument("--n-wave3", type=int, default=60, help="Wave 3 tight GP-weighted Sobol models (5x12).")
+    ap.add_argument("--t-wave2", type=float, default=400.0, help="Floor temperature for Wave 2 p_GP * sigma_GP.")
+    ap.add_argument("--t-wave3", type=float, default=150.0, help="Floor temperature for Wave 3 p_GP * sigma_GP.")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--dry-run", action="store_true", help="Print schedule and exit without running models.")
     return ap.parse_args()
@@ -363,17 +368,16 @@ def main() -> None:
     assert "/dr4std/grid_v3/NGC5139_output" in str(out_dir), f"Refusing unsafe output_directory: {out_dir}"
 
     adapter = ParAdapter(config)
-    n_target = args.n_sobol + args.n_discover + args.n_refine + args.batch_size
+    n_target = args.n_wave1 + args.n_wave2 + args.n_wave3 + args.batch_size
     print(
-        f"Grid v3 driver: d={adapter.dim} ({adapter.names}), budget={n_target} models "
-        f"({args.n_sobol} Sobol + {args.n_discover} T={args.t_discover:.0f} + "
-        f"{args.n_refine} T={args.t_refine:.0f} + {args.batch_size} verify/rep), sigma_mc={args.sigma_mc}",
+        f"Grid v3 driver (3-wave GP-weighted Sobol): d={adapter.dim} ({adapter.names}), "
+        f"budget={n_target} ({args.n_wave1} Sobol + {args.n_wave2} W2[T>={args.t_wave2:.0f}] + "
+        f"{args.n_wave3} W3[T>={args.t_wave3:.0f}] + {args.batch_size} verify/rep), sigma_mc={args.sigma_mc}",
         flush=True,
     )
     if args.dry_run:
         return
 
-    # Resume any incomplete models first
     tbl = config.all_models.table
     if len(tbl) > 0 and not bool(np.all(np.asarray(tbl["all_done"], bool))):
         print("Resuming incomplete models in all_models.ecsv...", flush=True)
@@ -388,23 +392,24 @@ def main() -> None:
 
         which_iter = int(np.max(config.all_models.table["which_iter"])) + 1 if len(config.all_models.table) else 0
         t0 = time.perf_counter()
-        if n_done < args.n_sobol:
-            sobol_all = adapter.sample_sobol(args.n_sobol, seed=args.seed)
-            batch = sobol_all[n_done : min(args.n_sobol, n_done + args.batch_size)]
-            phase = "phase1_sobol"
-        elif n_done < args.n_sobol + args.n_discover + args.n_refine:
+        if n_done < args.n_wave1:
+            sobol_all = adapter.sample_sobol(args.n_wave1, seed=args.seed)
+            batch = sobol_all[n_done : min(args.n_wave1, n_done + args.batch_size)]
+            phase = "wave1_sobol"
+        elif n_done < args.n_wave1 + args.n_wave2 + args.n_wave3:
             gp = LinLogFixedNoiseGP(sigma_mc=args.sigma_mc, basin_cut=args.basin_cut)
             gp.fit(X_tr, y_tr)
-            temp = args.t_discover if n_done < args.n_sobol + args.n_discover else args.t_refine
+            t_floor = args.t_wave2 if n_done < args.n_wave1 + args.n_wave2 else args.t_wave3
             cand = build_candidate_pool(adapter, X_tr, y_tr, seed=args.seed + which_iter)
-            batch = select_bape_kb_batch(gp, cand, args.batch_size, temp=temp)
-            phase = f"phase2_bape_T{int(temp)}"
-            print(f"[iter {which_iter}] GP ls={np.round(gp.lengthscales, 3).tolist()} min={gp.y_min:.2f}", flush=True)
+            batch, t_eff = select_gp_weighted_sobol_batch(gp, cand, args.batch_size, temp=t_floor)
+            w_tag = "wave2" if n_done < args.n_wave1 + args.n_wave2 else "wave3"
+            phase = f"{w_tag}_gp_sobol_T{int(t_eff)}"
+            print(f"[iter {which_iter}] GP ls={np.round(gp.lengthscales, 3).tolist()} min={gp.y_min:.2f} T_eff={t_eff:.1f}", flush=True)
         else:
             gp = LinLogFixedNoiseGP(sigma_mc=args.sigma_mc, basin_cut=args.basin_cut)
             gp.fit(X_tr, y_tr)
-            batch = select_phase3_verify_and_replicas(gp, adapter, X_tr, y_tr, out_dir, seed=args.seed + 500)
-            phase = "phase3_verify_replicas"
+            batch = select_verify_and_replicas(gp, adapter, X_tr, y_tr, out_dir, args.t_wave3, seed=args.seed + 500)
+            phase = "phase_verify_replicas"
 
         print(f"[iter {which_iter}] Launching {len(batch)} models ({phase}, n_done={n_done}->{n_done + len(batch)})", flush=True)
         run_batch(dyn, config, adapter, batch, which_iter=which_iter)

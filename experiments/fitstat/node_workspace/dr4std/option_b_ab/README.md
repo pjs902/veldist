@@ -1,18 +1,27 @@
 # Option-B Mass-Segregation A/B Test (`dr4std/option_b_ab/`)
 
-Decisive 18-model A/B test (rule A4) to decide whether Grid v3 stays **7-D** (`alpha_seg = 0`, constant M/L + explicit sBH/IMBH) or expands to **8-D** (`alpha_seg in [0, 1.5]`).
+Decisive 18-model A/B test (rule A4) on the **locked production stack** to decide whether Grid v3 stays **7-D** (`alpha_seg = 0`) or expands to **8-D** (`alpha_seg in [0, 1.5]`).
 
-## Design (18 models = 2 anchors × 3 α × 3 ml)
-- **Anchor 1 (`G1_012_002`):** production grid best (`M_BH = 16.5k`, `mscale = 1.97`, `rscale = 0.55`, `ml_0 = 2.91`).
-- **Anchor 2 (`G2_007_001_lowM`):** low-`M_BH` best (`M_BH = 3.2k`, `mscale = 1.96`, `rscale = 0.72`, `ml_0 = 2.91`, sBH at old prior ceiling).
-- **Grid per anchor:** `alpha_seg in {0.0, 0.5, 1.0}` × 3 `ml` values centred on `ml_c(alpha) = ml_0 / (1 + 0.10 * alpha)` with step `±0.16`, bracketing both constant total mass and constant core M/L.
-- **Code & solver:** `$W/dynamite-prod` (`feature/production`), `ridge_mode: pearson_kl_mrad`, `admm_rho: 0.3`, `admm_polish_gap: 1e-6`, default `ridge_kl_lambda: 10.0` and `intrinsic_mass_mode: legacy` (override via `--kl-lambda` / `--intrinsic-mass-mode` if Track 1 updates them). No dataset weights, no DM, PSF = 0, no escape cut.
+## Locked Production Stack
+- **Engine:** `$W/dynamite-prod` (`feature/production` @ `9da0f3d`, fused AVX-512 `libfast_orblib.so`, `libmf_nnls.so`, `DYNAMITE_PM_FLOAT32=1`, `MKL_ENABLE_INSTRUCTIONS=AVX512_E4`, `GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE`, unpinned threads) + `$W/dynamite_analysis-prod` (`14d36ef`, Option-B escape-term fix verified 76/76 tests).
+- **Integrator / Mass / Solver:** `DPRKN8` (`orblib_settings.integrator: dprkn8`), `fix1b` (`intrinsic_mass_mode: shell_plus_outer_polar`), `mf_wseqp`, quadratic KL (`pearson_kl_mrad`, `--kl-lambda <WAVE3_LAMBDA_REC>`).
+- **Data:** `$W/dr4std/pack_v2_gg_floor` (4 datasets: HST PM elliptical DR4 add-back, Gaia DR4 PM, MUSE, Gaia DR4 RVS; NO LVM; unified `gg_core` + `multinomial_floor=True`; `PSF = 0`, no dataset weights, no DM). Staged via read-only symlinks in `option_b_ab/input/` with canonical `mge_seg_limepy_d017.ecsv` (`md5=60320b8148b010767c1ee7950f0815e0`).
+- **Exact physics guard:** `reuse_orblib_across_ml: false` (because `_mf_nnls.py` does not velocity-rescale 2D PM histograms when `velocity_scaling_factor != 1.0`).
 
-## Pre-registered decision rule (`sigma_mc ~ 250`, `sigma_Delta = sqrt(2)*250 ~ 354`, `kappa ~ 6`)
-Let `Delta_chi2(g, alpha) = min_{ml} kinchi2(g, 0, ml) - min_{ml} kinchi2(g, alpha, ml)`.
-- **ADOPT (8-D, `alpha_seg in [0, 1.5]`):** `max Delta_chi2 >= 1000` at **both** anchors (or `>= 1500` at one with `>= 0` at the other), winning `ml*(alpha)` interior and within `±10%` of mass conservation, and improvement NOT driven solely by Gaia diagonal `chi2`. Requires Track 2's escape-potential Option-B fix before Grid v3 launch.
-- **REJECT (keep 7-D, `alpha_seg = 0`):** `max Delta_chi2 < 1000` at both anchors, or improving one degrades the other by `> 500`, or gain comes purely from Gaia diagonal `chi2`.
-- **AMBIGUOUS:** `[500, 1000]` consistently at both anchors → user review.
+## Matrix (18 models = 2 anchors × 3 α × 3 ml)
+- `G1_012_002` (`M_BH = 16.5k`, `mscale = 1.97`, `rscale = 0.55`, `ml_0 = 2.91`)
+- `G2_007_001_lowM` (`M_BH = 3.2k`, `mscale = 1.96`, `rscale = 0.72`, `ml_0 = 2.91`)
+- `alpha_seg in {0.0, 0.5, 1.0}`, `ml in ml_0 / (1 + 0.10*alpha) + {-0.16, 0.0, +0.16}`.
 
-## Footprint
-- 18 models on 64 cores (`~75 GB` peak RSS, `~200 GB` disk): `~3.8–4.5 h` wall with DOP853 (`~2.5–3.0 h` with DPRKN8).
+## Footprint & Wall Time (locked engine, `6.4–6.8 core-h / model`)
+- **18 models (all fresh libraries, exact `mf_wseqp`):** `~119 core-h` → **`~1.9 h` on 64 cores** (`~1.2 h` on 96 cores), `~75 GiB` peak RSS (`3 × 24.5 GiB`), `~100 GB` disk (`DYNAMITE_PM_FLOAT32=1`).
+- *(Note: if Track 2 adds `sf != 1.0` 2D PM rescaling / `wseqp` fallback to `mf_wseqp`, 6 libraries + 12 `M/L` re-solves would take `~42 min` on 64 c / `~28 min` on 96 c.)*
+
+## Launch (main session only, after atomic swap `dynamite-prod-v2 -> dynamite-prod` & Wave 3 `lambda_rec`)
+```bash
+$W/launch.sh optb_ab_n12 "bash $W/dr4std/option_b_ab/run_option_b_ab.sh --kl-lambda <LAMBDA_REC> --total-cores 64"
+```
+Then score with Wave-3's measured `sigma_mc` and `kappa`:
+```bash
+ENV_mkl/bin/python $W/dr4std/option_b_ab/run_option_b_ab.py --score --sigma-mc <SIGMA_MC> --kappa <KAPPA>
+```

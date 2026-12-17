@@ -175,3 +175,28 @@ Baseline from doc 13 §1.1 (production DOP853, 12 models/batch on 64 cores): `2.
 - **Pack v2 manifest format:** `check_grid_v3_gate.py` supports both `manifest.json` (`{"files": {name: md5_or_dict}}`) and `MANIFEST.md5` (`<md5> <filename>`); confirm Track 3's pack builder uses one of these two schemas.
 - **`grid_v3_driver.py` live end-to-end smoke test:** Syntax- and lint-checked on laptop and `ENV_mkl`, not run live against `$W/dynamite-prod` yet (checkout does not exist yet); run `--dry-run` on node once `$W/dynamite-prod` is built.
 - **GP benchmark caveat:** The 7-D benchmark in §3.3 used the real 156-model GP mean as ground truth on the Grid v1 box (not the 7.46× wider Grid v3 box, where no real models exist yet at `mscale > 2` or `M_BH < 3.2k`). Phase 1's 48 Sobol points and Phase 2a's `T_acq = 2000` discovery stage are explicitly sized to absorb that wider volume.
+
+---
+
+## 6. Locked Production Stack Update (2026-12-17 22:15 UTC)
+
+All upstream Grid v3 dependencies are now locked and verified, and every script under `dr4std/option_b_ab/` and `dr4std/grid_v3/` has been updated, linted, and synced to `$W`.
+
+### 6.1 Locked stack verified in `$W/dynamite-prod-v2` (`9da0f3d`) & `$W/dynamite_analysis-prod` (`14d36ef`)
+- **Engine:** `$W/dynamite-prod` (after atomic swap from `$W/dynamite-prod-v2` @ `feature/production` `9da0f3d`): fused AVX-512 `libfast_orblib.so` + `libmf_nnls.so` + `libqp_gram.so`, `DYNAMITE_PM_FLOAT32=1` (`0 ULP`, saves `~1.7 TB`), `defer_orblib_compress: true`, `MKL_ENABLE_INSTRUCTIONS=AVX512_E4`, `MKL_THREADING_LAYER=GNU`, `GOMP_SPINCOUNT=0`, `OMP_WAIT_POLICY=PASSIVE`, unpinned threads (`unset OMP_PROC_BIND OMP_PLACES KMP_AFFINITY`).
+- **Option-B escape-term fix verified:** `$W/dynamite_analysis-prod` (`feature/production` @ `14d36ef`, 76/76 tests passed) includes `MassSegregationMGE` exhaustively in `escape.py`, `escape_chi2.py`, and `escape_feasibility.py`. Both `run_option_b_ab.sh` and `run_grid_v3.sh` prepend `$W/dynamite-prod:$W/dynamite_analysis-prod` to `PYTHONPATH`.
+- **Integrator / Mass / Solver:** `orblib_settings.integrator: dprkn8`, `intrinsic_mass_mode: shell_plus_outer_polar` (`fix1b` — **no longer a TODO**), `nnls_solver: mf_wseqp` (`mf_wseqp_tol: 1e-10`, `mf_wseqp_precision: mixed`), `ridge_mode: pearson_kl_mrad`.
+- **Data pack:** `$W/dr4std/pack_v2_gg_floor/` (4 datasets: HST PM elliptical DR4 add-back, Gaia DR4 PM, MUSE, Gaia DR4 RVS; **LVM dropped**; unified `gg_core` + `multinomial_floor=True`; `MANIFEST.ecsv` MD5-verified). Neither `optb_ab` nor `stage_grid_v3.py` writes into the frozen pack: when `seg` is active, a read-only symlinked input directory is staged alongside canonical `mge_seg_limepy_d017.ecsv`.
+- **ONLY TWO TODO sentinels remain in `config_draft.yaml`:** `TODO_wave3_kl_lambda` (from Wave 3 validation) and `TODO_option_b_ab` (from `optb_ab`).
+
+### 6.2 Critical engineering finding: `reuse_orblib_across_ml` vs `mf_wseqp`
+Direct inspection of `$W/dynamite-prod-v2/dynamite/_mf_nnls.py` (`_load_2d_pm_block`, L362–411) shows that while `_populate_1d_and_density` calls `h1d.scale_x_values(orblib.velocity_scaling_factor)` for 1D LOSVDs, **`_load_2d_pm_block` loads raw 2D PM histograms via `mf_load_pm_files` without applying `velocity_scaling_factor`**.
+- **Consequence:** Under `nnls_solver: mf_wseqp`, `reuse_orblib_across_ml` **must remain `false`** (every model has `velocity_scaling_factor == 1.0`, where `mf_wseqp` is 100% exact to `gap <= 2.5e-18`, `symd = 0`), UNLESS Track 2 adds 2D PM velocity-rescaling to `_mf_nnls.py` or routes `abs(sf - 1.0) > 1e-12` to `_solve_wseqp` (which rebins 2D PMs cleanly).
+- **Hard gate added:** `check_grid_v3_gate.py` explicitly inspects `_mf_nnls._load_2d_pm_block` and **refuses to launch** if `reuse_orblib_across_ml: true` is paired with `nnls_solver: mf_wseqp` without `velocity_scaling_factor` support.
+
+### 6.3 Updated 252-model workflow & revised wall/disk estimates (`6.4–6.8 core-h/model`, `PM_f32`)
+- **Sampling (`grid_v3_driver.py`, 252 models = 21 × 12):** Wave 1 Sobol (`120` models, 10×12) → Wave 2 GP-weighted Sobol active infill (`60` models, 5×12, $a(\theta) = p_{\rm GP}(\theta)\,\sigma_{\rm GP}(\theta)$ with Kriging-Believer Schur downdates) → Wave 3 tight GP-weighted Sobol (`60` models, 5×12, targeting the $3\sigma$ credible region) → final 12-model verification + replica batch (`6` blind IID draws + `6` `ml`-perturbed replicas).
+- **Posterior & Evidence (`run_grid_v3_pocomc.py`):** Vectorized `pocoMC` on the converged fixed-noise `LinLogFixedNoiseGP` surrogate (`logZ ± logZ_err`, kinematics-only and optional soft Goold+26 escape term via `$W/dynamite_analysis-prod`), plus 64 joint GP posterior function draws checking `epistemic_width_frac < 10%`.
+- **Revised wall & footprint estimates (`reuse_orblib_across_ml: false`, exact `mf_wseqp`):**
+  - **`optb_ab` (18 models):** `~119 core-h` → **`~1.9 h` on 64 cores (`~1.2 h` on 96 cores)**, `~75 GiB` peak RSS, `~100 GB` disk. *(If Track 2 adds `sf != 1` `M/L` re-solve fallback, 6 libs + 12 re-solves drops to `~42 min` on 64 c / `~28 min` on 96 c.)*
+  - **Grid v3 (252 models):** `~1,660 core-h` → **`~25–27 h` (~1.1 d) on 64 cores (`~17–19 h` on 96 cores)**, `~75–100 GiB` peak RSS, `~1.1 TB` compressed disk (`check_grid_v3_gate.py` enforces `>= 2.0 TiB` free headroom).
