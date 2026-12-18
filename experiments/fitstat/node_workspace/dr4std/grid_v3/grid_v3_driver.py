@@ -362,7 +362,15 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
+    # Guard against adelie/__init__.py setting OMP_PROC_BIND=TRUE / GOMP_SPINCOUNT=1000000 on import
+    os.environ["OMP_PROC_BIND"] = "false"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+    os.environ["OMP_NUM_THREADS"] = "1"
     import dynamite as dyn  # noqa: PLC0415
+    os.environ["OMP_PROC_BIND"] = "false"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OMP_NUM_THREADS"] = "1"
 
     config = dyn.config_reader.Configuration(
         str(args.config), reset_logging=True, user_logfile=False, reset_existing_output=False

@@ -345,6 +345,8 @@ def run_execute(args: argparse.Namespace) -> None:
         sys.exit("Refusing --run without a positive --kl-lambda (plug in Wave 3 lambda_rec).")
     if os.environ.get("DYNAMITE_PM_FLOAT32") != "1":
         sys.exit("Refusing --run: DYNAMITE_PM_FLOAT32=1 must be set (launch via run_option_b_ab.sh).")
+    if os.environ.get("OMP_PROC_BIND", "").lower() != "false":
+        sys.exit("Refusing --run: OMP_PROC_BIND=false must be set (prevents adelie/__init__.py from setting TRUE and pinning all orblib_new_mirror chunks to Core 0).")
 
     meta = check_prerequisites(
         args.dynamite_dir, args.da_dir, args.pack_dir, args.seg_ecsv, expected_commit=args.expected_commit
@@ -364,7 +366,15 @@ def run_execute(args: argparse.Namespace) -> None:
     for p in (str(args.da_dir), str(args.dynamite_dir)):
         if p not in sys.path:
             sys.path.insert(0, p)
+    # Guard against adelie/__init__.py setting OMP_PROC_BIND=TRUE / GOMP_SPINCOUNT=1000000 on import
+    os.environ["OMP_PROC_BIND"] = "false"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OMP_WAIT_POLICY"] = "PASSIVE"
+    os.environ["OMP_NUM_THREADS"] = "1"
     import dynamite as dyn  # noqa: PLC0415
+    os.environ["OMP_PROC_BIND"] = "false"
+    os.environ["GOMP_SPINCOUNT"] = "0"
+    os.environ["OMP_NUM_THREADS"] = "1"
 
     c = dyn.config_reader.Configuration(str(cfg_path), reset_logging=True, reset_existing_output=False)
     pts = build_points()

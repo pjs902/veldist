@@ -272,11 +272,17 @@ def check_locked_stack_and_data(
     if cfg.get("multiprocessing_settings", {}).get("defer_orblib_compress") is not True:
         errs.append("multiprocessing_settings.defer_orblib_compress must be true")
 
-    # DYNAMITE_PM_FLOAT32=1 check
+    # DYNAMITE_PM_FLOAT32=1 and OMP_PROC_BIND=false checks (prevents adelie/__init__.py Core-0 pinning)
     if check_env and os.environ.get("DYNAMITE_PM_FLOAT32") != "1":
         errs.append("DYNAMITE_PM_FLOAT32=1 must be set in environment")
-    if launch_sh.is_file() and "DYNAMITE_PM_FLOAT32=1" not in launch_sh.read_text():
-        errs.append(f"DYNAMITE_PM_FLOAT32=1 missing in {launch_sh}")
+    if check_env and os.environ.get("OMP_PROC_BIND", "").lower() != "false":
+        errs.append("OMP_PROC_BIND=false must be set in environment (prevents adelie/__init__.py setting TRUE -> Core-0 pinning)")
+    if launch_sh.is_file():
+        sh_txt = launch_sh.read_text()
+        if "DYNAMITE_PM_FLOAT32=1" not in sh_txt:
+            errs.append(f"DYNAMITE_PM_FLOAT32=1 missing in {launch_sh}")
+        if "OMP_PROC_BIND=false" not in sh_txt:
+            errs.append(f"OMP_PROC_BIND=false missing in {launch_sh}")
 
     # Option-B seg check
     seg = sc.get("seg")

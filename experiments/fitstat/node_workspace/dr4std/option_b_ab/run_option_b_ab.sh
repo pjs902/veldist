@@ -14,8 +14,13 @@ export MKL_ENABLE_INSTRUCTIONS=AVX512_E4
 export MKL_THREADING_LAYER=GNU
 export GOMP_SPINCOUNT=0
 export OMP_WAIT_POLICY=PASSIVE
-export OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1
-unset OMP_PROC_BIND OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME || true
+# CRITICAL: export OMP_PROC_BIND=false (NEVER unset!) because adelie/__init__.py:19 calls
+# os.environ.setdefault("OMP_PROC_BIND", "TRUE") when unset, pinning all 64 libgomp-linked
+# orblib_new_mirror processes to CPU Core 0. Keep parent OMP_NUM_THREADS=1 (PooledModelIterator
+# sets ic_threads for IC prep and MKL_NUM_THREADS=16 inside _init_weight_worker for NNLS).
+export OMP_PROC_BIND=false
+export OMP_NUM_THREADS=1 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1
+unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME || true
 
 if pgrep -u "$USER" -f "[o]rblib_new_mirror" >/dev/null; then
   echo "refusing: another orblib job runs on $(hostname)"
