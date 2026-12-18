@@ -181,7 +181,7 @@ system_parameters:
       step: 0.2
       minstep: 0.1
     fixed: false
-    value: 2.955
+    value: 2.72
     LaTeX: $Y_\mathrm{r}$
 orblib_settings:
   nE: 30
@@ -240,7 +240,7 @@ parameter_space_settings:
       q-stars: 0.4084044281358937
       p-stars: 0.99
       u-stars: 0.999
-      ml: 2.955
+      ml: 2.72
       mscale-sbh: 1.0
       rscale-sbh: 1.0
     initial_step_size: 0.1

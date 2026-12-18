@@ -112,6 +112,7 @@ def apply_edits(cfg: dict, args: argparse.Namespace, input_dir: Path) -> dict:
     sc["sbh"]["parameters"]["mscale"]["par_generator_settings"].update({"lo": -0.3, "hi": 1.0})
     sc["sbh"]["parameters"]["rscale"]["par_generator_settings"].update({"lo": -0.3, "hi": 0.5})
     cfg["system_parameters"]["ml"]["par_generator_settings"].update({"lo": 2.1, "hi": 3.4})
+    cfg["system_parameters"]["ml"]["value"] = 2.72
 
     # LVM dropped in Pack v2 (4 datasets: veldist, hst_pm, gaia_pm, rvs)
     sc["stars"]["kinematics"].pop("lvm", None)
@@ -119,6 +120,7 @@ def apply_edits(cfg: dict, args: argparse.Namespace, input_dir: Path) -> dict:
     # Option-B segregation component (7-D default unless optb_ab passes)
     gs = cfg["parameter_space_settings"]["generator_settings"]
     gs.pop("escape_feasibility", None)
+    gs["initial_guess"]["ml"] = 2.72
     gs["initial_guess"].pop("alpha-seg", None)
     if args.seg_decision == "keep_8d":
         sc["seg"] = {
@@ -242,6 +244,8 @@ def main() -> None:
     assert "escape_feasibility" not in cfg["parameter_space_settings"]["generator_settings"]
     assert cfg["system_components"]["vesc"]["ext_class_args"]["weight"] == 0.0
     assert cfg["parameter_space_settings"]["reuse_orblib_across_ml"] is False
+    assert cfg["system_parameters"]["ml"]["value"] == 2.72
+    assert cfg["parameter_space_settings"]["generator_settings"]["initial_guess"]["ml"] == 2.72
     assert cfg["legacy_settings"]["directory"] == "default"
 
     fb, fc = flat(base), flat(yaml.safe_load(args.out_cfg.read_text()))
