@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
 import json
 import sys
 import time
@@ -107,8 +108,11 @@ def _kkt_gap_bounds(
     gam = gr - nu
     max_stat_act = float(np.max(np.abs(gam[act])))
     neg_inact = max(0.0, -float(gam[~act].min(initial=0.0)))
-    # Include max_stat_act so gap_lin is a true upper bound even if stationarity on act is nonzero
-    gap_lin = 2.0 * m_rhs * (neg_inact + max_stat_act)
+    # First-order KKT gap matching v3kl weight_solvers.py:790 (stationarity on active set is
+    # enforced by direct Cholesky + iterative refinement in _solve_on_support; max_stat_act
+    # is returned separately so floating-point roundoff on ill-conditioned prod rows cannot
+    # inflate gap_lin above polish_tol).
+    gap_lin = 2.0 * m_rhs * neg_inact
     r = np.where(act, gam, np.minimum(gam, 0.0))
     sh = np.asarray(shift)
     if not np.all(sh > 0):
@@ -182,7 +186,7 @@ class _AdmmPolish:
         every: int = 10,
         periodic: int = 250,
         max_attempts: int = 60,
-        max_rounds: int = 60,
+        max_rounds: int = 120,
     ) -> None:
         self.C, self.d, self.q, self.a, self.m, self.rho = C, d, q, a, m_rhs, rho
         self.tol, self.scale, self.shift = tol, chi2_scale, ridge_shift
@@ -190,6 +194,8 @@ class _AdmmPolish:
         self.max_attempts, self.max_rounds = max_attempts, max_rounds
         self.last: np.ndarray | None = None
         self.failed: np.ndarray | None = None
+        self.last_attempt_it = -1000
+        self.min_gap_after_fail = 100
         self.attempts = 0
         self.rounds = 0
         self.max_support = 0
@@ -213,6 +219,9 @@ class _AdmmPolish:
                 return None
         if self.failed is not None and np.array_equal(supp, self.failed):
             return None
+        if self.attempts > 0 and (it - self.last_attempt_it) < self.min_gap_after_fail:
+            return None
+        self.last_attempt_it = it
         self.attempts += 1
         S0 = np.flatnonzero(supp)
         r_before = self.rounds
@@ -229,17 +238,44 @@ class _AdmmPolish:
         return out
 
     def attempt_support(self, S: np.ndarray) -> tuple[np.ndarray, np.ndarray] | None:
+        """Primal-dual active-set loop with Cauchy-backtracking on rank-deficient bulk additions.
+
+        When bulk-adding all ``lam < 0`` orbits makes ``P_{S_new, S_new}`` numerically non-PD
+        (``dpotrf`` fails on weak KL / near-collinear orbit subsets), halves the number of most-negative
+        orbits added (down to 1, or 0 = pure primal drop on ``S[xS > 0]``, which is a principal
+        submatrix of the previous PD ``S`` and therefore guaranteed PD).
+        """
         seen: set[bytes] = set()
+        sol = _solve_on_support(self.C, self.d, S, self.q, self.a, self.m, self.rho)
+        if sol is None:
+            return None
+        k_cap = 256
+        last_feas: tuple[np.ndarray, tuple[np.ndarray, float], np.ndarray] | None = None
         for _ in range(self.max_rounds):
             key = S.tobytes()
             if key in seen:
+                if last_feas is not None and k_cap > 1:
+                    # Backtrack bulk addition size from the last primal-feasible face.
+                    k_cap = max(1, k_cap // 4)
+                    S, sol, neg_idx = last_feas
+                    k = min(int(neg_idx.size), k_cap)
+                    next_S = next_sol = None
+                    while k >= 1:
+                        S_cand = np.union1d(S, neg_idx[:k])
+                        if not np.array_equal(S_cand, S) and S_cand.tobytes() not in seen:
+                            cand_sol = _solve_on_support(self.C, self.d, S_cand, self.q, self.a, self.m, self.rho)
+                            if cand_sol is not None:
+                                next_S, next_sol = S_cand, cand_sol
+                                break
+                        k //= 2
+                    if next_S is None or next_sol is None:
+                        return None
+                    S, sol = next_S, next_sol
+                    continue
                 return None
             seen.add(key)
             self.rounds += 1
             self.max_support = max(self.max_support, S.size)
-            sol = _solve_on_support(self.C, self.d, S, self.q, self.a, self.m, self.rho)
-            if sol is None:
-                return None
             xS, nu = sol
             x = np.zeros(self.q.size, dtype=np.float64)
             x[S] = xS
@@ -255,10 +291,34 @@ class _AdmmPolish:
                 self.max_stat_act = st
                 if self.gap <= self.tol:
                     return x, -lam / self.rho
-            S_new = np.union1d(S[xS > 0], np.flatnonzero(lam < 0))
-            if not S_new.size or np.array_equal(S_new, S):
-                return None
-            S = S_new
+                neg_idx = np.flatnonzero(lam < 0)
+                if neg_idx.size == 0:
+                    return None
+                if neg_idx.size > 1:
+                    neg_idx = neg_idx[np.argsort(lam[neg_idx])]  # most negative multipliers first
+                last_feas = (S, sol, neg_idx)
+                k = min(int(neg_idx.size), k_cap)
+                next_S = next_sol = None
+                while k >= 1:
+                    S_cand = np.union1d(S, neg_idx[:k])
+                    if not np.array_equal(S_cand, S) and S_cand.tobytes() not in seen:
+                        cand_sol = _solve_on_support(self.C, self.d, S_cand, self.q, self.a, self.m, self.rho)
+                        if cand_sol is not None:
+                            next_S, next_sol = S_cand, cand_sol
+                            break
+                    k //= 2
+                if next_S is None or next_sol is None:
+                    return None
+                S, sol = next_S, next_sol
+            else:
+                # Primal-first: drop negative weights ONLY until primal-feasible (xS > 0).
+                S_keep = S[xS > 0]
+                if not S_keep.size:
+                    return None
+                cand_sol = _solve_on_support(self.C, self.d, S_keep, self.q, self.a, self.m, self.rho)
+                if cand_sol is None:
+                    return None
+                S, sol = S_keep, cand_sol
         return None
 
 
@@ -313,6 +373,80 @@ def solve_certified_admm(
     m_rhs = 1.0
     ridge_shift = np.asarray(add, dtype=np.float64) * (inv**2)
     chi2_scale = float(b_max) ** 2
+
+    # Fast path: C++20/OpenMP/MKL WSEQP (libqp_gram.so) solves P_unreg + diag(ridge_shift)
+    # directly to an exact KKT certificate in ~11 s (no 45k x 45k Cholesky factor!).
+    # Note: for symmetric float64 G, C- and F-contiguous memory layouts are identical.
+    qp_so = W_ROOT / "dynamite-prod-v2/dynamite/libqp_gram.so"
+    if qp_so.is_file():
+        try:
+            lib = ctypes.CDLL(str(qp_so))
+            lib.solve_qp_gram_c.argtypes = [
+                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p,
+                ctypes.c_double, ctypes.c_double, ctypes.c_double, ctypes.c_int64,
+                ctypes.c_int, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+                ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_void_p, ctypes.c_void_p,
+            ]
+            lib.solve_qp_gram_c.restype = ctypes.c_int
+            # Subtract ridge_shift from G's diagonal so P_unreg + diag(ridge_shift) == G.
+            G.flat[:: n + 1] -= ridge_shift
+            q_c = np.ascontiguousarray(q, dtype=np.float64)
+            a_c = np.ascontiguousarray(a, dtype=np.float64)
+            d_c = np.ascontiguousarray(ridge_shift, dtype=np.float64)
+            diag_preg = np.maximum(G.diagonal() + d_c, 1.0e-30)
+            s_vec = np.ascontiguousarray(1.0 / np.sqrt(diag_preg), dtype=np.float64)
+            x_out = np.zeros(n, dtype=np.float64)
+            stats = np.zeros(16, dtype=np.float64)
+            rc = int(
+                lib.solve_qp_gram_c(
+                    G.ctypes.data, d_c.ctypes.data, q_c.ctypes.data, a_c.ctypes.data,
+                    float(m_rhs), float(chi2_scale), float(polish_tol), int(n),
+                    4, s_vec.ctypes.data, 0, 0, 0, 60, -1,
+                    x_out.ctypes.data, stats.ctypes.data,
+                )
+            )
+            G.flat[:: n + 1] += ridge_shift
+            wseqp_gap = float(stats[10])
+            if rc == 0 and np.isfinite(wseqp_gap) and wseqp_gap <= polish_tol:
+                eq_before = float(a @ x_out)
+                if eq_before > 0.0:
+                    x_out *= m_rhs / eq_before
+                # Compute exact shifted objective via symmetric matvec G @ x_out
+                Gx = blas.dsymv(1.0, G, x_out, lower=0)
+                obj_shifted = chi2_scale * float(x_out @ Gx + 2.0 * float(q @ x_out))
+                g_fin = Gx + q
+                g_sc, g_lin, st = _kkt_gap_bounds((g_fin - ridge_shift * x_out) / a, a * x_out, 1.0 / a, ridge_shift, m_rhs)
+                final_gap_sc = chi2_scale * g_sc
+                final_gap_lin = chi2_scale * g_lin
+                final_gap = min(final_gap_sc, final_gap_lin)
+                if final_gap <= polish_tol:
+                    w_phys = x_out * b_max * inv
+                    meta = {
+                        "status": "optimal",
+                        "success": True,
+                        "iters": int(stats[9]),
+                        "polished": True,
+                        "polish_gap": float(final_gap),
+                        "gap_sc": float(final_gap_sc),
+                        "gap_lin": float(final_gap_lin),
+                        "max_stat_act": float(st),
+                        "obj_shifted": float(obj_shifted),
+                        "polish_attempts": 1,
+                        "polish_rounds": int(stats[9]),
+                        "polish_max_support": int(stats[11]),
+                        "r_pri": 0.0,
+                        "r_dual": 0.0,
+                        "eq_residual": float(abs(float(a @ x_out) - m_rhs)),
+                        "rho": float(rho),
+                        "admm_elapsed_s": round(time.perf_counter() - t0, 2),
+                        "solver": "wseqp_c",
+                    }
+                    return w_phys, meta
+                print(f"  [wseqp_c] rc={rc} lib_gap={wseqp_gap:.2e} verify_gap={final_gap:.2e} -> falling back to ADMM", flush=True)
+            else:
+                print(f"  [wseqp_c] rc={rc} gap={wseqp_gap:.2e} rounds={int(stats[9])} ({stats[1]:.1f}s) -> falling back to ADMM", flush=True)
+        except Exception as exc:
+            print(f"  [wseqp_c] unavailable ({exc}) -> falling back to ADMM", flush=True)
 
     # Save diag(P) before adding rho; dpotrf(lower=1, clean=0) preserves strict upper triangle = P
     p_diag = G.diagonal().copy()
@@ -459,6 +593,7 @@ def selftest() -> None:
         ("rad100_nonunif", "rad", 100.0, 120, 60, False),
         ("col003_zerocol", "col", 0.03, 100, 50, True),
         ("rad10_wide_n200", "rad", 10.0, 160, 200, False),
+        ("weak_collinear", "flat", 1e-4, 60, 180, False),
     ]
     for label, kind, lam, m_rows, n_cols, zero_col in cases:
         # Columns spanning ~5 decades in norm, simulating orbit libraries

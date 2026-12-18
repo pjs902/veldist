@@ -7,7 +7,8 @@ SUBSET="${1:?Usage: $0 part1|part2|all [extra args...]}"
 shift
 W=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat
 PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
-env -u KMP_AFFINITY -u OMP_WAIT_POLICY OMP_PROC_BIND=false KMP_BLOCKTIME=0 \
+env -u KMP_AFFINITY -u OMP_PLACES -u OMP_PROC_BIND \
+  GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE KMP_BLOCKTIME=0 \
+  MKL_THREADING_LAYER=GNU MKL_ENABLE_INSTRUCTIONS=AVX512_E4 \
   OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=16 MKL_NUM_THREADS=16 \
-  MKL_CBWR=COMPATIBLE MKL_DYNAMIC=FALSE OMP_DYNAMIC=FALSE \
   $PY -u $W/dr4std/rerun_top/resolve_kl.py --subset "$SUBSET" "$@"

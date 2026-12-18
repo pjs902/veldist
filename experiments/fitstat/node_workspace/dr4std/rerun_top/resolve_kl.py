@@ -60,10 +60,35 @@ def build_jobs() -> list[dict[str, Any]]:
     return jobs
 
 
-def solve_one(job: dict[str, Any], out_root: Path, dyn, mass_mode: str | None) -> dict[str, Any]:
+def _needs_resolve(res_file: Path, recheck_uncertified: bool) -> bool:
+    if not res_file.exists():
+        return True
+    if not recheck_uncertified:
+        return False
+    d = json.loads(res_file.read_text())
+    tail = (d.get("admm_lines") or [""])[-1]
+    if "ADMM" in tail and "optimal" in tail:
+        return False
+    m = re.search(r"gap=([0-9.eE+-]+)", tail)
+    if m and float(m.group(1)) <= 1e-4:
+        return False
+    print(f"[{d.get('id', res_file.parent.name)}] re-solving uncertified result: {tail}", flush=True)
+    return True
+
+
+def solve_one(
+    job: dict[str, Any],
+    out_root: Path,
+    dyn,
+    mass_mode: str | None,
+    solver: str = "mf_wseqp",
+    precision: str = "mixed",
+    mf_tol: float = 1e-10,
+    recheck_uncertified: bool = False,
+) -> dict[str, Any]:
     run_dir = out_root / job["id"]
     res_file = run_dir / "result.json"
-    if res_file.exists():
+    if not _needs_resolve(res_file, recheck_uncertified):
         print(f"[{job['id']}] already done, loading {res_file}", flush=True)
         return json.loads(res_file.read_text())
 
@@ -112,11 +137,17 @@ def solve_one(job: dict[str, Any], out_root: Path, dyn, mass_mode: str | None) -
     cfg["io_settings"]["output_directory"] = str(out_dyn) + "/"
     wss = cfg["weight_solver_settings"]
     wss.pop("ridge_lambda", None)
+    wss["nnls_solver"] = str(solver)
     wss["ridge_mode"] = "pearson_kl_mrad"
     wss["ridge_kl_lambda"] = 10.0
-    wss["admm_rho"] = 0.3
-    wss["admm_polish_gap"] = 1e-6
-    wss["admm_max_iters"] = 20000
+    if solver == "mf_wseqp":
+        wss["mf_wseqp_tol"] = float(mf_tol)
+        wss["mf_wseqp_precision"] = str(precision)
+        wss["mf_wseqp_max_rounds"] = 60
+    else:
+        wss["admm_rho"] = 0.3
+        wss["admm_polish_gap"] = 1e-6
+        wss["admm_max_iters"] = 20000
     if mass_mode is not None:
         wss["intrinsic_mass_mode"] = mass_mode
 
@@ -136,7 +167,7 @@ def solve_one(job: dict[str, Any], out_root: Path, dyn, mass_mode: str | None) -
     new_w = np.asarray(wt["weights"], dtype=np.float64)
     np.save(run_dir / "weights.npy", new_w)
     logtxt = "".join(Path(f).read_text() for f in glob.glob(str(run_dir / "dynamite*")))
-    admm_lines = re.findall(r"ADMM (?:QP: status|done).*", logtxt)[-3:]
+    admm_lines = re.findall(r"(?:ADMM (?:QP: status|done)|MF-WSEQP|WSEQP).*", logtxt)[-3:]
     kl_lines = re.findall(r"pearson_kl.*", logtxt)[-2:]
 
     res = {
@@ -207,10 +238,15 @@ def compute_sigma_mc(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--code-dir", type=Path, default=W / "tmp/dyn_v3/v3kl")
+    ap.add_argument("--code-dir", type=Path, default=W / "dynamite-prod-v2")
     ap.add_argument("--out-dir", type=Path, default=RERUN_ROOT / "kl10_resolve")
     ap.add_argument("--subset", choices=("all", "part1", "part2"), default="all")
     ap.add_argument("--mass-mode", default=None, help="Optional override for intrinsic_mass_mode")
+    ap.add_argument("--solver", choices=("mf_wseqp", "admm"), default="mf_wseqp")
+    ap.add_argument("--precision", choices=("mixed", "float64"), default="mixed")
+    ap.add_argument("--mf-tol", type=float, default=1e-10)
+    ap.add_argument("--recheck-uncertified", action="store_true")
+    ap.add_argument("--only", default=None, help="Comma-separated job IDs to run")
     args = ap.parse_args()
 
     sys.path.insert(0, str(args.code_dir))
@@ -221,7 +257,10 @@ def main() -> None:
     assert ws._fast_orblib.available(), f"libfast_orblib.so missing in {args.code_dir}"
 
     all_jobs = build_jobs()
-    if args.subset == "part1":
+    if args.only:
+        want = set(args.only.split(","))
+        jobs = [j for j in all_jobs if j["id"] in want]
+    elif args.subset == "part1":
         jobs = all_jobs[:8]
     elif args.subset == "part2":
         jobs = all_jobs[8:]
@@ -232,7 +271,16 @@ def main() -> None:
     results = []
     sum_path = args.out_dir / f"summary_{args.subset}.json"
     for job in jobs:
-        res = solve_one(job, args.out_dir, dyn, args.mass_mode)
+        res = solve_one(
+            job,
+            args.out_dir,
+            dyn,
+            args.mass_mode,
+            solver=args.solver,
+            precision=args.precision,
+            mf_tol=args.mf_tol,
+            recheck_uncertified=args.recheck_uncertified,
+        )
         results.append(res)
         # Also aggregate ALL finished result.json files across part1+part2
         all_done = [json.loads(p.read_text()) for p in sorted(args.out_dir.glob("*/result.json"))]
