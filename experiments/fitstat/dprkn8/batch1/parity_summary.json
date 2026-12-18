@@ -1,0 +1,86 @@
+{
+  "commit": "2cf9d29",
+  "byte_identity": {
+    "orblib": {
+      "unset_eq_base": true,
+      "dop853_eq_base": true,
+      "hashes": {
+        "base_0de7c1c": {
+          "qgrid": "f725a69a249d66e02138d31598668f23adfc3ab4cde6e89bd7d71feab709c202",
+          "losvd": "0ca65efef1b7e65e8b5732e709e6470e58656232aa77ef22ca4e32e6c9d74b8e",
+          "pm": "16f419539f9f89ef1eba23f23f61945de20dc6c465df833eaf99001699122e72",
+          "orbclass": "ffdc084b1269839821a3fa057002c8ab4a36239ca16b53c006eb36cd5b268576"
+        },
+        "dprkn_branch_unset": {
+          "qgrid": "f725a69a249d66e02138d31598668f23adfc3ab4cde6e89bd7d71feab709c202",
+          "losvd": "0ca65efef1b7e65e8b5732e709e6470e58656232aa77ef22ca4e32e6c9d74b8e",
+          "pm": "16f419539f9f89ef1eba23f23f61945de20dc6c465df833eaf99001699122e72",
+          "orbclass": "ffdc084b1269839821a3fa057002c8ab4a36239ca16b53c006eb36cd5b268576"
+        },
+        "dprkn_branch_dop853": {
+          "qgrid": "f725a69a249d66e02138d31598668f23adfc3ab4cde6e89bd7d71feab709c202",
+          "losvd": "0ca65efef1b7e65e8b5732e709e6470e58656232aa77ef22ca4e32e6c9d74b8e",
+          "pm": "16f419539f9f89ef1eba23f23f61945de20dc6c465df833eaf99001699122e72",
+          "orbclass": "ffdc084b1269839821a3fa057002c8ab4a36239ca16b53c006eb36cd5b268576"
+        }
+      }
+    },
+    "orblibbox": {
+      "unset_eq_base": true,
+      "dop853_eq_base": true,
+      "hashes": {
+        "base_0de7c1c": {
+          "qgrid": "3da15ec75e7e8bdacf57b716cf7354c0c65b5c50d8ef1bb0265e1ad410087f18",
+          "losvd": "235ae81b48b85dc3a85e80a6fc8751508ade5bb13825f657a92690af81b40be0",
+          "pm": "b42fc277fec1e19dde6fa7389efccaaee266a3fad0fd1e563e1d5135c8b2a29c",
+          "orbclass": "436cee2670728005f726bb7bbd0b46a84c799f72d1331e54592c21fdd9c87a8f"
+        },
+        "dprkn_branch_unset": {
+          "qgrid": "3da15ec75e7e8bdacf57b716cf7354c0c65b5c50d8ef1bb0265e1ad410087f18",
+          "losvd": "235ae81b48b85dc3a85e80a6fc8751508ade5bb13825f657a92690af81b40be0",
+          "pm": "b42fc277fec1e19dde6fa7389efccaaee266a3fad0fd1e563e1d5135c8b2a29c",
+          "orbclass": "436cee2670728005f726bb7bbd0b46a84c799f72d1331e54592c21fdd9c87a8f"
+        },
+        "dprkn_branch_dop853": {
+          "qgrid": "3da15ec75e7e8bdacf57b716cf7354c0c65b5c50d8ef1bb0265e1ad410087f18",
+          "losvd": "235ae81b48b85dc3a85e80a6fc8751508ade5bb13825f657a92690af81b40be0",
+          "pm": "b42fc277fec1e19dde6fa7389efccaaee266a3fad0fd1e563e1d5135c8b2a29c",
+          "orbclass": "436cee2670728005f726bb7bbd0b46a84c799f72d1331e54592c21fdd9c87a8f"
+        }
+      }
+    }
+  },
+  "chunk_invariance": {
+    "orblib": {
+      "mono_eq_chunked": true,
+      "mono": {
+        "qgrid": "265c42fda5670c8c52e3edfa6f1ffa831fa73ed3d29c5d6209cbced377318a80",
+        "losvd_hist": "0a223ebed5fce5f3ba52eb9526e42a68014187f9964062c38561727081b62643",
+        "pm_hist": "6306f988c51ef01d9b2f3110891ed5a9620d45a7432b3be217c91063c86c57d6"
+      },
+      "chunked": {
+        "qgrid": "265c42fda5670c8c52e3edfa6f1ffa831fa73ed3d29c5d6209cbced377318a80",
+        "losvd_hist": "0a223ebed5fce5f3ba52eb9526e42a68014187f9964062c38561727081b62643",
+        "pm_hist": "6306f988c51ef01d9b2f3110891ed5a9620d45a7432b3be217c91063c86c57d6"
+      }
+    },
+    "orblibbox": {
+      "mono_eq_chunked": true,
+      "mono": {
+        "qgrid": "a6c8b66fdbb7704dbd6f82ea081f5f4be2d3e539ee23737e9b455b528375b4e6",
+        "losvd_hist": "acdf39ae05df2822a17891bbc31d15a9896a6610b5ebb752e1a5a312e3f3b664",
+        "pm_hist": "df8d642172223931bae4c26c24672d48f01bbdde6ad5081f0aa7f92d6d444248"
+      },
+      "chunked": {
+        "qgrid": "a6c8b66fdbb7704dbd6f82ea081f5f4be2d3e539ee23737e9b455b528375b4e6",
+        "losvd_hist": "acdf39ae05df2822a17891bbc31d15a9896a6610b5ebb752e1a5a312e3f3b664",
+        "pm_hist": "df8d642172223931bae4c26c24672d48f01bbdde6ad5081f0aa7f92d6d444248"
+      }
+    }
+  },
+  "omega_fallback": {
+    "warned": true,
+    "byte_eq_dop853": true
+  },
+  "unknown_integrator_rc": 1
+}
