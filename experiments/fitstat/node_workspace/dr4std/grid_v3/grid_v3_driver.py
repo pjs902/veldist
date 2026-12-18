@@ -85,7 +85,7 @@ except Exception:  # noqa: BLE001
 class LinLogFixedNoiseGP:
     """Matérn-5/2 ARD GP on [0,1]^d with linlog warp and fixed observation noise sigma_mc."""
 
-    def __init__(self, sigma_mc: float = 25.0, basin_cut: float = 15000.0) -> None:
+    def __init__(self, sigma_mc: float = 5.0, basin_cut: float = 2500.0) -> None:
         self.sigma_mc = float(sigma_mc)
         self.basin_cut = float(basin_cut)
         self.y_min = 0.0
@@ -108,7 +108,7 @@ class LinLogFixedNoiseGP:
         self.y_min = float(np.min(y_raw))
         dy = np.asarray(y_raw, float) - self.y_min
         g = self.fwd(dy)
-        sig_g = np.maximum(self.sigma_mc * self.fwd_deriv(dy), 1.0)
+        sig_g = np.maximum(self.sigma_mc * self.fwd_deriv(dy), max(0.25 * self.sigma_mc, 0.25))
         x_t = torch.tensor(X_u, dtype=torch.double)
         g_t = torch.tensor(g[:, None], dtype=torch.double)
         var_t = torch.tensor((sig_g**2)[:, None], dtype=torch.double)
@@ -347,14 +347,14 @@ def run_batch(dyn, config, adapter: ParAdapter, X_batch: np.ndarray, which_iter:
 def parse_args() -> argparse.Namespace:
     ap = argparse.ArgumentParser(description="Grid v3 3-wave GP-weighted Sobol driver (252 models).")
     ap.add_argument("--config", type=Path, required=True)
-    ap.add_argument("--sigma-mc", type=float, default=25.0, help="Fixed basin library noise from Wave 3 [chi2 units].")
-    ap.add_argument("--basin-cut", type=float, default=15000.0, help="Linlog warp knee [chi2 units].")
+    ap.add_argument("--sigma-mc", type=float, default=5.0, help="Fixed basin library noise on pack_v2_gg_floor [chi2 units].")
+    ap.add_argument("--basin-cut", type=float, default=2500.0, help="Linlog warp knee on pack_v2_gg_floor [chi2 units].")
     ap.add_argument("--batch-size", type=int, default=12)
     ap.add_argument("--n-wave1", type=int, default=120, help="Wave 1 space-filling Sobol models (10x12).")
     ap.add_argument("--n-wave2", type=int, default=60, help="Wave 2 GP-weighted Sobol models (5x12).")
     ap.add_argument("--n-wave3", type=int, default=60, help="Wave 3 tight GP-weighted Sobol models (5x12).")
-    ap.add_argument("--t-wave2", type=float, default=400.0, help="Floor temperature for Wave 2 p_GP * sigma_GP.")
-    ap.add_argument("--t-wave3", type=float, default=150.0, help="Floor temperature for Wave 3 p_GP * sigma_GP.")
+    ap.add_argument("--t-wave2", type=float, default=60.0, help="Floor temperature for Wave 2 p_GP * sigma_GP (floored chi2 scale).")
+    ap.add_argument("--t-wave3", type=float, default=20.0, help="Floor temperature for Wave 3 p_GP * sigma_GP (floored chi2 scale).")
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--dry-run", action="store_true", help="Print schedule and exit without running models.")
     return ap.parse_args()

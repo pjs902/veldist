@@ -23,9 +23,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
+
+os.environ["OMP_PROC_BIND"] = "false"
+os.environ.setdefault("GOMP_SPINCOUNT", "0")
 
 import numpy as np
 import scipy.stats as stats
@@ -77,7 +81,7 @@ def parse_args() -> argparse.Namespace:
     ap.add_argument("--out-dir", type=Path, required=True)
     ap.add_argument("--sigma-mc", type=float, required=True, help="Measured basin sigma_mc [chi2 units].")
     ap.add_argument("--kappa", type=float, required=True, help="Calibrated likelihood scale kappa.")
-    ap.add_argument("--basin-cut", type=float, default=15000.0)
+    ap.add_argument("--basin-cut", type=float, default=2500.0, help="Linlog warp knee matching grid_v3_driver.py.")
     ap.add_argument("--escape-soft", action="store_true", help="Include soft fast-star log P_bound (not /kappa).")
     ap.add_argument(
         "--fast-stars",
