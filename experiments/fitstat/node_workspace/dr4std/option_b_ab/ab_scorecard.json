@@ -1,0 +1,103 @@
+{
+  "run_id": "optb_ab_v2_n11",
+  "stack": {
+    "dynamite_commit": "d570e5763adcafbdbad91ac51ee1af7a57006b51",
+    "dynamite_analysis_commit": "14d36ef5b7413730e35ade70a62e0c4055013b14",
+    "pack": "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_floor",
+    "integrator": "dprkn8",
+    "intrinsic_mass_mode": "shell_plus_outer_polar",
+    "nnls_solver": "mf_wseqp",
+    "ridge_mode": "pearson_kl_mrad",
+    "kl_lambda": 0.5,
+    "reuse_orblib_across_ml": false,
+    "pm_float32": true
+  },
+  "completion": {
+    "n_planned": 18,
+    "n_nnls_solved": 16,
+    "n_certified_1e10": 15,
+    "uncertified_models": [
+      {
+        "dir": "orblib_200_013/ml02.78",
+        "anchor": "G2_007_001_lowM",
+        "alpha_seg": 0.5,
+        "ml": 2.7761,
+        "chi2_kin": 12981.161567615942,
+        "polish_gap": 7308.5225044933195,
+        "rounds": 80
+      }
+    ],
+    "terminated_early_models": [
+      "orblib_200_016/ml02.65 (G2, alpha=1.0, ml_mid)",
+      "orblib_200_017/ml02.81 (G2, alpha=1.0, ml_hi)"
+    ],
+    "note": "Job received SIGTERM (exit 143) at 2026-12-18T02:18:52Z after all 9/9 G1 models and all 3 lowest-ml winners + 7/9 G2 models completed NNLS."
+  },
+  "anchors": {
+    "G1_012_002": {
+      "M_BH": 16498.31,
+      "by_alpha": {
+        "0.0": {
+          "mls": [2.7481, 2.9081, 3.0681],
+          "kinchi2s": [11607.89191511562, 12747.911438002102, 15581.835288050966],
+          "best_ml": 2.7481,
+          "best_kinchi2": 11607.89191511562,
+          "quad_ml": 2.7204,
+          "quad_kinchi2": 11582.59
+        },
+        "0.5": {
+          "mls": [2.6096, 2.7696, 2.9296],
+          "kinchi2s": [11903.673789294577, 12622.602392251118, 15182.334892705525],
+          "best_ml": 2.6096,
+          "best_kinchi2": 11903.673789294577,
+          "quad_ml": 2.6271,
+          "quad_kinchi2": 11892.64
+        },
+        "1.0": {
+          "mls": [2.4837, 2.6437, 2.8037],
+          "kinchi2s": [12373.645918600678, 12671.157702288197, 14971.474413740527],
+          "best_ml": 2.4837,
+          "best_kinchi2": 12373.645918600678,
+          "quad_ml": 2.5399,
+          "quad_kinchi2": 12248.16
+        }
+      },
+      "delta_chi2_alpha0_minus_0p5": -295.78,
+      "delta_chi2_alpha0_minus_1p0": -765.75,
+      "delta_chi2_quad_alpha0_minus_0p5": -310.05,
+      "delta_chi2_quad_alpha0_minus_1p0": -665.57
+    },
+    "G2_007_001_lowM": {
+      "M_BH": 3162.28,
+      "by_alpha": {
+        "0.0": {
+          "mls": [2.7549, 2.9149, 3.0749],
+          "kinchi2s": [11849.75061830873, 13117.592385994849, 16076.083160692324],
+          "best_ml": 2.7549,
+          "best_kinchi2": 11849.75061830873,
+          "quad_ml": 2.7213,
+          "quad_kinchi2": 11812.66
+        },
+        "0.5": {
+          "mls": [2.6161, 2.7761, 2.9361],
+          "kinchi2s": [12166.925176934292, 12981.161567615942, 15645.185522886575],
+          "best_ml": 2.6161,
+          "best_kinchi2": 12166.925176934292,
+          "quad_ml": 2.6331,
+          "quad_kinchi2": 12154.99
+        },
+        "1.0": {
+          "mls": [2.4899],
+          "kinchi2s": [12658.78360015365],
+          "best_ml": 2.4899,
+          "best_kinchi2": 12658.78360015365
+        }
+      },
+      "delta_chi2_alpha0_minus_0p5": -317.17,
+      "delta_chi2_alpha0_minus_1p0": -809.03,
+      "delta_chi2_quad_alpha0_minus_0p5": -342.33
+    }
+  },
+  "verdict": "REJECT_KEEP_7D",
+  "decision_summary": "Mass segregation (alpha_seg > 0) monotonically and decisively degrades the kinematic fit at both anchors (+296/+317 worse at alpha=0.5, +766/+809 worse at alpha=1.0; quadratic-profiled minima +310/+342 worse at alpha=0.5 and +666 worse at alpha=1.0). Grid v3 is locked as 7-D (alpha_seg = 0, no seg component)."
+}

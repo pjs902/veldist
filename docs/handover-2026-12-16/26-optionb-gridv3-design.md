@@ -200,3 +200,40 @@ All upstream Grid v3 dependencies are now locked and verified, and every script 
 - **Revised wall & footprint estimates (`reuse_orblib_across_ml: false`, exact `mf_wseqp`):**
   - **`optb_ab` (18 fresh models, `reuse_orblib_across_ml: false`, >= `e17a5cf`):** `~119 core-h` → **`~1.9 h` on 64 cores (`~1.2 h` on 96 cores)**, `~75 GiB` peak RSS, `~100 GB` disk.
   - **Grid v3 (252 models):** `~1,660 core-h` → **`~25–27 h` (~1.1 d) on 64 cores (`~17–19 h` on 96 cores)**, `~75–100 GiB` peak RSS, `~1.1 TB` compressed disk (`check_grid_v3_gate.py` enforces `>= 2.0 TiB` free headroom).
+
+---
+
+## 7. Option-B A/B Final Results, `adelie` OpenMP Fix, and 7-D Grid v3 `GATE-PASS` (2026-12-18 02:26 UTC)
+
+### 7.1 Critical runtime bug caught & fixed (`adelie/__init__.py:19` `OMP_PROC_BIND=TRUE`)
+During the initial `optb_ab_n11` launch, all 64 `libgomp`-linked `orblib_new_mirror` integration chunks stalled at **`3.6%` CPU** (`0/504` chunks finished in 55 min) with `Cpus_allowed_list: 0` and `Threads: 16` (`1,024` threads fighting on Core 0).
+- **Root cause (verified via Python `os._Environ.__setitem__` hook):** `run_option_b_ab.sh` ran `unset OMP_PROC_BIND`; during `import dynamite`, `adelie/__init__.py:19` executed `os.environ.setdefault("OMP_PROC_BIND", "TRUE")` (and `GOMP_SPINCOUNT=1000000` if unset). `PooledModelIterator._spawn_chunk()` passed that poisoned environment to all 64 `orblib_new_mirror` chunks.
+- **Fix (committed `08cf6fc`, synced & verified live on `optb_ab_v2_n11`):** Export `OMP_PROC_BIND=false` (never `unset`!) and parent `OMP_NUM_THREADS=1` (`PooledModelIterator` sets `ic_threads` for IC prep and `MKL_NUM_THREADS=16` inside `_init_weight_worker` for NNLS), enforce before/after `import dynamite` in `run_option_b_ab.py`, `grid_v3_driver.py`, and `run_grid_v3_pocomc.py`, and gate in `check_grid_v3_gate.py`.
+- **Verified speedup on `optb_ab_v2_n11`:** `64/64` `orblib_new_mirror` chunks flew at **`72–98%` CPU**, **`NLWP = 1`**, **`Cpus_allowed_list: 0-191`**, with `MF-WSEQP` hitting `416–618 GF/s` (`108–171 s` solve time).
+
+### 7.2 Option-B A/B Results (`optb_ab_v2_n11`) — **DECISIVE `REJECT_KEEP_7D`**
+Run on `$W/dynamite-prod` (`d570e57`), `$W/dynamite_analysis-prod` (`14d36ef`), `pack_v2_gg_floor`, `DPRKN8`, `fix1b`, `mf_wseqp`, `pearson_kl_mrad` (`λ = 0.50`), `reuse_orblib_across_ml = false`, `DYNAMITE_PM_FLOAT32=1`. (`16/18` models completed NNLS before `SIGTERM`/exit 143 at `02:18:52Z`, including **all 9/9 G1 models** and **all 3 lowest-`ml` winners + 7/9 G2 models**; scorecard saved to `experiments/fitstat/node_workspace/dr4std/option_b_ab/ab_scorecard.json`.)
+
+| Anchor | `α_seg` | `ml_lo` (`kinchi2`) | `ml_mid` (`kinchi2`) | `ml_hi` (`kinchi2`) | Best `kinchi2` | Quad-min `ml` (`kinchi2`) | **`Δχ²` (`α=0` − `α`)** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **`G1_012_002`** (`16.5k`) | **`0.0`** | `2.7481` (**`11,607.89`**) | `2.9081` (`12,747.91`) | `3.0681` (`15,581.84`) | **`11,607.89`** | `2.720` (`11,582.6`) | **`0.0`** |
+| | `0.5` | `2.6096` (`11,903.67`) | `2.7696` (`12,622.60`) | `2.9296` (`15,182.33`) | `11,903.67` | `2.627` (`11,892.6`) | **`−295.8` (WORSE)** |
+| | `1.0` | `2.4837` (`12,373.65`) | `2.6437` (`12,671.16`) | `2.8037` (`14,971.47`) | `12,373.65` | `2.540` (`12,248.2`) | **`−765.8` (WORSE)** |
+| **`G2_007_001_lowM`** (`3.2k`) | **`0.0`** | `2.7549` (**`11,849.75`**) | `2.9149` (`13,117.59`) | `3.0749` (`16,076.08`) | **`11,849.75`** | `2.721` (`11,812.7`) | **`0.0`** |
+| | `0.5` | `2.6161` (`12,166.93`) | `2.7761` (`12,981.16`\*) | `2.9361` (`15,645.19`) | `12,166.93` | `2.633` (`12,155.0`) | **`−317.2` (WORSE)** |
+| | `1.0` | `2.4899` (`12,658.78`) | `2.6499` *(cut)* | `2.8099` *(cut)* | `12,658.78` | *(monotonic ↑)* | **`−809.0` (WORSE)** |
+
+\* **Solver certification audit (`15/16` certified to `gap = 4.5e-19 .. 7.3e-18`):** One model (`orblib_200_013/ml02.78`, `G2`, `α = 0.5`, `ml = 2.7761`) hit `MF-WSEQP (mixed): certified=False, gap=7.309e+03, rounds=80` (`FEAS#5` polish cycling). **Flag for Track 2 before Grid v3 launch:** inspect `$W/dr4std/option_b_ab/NGC5139_output/models/orblib_200_013/` and add an automatic pure-`float64` or `admm` retry whenever `mf_wseqp (mixed)` returns `certified=False` so `0/252` Grid v3 models land uncertified.
+
+**Verdict (`REJECT_KEEP_7D`):** Adding the LIMEPY mass-segregation potential (`α_seg > 0`) monotonically and overwhelmingly **degrades** the fit at BOTH anchors (`+296 / +317` worse at `α = 0.5`, `+766 / +809` worse at `α = 1.0`, and `+310 / +342` worse even at the quadratic-profiled `ml` minima, with `ml_opt ≈ 2.72` comfortably inside `[2.1, 3.4]`). Under Rule A4, **Grid v3 is locked as 7-D (`alpha_seg = 0`, `seg` component omitted)**.
+
+### 7.3 `pack_v2_gg_floor` GP Scale Calibration & 7-D Grid v3 **`GATE-PASS`**
+- **Recalibrated GP warp & acquisition defaults (`8f59d02`):** Because `pack_v2_gg_floor` drops total `kinchi2` from `~553k` (`κ ≈ 6`) to `~11.6k–14.3k` (`κ ≈ 0.6–1.2`, `cf01 − 012 = 1,556`), `grid_v3_driver.py` and `run_grid_v3_pocomc.py` defaults were rescaled to `basin_cut = 2500.0`, `t_wave2 = 60.0` (adaptive `max(60, 0.75 * basin_sd)`), `t_wave3 = 20.0`, `sigma_mc = 5.0` (CLI-overridable).
+- **Staged & verified `GATE-PASS` on `astro-node-12` (2026-12-18 02:25 UTC):**
+  - `stage_grid_v3.py --kl-lambda 0.50 --seg-decision drop_7d` regenerated `config_draft.yaml` (**zero TODOs**, 7-D, `kl_lambda = 0.5`, `dprkn8`, `fix1b`, `mf_wseqp`, `reuse_orblib_across_ml = false`, `pack_v2_gg_floor`, 4 datasets, no LVM, no DM, no dataset weights, no `escape_feasibility`).
+  - `check_grid_v3_gate.py --config $W/dr4std/grid_v3/config_draft.yaml --dynamite-dir $W/dynamite-prod --check-env` printed **`GATE-PASS`**: `dynamite` `feature/production @ d570e576` (clean, `mf_set_pm_rebin: true`), `dynamite_analysis @ 14d36ef5` (clean), `14/14` pack manifest MD5s verified, `PSF = 0` verified on all 4 datasets, `DYNAMITE_PM_FLOAT32=1` & `OMP_PROC_BIND=false` verified, `425.14 TiB` disk free.
+- **Ready-to-launch Grid v3 command (coordinator only, after `astronodes` precheck + optional Track-2 `mf_wseqp` uncertified-fallback patch):**
+  ```bash
+  $W/launch.sh grid_v3_n12 "bash $W/dr4std/grid_v3/run_grid_v3.sh --sigma-mc 5.0"
+  ```
+  (Pass `--sigma-mc <MEASURED>` once `pack_v2_gg_floor` replica `σ_mc` is locked; `run_grid_v3.sh` automatically enforces `check_grid_v3_gate.py --check-env` before spawning a single model.)

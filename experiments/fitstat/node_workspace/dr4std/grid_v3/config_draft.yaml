@@ -8,7 +8,7 @@
 #                 GOMP_SPINCOUNT=0, OMP_WAIT_POLICY=PASSIVE, unpinned threads
 #   Integrator  : dprkn8 (Dense76 / FREE76 fused AVX-512)
 #   Mass / NNLS : intrinsic_mass_mode=shell_plus_outer_polar (fix1b) + nnls_solver=mf_wseqp
-#   Regulariser : pearson_kl_mrad (mass_radmass, floor 1e-5, lambda=TODO_wave3_kl_lambda)
+#   Regulariser : pearson_kl_mrad (mass_radmass, floor 1e-5, lambda=0.50)
 #   Data pack   : /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_floor/ (4 sets: HST PM ellip DR4, Gaia DR4 PM, MUSE, Gaia DR4 RVS; NO LVM)
 #   Sampling    : grid_v3_driver.py (252 models = Wave 1 Sobol 120 + Waves 2-3 GP-weighted Sobol
 #                 active infill 120 + 12 blind verify/replicas; fixed budget, NO escape cut)
@@ -17,8 +17,8 @@
 #   Cores       : 64 (6.4-6.8 core-h/model -> ~26-28 h on 64 c / ~17-19 h on 96 c)
 #
 # Open gates (ONLY 2 remaining):
-#   ridge_kl_lambda    : TODO_wave3_kl_lambda
-#   Option-B seg (A/B) : TODO_option_b_ab  (7-D alpha_seg=0 unless optb_ab passes pre-registered rule)
+#   ridge_kl_lambda    : 0.50
+#   Option-B seg (A/B) : drop_7d  (7-D alpha_seg=0 unless optb_ab passes pre-registered rule)
 #
 # Final models: re-integrate selected models with multiprocessing_settings.qgrid_light_only: false
 # so full intrinsic moments (beta(r), intrinsic figures) are produced; grid models keep it true.
@@ -173,21 +173,6 @@ system_components:
       weight: 0.0
     ext_chi2: chi2
     include: true
-  seg:
-    type: MassSegregationMGE
-    mge_pot: mge_seg_limepy_d017.ecsv
-    include: TODO_option_b_ab
-    parameters:
-      alpha:
-        par_generator_settings:
-          lo: 0.0
-          hi: 1.5
-          step: 0.25
-          minstep: 0.05
-        fixed: true
-        value: 0.0
-        logarithmic: false
-        LaTeX: $\alpha_{\mathrm{seg}}$
 system_parameters:
   ml:
     par_generator_settings:
@@ -235,7 +220,7 @@ weight_solver_settings:
   ridge_mode: pearson_kl_mrad
   ridge_kl_prior: mass_radmass
   ridge_kl_prior_floor: 1.0e-05
-  ridge_kl_lambda: TODO_wave3_kl_lambda
+  ridge_kl_lambda: 0.5
   intrinsic_mass_mode: shell_plus_outer_polar
   intrinsic_core_r_arcsec: 15.0
   intrinsic_shell_rel_err: 0.004
