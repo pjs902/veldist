@@ -47,7 +47,7 @@ DEFAULT_SEG_CANON = W / "dr4std/option_b_ml/mge_seg_limepy_d017.ecsv"
 DEFAULT_LAUNCH_SH = W / "dr4std/grid_v3/run_grid_v3.sh"
 
 EXPECTED_BRANCH = "feature/production"
-EXPECTED_DYN_COMMIT = "e17a5cf"
+EXPECTED_DYN_COMMIT = "670f2d4"
 EXPECTED_DA_COMMIT = "14d36ef"
 
 

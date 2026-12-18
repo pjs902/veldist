@@ -330,16 +330,17 @@ def select_verify_and_replicas(
     return np.vstack([X_ver, np.asarray(reps)])
 
 
+class _NoOpGen:
+    status = {"stop": False}
+
+    def generate(self, current_models=None):
+        return
+
+
 def run_batch(dyn, config, adapter: ParAdapter, X_batch: np.ndarray, which_iter: int) -> None:
     for u in X_batch:
         config.all_models.table.add_row(adapter.unit_to_row(u, which_iter))
     config.all_models.save()
-
-    class _NoOpGen:
-        status = {"stop": False}
-
-        def generate(self, current_models=None):
-            return
 
     dyn.model_iterator.PooledModelIterator(config=config, par_generator=_NoOpGen(), do_dummy_run=False).run_iteration()
 

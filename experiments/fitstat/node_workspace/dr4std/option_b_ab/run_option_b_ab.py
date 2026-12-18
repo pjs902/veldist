@@ -59,7 +59,7 @@ GRID_TABLE = W / "dr4std/grid/NGC5139_output/all_models.ecsv"
 LOWMBH_A_TABLE = W / "dr4std/lowmbh/A/NGC5139_output/all_models.ecsv"
 
 EXPECTED_DYN_BRANCH = "feature/production"
-EXPECTED_DYN_COMMIT = "e17a5cf"
+EXPECTED_DYN_COMMIT = "670f2d4"
 EXPECTED_DA_COMMIT = "14d36ef"
 
 ALPHAS = (0.0, 0.5, 1.0)
@@ -340,6 +340,13 @@ def run_dry(args: argparse.Namespace) -> None:
         print("Gate PASS:", json.dumps(meta, indent=2))
 
 
+class _NoOpGen:
+    status = {"stop": False}
+
+    def generate(self, current_models=None):
+        return
+
+
 def run_execute(args: argparse.Namespace) -> None:
     if args.kl_lambda is None or args.kl_lambda <= 0.0:
         sys.exit("Refusing --run without a positive --kl-lambda (plug in Wave 3 lambda_rec).")
@@ -421,12 +428,6 @@ def run_execute(args: argparse.Namespace) -> None:
         )
         + "\n"
     )
-
-    class _NoOpGen:
-        status = {"stop": False}
-
-        def generate(self, current_models=None):
-            return
 
     t0 = time.perf_counter()
     dyn.model_iterator.PooledModelIterator(config=c, par_generator=_NoOpGen(), do_dummy_run=False).run_iteration()
