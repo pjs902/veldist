@@ -216,8 +216,12 @@ __marimo__/
 
 # Local junk
 .DS_Store
+.metadata_never_index
 .pi/
 scratchpad/
 fit_all_bins_2d_failures.jsonl
 experiments/fitstat/work/
+experiments/fitstat/dprkn8/batch1/traj_out/traj_[0-9]*p_*.csv
+experiments/fitstat/dprkn8/batch2/weights/*.ecsv
+experiments/fitstat/veldist2d_core_ab/bench_a_hists.npz
 .licenses/
