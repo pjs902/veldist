@@ -69,7 +69,7 @@ def main() -> None:
     ap.add_argument("--orblib-workers", type=int, default=28)
     ap.add_argument("--solve-threads", type=int, default=32)
     ap.add_argument("--verify-grad", action="store_true")
-    ap.add_argument("--max-sqp-iter", type=int, default=35)
+    ap.add_argument("--max-sqp-iter", type=int, default=150)
     ap.add_argument("--gap-tol", type=float, default=5.0e-2)
     ap.add_argument("--warm-from-exact", action="store_true", help="continue from orbit_weights_exact_ll.ecsv")
     ap.add_argument("--force-solve", action="store_true")
