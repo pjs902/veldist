@@ -7,7 +7,7 @@
   2. [running: v5_cored_n11, v5_compact_n12] Equal 64-pt Sobol design per family (gen_design_v5.py, data/spec_v5_*.json); GP profile code being written (gp_profile_v5.py).
   3. [done] Fast-star −2lnP in each model's own potential: `fast_star_per_model.py` → `data/fast_star_per_model.json`. Remaining approximation: axis-averaged triaxial potential (check size).
   4. [running] σ_mc: 3 centres × 3 seeds per family inside the v5 design.
-  5. [tooling ready, mocks/] Mock refits: launch after recert certifies the truth models (Cored best IMBH, CMC best IMBH, Cored 100 Msun).
+  5. [running: calib_c22k_n11] Mock calibration, truth = Cored 22k (capture reproduces J = 862076.44; self-check OK): 12 mocks × (8 cored spine + 4 CMC ridge) refits → Δ_true(M_BH) quantiles and Δ_family null distribution. CMC-truth mocks next once CMC 11k recertifies.
   6. [done] Chaos test (chaos/results/chaos_summary.json): chaotic box fraction 17.7/24.0/19.7% at 100/8k/22k; chaotic mass ≤0.75%. The chaos explanation is NOT supported; drop it from the paper.
   7. [tooling done] `gen_paper_macros.py` → `data/paper1_numbers.tex`; wire into sample701.tex once numbers are final. Also: truncated-CMC control must be re-profiled; abstract's "−44.9 outside 30″" is wrong.
 - Open question to user: Paper 1 method (memory says histograms + χ² + GP; Gemini moved it to exact-LL). Proceeding with exact-LL fixes per user 2026-12-20 "fix all the problems".
