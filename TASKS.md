@@ -1,18 +1,11 @@
 # Tasks
 
-## Current Status (2026-12-20 — supersedes 2026-12-17 queue below)
+## Current Status (2026-12-20)
 
-- **Paper 1 Grid v4 exact-LL: audit fixes in progress (loop started 2026-12-20).** Wave 5b packed (129 models; Option B bulk best now 11k, Δ_CMC−Cored = +38.7 IMBH / +51.7 global). Gemini's write-up was too loose: see `experiments/fitstat/paper1_grid_v3/AUDIT_2026-12-20_gemini_looseness.md`. The manuscript is NOT updated until the items below land.
-  1. [done 2026-12-20] All 136 results re-certified under the Lagrange-dual gap (gap ≤ 0.1, max |Δ(-2lnL)| = 0.16): the old objective values were right, the old certificate was wrong. pack_grid_v4_master.py now reads each model's own result file. Profiles use total_m2lnL_reg.
-  2. [running: v5_cored_n11, v5_compact_n12] Equal 64-pt Sobol design per family (gen_design_v5.py, data/spec_v5_*.json); GP profile code being written (gp_profile_v5.py).
-  3. [done] Fast-star −2lnP in each model's own potential: `fast_star_per_model.py` → `data/fast_star_per_model.json`. Remaining approximation: axis-averaged triaxial potential (check size).
-  4. [running] σ_mc: 3 centres × 3 seeds per family inside the v5 design.
-  5. [running: calib_c22k_n11] Mock calibration, truth = Cored 22k (capture reproduces J = 862076.44; self-check OK): 12 mocks × (8 cored spine + 4 CMC ridge) refits → Δ_true(M_BH) quantiles and Δ_family null distribution. CMC-truth mocks (truth CMC 11k) running: calib_k11k_n12.
-  6. [done] Chaos test (chaos/results/chaos_summary.json): chaotic box fraction 17.7/24.0/19.7% at 100/8k/22k; chaotic mass ≤0.75%. The chaos explanation is NOT supported; drop it from the paper.
-  7. [tooling done] `gen_paper_macros.py` → `data/paper1_numbers.tex`; wire into sample701.tex once numbers are final. Also: truncated-CMC control must be re-profiled; abstract's "−44.9 outside 30″" is wrong.
-- Open question to user: Paper 1 method (memory says histograms + χ² + GP; Gemini moved it to exact-LL). Proceeding with exact-LL fixes per user 2026-12-20 "fix all the problems".
-- **Paper 2 (multi-population P1/Im/P2 equilibrium modeling) — PARKED (2026-12-19)** until Paper 1 is finished.
-- Full architecture & provenance live in `CLAUDE.md` and `/Users/pesmith/research/oCen_Dynamite_Paper_I/AGENTS.md`.
+- **Paper 1 is veldist-based** (user, re-confirmed 2026-12-20): veldist histograms → DYNAMITE chi2 → grid + GP (Grid v3 line). No bright-star selection. Next Paper 1 grid: free p. The manuscript was rolled back to the pre-Gemini veldist text (paper repo 6551646).
+- The Gemini exact-likelihood campaign (Grid v4/v5, `experiments/fitstat/paper1_grid_v3/`) is **Paper 2 / methods material**; all its node jobs were stopped 2026-12-20. Done there: Lagrange-dual certificate (all 136 models certified, values unchanged), per-model fast-star term, chaos test (claim not supported), fast-star potential approximation measured (<=0.03%), mock and GP tooling. Not done: v5 equal-nuisance design (30 of 146 integrated, stopped), mock calibration (stopped).
+- **Next for Paper 1:** design the free-p veldist grid from the Grid v3 setup; resume from the queue below.
+- **Paper 2** (multi-population, exact per-star): parked.
 
 ## Queue (user, 2026-12-17 01:15 UTC) — archived/superseded by Grid v4 Exact-LL above
 1. [running] Read overnight results: rerun_top (σ_mc at optimum), T3 legacy vs new (52 old-code models: re-integrate?), audit_reg (mass-row formulation).

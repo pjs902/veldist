@@ -93,3 +93,23 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 - `compute_moments` is a legacy function; prefer `compute_summary` for new code.
 
 **Dynamite output format** is documented in `context/dynamite_format_spec.md`.
+
+## Linting, Typing & Plotting Guardrails
+
+- Run Python, linters, type checks, and tests through `uv run` (`uv run ruff format`, `uv run ruff check --no-cache`, `uv run ty check`, `uv run pytest -q -m "not slow"`).
+- **Never commit raw Gaia DR4 data or private manuscript drafts** to public `veldist` `main`.
+- **Figures:** Strictly inherit `~/.matplotlib/matplotlibrc` with **zero `rcParams` overrides**, Machado-2009 CVD + grayscale safety, vector PDF + visually inspect every output PNG via `read_file`.
+
+## Paper scope (user, re-confirmed 2026-12-20)
+
+- **Paper 1** (`oMEGACat XII`, `/Users/pesmith/research/oCen_Dynamite_Paper_I/sample701.tex`) is **veldist-based**:
+  per-aperture veldist LOSVD/PM histograms, DYNAMITE histogram chi2, a model grid explored with the GP surrogate
+  (Grid v3 work: node `dr4std/grid_v3`). Standard veldist data, **no bright-star (F814W) selection**. The next
+  Paper 1 grid frees the triaxiality p.
+- **Paper 2** is the exact per-star likelihood for the multi-population (popdyn) modelling; parked until Paper 1 is done.
+- `experiments/fitstat/paper1_grid_v3/` (despite its name) holds a Gemini exact-likelihood detour on a bright-star
+  pack ("Grid v4/v5 exact-LL", Cored vs CMC-5e3). It is **not Paper 1**. Reusable for Paper 2: the Lagrange-dual
+  convergence certificate (`node_code/`), the GP profile code, mock-refit tooling (`mocks/`), the chaos indicator,
+  the per-model fast-star term. Its audit is `AUDIT_2026-12-20_gemini_looseness.md`.
+- Fast stars: the axis-averaged triaxial potential in `fast_star_bounds.py` is accurate to <=0.03% in v_esc
+  (`data/fast_star_axis_check.json`); the box-orbit-chaos explanation of a low-M_BH step was tested and is not supported.
