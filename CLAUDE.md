@@ -104,7 +104,7 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 
 - **Paper 1** (`oMEGACat XII`, `/Users/pesmith/research/oCen_Dynamite_Paper_I/sample701.tex`) is **veldist-based**:
   per-aperture veldist LOSVD/PM histograms, DYNAMITE histogram chi2, a model grid explored with the GP surrogate
-  (Grid v3 work: node `dr4std/grid_v3`). Standard veldist data, **no bright-star (F814W) selection**. The next
+  (Grid v3 work: node `dr4std/grid_v3`). Baseline: standard veldist data (an F814W bright-star rebuild is fine as a diagnostic, not the baseline). The next
   Paper 1 grid frees the triaxiality p.
 - **Paper 2** is the exact per-star likelihood for the multi-population (popdyn) modelling; parked until Paper 1 is done.
 - `experiments/fitstat/paper1_grid_v3/` (despite its name) holds a Gemini exact-likelihood detour on a bright-star
