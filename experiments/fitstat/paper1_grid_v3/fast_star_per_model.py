@@ -43,7 +43,8 @@ def load_inputs() -> tuple[dict, dict]:
     return stars, mges
 
 
-def m2lnp_variants(spec: dict, family: str, stars: dict, mges: dict) -> dict[str, float]:
+def m2lnp_variants(spec: dict, family: str, stars: dict, mges: dict, only: str | None = None) -> dict[str, float]:
+    """Absolute -2 ln P per variant; `only` computes a single variant (same value as in the full call)."""
     si, ss, sq = mges["stars"]
     di, dsig, dq = mges[family]
 
@@ -68,12 +69,13 @@ def m2lnp_variants(spec: dict, family: str, stars: dict, mges: dict) -> dict[str
     r_bw = np.hypot(r_g26[None, :], z_bw[:, None])
     log_w_bw = -0.875 * np.log(r_bw**2)  # Bahcall-Wolf gamma = 7/4
     log_w_bw -= logsumexp(log_w_bw, axis=0, keepdims=True)
-    return {
-        "g26_z0": -2.0 * float(np.sum(log_p_bound_per_star(vesc(r_g26), *v))),
-        "g26_zmarg": zmarg(r_gauss, _Z_LOG_W[:, None]),
-        "g26_bw_cusp": zmarg(r_bw, log_w_bw),
-        "avdm_z0": -2.0 * float(np.sum(log_p_bound_per_star(vesc(r_avdm), *v))),
+    todo = {
+        "g26_z0": lambda: -2.0 * float(np.sum(log_p_bound_per_star(vesc(r_g26), *v))),
+        "g26_zmarg": lambda: zmarg(r_gauss, _Z_LOG_W[:, None]),
+        "g26_bw_cusp": lambda: zmarg(r_bw, log_w_bw),
+        "avdm_z0": lambda: -2.0 * float(np.sum(log_p_bound_per_star(vesc(r_avdm), *v))),
     }
+    return {k: fn() for k, fn in todo.items() if only in (None, k)}
 
 
 def main() -> None:
