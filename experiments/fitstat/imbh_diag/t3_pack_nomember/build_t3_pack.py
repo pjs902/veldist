@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""IMBH diagnosis Test 3: rebuild the HST PM pack of pack_v2_gg_floor from a different star selection.
+
+Same apertures/bins, same veldist settings (gg_core, 300/1000 NUTS, target 0.92, pad_bucket 256, thin 10,
+seed 5567 + bin, multinomial floor) and same elliptical DR4 add-back as the production builder
+dr4std/pack_v2_scripts/rebuild_hst_pm_gg.py, whose helpers are imported (that file is not modified).
+
+Selections (--selection):
+  prod        selection_hq_astrometry_and_membership (= addback_ell/data/hst_hq_mask.npy); reproduces production
+  quality     selection_hq_astrometry only (drops the CMD + |PM| < 4.5 mas/yr membership cut)
+  prod_fast   prod plus the 7 Haeberle+24 fast stars (B, E, G are on the PM grid; A, C fall off it, D, F already in)
+
+Star -> pack is split into clean functions so injection-recovery can call stars_to_bins(x, y, pm1, pm2, cov)
+with mock velocities and the real positions/errors, then fit_bins + assemble.
+
+Checkpoints: a bin whose (data, settings, seed) key equals a production checkpoint is identical by construction
+(NUTS is deterministic for fixed inputs and seed; --self-test checks this by refitting), so --seed-from-prod
+copies those checkpoints and only changed bins are refitted.
+
+Run with PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts" and ENV_mkl python (see run_t3.sh).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pickle
+import shutil
+import sys
+import time
+from concurrent.futures import ProcessPoolExecutor, as_completed
+import multiprocessing as mp
+from pathlib import Path
+from typing import Any
+
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+os.environ.setdefault("XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1")
+
+import numpy as np
+from astropy.table import Table
+
+import rebuild_hst_pm_gg as R0  # production builder (helpers, constants)
+
+W = R0.W_ROOT
+HERE = W / "dr4std/imbh_diag/t3_pack_nomember"
+PROD_PACK = W / "dr4std/pack_v2_gg_floor"
+PROD_CKPT = W / "dr4std/pack_v2_gg_work/hst_ckpt"
+ASTRO = W / "addback_ell/data/astrometry.fits"
+ADDBACK = W / "addback_ell/out/addback_ell_dr4.fits"
+REF = W / "addback_ell/ref_xwest"
+MASKS = {"prod": W / "addback_ell/data/hst_hq_mask.npy", "quality": HERE / "masks/hst_q_mask.npy"}
+FAST_IDS = (532867, 475236, 1422379, 476492, 509644, 476467, 510061)  # Haeberle+24 A..G
+RUN_KWARGS: dict[str, Any] = {"prior": "gg_core", "num_warmup": 300, "num_samples": 1000, "target_accept_prob": 0.92,
+                              "dense_mass": False, "gpu": False, "pad_bucket": 256}
+SEED, THIN, FLOOR = R0.DEFAULT_SEED, 10, True
+
+
+def selection_mask(name: str) -> np.ndarray:
+    if name == "prod_fast":
+        m = np.load(MASKS["prod"]).copy()
+        ids = np.asarray(Table.read(ASTRO, memmap=True)["ID"])
+        m |= np.isin(ids, FAST_IDS)
+        return m
+    return np.load(MASKS[name])
+
+
+def load_hst_stars(sel: np.ndarray) -> dict[str, np.ndarray]:
+    """Selected stars as x-West/North arcsec positions and pm1/pm2 (km/s, kinematic-PA frame) + 2x2 covariance.
+    Same arithmetic, in the same order, as R0.build_hst_bin_data."""
+    from veldist.calibration2d import KMS_PER_MASYR
+
+    t_ast = Table.read(ASTRO, memmap=True)
+    t_rot = Table.read(ADDBACK, memmap=True)
+    assert len(t_ast) == len(sel) == len(t_rot)
+    col = lambda t, c: np.asarray(t[c][sel], dtype=np.float64)  # noqa: E731
+    ra, dec = col(t_ast, "RA"), col(t_ast, "DEC")
+    pmra_rot = -col(t_ast, "pmra_corrected") + col(t_rot, "d_pmx_west")
+    pmdec_rot = col(t_ast, "pmdec_corrected") + col(t_rot, "d_pmy_north")
+    e_pmra, e_pmdec = col(t_ast, "pmra_corrected_err"), col(t_ast, "pmdec_corrected_err")
+    ra_r, de_r = np.radians(ra), np.radians(dec)
+    r0_r, d0_r = np.radians(R0.RA0_DEG), np.radians(R0.DEC0_DEG)
+    x = -np.cos(de_r) * np.sin(ra_r - r0_r) * 206264.806
+    y = (np.sin(de_r) * np.cos(d0_r) - np.cos(de_r) * np.sin(d0_r) * np.cos(ra_r - r0_r)) * 206264.806
+    pa = np.radians(R0.PA_KIN)
+    ux, uy = -np.sin(pa), np.cos(pa)
+    pm1 = (ux * pmra_rot + uy * pmdec_rot) * KMS_PER_MASYR
+    pm2 = (-uy * pmra_rot + ux * pmdec_rot) * KMS_PER_MASYR
+    c11, c22 = (e_pmra * KMS_PER_MASYR) ** 2, (e_pmdec * KMS_PER_MASYR) ** 2
+    cov = np.zeros((len(pm1), 2, 2))
+    cov[:, 0, 0] = ux**2 * c11 + uy**2 * c22
+    cov[:, 1, 1] = uy**2 * c11 + ux**2 * c22
+    cov[:, 0, 1] = cov[:, 1, 0] = ux * uy * (c22 - c11)
+    return {"x": x, "y": y, "pm1": pm1, "pm2": pm2, "cov": cov}
+
+
+def stars_to_bins(x, y, pm1, pm2, cov, ref_dir: Path = REF) -> tuple[list[dict[str, np.ndarray]], dict[str, Any]]:
+    """Assign stars (x-West, North arcsec) to the production 1,406 HST apertures; returns veldist bin inputs + meta."""
+    meta, pix, x0, y0, xs, ys, nx, ny = R0.load_xwest_template(ref_dir)
+    ix = np.floor((x - x0) / (xs / nx)).astype(int)
+    iy = np.floor((y - y0) / (ys / ny)).astype(int)
+    inside = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
+    vbin = np.full(len(x), -1)
+    vbin[inside] = pix[iy[inside], ix[inside]] - 1
+    if np.any(vbin < 0):  # never for the production selection; new selections can reach pixels outside the footprint
+        print(f"stars_to_bins: dropped {int(np.sum(vbin < 0))} stars outside the binned footprint", flush=True)
+    bins = []
+    for i in range(len(meta["bins"])):
+        s = vbin == i
+        bins.append({"pm1": pm1[s].copy(), "pm2": pm2[s].copy(), "cov": np.ascontiguousarray(cov[s])})
+    return bins, meta
+
+
+def _key(i: int, bd: dict[str, np.ndarray]) -> str:
+    return R0._ckpt_key(i, bd, RUN_KWARGS, SEED + i, THIN, FLOOR)
+
+
+def seed_from_prod(bins: list[dict[str, np.ndarray]], ckpt_dir: Path) -> list[int]:
+    """Copy production checkpoints whose key (data hash + settings + seed) is identical; returns their indices."""
+    reused = []
+    for i, bd in enumerate(bins):
+        dst, src = ckpt_dir / f"bin_{i:04d}.pkl", PROD_CKPT / f"bin_{i:04d}.pkl"
+        if dst.exists() or not src.exists():
+            continue
+        with src.open("rb") as f:
+            if pickle.load(f)["key"] == _key(i, bd):
+                shutil.copy2(src, dst)
+                reused.append(i)
+    (ckpt_dir.parent / "reused_from_prod.json").write_text(json.dumps(reused))
+    return reused
+
+
+def fit_bins(bins, ckpt_dir: Path, indices, n_jobs: int) -> None:
+    from veldist.veldist2d import _fit_one_bin_2d
+
+    todo = [i for i in indices if not (ckpt_dir / f"bin_{i:04d}.pkl").exists()]
+    print(f"fit: {len(indices)} bins in shard, {len(todo)} to fit, n_jobs={n_jobs}", flush=True)
+    fail_log = ckpt_dir.parent / "fit_failures.jsonl"
+    t0, done = time.perf_counter(), 0
+    with ProcessPoolExecutor(max_workers=n_jobs, mp_context=mp.get_context("spawn")) as ex:
+        futs = {ex.submit(_fit_one_bin_2d, i, bins[i]["pm1"], bins[i]["pm2"], bins[i]["cov"], R0.GRID_KWARGS,
+                          RUN_KWARGS, SEED + i, R0.MIN_STARS, str(fail_log), THIN, FLOOR): i for i in todo}
+        for fut in as_completed(futs):
+            i = futs[fut]
+            _, solver, skipped = fut.result()
+            assert solver is not None or skipped, f"bin {i} failed (see {fail_log})"
+            tmp = ckpt_dir / f"bin_{i:04d}.pkl.tmp.{os.getpid()}"
+            with tmp.open("wb") as f:
+                pickle.dump({"key": _key(i, bins[i]), "solver": solver, "skipped": skipped}, f)
+            os.replace(tmp, ckpt_dir / f"bin_{i:04d}.pkl")
+            done += 1
+            if done % 50 == 0 or done == len(todo):
+                print(f"  {done}/{len(todo)} ({time.perf_counter() - t0:.0f}s)", flush=True)
+
+
+def assemble(bins, meta, ckpt_dir: Path, out_dir: Path) -> dict[str, Any]:
+    """Write x-West + x-East HST files exactly as the production builder does, and run its checks."""
+    from veldist.dynamite2d import write_dynamite_kinematics_2d
+
+    sys.path.insert(0, str(REF))
+    import dynamite_frame as df_mod
+
+    solvers = []
+    for i, bd in enumerate(bins):
+        with (ckpt_dir / f"bin_{i:04d}.pkl").open("rb") as f:
+            rec = pickle.load(f)
+        assert rec["key"] == _key(i, bd), f"checkpoint {i} key mismatch"
+        solvers.append(rec["solver"])
+    assert all(s is not None for s in solvers), "unsolved bins"
+    xw, xe = out_dir / "xwest", out_dir / "xeast"
+    write_dynamite_kinematics_2d(solvers=solvers, output_dir=xw, voronoi_bin_metadata=meta,
+                                 npz_filename="hst_veldist_pm_2dhist.npz", aperture_filename="hst_veldist_aperture.dat",
+                                 bins_filename="hst_veldist_bins.dat", star_data=bins, sharpen=True,
+                                 multinomial_floor=FLOOR)
+    df_mod.convert_datapack(xw, xe, partial=True)
+    for fn, md5 in (("hst_veldist_aperture.dat", R0.PROD_APERTURE_MD5), ("hst_veldist_bins.dat", R0.PROD_BINS_MD5)):
+        assert R0.md5_file(xe / fn) == md5, f"{fn} geometry changed"
+    return R0.check_perstar_parity_and_floor(xe / "hst_veldist_pm_2dhist.npz", expect_floor=FLOOR)
+
+
+def make_pack(xeast: Path, pack_dir: Path) -> None:
+    """New DYNAMITE input dir: production pack with only the three HST files replaced."""
+    pack_dir.mkdir(parents=True, exist_ok=True)
+    for p in PROD_PACK.iterdir():
+        if p.is_file() and not p.name.startswith("hst_veldist_") and p.name != "MANIFEST.ecsv":
+            shutil.copy2(p, pack_dir / p.name)
+    for fn in ("hst_veldist_pm_2dhist.npz", "hst_veldist_aperture.dat", "hst_veldist_bins.dat"):
+        shutil.copy2(xeast / fn, pack_dir / fn)
+
+
+def self_test(n_jobs: int) -> dict[str, Any]:
+    """(1) prod selection through load/stars_to_bins == production build_hst_bin_data, bit for bit, every bin;
+    (2) refit 3 bins with production settings in a scratch ckpt dir == production checkpoints, bit for bit."""
+    st = load_hst_stars(selection_mask("prod"))
+    bins, _ = stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
+    ref, _, _ = R0.build_hst_bin_data(ASTRO, MASKS["prod"], ADDBACK, REF)
+    same = all(np.array_equal(a[k], b[k]) for a, b in zip(bins, ref, strict=True) for k in ("pm1", "pm2", "cov"))
+    keys = all(_key(i, bins[i]) == _key(i, ref[i]) for i in range(len(bins)))
+    scratch = HERE / "selftest_ckpt"
+    shutil.rmtree(scratch, ignore_errors=True)
+    scratch.mkdir(parents=True)
+    pick = sorted(range(len(bins)), key=lambda i: len(bins[i]["pm1"]))[200:203]  # three small (fast) bins
+    fit_bins(bins, scratch, pick, n_jobs)
+    refit = {}
+    for i in pick:
+        new = pickle.load((scratch / f"bin_{i:04d}.pkl").open("rb"))
+        old = pickle.load((PROD_CKPT / f"bin_{i:04d}.pkl").open("rb"))
+        a, b = new["solver"], old["solver"]
+        refit[i] = {"n": len(bins[i]["pm1"]), "key_equal": new["key"] == old["key"],
+                    "samples_bit_equal": bool(np.array_equal(np.asarray(a.samples["intrinsic_pdf"]),
+                                                              np.asarray(b.samples["intrinsic_pdf"]))),
+                    "max_abs_diff": float(np.max(np.abs(np.asarray(a.samples["intrinsic_pdf"])
+                                                        - np.asarray(b.samples["intrinsic_pdf"]))))}
+    out = {"bins_bit_identical": same, "keys_identical": keys, "refit": refit}
+    (HERE / "selftest.json").write_text(json.dumps(out, indent=1))
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--selection", choices=("prod", "quality", "prod_fast"))
+    ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--n-jobs", type=int, default=16)
+    ap.add_argument("--shard", type=int, default=0)
+    ap.add_argument("--n-shards", type=int, default=1)
+    ap.add_argument("--assemble-only", action="store_true")
+    ap.add_argument("--seed-from-prod", action="store_true")
+    a = ap.parse_args()
+    if a.self_test:
+        print(json.dumps(self_test(a.n_jobs), indent=1))
+        return
+    work = HERE / a.selection
+    ckpt = work / "ckpt"
+    ckpt.mkdir(parents=True, exist_ok=True)
+    st = load_hst_stars(selection_mask(a.selection))
+    bins, meta = stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
+    print(f"{a.selection}: {len(st['pm1']):,} stars in {len(bins)} bins", flush=True)
+    if not a.assemble_only:
+        if a.seed_from_prod and a.shard == 0:
+            print(f"copied {len(seed_from_prod(bins, ckpt))} identical production checkpoints", flush=True)
+        fit_bins(bins, ckpt, list(range(a.shard, len(bins), a.n_shards)), a.n_jobs)
+        if a.n_shards > 1:
+            return
+    checks = assemble(bins, meta, ckpt, work)
+    make_pack(work / "xeast", work / "pack")
+    reused = work / "reused_from_prod.json"
+    n_reused = len(json.loads(reused.read_text())) if reused.exists() else 0
+    summary = {"selection": a.selection, "n_stars": int(len(st["pm1"])), "n_bins_reused_from_prod": n_reused,
+               "checks": checks, "pack": str(work / "pack"),
+               "npz_md5": R0.md5_file(work / "pack/hst_veldist_pm_2dhist.npz")}
+    (work / "summary.json").write_text(json.dumps(summary, indent=1))
+    print(json.dumps(summary, indent=1))
+
+
+if __name__ == "__main__":
+    main()

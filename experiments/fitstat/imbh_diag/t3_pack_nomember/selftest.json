@@ -1,0 +1,24 @@
+{
+ "bins_bit_identical": true,
+ "keys_identical": true,
+ "refit": {
+  "922": {
+   "n": 373,
+   "key_equal": true,
+   "samples_bit_equal": true,
+   "max_abs_diff": 0.0
+  },
+  "955": {
+   "n": 373,
+   "key_equal": true,
+   "samples_bit_equal": true,
+   "max_abs_diff": 0.0
+  },
+  "1114": {
+   "n": 373,
+   "key_equal": true,
+   "samples_bit_equal": true,
+   "max_abs_diff": 0.0
+  }
+ }
+}
