@@ -73,8 +73,9 @@ def mge_triaxial_potential_avg(
     p_intr: float = 0.996,
     scale_mass: float = 1.0,
     scale_r: float = 1.0,
+    axis: str | None = None,
 ) -> np.ndarray:
-    """Axis-averaged triaxial MGE potential Phi(r) [(km/s)^2] (Cappellari 2002 eq. 12)."""
+    """Triaxial MGE potential Phi(r) [(km/s)^2] (Cappellari 2002 eq. 12), axis-averaged or along one axis."""
     r = np.atleast_1d(np.asarray(r_pc, dtype=np.float64))
     sig_pc = np.asarray(sigma_arcsec, dtype=np.float64) * scale_r * PC_PER_ARCSEC
     m_k = (
@@ -102,7 +103,7 @@ def mge_triaxial_potential_avg(
     e_x = np.exp(-0.5 * u2 * r2 / s2)
     e_y = np.exp(-0.5 * u2 * r2 / (s2 * (1.0 - (1.0 - p2) * u2)))
     e_z = np.exp(-0.5 * u2 * r2 / (s2 * (1.0 - (1.0 - q2) * u2)))
-    e_avg = (e_x + e_y + e_z) / 3.0
+    e_avg = {"x": e_x, "y": e_y, "z": e_z}[axis] if axis is not None else (e_x + e_y + e_z) / 3.0
 
     integ = np.sum(wu * e_avg / denom, axis=2)
     pref = -np.sqrt(2.0 / np.pi) * G_KMS * (m_k / sig_pc)
@@ -125,16 +126,17 @@ def eval_vesc_triaxial(
     q_intr: float = 0.415,
     p_intr: float = 0.996,
     r_tidal_arcsec: float | None = R_TIDAL_DEFAULT,
+    axis: str | None = None,
 ) -> np.ndarray:
-    """Return exact axis-averaged triaxial MGE + Plummer BH escape speed [km/s]."""
+    """Return triaxial MGE + Plummer BH escape speed [km/s], axis-averaged (default) or along one intrinsic axis."""
     r_pc = np.atleast_1d(np.asarray(r_arcsec, dtype=np.float64)) * PC_PER_ARCSEC
 
     def _phi(rp: np.ndarray) -> np.ndarray:
         phi_st = mge_triaxial_potential_avg(
-            rp, mge_i, mge_sigma, mge_q, q_intr=q_intr, p_intr=p_intr, scale_mass=ml, scale_r=1.0
+            rp, mge_i, mge_sigma, mge_q, q_intr=q_intr, p_intr=p_intr, scale_mass=ml, scale_r=1.0, axis=axis
         )
         phi_sb = mge_triaxial_potential_avg(
-            rp, sbh_i, sbh_sigma, sbh_q, q_intr=0.9999, p_intr=0.99995, scale_mass=mscale, scale_r=rscale
+            rp, sbh_i, sbh_sigma, sbh_q, q_intr=0.9999, p_intr=0.99995, scale_mass=mscale, scale_r=rscale, axis=axis
         )
         phi_bh = -G_KMS * mbh / np.sqrt(rp * rp + A_BH_PC * A_BH_PC)
         return phi_st + phi_sb + phi_bh
