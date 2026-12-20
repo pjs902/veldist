@@ -3,12 +3,12 @@
 ## Current Status (2026-12-20 — supersedes 2026-12-17 queue below)
 
 - **Paper 1 Grid v4 exact-LL: audit fixes in progress (loop started 2026-12-20).** Wave 5b packed (129 models; Option B bulk best now 11k, Δ_CMC−Cored = +38.7 IMBH / +51.7 global). Gemini's write-up was too loose: see `experiments/fitstat/paper1_grid_v3/AUDIT_2026-12-20_gemini_looseness.md`. The manuscript is NOT updated until the items below land.
-  1. [in progress] Solver certification: `converged` ignored the gap; skip rule never redid bad models. Patched on node (backups `*.bak_pre_dualgap`): dual-multiplier gap, converged ⇔ gap ≤ tol, `--warm-from-exact/--max-sqp-iter/--force-solve`. Test re-solves `dg_T400bh100_r2`, `dg_w3cbrb_r2` (node 12). Then re-certify all models to gap ≤ 0.1 and profile on `total_m2lnL_reg` (the minimised objective).
-  2. [todo] Equal nuisance design for Cored and CMC-5e3 over (rscale, M_dark, ml) × log M_BH; GP-surrogate profile likelihood (noise = measured σ_mc), replacing min-over-hand-picked-models.
+  1. [running: recert_v3_n11, node 11] Solver certification fixed: old gap was a loose Frank-Wolfe box bound with stiff-penalty jitter and `converged` ignored it. New `kkt_gap_m2lnL` = exact Lagrange dual over all chi2_mass rows (`gap_definition=lagrange_dual_v3`); T400 100 Msun true gap 0.10 (old 54-130); w3c_br_bh00100_b truly unconverged (3.6, iterating). Re-certifying all 136 results (pre-fix kept as exact_ll_result.pre_v3.json). Profiles must use total_m2lnL_reg.
+  2. [running: v5_cored_n11, v5_compact_n12] Equal 64-pt Sobol design per family (gen_design_v5.py, data/spec_v5_*.json); GP profile code being written (gp_profile_v5.py).
   3. [done] Fast-star −2lnP in each model's own potential: `fast_star_per_model.py` → `data/fast_star_per_model.json`. Remaining approximation: axis-averaged triaxial potential (check size).
-  4. [todo] σ_mc for both families (seed replicates inside the design).
-  5. [agent building] Mock-catalogue refits (parametric bootstrap) to calibrate Δ thresholds and the Cored-vs-CMC comparison: `paper1_grid_v3/mocks/`.
-  6. [agent building] Direct chaos test: T=200 vs T=400 time-average convergence per orbit: `paper1_grid_v3/chaos/`. Otherwise call it a hypothesis.
+  4. [running] σ_mc: 3 centres × 3 seeds per family inside the v5 design.
+  5. [tooling ready, mocks/] Mock refits: launch after recert certifies the truth models (Cored best IMBH, CMC best IMBH, Cored 100 Msun).
+  6. [done] Chaos test (chaos/results/chaos_summary.json): chaotic box fraction 17.7/24.0/19.7% at 100/8k/22k; chaotic mass ≤0.75%. The chaos explanation is NOT supported; drop it from the paper.
   7. [tooling done] `gen_paper_macros.py` → `data/paper1_numbers.tex`; wire into sample701.tex once numbers are final. Also: truncated-CMC control must be re-profiled; abstract's "−44.9 outside 30″" is wrong.
 - Open question to user: Paper 1 method (memory says histograms + χ² + GP; Gemini moved it to exact-LL). Proceeding with exact-LL fixes per user 2026-12-20 "fix all the problems".
 - **Paper 2 (multi-population P1/Im/P2 equilibrium modeling) — PARKED (2026-12-19)** until Paper 1 is finished.
