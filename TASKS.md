@@ -1,6 +1,20 @@
 # Tasks
 
-## Queue (user, 2026-12-17 01:15 UTC) — in order
+## Current Status (2026-12-20 — supersedes 2026-12-17 queue below)
+
+- **Paper 1 Grid v4 exact-LL: audit fixes in progress (loop started 2026-12-20).** Wave 5b packed (129 models; Option B bulk best now 11k, Δ_CMC−Cored = +38.7 IMBH / +51.7 global). Gemini's write-up was too loose: see `experiments/fitstat/paper1_grid_v3/AUDIT_2026-12-20_gemini_looseness.md`. The manuscript is NOT updated until the items below land.
+  1. [in progress] Solver certification: `converged` ignored the gap; skip rule never redid bad models. Patched on node (backups `*.bak_pre_dualgap`): dual-multiplier gap, converged ⇔ gap ≤ tol, `--warm-from-exact/--max-sqp-iter/--force-solve`. Test re-solves `dg_T400bh100_r2`, `dg_w3cbrb_r2` (node 12). Then re-certify all models to gap ≤ 0.1 and profile on `total_m2lnL_reg` (the minimised objective).
+  2. [todo] Equal nuisance design for Cored and CMC-5e3 over (rscale, M_dark, ml) × log M_BH; GP-surrogate profile likelihood (noise = measured σ_mc), replacing min-over-hand-picked-models.
+  3. [done] Fast-star −2lnP in each model's own potential: `fast_star_per_model.py` → `data/fast_star_per_model.json`. Remaining approximation: axis-averaged triaxial potential (check size).
+  4. [todo] σ_mc for both families (seed replicates inside the design).
+  5. [agent building] Mock-catalogue refits (parametric bootstrap) to calibrate Δ thresholds and the Cored-vs-CMC comparison: `paper1_grid_v3/mocks/`.
+  6. [agent building] Direct chaos test: T=200 vs T=400 time-average convergence per orbit: `paper1_grid_v3/chaos/`. Otherwise call it a hypothesis.
+  7. [tooling done] `gen_paper_macros.py` → `data/paper1_numbers.tex`; wire into sample701.tex once numbers are final. Also: truncated-CMC control must be re-profiled; abstract's "−44.9 outside 30″" is wrong.
+- Open question to user: Paper 1 method (memory says histograms + χ² + GP; Gemini moved it to exact-LL). Proceeding with exact-LL fixes per user 2026-12-20 "fix all the problems".
+- **Paper 2 (multi-population P1/Im/P2 equilibrium modeling) — PARKED (2026-12-19)** until Paper 1 is finished.
+- Full architecture & provenance live in `CLAUDE.md` and `/Users/pesmith/research/oCen_Dynamite_Paper_I/AGENTS.md`.
+
+## Queue (user, 2026-12-17 01:15 UTC) — archived/superseded by Grid v4 Exact-LL above
 1. [running] Read overnight results: rerun_top (σ_mc at optimum), T3 legacy vs new (52 old-code models: re-integrate?), audit_reg (mass-row formulation).
 2. [done 12-17; node test v3_cells running] Merge feature/turbo-round-lint + feature/turbo-fixes into the production line; exact speed-ups from 13-speedup-scan.md (#1 certified direct finish of ADMM on the active set, #4/#5 Gram packing / single PM read).
 3. [prep + launch] κ calibration on 6 production models; 12–24 models at M_BH 3–10k near the best geometry; posterior with ln L = −χ²/(2κ) + measured σ_mc as GP noise.
