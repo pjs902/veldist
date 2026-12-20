@@ -1,0 +1,36 @@
+{
+  "n_hst_ap": 152,
+  "n_hst_stars": 54826,
+  "n_muse_ap": 166,
+  "n_muse_stars": 24928,
+  "n_gaia_ap": 69,
+  "n_gaia_stars": 30035,
+  "n_rvs_stars": 1525,
+  "rot_muse_v3_vs_v2": [
+    528.16,
+    523.69
+  ],
+  "lz_hst_v3_vs_v2": [
+    -971.34,
+    -1114.69
+  ],
+  "lz_gaia_v3_vs_v2": [
+    -2960.46,
+    -2797.77
+  ],
+  "cored_dark_mge": {
+    "n_gauss": 3,
+    "sigmas_arcsec": [
+      30.0,
+      75.0,
+      115.0
+    ],
+    "unit_mass_msun": 100000.0,
+    "rho0_per_1e5": 9493.8,
+    "m_lt_10_per_1e5": 727.3,
+    "m_lt_30_per_1e5": 15241.1,
+    "m_lt_120_per_1e5": 87008.2,
+    "frac_gt_300": 0.0033
+  },
+  "wall_s": 4.3
+}

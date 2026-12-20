@@ -1,0 +1,196 @@
+{
+  "d_kpc": 5.494,
+  "k_pm": 26.04414,
+  "shells": {
+    "<60": {
+      "n_los": 2570,
+      "muse_med_f814w": 16.98,
+      "v_rot_dipole_kms": 2.888,
+      "s_los_vlos_err_dip_kms": 18.8239,
+      "s_los_e_rvel_dip_kms": 18.8029,
+      "bins": [
+        {
+          "label": "RGB (<16.0)",
+          "med_f814w": 15.412,
+          "n_pm": 525,
+          "s_pm_kms": 18.9445,
+          "ratio_vlos_err_dip": 1.0064,
+          "ratio_e_rvel_dip": 1.0075,
+          "ratio_e_rvel_nodip": 1.0014,
+          "err_gauss_tot": 0.0261,
+          "err_gauss_pm_rel": 0.022,
+          "err_boot_tot": 0.0226,
+          "err_boot_pm_rel": 0.0183
+        },
+        {
+          "label": "SGB/TO (16.0-17.5)",
+          "med_f814w": 17.096,
+          "n_pm": 2487,
+          "s_pm_kms": 18.8492,
+          "ratio_vlos_err_dip": 1.0013,
+          "ratio_e_rvel_dip": 1.0025,
+          "ratio_e_rvel_nodip": 0.9964,
+          "err_gauss_tot": 0.0172,
+          "err_gauss_pm_rel": 0.01,
+          "err_boot_tot": 0.0154,
+          "err_boot_pm_rel": 0.0084
+        },
+        {
+          "label": "Upper MS (17.5-19.0)",
+          "med_f814w": 18.414,
+          "n_pm": 11600,
+          "s_pm_kms": 19.2971,
+          "ratio_vlos_err_dip": 1.0251,
+          "ratio_e_rvel_dip": 1.0263,
+          "ratio_e_rvel_nodip": 1.0201,
+          "err_gauss_tot": 0.0151,
+          "err_gauss_pm_rel": 0.0048,
+          "err_boot_tot": 0.0138,
+          "err_boot_pm_rel": 0.0043
+        },
+        {
+          "label": "Mid MS (19.0-25.0)",
+          "med_f814w": 19.33,
+          "n_pm": 6563,
+          "s_pm_kms": 19.4021,
+          "ratio_vlos_err_dip": 1.0307,
+          "ratio_e_rvel_dip": 1.0319,
+          "ratio_e_rvel_nodip": 1.0256,
+          "err_gauss_tot": 0.0157,
+          "err_gauss_pm_rel": 0.0064,
+          "err_boot_tot": 0.0142,
+          "err_boot_pm_rel": 0.0055
+        },
+        {
+          "label": "Faint MS (F814W NaN)",
+          "med_f814w": null,
+          "n_pm": 22744,
+          "s_pm_kms": 19.7416,
+          "ratio_vlos_err_dip": 1.0488,
+          "ratio_e_rvel_dip": 1.0499,
+          "ratio_e_rvel_nodip": 1.0436,
+          "err_gauss_tot": 0.015,
+          "err_gauss_pm_rel": 0.0035,
+          "err_boot_tot": 0.0135,
+          "err_boot_pm_rel": 0.003
+        }
+      ]
+    },
+    "60-120": {
+      "n_los": 5710,
+      "muse_med_f814w": 17.055,
+      "v_rot_dipole_kms": 4.318,
+      "s_los_vlos_err_dip_kms": 17.9236,
+      "s_los_e_rvel_dip_kms": 17.594,
+      "bins": [
+        {
+          "label": "RGB (<16.0)",
+          "med_f814w": 15.432,
+          "n_pm": 1062,
+          "s_pm_kms": 17.2671,
+          "ratio_vlos_err_dip": 0.9634,
+          "ratio_e_rvel_dip": 0.9814,
+          "ratio_e_rvel_nodip": 0.9661,
+          "err_gauss_tot": 0.0173,
+          "err_gauss_pm_rel": 0.0148,
+          "err_boot_tot": 0.016,
+          "err_boot_pm_rel": 0.0137
+        },
+        {
+          "label": "SGB/TO (16.0-17.5)",
+          "med_f814w": 17.113,
+          "n_pm": 5848,
+          "s_pm_kms": 17.8997,
+          "ratio_vlos_err_dip": 0.9987,
+          "ratio_e_rvel_dip": 1.0174,
+          "ratio_e_rvel_nodip": 1.0015,
+          "err_gauss_tot": 0.0114,
+          "err_gauss_pm_rel": 0.0065,
+          "err_boot_tot": 0.0101,
+          "err_boot_pm_rel": 0.0055
+        },
+        {
+          "label": "Upper MS (17.5-19.0)",
+          "med_f814w": 18.367,
+          "n_pm": 25517,
+          "s_pm_kms": 17.876,
+          "ratio_vlos_err_dip": 0.9973,
+          "ratio_e_rvel_dip": 1.016,
+          "ratio_e_rvel_nodip": 1.0001,
+          "err_gauss_tot": 0.0098,
+          "err_gauss_pm_rel": 0.0031,
+          "err_boot_tot": 0.0088,
+          "err_boot_pm_rel": 0.0027
+        },
+        {
+          "label": "Mid MS (19.0-25.0)",
+          "med_f814w": 19.399,
+          "n_pm": 9852,
+          "s_pm_kms": 18.3608,
+          "ratio_vlos_err_dip": 1.0244,
+          "ratio_e_rvel_dip": 1.0436,
+          "ratio_e_rvel_nodip": 1.0272,
+          "err_gauss_tot": 0.0109,
+          "err_gauss_pm_rel": 0.0052,
+          "err_boot_tot": 0.0101,
+          "err_boot_pm_rel": 0.0045
+        },
+        {
+          "label": "Faint MS (F814W NaN)",
+          "med_f814w": null,
+          "n_pm": 71514,
+          "s_pm_kms": 18.4581,
+          "ratio_vlos_err_dip": 1.0298,
+          "ratio_e_rvel_dip": 1.0491,
+          "ratio_e_rvel_nodip": 1.0327,
+          "err_gauss_tot": 0.0098,
+          "err_gauss_pm_rel": 0.0019,
+          "err_boot_tot": 0.0091,
+          "err_boot_pm_rel": 0.0017
+        }
+      ]
+    }
+  },
+  "same_star_radial_check": [
+    {
+      "shell": "<60",
+      "n_stars": 2570,
+      "s_pm_kms": 19.014,
+      "s_los_vlos_err_kms": 18.824,
+      "s_los_e_rvel_kms": 18.803,
+      "ratio_vlos_err": 1.0101,
+      "ratio_e_rvel": 1.0112,
+      "err_gauss": 0.0173
+    },
+    {
+      "shell": "60-120",
+      "n_stars": 5710,
+      "s_pm_kms": 17.81,
+      "s_los_vlos_err_kms": 17.924,
+      "s_los_e_rvel_kms": 17.594,
+      "ratio_vlos_err": 0.9936,
+      "ratio_e_rvel": 1.0123,
+      "err_gauss": 0.0114
+    },
+    {
+      "shell": "120-240",
+      "n_stars": 12199,
+      "s_pm_kms": 15.561,
+      "s_los_vlos_err_kms": 15.655,
+      "s_los_e_rvel_kms": 15.232,
+      "ratio_vlos_err": 0.994,
+      "ratio_e_rvel": 1.0216,
+      "err_gauss": 0.0078
+    },
+    {
+      "shell": "240-400",
+      "n_stars": 4449,
+      "s_pm_kms": 14.001,
+      "s_los_vlos_err_kms": 13.394,
+      "s_los_e_rvel_kms": 12.902,
+      "ratio_vlos_err": 1.0453,
+      "ratio_e_rvel": 1.0851,
+      "err_gauss": 0.0136
+    }
+  ]
+}
