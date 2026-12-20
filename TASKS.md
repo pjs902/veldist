@@ -3,11 +3,11 @@
 ## Current Status (2026-12-20 — supersedes 2026-12-17 queue below)
 
 - **Paper 1 Grid v4 exact-LL: audit fixes in progress (loop started 2026-12-20).** Wave 5b packed (129 models; Option B bulk best now 11k, Δ_CMC−Cored = +38.7 IMBH / +51.7 global). Gemini's write-up was too loose: see `experiments/fitstat/paper1_grid_v3/AUDIT_2026-12-20_gemini_looseness.md`. The manuscript is NOT updated until the items below land.
-  1. [running: recert_v3_n11, node 11] Solver certification fixed: old gap was a loose Frank-Wolfe box bound with stiff-penalty jitter and `converged` ignored it. New `kkt_gap_m2lnL` = exact Lagrange dual over all chi2_mass rows (`gap_definition=lagrange_dual_v3`); T400 100 Msun true gap 0.10 (old 54-130); w3c_br_bh00100_b truly unconverged (3.6, iterating). Re-certifying all 136 results (pre-fix kept as exact_ll_result.pre_v3.json). Profiles must use total_m2lnL_reg.
+  1. [done 2026-12-20] All 136 results re-certified under the Lagrange-dual gap (gap ≤ 0.1, max |Δ(-2lnL)| = 0.16): the old objective values were right, the old certificate was wrong. pack_grid_v4_master.py now reads each model's own result file. Profiles use total_m2lnL_reg.
   2. [running: v5_cored_n11, v5_compact_n12] Equal 64-pt Sobol design per family (gen_design_v5.py, data/spec_v5_*.json); GP profile code being written (gp_profile_v5.py).
   3. [done] Fast-star −2lnP in each model's own potential: `fast_star_per_model.py` → `data/fast_star_per_model.json`. Remaining approximation: axis-averaged triaxial potential (check size).
   4. [running] σ_mc: 3 centres × 3 seeds per family inside the v5 design.
-  5. [running: calib_c22k_n11] Mock calibration, truth = Cored 22k (capture reproduces J = 862076.44; self-check OK): 12 mocks × (8 cored spine + 4 CMC ridge) refits → Δ_true(M_BH) quantiles and Δ_family null distribution. CMC-truth mocks next once CMC 11k recertifies.
+  5. [running: calib_c22k_n11] Mock calibration, truth = Cored 22k (capture reproduces J = 862076.44; self-check OK): 12 mocks × (8 cored spine + 4 CMC ridge) refits → Δ_true(M_BH) quantiles and Δ_family null distribution. CMC-truth mocks (truth CMC 11k) running: calib_k11k_n12.
   6. [done] Chaos test (chaos/results/chaos_summary.json): chaotic box fraction 17.7/24.0/19.7% at 100/8k/22k; chaotic mass ≤0.75%. The chaos explanation is NOT supported; drop it from the paper.
   7. [tooling done] `gen_paper_macros.py` → `data/paper1_numbers.tex`; wire into sample701.tex once numbers are final. Also: truncated-CMC control must be re-profiled; abstract's "−44.9 outside 30″" is wrong.
 - Open question to user: Paper 1 method (memory says histograms + χ² + GP; Gemini moved it to exact-LL). Proceeding with exact-LL fixes per user 2026-12-20 "fix all the problems".

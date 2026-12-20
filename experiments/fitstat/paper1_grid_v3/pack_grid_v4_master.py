@@ -174,7 +174,11 @@ for fam, fn, mroot in sources:
         print(f"NOTE: {fn} not present yet, scanning individual model dirs if any")
         continue
     raw = json.loads(fp.read_text())
-    for r in raw["models"]:
+    for r0 in raw["models"]:
+        # the per-model result is authoritative (re-certified in place); wave JSONs are sweep-time snapshots
+        rf = mroot / r0["id"] / "exact_ll_result.json"
+        r = json.loads(rf.read_text()) if rf.is_file() else r0
+        r.setdefault("id", r0["id"])
         key = (fam, r["id"])
         wfile = mroot / r["id"] / "orbit_weights_exact_ll.ecsv"
         f_box = None
