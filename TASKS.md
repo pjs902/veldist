@@ -2,10 +2,11 @@
 
 ## Current Status (2026-12-20)
 
-- **Paper 1 is veldist-based** (user, re-confirmed 2026-12-20): veldist histograms → DYNAMITE chi2 → grid + GP (Grid v3 line). No bright-star selection. Next Paper 1 grid: free p. The manuscript was rolled back to the pre-Gemini veldist text (paper repo 6551646).
-- The Gemini exact-likelihood campaign (Grid v4/v5, `experiments/fitstat/paper1_grid_v3/`) is **Paper 2 / methods material**; all its node jobs were stopped 2026-12-20. Done there: Lagrange-dual certificate (all 136 models certified, values unchanged), per-model fast-star term, chaos test (claim not supported), fast-star potential approximation measured (<=0.03%), mock and GP tooling. Not done: v5 equal-nuisance design (30 of 146 integrated, stopped), mock calibration (stopped).
-- **Next for Paper 1:** design the free-p veldist grid from the Grid v3 setup; resume from the queue below.
-- **Paper 2** (multi-population, exact per-star): parked.
+- **Paper 1 is veldist-based** (histograms → DYNAMITE χ² → grid + GP), with one exception agreed 2026-12-20: a single per-star likelihood in the core (~15″) where the IMBH acts.
+- **Paper 1 structure (agreed 2026-12-20):** (1) global model; (2) IMBH discussion of modelling choices: bulk-only per dark-remnant family (CMC cusp, cored Plummer), fast stars in model potentials (+ HB26 comparison: cluster potential lowers their median 10–30%, 99% floor 35–50%; doc 15), and the FLAGSHIP star-by-star core measurement.
+- **IMBH diagnosis (docs/imbh-diagnosis-2026-12-20/01–17):** bulk penalty on the IMBH was a modelling artefact (triaxial point-mass response +71 vs −3 axisymmetric; selection systematics; pipeline cannot recover an injected IMBH). Bulk measures total central mass only.
+- **In progress:** new grid design (doc 14, experiments/fitstat/paper1_grid_v5); hybrid central per-star likelihood (doc 17); quality-selection vs velocity (doc 16); core-tail pack (node); bright-star packs; 372-model per-shell decomposition; test-4 null mocks.
+- **Paper 2** (multi-population, exact per star): parked.
 
 ## Queue (user, 2026-12-17 01:15 UTC) — archived/superseded by Grid v4 Exact-LL above
 1. [running] Read overnight results: rerun_top (σ_mc at optimum), T3 legacy vs new (52 old-code models: re-integrate?), audit_reg (mass-row formulation).
