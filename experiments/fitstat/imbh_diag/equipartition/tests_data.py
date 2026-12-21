@@ -181,21 +181,22 @@ def gaia_stars():
     return {"r": r, "v": v, "c": c, "G": cat["g_mag"].to_numpy(float)}
 
 
-def t3(d, prof):
+def t3(d, prof, annuli=((300, 340), (340, 380), (380, 450), (450, 600)), groups=(("hst_all", None), ("hst_cut18.5", CUT))):
     g = gaia_stars()
     pr_h, pr_g = prof(d["r"]), prof(g["r"])
     rows = []
-    for lo, hi in ((300, 340), (340, 380), (380, 450), (450, 600)):
+    for lo, hi in annuli:
         sh, sg = (d["r"] >= lo) & (d["r"] < hi), (g["r"] >= lo) & (g["r"] < hi)
         if sh.sum() < 100 or sg.sum() < 100:
             continue
         fits = {"gaia": ME.fit(g["v"][sg], g["c"][sg], pr_g[sg])}
-        for name, s in (("hst_all", sh), ("hst_cut18.5", sh & (d["m814"] < CUT))):
+        for name, lim in groups:
+            s = sh if lim is None else sh & (d["m814"] < lim)
             fits[name] = ME.fit(d["v"][s], d["c"][s], pr_h[s])
         row = {"R": [lo, hi], "n": {k: f["n"] for k, f in fits.items()},
                "gaia_G_median": float(np.median(g["G"][sg])),
                "gaia_err_median_kms": float(np.median(np.sqrt(g["c"][sg][:, 0, 0] + g["c"][sg][:, 1, 1]) / np.sqrt(2)))}
-        for name in ("hst_all", "hst_cut18.5"):
+        for name, _ in groups:
             for k in ("R", "T"):
                 row[f"lnratio_{name}_gaia_{k}"] = float(fits[name][f"ln_a{k}"] - fits["gaia"][f"ln_a{k}"])
                 row[f"e_{name}_gaia_{k}"] = float(np.hypot(fits[name][f"e_ln_a{k}"], fits["gaia"][f"e_ln_a{k}"]))
@@ -296,8 +297,87 @@ def figures(res):
     save(fig, "fig20_t3_hst_vs_gaia")
 
 
+def ridge_mask(d, width=0.08):
+    """Stars within +-width mag of the median F606W-F814W ridge (0.25-mag bins) among F814W < 17.5: drops HB stars,
+    blends and most field stars from the above-turnoff groups."""
+    col = d["m606"] - d["m814"]
+    keep = np.zeros(len(col), bool)
+    for lo in np.arange(12.0, 17.5, 0.25):
+        s = (d["m814"] >= lo) & (d["m814"] < lo + 0.25) & np.isfinite(col)
+        if s.sum() >= 20:
+            keep[s] = np.abs(col[s] - np.median(col[s])) < width
+    return keep
+
+
+def t1b_t3b(d, prof, mass):
+    """Follow-ups (2026-12-21): T1b = T1 on the colour ridge only; T3b = HST vs Gaia at 30-340", where the Gaia PM input
+    (veldist_input_dr4, not the R > 300" production Gaia pack) has ~3,500 stars, adding the mass-matched HST F814W < 17.5."""
+    rg = ridge_mask(d)
+    rows = group_ratio(d, prof, rg & (d["m814"] < 16.0), rg & (d["m814"] >= 16.0) & (d["m814"] < 17.5), ME.REDGES)
+    y = np.array([r[f"lnratio_{k}"] for r in rows for k in ("R", "T")])
+    e = np.array([r[f"e_lnratio_{k}"] for r in rows for k in ("R", "T")])
+    w = 1 / e**2
+    out = {"T1b": {"annuli": rows, "n_ridge_lt17.5": int((rg & (d["m814"] < 17.5)).sum()),
+                   "n_all_lt17.5": int((d["m814"] < 17.5).sum()),
+                   "weighted_mean_lnratio": float(np.sum(w * y) / w.sum()), "e_weighted_mean": float(1 / np.sqrt(w.sum())),
+                   "chi2_vs_0": float(np.sum(y**2 * w)), "dof": int(len(y)),
+                   "median_mag": [float(np.median(d["m814"][rg & (d["m814"] < 16)])),
+                                  float(np.median(d["m814"][rg & (d["m814"] >= 16) & (d["m814"] < 17.5)]))]}}
+    out["T3b"] = t3(d, prof, annuli=((30, 100), (100, 200), (200, 340)),
+                    groups=(("hst_all", None), ("hst_cut18.5", CUT), ("hst_lt17.5", ME.REF_MAG)))
+    return out
+
+
+def followup_figure(res):
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    fig, axs = plt.subplots(1, 2, figsize=(14, 5.4))
+    rows = res["T1b"]["annuli"]
+    rr = np.array([np.sqrt(max(r["R"][0], 3) * min(r["R"][1], 600)) for r in rows])
+    for k, col, mk, dx in (("R", "#1b76d2", "o", 0.96), ("T", "#dc8969", "s", 1.04)):
+        y = np.exp([r[f"lnratio_{k}"] for r in rows])
+        axs[0].errorbar(rr * dx, y, y * np.array([r[f"e_lnratio_{k}"] for r in rows]), color=col, marker=mk, ls="none", ms=6,
+                        label={"R": "radial", "T": "tangential"}[k])
+    axs[0].set_ylabel(r"$\sigma(F814W<16)/\sigma(16\le F814W<17.5)$, ridge")
+    rows = res["T3b"]
+    rr = np.array([np.sqrt(r["R"][0] * r["R"][1]) for r in rows])
+    for name, col, mk, dx, lab in (("hst_lt17.5", "k", "o", 0.95, r"HST $F814W<17.5$"), ("hst_cut18.5", "#1b76d2", "D", 1.0,
+                                   r"HST $F814W<18.5$"), ("hst_all", "#dc8969", "s", 1.05, "HST all")):
+        y = np.array([0.5 * (r[f"lnratio_{name}_gaia_R"] + r[f"lnratio_{name}_gaia_T"]) for r in rows])
+        e = np.array([0.5 * np.hypot(r[f"e_{name}_gaia_R"], r[f"e_{name}_gaia_T"]) for r in rows])
+        axs[1].errorbar(rr * dx, np.exp(y), np.exp(y) * e, color=col, marker=mk, ls="none", ms=7, label=lab)
+    axs[1].set_ylabel(r"$\sigma_{\rm HST}/\sigma_{\rm Gaia}$ (mean of R, T)")
+    for i, ax in enumerate(axs):
+        ax.axhline(1, color="0.5", ls=":", lw=1)
+        ax.set_xscale("log")
+        ax.set_xticks([30, 100, 300])
+        ax.set_xticklabels(["30", "100", "300"])
+        ax.set_xlabel(r"$R$ (arcsec)")
+        ax.grid(ls="--", alpha=0.3)
+        ax.text(0.04, 0.93, f"({'ab'[i]})", transform=ax.transAxes)
+        ax.legend(fontsize=13, loc="lower right")
+    out = HERE / "figs"
+    fig.savefig(out / "fig20_t1b_t3b.pdf", bbox_inches="tight")
+    fig.savefig(out / "fig20_t1b_t3b.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def main() -> None:
     eq = json.loads((HERE / "equip_results.json").read_text())
+    if "--followup" in sys.argv:
+        ph = np.load(ME.PHOT)
+        d = ME.load("prod", ph, np.load(T3.F814W_NPZ)["mag"])
+        mass, _ = ME.mass_model(d["m606"], d["m814"], d["r"])
+        prof, _ = ME.profile(d["r"], d["v"], d["c"])
+        res = t1b_t3b(d, prof, mass)
+        print(json.dumps(res, indent=1, default=float), flush=True)
+        (HERE / "tests_followup.json").write_text(json.dumps(res, indent=1, default=float))
+        followup_figure(res)
+        print("=== TESTS_FOLLOWUP COMPLETE ===", flush=True)
+        return
     ph = np.load(ME.PHOT)
     tp = ME.template()
     d = ME.load("prod", ph, np.load(T3.F814W_NPZ)["mag"])

@@ -18,6 +18,11 @@ data)
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
   MATPLOTLIBRC="$D/equipartition/matplotlibrc" "$PY" -u -W ignore tests_data.py
   ;;
+followup)
+  cd "$D/equipartition"
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  MATPLOTLIBRC="$D/equipartition/matplotlibrc" "$PY" -u -W ignore tests_data.py --followup
+  ;;
 pack)
   cd "$D/t3_pack_nomember"
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1

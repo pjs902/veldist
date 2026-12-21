@@ -179,6 +179,83 @@ Interpretation:
   measured mass-dependent bias that changes the IMBH contrast by ~130 chi2, so the choice of baseline must be made
   with that in view (decision for the user).
 
+
+## 6. Test suite: why F814W < 18.5 is the baseline (user decision 2026-12-21)
+
+The user adopted the F814W < 18.5 HST pack (cut18.5) as the Paper 1 baseline and asked for tests that show why. Each
+test states its prediction before the result. Code: `equipartition/tests_data.py` (T1-T3, the bias predictions for
+T4-T6, and the follow-ups T1b/T3b), `build_t3_pack.py` variants `faint19.5`, `nmatch18.5_s<k>`, `rescale` (T4-T6),
+`equipartition/run_tests.sh`. Results: `equipartition/node_out/tests_data.json` (job `eqtests_data_n13`; the run
+took 42 s, plausible because it reuses the measured eta(R) and fits only ~60 groups with vectorised likelihoods).
+
+### Data level (no dynamical model)
+
+**T1, above-turnoff null.** F814W < 16 (RGB, median mass 0.786) vs 16-17.5 (SGB and turnoff, 0.775), per annulus,
+same profile-scaled ML fit. *Prediction:* ratio = 1 within errors (eta = 0.09 gives 0.999). A PM systematic that grows
+with magnitude at the rate of the main-sequence trend (~1%/mag) would instead give ~0.98.
+*Result* (figure `20-figs/fig20_t1_turnoff_null`): every annulus is consistent with 1 (chi2 = 10.6 for 12 points
+against the prediction), but the pooled mean is ln ratio = -0.020 +- 0.008: the giants are 2.0% colder at 2.5 sigma.
+This test therefore does not exclude a ~1%/mag magnitude systematic on its own. Two candidate explanations that are not
+PM systematics: blue/extreme HB stars (0.5-0.65 Msun after RGB mass loss) sit at F814W 16-18 in the 16-17.5 group,
+and blends. *Follow-up T1b (pending):* the same split restricted to +-0.08 mag of the F606W-F814W ridge, which removes HB
+stars and blends. If the 2% gap closes, T1 passes; if it stays, a magnitude-dependent term of about that size has to be
+carried as a systematic. Independent evidence against a magnitude systematic is already in section 1: at fixed magnitude
+the low-error and high-error halves agree to 0.18 +- 0.19%, and errors x1.3 move eta(100") by only 0.004.
+
+**T2, aperture-level prediction vs observation.** For each of the 1,406 production HST apertures: the veldist moment
+shift of the all-magnitude pack minus the cut18.5 pack, read from the two built histograms (sigma_R, sigma_T, mean
+rotation; no new fits), against the shift predicted from eta_R(R), eta_T(R), the measured faint-star rotation excess
+and the aperture's own star list. Single apertures are noise-dominated (~8% per aperture against a ~3% signal), so the
+test uses the means in 9 radial bins with errors from the aperture scatter. *Prediction:* slope 1, chi2/dof ~ 1.
+*Result* (figure `fig20_t2_aperture_shift`):
+
+| quantity | realised shift (30-300") | predicted | chi2 / dof | slope realised on predicted |
+|---|---|---|---|---|
+| sigma_R | +1.9 to +2.6% | +1.9 to +2.3% | 6.6 / 9 | 1.06 +- 0.09 |
+| sigma_T | +2.1 to +3.4% | +2.9 to +3.3% | 15.6 / 9 | 0.86 +- 0.06 |
+| rotation | -0.02 to +0.55 km/s | -0.10 to +0.29 km/s | 17.8 / 9 | 0.10 +- 0.30 |
+
+The dispersion shifts are predicted in size and radial shape from the star-level eta alone: radial exactly, tangential
+to 14% (the 200-300" bin, +2.1 +- 0.4% realised vs +3.3% predicted, carries most of the chi2). The rotation prediction
+fails (realised shift consistent with 0 except one bin, +0.55 +- 0.21 km/s at 30-50"), so the faint-star rotation excess
+of section 1 (0.2-0.6 km/s) is not detectable in the packs; the IMBH contrast is driven by the dispersions.
+
+**T3, cross-dataset (HST vs Gaia).** Star-level, profile-scaled ML dispersions of HST all-magnitude, HST cut18.5 and
+Gaia DR4 (the production Gaia PM input `veldist_input_dr4.csv` with the `rebuild_gaia_pm_gg` transform; star-level
+fits, not the Gaia veldist pack) at 300-600". *Prediction:* cut18.5 / Gaia = 1, all / Gaia ~ 1.03.
+*Result* (figure `fig20_t3_hst_vs_gaia`): **not a test as run.** The HST footprint ends near 380", so only 300-340" has
+usable HST bright stars (1,966 at F814W < 18.5, 351 Gaia); at 340-380" HST cut18.5 has 10 stars (errors +-0.23). At
+300-340" both HST samples are 5.3-5.8% hotter than Gaia with +-4% errors, so the predicted 3% difference between them
+is below the noise (the common HST/Gaia offset is 1.3 sigma and also not significant).
+*Follow-up T3b (pending):* the Gaia input also holds ~3,600 stars inside 300" (median G 15-17, i.e. giants and SGB,
+F814W ~ 14.5-16.5; these are not in the production Gaia pack, which starts at 300"). T3b compares HST F814W < 17.5
+(mass-matched to Gaia), HST cut18.5 and HST all against Gaia in 30-100, 100-200 and 200-340" (1,000-1,500 Gaia stars per
+annulus, ~1% per-annulus error on the R-T mean). *Prediction:* HST < 17.5 / Gaia = 1 and cut18.5 / Gaia = 1.00, all /
+Gaia = 1.025-1.03. Caveats: Gaia astrometry inside 300" is crowding-affected; the production Gaia build rescales errors
+per bin (`inv/pm/errscale_per_bin.csv`), which T3/T3b do not apply (a 30% error underestimate at 2 km/s changes sigma
+by ~0.6%).
+
+### Model level (re-solve the same 20 frozen Grid v3 models)
+
+Predicted bias chi2 for each pack, computed with the section-4 machinery before any re-solve
+(`tests_data.json` key `P`):
+
+| pack | stars | bias chi2 raw | shape | mean sigma bias |
+|---|---|---|---|---|
+| prod (all magnitudes) | 610,846 | 2,043 | 17.3 | 2.9% |
+| T4 faint19.5 (F814W >= 19.5) | 382,329 | 2,673 | 17.2 | 4.2% |
+| T5 nmatch18.5 (prod subsampled to cut18.5 counts) | 102,465 | 333 | 3.1 | 2.8% |
+| T6 rescale (all stars, v x (m/m_ref)^eta) | 610,846 | eta uncertainty only: shape 0.07-3.3 (16-84%) | | ~0 |
+| cut18.5 (baseline) | 102,465 | 1.7 | 0.07 | 0.2% |
+
+- **T4 dose-response.** *Prediction:* Delta(best IMBH - best no-IMBH) more positive than production per star (raw bias
+  chi2 per star 7.0e-3 vs 3.3e-3), with the HST 30-300" shells driving it; in absolute terms at least comparable to +98.
+- **T5 N-matched random control.** *Prediction:* Delta stays positive, about +98 x 0.17 ~ +15 plus noise, not -32.
+  The sign flip is then not a sample-size effect.
+- **T6 causal all-star test.** *Prediction:* Delta moves from +98 to near the cut18.5 value (-31.6) with all 611k
+  stars, within the eta-uncertainty residual. A test, not a baseline.
+Results: pending (packs built; re-solves running on n11/n12/n13).
+
 ## Not checked
 
 - Completeness: the density comparison and the per-aperture mix are of the HQ-selected sample, not corrected.
