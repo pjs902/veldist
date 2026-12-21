@@ -13,7 +13,7 @@ PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
 source "$W/env.sh"
 cd "$H"
 CUT=${BTR_CUT:-18.5}
-case "${1:?measure|prep|resolve|compare}" in
+case "${1:?measure|prep|resolve|compare|refit|d3setup|d3|d3post}" in
 measure)
   export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$D/t3_pack_nomember:$D/core_tail:$D/hybrid:$D/equipartition"
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -43,6 +43,37 @@ prep|resolve)
   "$PY" compare_bright.py
   echo "=== RUN_BRIGHT_TRACER RESOLVE COMPLETE (fail=$FAIL) ==="
   exit $FAIL
+  ;;
+refit)
+  /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/popdyn-omegaCen/.venv/bin/python -u gaia_dr4_check.py
+  export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$D/t3_pack_nomember:$D/core_tail:$D/hybrid:$D/equipartition"
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  "$PY" -u -W ignore refit_mge.py
+  echo "=== RUN_BRIGHT_TRACER REFIT COMPLETE ==="
+  ;;
+d3setup|d3|d3post)
+  export PATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin:$PATH
+  export PYTHONPATH="$W/dynamite-prod:$W/dynamite_analysis-prod"
+  export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
+  export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=16
+  unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME DYNAMITE_QGRID_LIGHT_ONLY || true
+  case "$1" in
+  d3setup) "$PY" -u -W ignore d3_setup.py --cores 44 ;;
+  d3) "$PY" -u -W ignore d3_driver.py "${2:?part index 0-3}" > "d3/driver_part${2}.log" 2>&1; rc=$?; tail -n 8 "d3/driver_part${2}.log"; exit $rc ;;
+  d3post)
+    export OMP_NUM_THREADS=16
+    PIDS=()
+    for k in 0 1 2; do
+      nice -n 19 "$PY" -u -W ignore d3_post.py --part $k --nparts 3 > logs_d3post_$k.log 2>&1 &
+      PIDS+=($!)
+    done
+    FAIL=0; for p in "${PIDS[@]}"; do wait $p || FAIL=1; done
+    tail -n 3 logs_d3post_*.log
+    "$PY" compare_bright.py
+    echo "=== RUN_BRIGHT_TRACER D3POST COMPLETE (fail=$FAIL) ==="
+    exit $FAIL ;;
+  esac
   ;;
 compare) "$PY" compare_bright.py ;;
 esac

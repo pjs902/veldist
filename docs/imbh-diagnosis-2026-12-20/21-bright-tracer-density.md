@@ -250,11 +250,36 @@ bright curve), which is not monotonic: 1.08-1.13 at 50-180", 0.99 at 224", 0.78 
 - Prediction if instead the HST counts at 250-350" are low (mosaic edge): raw DR4 / HST jumps at 250-350" while the
   direct detection fraction stays smooth there.
 
-**D2: HST-count MGE refit (pot + lum) and a segregation tracer.** Design fixed after D1 (the outer constraint depends
-on whether the Gaia completeness curve is trusted at 300-800").
+**D1 result** (\`node_out/gaia_dr4_check.json\`, job \`bt21_d1b_n11\`; DR4 G < 18 <-> HST F814W < 17.33, annuli inside
+the F814W footprint):
 
-**D3: 20-model test** with new orbit libraries for the refit potential; re-solves (a) refit pot + lum, (b) refit pot +
-segregation tracer, against the current MGE (-31.6) and the bright tracer (+21.0).
+| R (") | 100-125 | 150-175 | 175-200 | 200-225 | 225-250 | 250-275 | 275-300 | 300-325 | 325-350 |
+|---|---|---|---|---|---|---|---|---|---|
+| (sum P / c_s) / N_HST, norm. 150-200" | 0.95 | 0.98 | 1.02 | 1.02 | 1.06 | 1.10 | 1.16 | 1.20 | 1.25 |
+| raw sum P / N_HST | 1.14 | 1.21 | 1.21 | 1.16 | 1.12 | 1.04 | 1.00 | 0.94 | 0.90 |
+| DR4 detection fraction of HST stars | 0.87 | 0.86 | 0.85 | 0.82 | 0.81 | 0.79 | 0.78 | 0.77 | 0.76 |
+
+- Met: the completeness-corrected DR4 profile, which the MGE reproduces (corrected DR4 / MGE on full annuli =
+  1.00-1.07 at 200-1200", normalised 700-900"), rises against the HST bright counts by 1.25 from 175" to 337", in the
+  predicted range. c_s falls by 40% over 224-355" while the measured DR4 detection fraction falls by 10%.
+- Not met: the direct detection fraction does not rise outward; it falls slowly (0.87 -> 0.76; G < 19: flat
+  0.87-0.90). Unexplained; it does not change the conclusion, since the corrected profile is what enters the MGE.
+- The mosaic-edge alternative is not supported: raw DR4 / HST falls at 250-350" (HST relatively high), not rises.
+- So the MGE's 150-350" excess is (at least mostly) the numdens DR4 completeness curve. Beyond 350" there is no HST
+  check; c_s stays at 0.60-0.71 to 560", so the MGE is probably too high there as well.
+
+**D2 design (fixed after D1)** (\`refit_mge.py\`): NNLS refit of the same candidate Gaussians (current sigma/q set + 6)
+to JWST inside 20" (scaled to HST at 20-60"), HST F814W < 22 counts at 20-300" (Poisson + 1%), DR4 G < 18 member counts
+at 350-1500" with completeness c_s x k(R) (k = the D1 ratio at 225-350", decaying log-linearly to 1 at 900"; an
+assumption beyond 350"), and the current MGE beyond 1500" (5%). Total luminosity equal to the current MGE, so the frozen
+ml values mean the same total stellar mass. The shape (q per Gaussian) is not refitted. Segregation tracer: the
+F814W < 18.5 counts inside 350" with the refit's shape beyond 300" (mge_lum only). Population caveat as for the current
+MGE: inner (JWST / HST < 22) is faint-inclusive, outer (Gaia G < 18) is bright.
+
+**D3 design** (\`d3_setup.py\`, \`d3_driver.py\`, \`d3_post.py\`): the 20 Grid v3 parameter sets with mge_pot = mge_lum =
+refit, cut18.5 pack, in 4 output trees of 5 models (one job of 44 cores each; production stack, new orbit libraries).
+Then (a) decomposition of those solves and (b) weight-only re-solves on the same libraries with mge_lum = segregation
+tracer.
 
 **What would favour adopting the refit for Grid v5** (written before any result):
 1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts.

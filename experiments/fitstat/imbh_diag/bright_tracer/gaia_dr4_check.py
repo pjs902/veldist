@@ -60,9 +60,10 @@ def footprint(x, y):
 
 def in_core(fp, x, y):
     s = PIX * BLOCK
-    ix = np.floor((x + fp["half"]) / s).astype(int)
-    iy = np.floor((y + fp["half"]) / s).astype(int)
-    ok = (ix >= 0) & (ix < fp["nb"]) & (iy >= 0) & (iy < fp["nb"])
+    ok = np.isfinite(x) & np.isfinite(y)  # NaN positions: excluded explicitly (the int cast of NaN is undefined)
+    ix = np.floor((np.where(ok, x, -1e9) + fp["half"]) / s).astype(int)
+    iy = np.floor((np.where(ok, y, -1e9) + fp["half"]) / s).astype(int)
+    ok &= (ix >= 0) & (ix < fp["nb"]) & (iy >= 0) & (iy < fp["nb"])
     out = np.zeros(len(x), bool)
     out[ok] = fp["core"][iy[ok], ix[ok]]
     return out
@@ -100,10 +101,11 @@ def main():
     fp = footprint(x[f814], y[f814])
     core = f814 & in_core(fp, x, y)
     r = np.hypot(x, y)
-    g = pq.read_table(DR4, columns=["ra", "dec", "phot_g_mean_mag", "P", "astrometry_origin"]).to_pandas()
-    g = g[(g["astrometry_origin"] != "gaia_source_environment") & np.isfinite(g["phot_g_mean_mag"])]
-    gx, gy = sky_xy(g["ra"].to_numpy(float), g["dec"].to_numpy(float))
-    gm, gp = g["phot_g_mean_mag"].to_numpy(float), g["P"].to_numpy(float)
+    tb = pq.read_table(DR4, columns=["ra", "dec", "phot_g_mean_mag", "P", "astrometry_origin"])  # no pandas in this env
+    col = {c: tb.column(c).to_numpy(zero_copy_only=False) for c in tb.column_names}
+    keep = (col["astrometry_origin"] != "gaia_source_environment") & np.isfinite(col["phot_g_mean_mag"].astype(float))
+    gx, gy = sky_xy(col["ra"][keep].astype(float), col["dec"][keep].astype(float))
+    gm, gp = col["phot_g_mean_mag"][keep].astype(float), col["P"][keep].astype(float)
     gr = np.hypot(gx, gy)
     gin = in_core(fp, gx, gy)
     res = {"edges": EDGES.tolist(), "g_minus_i": G_MINUS_I, "n_dr4": int(len(gm)), "norm": NORM}
@@ -151,6 +153,9 @@ def main():
     v = s_full / cs(mid) / m_full
     w = (EDGES[:-1] >= 700) & (EDGES[1:] <= 900)
     res["dr4corr_over_mge_full_norm700_900"] = (v / v[w].mean()).tolist()
+    res["full_sum_P_G18"] = s_full.tolist()  # raw P-weighted DR4 G < 18 counts in full annuli (refit_mge.py input)
+    res["full_mge_integral"] = m_full.tolist()
+    res["full_c_s"] = cs(mid).tolist()
     res["dr4raw_over_mge_full_norm700_900"] = ((s_full / m_full) / (s_full[w] / m_full[w]).mean()).tolist()
     (HERE / "gaia_dr4_check.json").write_text(json.dumps(res, indent=1, default=float))
     print("=== GAIA_DR4_CHECK COMPLETE ===", flush=True)
