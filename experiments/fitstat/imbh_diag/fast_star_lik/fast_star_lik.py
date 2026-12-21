@@ -211,15 +211,117 @@ def star_logs(tab: dict, star: dict, cx: np.ndarray, cy: np.ndarray, **cfg: obje
     ve, g = np.interp(lr, _LR, tab["ve"]), np.interp(lr, _LR, tab["g"])
     lw = z_log_weights(np.interp(lr, _LR, tab["log_nu"]))
     e_z = np.interp(lr, _LR, tab["sig"]) if cfg.get("vz", "model") == "model" else 0.0
-    lpb = velocity_term(ve, star, e_z, cfg.get("df"))
+    edd = tab.get("edd")
+    lpb = np.interp(lr, _LR, edd_star_logv(tab, edd, star)) if edd else velocity_term(ve, star, e_z, cfg.get("df"))
     ax, ay = model_accel(g, dx[:, None], dy[:, None], r3)
     lpa = -0.5 * ((star["ax"] - ax) / star["eax"]) ** 2 - 0.5 * ((star["ay"] - ay) / star["eay"]) ** 2  # chi2 form
     return {
         "bound": logsumexp(lw + lpb, axis=1),
         "joint": logsumexp(lw + lpb + lpa, axis=1),
         "acc_only": logsumexp(lw + lpa, axis=1),
-        "sel": selection_term(lw, ve, star, cfg.get("v_cut"), cfg.get("df")),
+        "sel": np.maximum(logsumexp(lw + np.interp(lr, _LR, edd["lsel"]), axis=1), np.log(1e-3))
+        if edd
+        else selection_term(lw, ve, star, cfg.get("v_cut"), cfg.get("df")),
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# df="eddington" (doc 15): isotropic Eddington f(E) of the tracer in the total (IMBH + cluster) potential, truncated at
+# Phi(r_tidal).  Relative energy eps = Psi(r) - v^2/2 with Psi = Phi_t - Phi = v_esc^2 / 2.
+# ---------------------------------------------------------------------------------------------------------------------
+_GL64_X, _GL64_W = roots_legendre(64)
+_T01, _WT01 = 0.5 * (_GL64_X + 1.0), 0.5 * _GL64_W  # GL on [0, 1]
+_EDD_C = 1.0 / (np.sqrt(8.0) * np.pi**2)
+
+
+def eddington_f(psi: np.ndarray, log_nu: np.ndarray) -> dict:
+    """f(eps) at eps = Psi nodes (ascending) from n(Psi) on R_GRID, second-derivative form of Eddington's formula.
+
+    f = C [ int_0^eps d2n/dPsi2 dPsi / sqrt(eps - Psi) + dn/dPsi|_{Psi0} / sqrt(eps - Psi0) ], d2n/dPsi2 piecewise
+    constant between nodes (exact sqrt integrals), derivatives taken in (ln Psi, ln n) so power laws are exact.
+    The tracer below the lowest node Psi0 (outside R_GRID or r_tidal) enters only through the boundary term.
+    """
+    ok = psi > 0.0
+    p, y = psi[ok][::-1], (log_nu[ok] - log_nu[ok].max())[::-1]  # ascending Psi
+    x = np.log(p)
+    y1 = np.gradient(y, x)
+    d2 = np.exp(y - 2.0 * x) * (np.gradient(y1, x) + y1 * y1 - y1)
+    c = 0.5 * (d2[1:] + d2[:-1])
+    s = np.sqrt(np.maximum(p[:, None] - p[None, :], 0.0))  # s[j, k] = sqrt(eps_j - Psi_k)
+    f = _EDD_C * (
+        (c[None, :] * 2.0 * (s[:, :-1] - s[:, 1:])).sum(axis=1)
+        + np.exp(y[0] - x[0]) * y1[0] / np.maximum(s[:, 0], 1e-300)
+    )
+    f[0] = f[1]
+    return {"eps": p, "f": f, "neg_frac": float(np.mean(f < 0.0)), "min_rel": float(f.min() / f.max())}
+
+
+def edd_eval(df: dict, eps: np.ndarray) -> np.ndarray:
+    """f(eps) by log-log interpolation; 0 for eps <= Psi0 and where Eddington's f < 0 (clipped, reported in neg_frac)."""
+    lf = np.log(np.maximum(df["f"], 1e-300))
+    out = np.exp(np.interp(np.log(np.maximum(eps, 1e-300)), np.log(df["eps"]), lf))
+    return np.where(eps > df["eps"][0], out, 0.0)
+
+
+def edd_moments(df: dict, psi: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """n_rec(r) = 4 pi int f sqrt(2(Psi - eps)) deps and isotropic sigma^2(r), with eps = Psi (1 - t^2) (64-node GL)."""
+    eps = psi[:, None] * (1.0 - _T01**2)
+    fv = edd_eval(df, eps)
+    base = (
+        4.0 * np.pi * np.sqrt(2.0 * psi)[:, None] * 2.0 * psi[:, None] * _T01**2 * _WT01
+    )  # sqrt(2 Psi) t * 2 Psi t dt
+    n = (fv * base).sum(axis=1)
+    v2 = (fv * base * 2.0 * psi[:, None] * _T01**2).sum(axis=1)  # <v^2> n, v^2 = 2 Psi t^2
+    return n, v2 / (3.0 * np.maximum(n, 1e-300))
+
+
+def edd_tables(tab: dict, v_cut: float | None) -> dict:
+    """Eddington f, n_rec and log P_sel(r) (true v_2D > v_cut) on R_GRID."""
+    psi = 0.5 * tab["ve"] ** 2
+    df = eddington_f(psi, tab["log_nu"])
+    n_rec, _ = edd_moments(df, psi)
+    lsel = np.zeros_like(psi)
+    if v_cut:
+        ve = tab["ve"]
+        lo = np.minimum(v_cut, ve)
+        vp = lo[:, None, None] + (ve - lo)[:, None, None] * _T01[None, :, None]  # v_p in [v_cut, ve]
+        zmax = np.sqrt(np.maximum(ve[:, None, None] ** 2 - vp**2, 0.0))
+        vz = zmax * _T01[None, None, :]
+        fv = edd_eval(df, psi[:, None, None] - 0.5 * (vp**2 + vz**2))
+        w = 2.0 * np.pi * vp * (ve - lo)[:, None, None] * _WT01[None, :, None] * 2.0 * zmax * _WT01[None, None, :]
+        with np.errstate(divide="ignore"):
+            lsel = np.log((fv * w).sum(axis=(1, 2)) / np.maximum(n_rec, 1e-300))
+    return {"df": df, "n_rec": n_rec, "lsel": lsel, "psi": psi}
+
+
+def edd_star_logv(tab: dict, et: dict, star: dict) -> np.ndarray:
+    """log p(v_2D,obs [, v_LOS] | r) on R_GRID: int dv_z f(Psi - v^2/2) / n_rec, error-convolved (density per d^2 v_p)."""
+    psi, ve = et["psi"], tab["ve"]
+    e2 = star["e2d"]
+    vp = star["v2d"] + 5.0 * e2 * _GL_X  # 48 GL nodes on +-5 sigma
+    wp = 5.0 * e2 * _GL_W * np.exp(-0.5 * (25.0 * _GL_X**2)) / (np.sqrt(2 * np.pi) * e2)
+    if np.isfinite(star["vlos"]):
+        el = star["elos"]
+        vz = (star["vlos"] + 6.0 * el * _GL_X)[None, None, :]
+        wz = (6.0 * el * _GL_W * np.exp(-18.0 * _GL_X**2) / (np.sqrt(2 * np.pi) * el))[None, None, :]
+    else:
+        zmax = np.sqrt(np.maximum(ve[:, None] ** 2 - vp[None, :] ** 2, 0.0))[:, :, None]
+        vz, wz = zmax * _GL_X, zmax * _GL_W
+    fv = edd_eval(et["df"], psi[:, None, None] - 0.5 * (vp[None, :, None] ** 2 + vz**2))
+    p = (fv * wz).sum(axis=2) @ wp
+    return np.log(np.maximum(p / np.maximum(et["n_rec"], 1e-300), 1e-300))
+
+
+def cusp_mge_log_nu(row: dict, mges: dict, gamma: float, r_break_factor: float = 1.0) -> tuple[np.ndarray, float]:
+    """Tracer nu_MGE(r) (1 + (r_b / r)^gamma): r^-gamma cusp inside r_b = f * G M_BH / sigma_c^2, luminous MGE outside.
+
+    sigma_c = isotropic Jeans sigma of the cluster alone (MGE tracer) at 10".  Returns (log nu, r_b [arcsec]).
+    """
+    lmge = tracer_log_density("mge", mges["stars"])
+    bg = radial_tables({**row, "m_bh": 0.0}, mges, lmge, r_tidal=None)
+    sig_c = float(np.interp(np.log(10.0), _LR, bg["sig"]))
+    r_b = r_break_factor * G_KMS * float(row["m_bh"]) / sig_c**2 / PC_PER_ARCSEC
+    return lmge + np.log1p((r_b / R_GRID) ** gamma), r_b
 
 
 def centre_grid(centre: tuple[float, float], sigma: float | None, n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -237,15 +339,22 @@ def fast_star_m2lnl(row: dict, *, mges: dict | None = None, stars: dict | None =
     """Drop-in: -2 ln L of the fast stars for one model row (m_bh, mscale_sbh, rscale_sbh, ml, q, p, family).
 
     cfg: centre=(dx_E, dy_N) arcsec from AvdM10 [(0, 0)], centre_sigma [0.5; 0 = fixed, None = flat +-2"], n_centre [21],
-    tracer ["mge" | "cusp" | "gauss"], gamma [1.5], vz ["model" | "2d"], v_cut [None; km/s selection normaliser],
-    df [None = P_bound indicator | "uniform" = normalised escape-sphere velocity density],
+    tracer ["mge" | "cusp" | "gauss" | "cusp_mge"], gamma [1.5], r_break_factor [1.0; cusp_mge only], vz ["model" | "2d"],
+    v_cut [None; km/s selection normaliser], df [None = P_bound indicator | "uniform" = normalised escape-sphere
+    velocity density | "eddington" = isotropic Eddington f(E) of the tracer in the total potential (doc 15)],
     r_tidal [2904"].  Returns centre-marginalised totals per term and per-star values at the prior-mean centre.
     """
     if mges is None:
         _, mges = load_inputs()
     stars = stars_table() if stars is None else stars
-    log_nu = tracer_log_density(str(cfg.get("tracer", "mge")), mges["stars"], float(cfg.get("gamma", 1.5)))
+    gamma = float(cfg.get("gamma", 1.5))
+    if cfg.get("tracer") == "cusp_mge":
+        log_nu, _ = cusp_mge_log_nu(row, mges, gamma, float(cfg.get("r_break_factor", 1.0)))
+    else:
+        log_nu = tracer_log_density(str(cfg.get("tracer", "mge")), mges["stars"], gamma)
     tab = radial_tables(row, mges, log_nu, cfg.get("r_tidal", R_TIDAL_DEFAULT))
+    if cfg.get("df") == "eddington":
+        tab["edd"] = edd_tables(tab, cfg.get("v_cut"))
     centre = cfg.get("centre", (0.0, 0.0))
     cx, cy, lwc = centre_grid(centre, cfg.get("centre_sigma", 0.5), int(cfg.get("n_centre", 21)))
     cx, cy = np.append(cx, centre[0]), np.append(cy, centre[1])  # last node = prior mean, for the per-star table

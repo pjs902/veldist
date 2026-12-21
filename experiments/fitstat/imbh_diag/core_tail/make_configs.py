@@ -10,6 +10,7 @@ sBH = CMC-5e3 at mscale 6.52 / rscale 1.45 in mge_sbh_fin1.ecsv, rows use mscale
   - qgrid_light_only: true (no intrinsic moments needed), 38 cores per process (as Test 2).
 Usage (node): python make_configs.py --pack work_avdm10/pack [--tag ""]   (seconds)
 """
+
 from __future__ import annotations
 
 import argparse
@@ -29,8 +30,13 @@ T2 = W / "dr4std/imbh_diag/decoupled_sbh"
 sys.path.insert(0, str(T2))
 from make_variants import mge_mass_within  # noqa: E402
 
-CORE_SET = {"weight": 1.0, "type": "ProperMotions", "datafile": "hst_core_pm_2dhist.npz",
-            "aperturefile": "hst_core_aperture.dat", "binfile": "hst_core_bins.dat"}
+CORE_SET = {
+    "weight": 1.0,
+    "type": "ProperMotions",
+    "datafile": "hst_core_pm_2dhist.npz",
+    "aperturefile": "hst_core_aperture.dat",
+    "binfile": "hst_core_bins.dat",
+}
 R_MATCH = 100.0  # arcsec
 
 
@@ -47,16 +53,24 @@ def main():
     m_target = base["M_inner_base"][i100] + base["M_outer_base"][i100]
     shutil.copy2(T2 / "input/mge_sbh_fin1.ecsv", pack / "mge_sbh_fin1.ecsv")
     pl = Table.read(HERE / "mge_plummer_a92_unit1e5.ecsv")
-    unit = float(mge_mass_within(np.array([R_MATCH]), *(np.asarray(pl[k], float) for k in ("I", "sigma", "q")), d_pc)[0])
+    unit = float(
+        mge_mass_within(np.array([R_MATCH]), *(np.asarray(pl[k], float) for k in ("I", "sigma", "q")), d_pc)[0]
+    )
     pl["I"] = pl["I"] * (m_target / unit)
-    pl.meta["comments"] = [f"doc-09 Plummer a=92 arcsec (mge_plummer_a92_unit1e5.ecsv) x {m_target / unit:.4f}: "
-                           f"M(<{R_MATCH:g}\") = {m_target:.1f} Msun = CMC base (Test 2 fin1). Use mscale = rscale = 1."]
+    pl.meta["comments"] = [
+        f"doc-09 Plummer a=92 arcsec (mge_plummer_a92_unit1e5.ecsv) x {m_target / unit:.4f}: "
+        f'M(<{R_MATCH:g}") = {m_target:.1f} Msun = CMC base (Test 2 fin1). Use mscale = rscale = 1.'
+    ]
     pl.write(pack / "mge_dark_plummer92.ecsv", overwrite=True)
     sb = Table.read(pack / "mge_sbh_fin1.ecsv")
     r = np.array([2.0, 5.0, 10.0, 30.0, 100.0, 300.0, 1e5])
-    rep = {"M_match_100": m_target, "scale": m_target / unit, "r": r.tolist(),
-           "cmc": mge_mass_within(r, *(np.asarray(sb[k], float) for k in ("I", "sigma", "q")), d_pc).tolist(),
-           "cored": mge_mass_within(r, *(np.asarray(pl[k], float) for k in ("I", "sigma", "q")), d_pc).tolist()}
+    rep = {
+        "M_match_100": m_target,
+        "scale": m_target / unit,
+        "r": r.tolist(),
+        "cmc": mge_mass_within(r, *(np.asarray(sb[k], float) for k in ("I", "sigma", "q")), d_pc).tolist(),
+        "cored": mge_mass_within(r, *(np.asarray(pl[k], float) for k in ("I", "sigma", "q")), d_pc).tolist(),
+    }
     for prof, mge in (("cmc", "mge_sbh_fin1.ecsv"), ("cored", "mge_dark_plummer92.ecsv")):
         c = copy.deepcopy(cfg0)
         c["system_components"]["sbh"]["mge_pot"] = mge
