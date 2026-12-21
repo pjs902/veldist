@@ -28,6 +28,9 @@ sys.path.insert(0, str(HERE))
 import grid_v3_driver as g3  # noqa: E402
 from fast_star_table import FastTerm  # noqa: E402
 
+sys.path.insert(0, str(HERE / "family_c"))
+import pfseq  # noqa: E402  (family C: M_BH-dependent dark shape, doc 19)
+
 DU_MIN = 2.0e-5  # > np.isclose(u, p) tolerance (1e-5 * p + 1e-8)
 
 
@@ -103,7 +106,7 @@ def check(config, adapter: ParAdapterV5, fast: FastTerm | None, args) -> None:
     sbh = config.system.get_sbh_component()
     print("free:", dict(zip(adapter.names, zip(adapter.lo, adapter.hi, strict=True), strict=True)))
     print("fixed p/u:", adapter.fixed_pu, " qobs:", adapter.qobs)
-    print("sbh mge:", sbh.mge_pot.data.meta.get("comments", ""), len(sbh.mge_pot.data), "Gaussians")
+    print("sbh mge:", type(sbh).__name__, sbh.mge_pot.data.meta.get("comments", ""), len(sbh.mge_pot.data), "Gaussians")
     for k in stars.kinematic_data:
         print(f"  set {k.name:9s} {type(k).__name__:14s} n_ap={k.n_spatial_bins}")
     t0 = time.perf_counter()
@@ -139,8 +142,10 @@ def main() -> None:
     out_dir = Path(config.settings.io_settings["output_directory"])
     assert "/dr4std/imbh_diag/paper1_grid_v5/out_" in str(out_dir), f"refusing output dir {out_dir}"
     assert config.settings.parameter_space_settings["reuse_orblib_across_ml"] is False
-    adapter = ParAdapterV5(config)
     family = str(args.config.name).split("_")[1]
+    if family in pfseq.VARIANTS:
+        pfseq.install(config, family)  # before any model is pickled to the orblib workers
+    adapter = ParAdapterV5(config)
     ft = args.fast_table or HERE / f"fast_star_table_{family}.npz"
     fast = FastTerm(ft, adapter.names) if ft.exists() else None
     if args.check:

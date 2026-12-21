@@ -10,7 +10,7 @@ Base = the Grid v3 node config ($W/dr4std/grid_v3/config_draft.yaml, read only).
   - total_cores / orblib_workers / ncpus_weights from --cores (Grid v3 used 152 / 152 / 5).
 Everything else (dprkn8, nE/nI2/nI3 30/25/20, 200 periods, seed 4242, mf_wseqp, pearson_kl_mrad lambda 0.5,
 shell_plus_outer_polar, qgrid_light_only true, reuse_orblib_across_ml false) is inherited unchanged.
-Usage (node): ENV_mkl python make_configs.py --family cmc|plummer|pfcusp [--pack prod|quality|tail] [--geom triax|axisym]
+Usage (node): ENV_mkl python make_configs.py --family cmc|plummer|pfcusp|pfseq|pfseq46 [--pack prod|quality|tail] [--geom triax|axisym]
 """
 
 from __future__ import annotations
@@ -36,6 +36,10 @@ FAMILIES = {
     "cmc": ("mge_sbh_cmc5e3.ecsv", W / "dr4std/pack_v2_gg_floor", (-0.3, 1.0), (-0.3, 0.5)),  # Grid v3, 4.68e4 x ms
     "plummer": ("mge_plummer_a92_unit1e5.ecsv", HERE / "dark_mge", (-0.3, 0.9), (-0.3, 0.3)),  # 1e5 x ms, a = 92" x rs
     "pfcusp": ("mge_pf_sbh_mbh20000_v5_unit1e5.ecsv", HERE / "dark_mge", (0.0, 0.9), (-0.2, 0.2)),  # 1e5 x ms
+    # family C sequence (doc 19): the file is only the M_BH = 20k reference; v5_driver installs family_c/pfseq.py,
+    # which rebuilds the NS+sBH shape at each model's M_BH. rscale is a narrow +-12% stretch nuisance.
+    "pfseq": ("mge_pfseq_base_ref20k_unit1e5.ecsv", HERE / "family_c", (-0.3, 0.9), (-0.05, 0.05)),  # ref ms ~4.1
+    "pfseq46": ("mge_pfseq_fsbh46_ref20k_unit1e5.ecsv", HERE / "family_c", (-0.3, 0.9), (-0.05, 0.05)),  # ref ~1.65
 }
 CORE_SET = {
     "weight": 1.0,

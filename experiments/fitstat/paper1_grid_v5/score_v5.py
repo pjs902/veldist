@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(W / "dr4std/grid_v3/audit_diag"))
 sys.path.insert(0, str(HERE))
 import decompose_grid_v3_chi2 as dec  # noqa: E402
-from fast_star_table import VARIANTS, _import_lik, load_mges  # noqa: E402
+from fast_star_table import VARIANTS, _import_lik, load_mges, pfseq  # noqa: E402
 
 
 def _score(task):
@@ -41,6 +41,7 @@ def _score(task):
         "p": p["p"],
         "family": fam,
     }
+    mges = pfseq.mges_for(mges, fam, row["m_bh"])
     res["fast_star"] = {}
     for k, cfg in VARIANTS.items():
         r = fsl.fast_star_m2lnl(row, mges=mges, v_cut=fsl.V_CUT, **cfg)

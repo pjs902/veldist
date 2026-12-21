@@ -8,7 +8,7 @@ set -euo pipefail
 W=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat
 D=$W/dr4std/imbh_diag/paper1_grid_v5
 PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
-export PYTHONPATH="$W/dynamite-prod:$W/dynamite_analysis-prod:$W/pocomc_pkgs"
+export PYTHONPATH="$W/dynamite-prod:$W/dynamite_analysis-prod:$W/pocomc_pkgs:$D/family_c"  # family_c: pfseq for forkserver workers
 export DYNAMITE_PM_FLOAT32=1 DYNAMITE_QGRID_LIGHT_ONLY=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
 export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false   # never unset OMP_PROC_BIND (adelie, run_grid_v3.sh)
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=16 OPENBLAS_NUM_THREADS=1

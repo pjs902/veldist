@@ -21,6 +21,9 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / "family_c"))
+import pfseq  # noqa: E402  (family C: dark MGE rebuilt at each M_BH)
+
 VARIANTS = {
     "base": {"df": "uniform", "tracer": "cusp", "gamma": 1.5, "centre_sigma": 0.5},
     "mge": {"df": "uniform", "tracer": "mge", "centre_sigma": 0.5},
@@ -65,6 +68,7 @@ def _one(args: tuple) -> list[float]:
         "p": P_REF,
         "family": family,
     }
+    mges = pfseq.mges_for(mges, family, row["m_bh"])
     out = []
     for cfg in VARIANTS.values():
         r = fsl.fast_star_m2lnl(row, mges=mges, v_cut=fsl.V_CUT, **cfg)
