@@ -1,0 +1,24 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: I, unit: solMass / pc2, datatype: float64}
+# - {name: sigma, unit: arcsec, datatype: float64}
+# - {name: q, datatype: float64}
+# - {name: PA_twist, datatype: float64}
+# meta: !!omap
+# - comments: ['pf_sbh_mbh20000: spherical positive MGE, total 1e5 Msun at D=5.494 kpc; built by make_mge.py (this dir). Shape reference mass (before normalising) M(<3000as)=3.868e+05 Msun.']
+# schema: astropy-2.0
+I sigma q PA_twist
+np.float64(21940.74425336778) np.float64(2.0) 0.9999 0.0
+np.float64(979.1343571185309) np.float64(4.834721894892143) 0.9999 0.0
+np.float64(2829.2000943577827) np.float64(7.516960157530129) 0.9999 0.0
+np.float64(904.6367612509521) np.float64(18.1712059283214) 0.9999 0.0
+np.float64(727.5815908790705) np.float64(28.252345004947685) 0.9999 0.0
+np.float64(1197.461164275632) np.float64(43.926363579124704) 0.9999 0.0
+np.float64(1250.4307812573566) np.float64(68.2961154887336) 0.9999 0.0
+np.float64(579.8730280645545) np.float64(106.18587587949342) 0.9999 0.0
+np.float64(147.15606238455644) np.float64(165.09636244473137) 0.9999 0.0
+np.float64(26.42369749893559) np.float64(256.6895895214434) 0.9999 0.0
+np.float64(3.8496702879718305) np.float64(399.0974991392962) 0.9999 0.0
+np.float64(0.4941560786440823) np.float64(620.5113893250995) 0.9999 0.0
+np.float64(0.04426222597151522) np.float64(964.7627086427265) 0.9999 0.0
