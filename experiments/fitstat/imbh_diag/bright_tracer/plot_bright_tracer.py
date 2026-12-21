@@ -106,8 +106,8 @@ for i, ax in enumerate(axs):
     letter(ax, i)
     if i == 0:
         ax.legend(fontsize=11, loc="lower right")
-axs[1].legend(fontsize=11, loc="lower left", bbox_to_anchor=(0.0, 0.22))
-axs[1].set_ylim(0.0, 1.6)
+axs[1].legend(fontsize=11, loc="upper center", ncol=2)
+axs[1].set_ylim(0.0, 2.0)
 save(fig, "fig21_2_completeness")
 
 # 3. colour / quality splits and magnitude groups
@@ -139,7 +139,7 @@ for i, ax in enumerate(axs):
     ax.set_xlabel(r"$R$ (arcsec)")
     letter(ax, i)
     ax.legend(fontsize=11, loc="lower center", ncol=2)
-axs[0].set_ylabel(r"subset / all $F814W<18.5$ (norm.\ 100--150$''$)")
+axs[0].set_ylabel(r"subset / all, norm.\ 100--150$''$")
 axs[1].set_ylabel(r"$n_\star / \Sigma_{\rm MGE}$ (norm.)")
 axs[0].set_ylim(0.6, 1.4)
 axs[1].set_ylim(0.4, 2.0)
