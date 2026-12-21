@@ -1,4 +1,4 @@
-# partial, read 2026-12-21T12:28:10.585Z; job still running
+# FINAL (job exit 0), read 2026-12-21T13:27:09.852Z with read_hybrid.py
 fam     M_BH run                             S_hyb       dS   chi2bulk     -2lnLc  -2lnLc@w0 T2 kinchi2     gap  it exp>60 obs>60 exp>70 obs>70
 fin1     100 selected_fbadmodel           66776.95     0.00   10806.74   55970.21   55994.45   10832.33   0.050  11   7.50     34   0.05     12
       -2 ln q (Haeberle): {'F': 38.21, 'D': 41.3, 'B': 37.17, 'E': 37.35, 'G': 36.45, 'A': 44.13, 'C': 41.91}
@@ -29,6 +29,7 @@ fin1   15000 minus_haeberle_fbadmodel     66842.06   235.36   10995.43   55846.6
 fin1   15000 minus_haeberle_fbadmodel*0.3   66858.49   233.79   10995.47   55863.02   55889.46   11025.68   0.054  30  19.89     27   1.26      8  NOT CONVERGED
 fin1   15000 minus_haeberle_fbadmodel*3   66809.00   237.58   10995.45   55813.55   55840.29   11025.68   0.054  30  19.80     27   1.25      8  NOT CONVERGED
 fin1   15000 minus_haeberle_fbad0.01      66810.73   241.27   10995.43   55815.30   55842.40   11025.68   0.054  30  19.70     27   1.25      8  NOT CONVERGED
+fin1   15000 minus_haeberle_fbad0.03      66707.54   252.84   10995.65   55711.88   55739.96   11025.68   0.054  30  19.55     27   1.24      8  NOT CONVERGED
 fin1   30000 selected_fbadmodel           67480.12   703.17   11388.70   56091.42   56128.18   11436.24   0.055  30  44.06     34   6.24     12  NOT CONVERGED
       -2 ln q (Haeberle): {'F': 34.09, 'D': 36.79, 'B': 33.98, 'E': 33.04, 'G': 32.68, 'A': 41.16, 'C': 36.52}
 fin1   30000 selected_fbadmodel*0.3       67495.02   698.71   11388.65   56106.36   56142.91   11436.24   0.055  30  44.14     34   6.25     12  NOT CONVERGED
@@ -43,6 +44,7 @@ fin1   30000 minus_haeberle_fbadmodel     67338.34   731.64   11388.91   55949.4
 fin1   30000 minus_haeberle_fbadmodel*0.3   67353.07   728.38   11388.86   55964.21   56002.17   11436.24   0.055  30  43.45     27   6.14      8  NOT CONVERGED
 fin1   30000 minus_haeberle_fbadmodel*3   67307.32   735.90   11389.04   55918.28   55956.83   11436.24   0.055  30  43.29     27   6.12      8  NOT CONVERGED
 fin1   30000 minus_haeberle_fbad0.01      67309.90   740.44   11389.13   55920.77   55959.44   11436.24   0.055  30  43.25     27   6.12      8  NOT CONVERGED
+fin1   30000 minus_haeberle_fbad0.03      67213.91   759.22   11389.73   55824.18   55863.98   11436.24   0.055  30  43.05     27   6.10      8  NOT CONVERGED
 fin1   45000 selected_fbadmodel           68259.26  1482.31   12030.96   56228.29   56277.73   12098.21   0.050  18  81.17     34  16.83     12
       -2 ln q (Haeberle): {'F': 32.84, 'D': 35.12, 'B': 32.95, 'E': 31.98, 'G': 31.79, 'A': 39.19, 'C': 34.5}
 fin1   45000 selected_fbadmodel*0.3       68272.56  1476.26   12030.96   56241.60   56290.95   12098.21   0.050   6  81.24     34  16.85     12
