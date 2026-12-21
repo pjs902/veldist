@@ -1,11 +1,11 @@
 """Grid v5 family C: M_BH-dependent phaseflow-limepy dark-remnant (NS + sBH) profile for DYNAMITE (doc 19).
 
 Shape follows M_BH; mass scale (mscale) and a narrow radial stretch (rscale, +-12%) stay free nuisances.
-  shape(M_BH): log M_dark(<r)/M_dark,tot interpolated linearly in x = log10(max(M_BH, 100)) between the 17 solved
-               nodes (pfseq_<variant>.npz, build_pfseq.py); the M_BH = 0 node sits at x = 2 (100 Msun);
-               Nodes: 17 profile optima (0-45k) + frozen-structure nodes at 300/1000/2000 (structure of the 3k optimum)
-               and 60k/80k (structure of the 45k optimum). shortcut: clamped above 80k (the scf solve fails to
-               converge at 90k and 100k with that structure); the v5 prior reaches 1e5.
+  shape(M_BH): log M_dark(<r)/M_dark,tot interpolated linearly in x = log10(max(M_BH, 100)) between the 32 nodes
+               (pfseq_<variant>.npz, build_pfseq.py with PFSEQ_NODES=nodes_cont/smooth); the M_BH = 0 node sits at
+               x = 2 (100 Msun). Nodes: the smoothed profile-structure path of doc 19 section 7 (0-1e5, the v5 prior
+               range), each a self-consistent solve. The raw (unconverged profile optima + frozen extras) sequence is
+               kept as pfseq_<variant>_raw.npz.
   unit_mge(M_BH): spherical MGE (q 0.9999) refitted to that shape, total 1e5 Msun at D = 5.494 kpc, NNLS on
                rho and M(<r), 34 knots 0.02-1500", fit 0.05-2000" (make_pf_mge_v5.py recipe, knots extended).
 DYNAMITE hook: install(config, variant) swaps the sbh component's class to PfSeqSBH (a StellarBlackHolesMGE subclass

@@ -10,12 +10,14 @@ Run (node, numpy/scipy env): python build_pfseq.py
 """
 
 import glob
+import os
 import sys
 from pathlib import Path
 
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
+NODES = os.environ.get("PFSEQ_NODES", "nodes")  # nodes_cont/smooth: the smoothed path (doc 19 section 7)
 sys.path.insert(0, str(HERE))
 import pfseq  # noqa: E402
 
@@ -26,7 +28,7 @@ LIGHT, WD = 8, slice(9, 11)  # heaviest MS bin (turn-off, carries the giants' li
 
 def load(variant: str) -> list[dict]:
     out = []
-    for f in sorted(glob.glob(str(HERE / f"nodes/{variant}_*.npz"))):
+    for f in sorted(glob.glob(str(HERE / f"{NODES}/{variant}_*.npz"))):
         z = np.load(f)
         assert bool(z["converged"]), f
         r_as = z["r_pc"] / (float(z["d_pc"]) * np.pi / 648000.0)

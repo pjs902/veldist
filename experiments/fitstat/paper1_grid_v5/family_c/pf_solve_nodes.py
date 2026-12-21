@@ -12,6 +12,8 @@ Variants:
 Run (node): pf_python pf_solve_nodes.py --variant base --idx 0 1 2 ...   -> nodes/<variant>_<i>.npz
   check mode: --mbh 21000 --idx 9  (structure of node 9 at M_BH 21000) -> checks/<variant>_m21000_s09.npz
   extra nodes: --mbh 1000 --idx 1 --as-node -> nodes/<variant>_m1000_s01.npz (frozen structure, outside the scan)
+  continuation: --xfile cont/A_up.npz --outdir nodes_cont/A_up  (structure from pf_continuation.py; every point)
+                -> <outdir>/<variant>_m<M_BH>.npz
 """
 
 import argparse
@@ -42,10 +44,16 @@ ap.add_argument("--variant", choices=["base", "fsbh46"], default="base")
 ap.add_argument("--idx", type=int, nargs="*", default=None)
 ap.add_argument("--mbh", type=float, default=None, help="check mode: this M_BH with the structure of node --idx")
 ap.add_argument("--as-node", action="store_true", help="with --mbh: write a frozen-structure extra node to nodes/")
+ap.add_argument("--xfile", default=None, help="pf_continuation.py output: solve at its (mbh, x) rows instead")
+ap.add_argument("--outdir", default=None, help="with --xfile: output directory")
 a = ap.parse_args()
 mf = load_gcfit_mf_data(oc._data_path("ngc5139_gcfit_mf.npz", "real_world_data/ngc5139_gcfit_mf.npz"))
 d = np.load(P + "/results/profiles_2026-12-17_converged/real_omega_cen.npz", allow_pickle=True)
 grid, jx, jll = d["mbh_grid"], d["joint_x"], d["joint_ll"]
+if a.xfile:
+    c = np.load(os.path.join(HERE, a.xfile))
+    grid, jx, jll = c["mbh"], c["x"], c["ll"]
+    os.makedirs(os.path.join(HERE, a.outdir), exist_ok=True)
 os.makedirs(HERE + "/nodes", exist_ok=True)
 os.makedirs(HERE + "/checks", exist_ok=True)
 solvers = {}
@@ -104,7 +112,9 @@ for i in a.idx if a.idx is not None else range(len(grid)):
     )
     conv = bool(np.asarray(out.get("converged", True)))
     np.savez(
-        f"{HERE}/nodes/{a.variant}_{i:02d}.npz"
+        f"{HERE}/{a.outdir}/{a.variant}_m{mbh:.0f}.npz"
+        if a.xfile
+        else f"{HERE}/nodes/{a.variant}_{i:02d}.npz"
         if a.mbh is None
         else f"{HERE}/{'nodes' if a.as_node else 'checks'}/{a.variant}_m{a.mbh:.0f}_s{i:02d}.npz",
         r_pc=r,
