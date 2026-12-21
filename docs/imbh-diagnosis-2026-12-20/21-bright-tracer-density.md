@@ -290,6 +290,16 @@ segregation tracer 28.6/22. Enclosed 3D mass refit / current at equal total lumi
 at 100", 1.21 at 200", 1.13 at 300", 1.02 at 500", 0.99 at 1000". The JWST part (R < 20") is the worst fit. The revised
 run has not been made.
 
+**D2 result (revised, `bt21_refit2_n11`, numdens c_s unchanged):** chi2/N = 12.4/13 HST (max pull 1.6), 20.5/10
+JWST (max 2.2), 11.3/7 Gaia (max 1.8), 0.7/8 outer; HST data / refit 0.95-1.01 at 20-350"; total luminosity equal to
+the current MGE's. The flattest Gaussian (q = 0.766, sigma 192") is kept, so the viewing angles are unchanged.
+Enclosed 3D mass refit / current: 1.10 at 1-5", 1.14 at 20", 1.21-1.23 at 50-100", 1.19 at 200", 1.10 at 300", 1.0
+beyond 500". Segregation tracer: 47.8/22, max pull 4.3, a worse fit than the refit itself. The `--kcorr d1` bracket
+gives the same inner shape (mass ratio within 0.03; Gaia 4.3/7). Criterion 2 is met; JWST at chi2/N = 2.0 is on the
+edge. The per-model ml factor is 0.978-0.984 for all 20 models: rescaling ml cannot absorb the change, and the
+isotropic-Jeans dispersion profile still differs from the current one (residual chi2 ~20 against ~53 at ml fixed, in
+units of the F814W < 18.5 errors). The refit potential is a genuinely different shape, not a renormalisation.
+
 **D3 change before any D3 result:** with ml frozen, 11-24% more mass inside 200" would make every model too hot whatever
 the tracer, and criterion 3 would fail for a trivial reason. Each model's ml is therefore multiplied by one factor that
 keeps its isotropic-Jeans dispersion profile closest to the current one (`ml_rescale` in `refit_results.json`, with the
