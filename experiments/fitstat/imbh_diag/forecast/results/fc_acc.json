@@ -1,0 +1,187 @@
+{
+ "hq_R<1_uniform": {
+  "N": 16,
+  "median_sig_a_mas_yr2": 0.0046,
+  "N_amax_gt_3sig": 10,
+  "sig_log10M": 0.227,
+  "dchi2_point_vs_dark": 6.36
+ },
+ "hq_R<1_x0.5": {
+  "N": 16,
+  "median_sig_a_mas_yr2": 0.0023,
+  "N_amax_gt_3sig": 12,
+  "sig_log10M": 0.066,
+  "dchi2_point_vs_dark": 16.11
+ },
+ "hq_R<1_x0.25": {
+  "N": 16,
+  "median_sig_a_mas_yr2": 0.0011,
+  "N_amax_gt_3sig": 16,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 39.19
+ },
+ "hq_R<2_uniform": {
+  "N": 65,
+  "median_sig_a_mas_yr2": 0.0036,
+  "N_amax_gt_3sig": 10,
+  "sig_log10M": 0.223,
+  "dchi2_point_vs_dark": 6.4
+ },
+ "hq_R<2_x0.5": {
+  "N": 65,
+  "median_sig_a_mas_yr2": 0.0018,
+  "N_amax_gt_3sig": 23,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 16.77
+ },
+ "hq_R<2_x0.25": {
+  "N": 65,
+  "median_sig_a_mas_yr2": 0.0009,
+  "N_amax_gt_3sig": 53,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 45.75
+ },
+ "hq_R<3_uniform": {
+  "N": 123,
+  "median_sig_a_mas_yr2": 0.0036,
+  "N_amax_gt_3sig": 10,
+  "sig_log10M": 0.223,
+  "dchi2_point_vs_dark": 6.41
+ },
+ "hq_R<3_x0.5": {
+  "N": 123,
+  "median_sig_a_mas_yr2": 0.0018,
+  "N_amax_gt_3sig": 23,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 16.81
+ },
+ "hq_R<3_x0.25": {
+  "N": 123,
+  "median_sig_a_mas_yr2": 0.0009,
+  "N_amax_gt_3sig": 55,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 46.12
+ },
+ "hq_R<5_uniform": {
+  "N": 357,
+  "median_sig_a_mas_yr2": 0.0037,
+  "N_amax_gt_3sig": 10,
+  "sig_log10M": 0.222,
+  "dchi2_point_vs_dark": 6.42
+ },
+ "hq_R<5_x0.5": {
+  "N": 357,
+  "median_sig_a_mas_yr2": 0.0019,
+  "N_amax_gt_3sig": 23,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 16.86
+ },
+ "hq_R<5_x0.25": {
+  "N": 357,
+  "median_sig_a_mas_yr2": 0.0009,
+  "N_amax_gt_3sig": 55,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 46.33
+ },
+ "qa_R<1_uniform": {
+  "N": 30,
+  "median_sig_a_mas_yr2": 0.0105,
+  "N_amax_gt_3sig": 11,
+  "sig_log10M": 0.223,
+  "dchi2_point_vs_dark": 6.76
+ },
+ "qa_R<1_x0.5": {
+  "N": 30,
+  "median_sig_a_mas_yr2": 0.0052,
+  "N_amax_gt_3sig": 17,
+  "sig_log10M": 0.066,
+  "dchi2_point_vs_dark": 17.96
+ },
+ "qa_R<1_x0.25": {
+  "N": 30,
+  "median_sig_a_mas_yr2": 0.0026,
+  "N_amax_gt_3sig": 28,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 44.39
+ },
+ "qa_R<2_uniform": {
+  "N": 113,
+  "median_sig_a_mas_yr2": 0.0066,
+  "N_amax_gt_3sig": 11,
+  "sig_log10M": 0.219,
+  "dchi2_point_vs_dark": 6.81
+ },
+ "qa_R<2_x0.5": {
+  "N": 113,
+  "median_sig_a_mas_yr2": 0.0033,
+  "N_amax_gt_3sig": 29,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 18.67
+ },
+ "qa_R<2_x0.25": {
+  "N": 113,
+  "median_sig_a_mas_yr2": 0.0017,
+  "N_amax_gt_3sig": 73,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 51.61
+ },
+ "qa_R<3_uniform": {
+  "N": 226,
+  "median_sig_a_mas_yr2": 0.0067,
+  "N_amax_gt_3sig": 11,
+  "sig_log10M": 0.219,
+  "dchi2_point_vs_dark": 6.82
+ },
+ "qa_R<3_x0.5": {
+  "N": 226,
+  "median_sig_a_mas_yr2": 0.0034,
+  "N_amax_gt_3sig": 29,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 18.72
+ },
+ "qa_R<3_x0.25": {
+  "N": 226,
+  "median_sig_a_mas_yr2": 0.0017,
+  "N_amax_gt_3sig": 76,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 52.03
+ },
+ "qa_R<5_uniform": {
+  "N": 638,
+  "median_sig_a_mas_yr2": 0.0064,
+  "N_amax_gt_3sig": 11,
+  "sig_log10M": 0.218,
+  "dchi2_point_vs_dark": 6.83
+ },
+ "qa_R<5_x0.5": {
+  "N": 638,
+  "median_sig_a_mas_yr2": 0.0032,
+  "N_amax_gt_3sig": 29,
+  "sig_log10M": 0.065,
+  "dchi2_point_vs_dark": 18.76
+ },
+ "qa_R<5_x0.25": {
+  "N": 638,
+  "median_sig_a_mas_yr2": 0.0016,
+  "N_amax_gt_3sig": 76,
+  "sig_log10M": 0.026,
+  "dchi2_point_vs_dark": 52.26
+ },
+ "fast_star_sig_a_uniform_estimate_mas_yr2": {
+  "B": 0.0218,
+  "F": 0.0047,
+  "D": 0.0215,
+  "E": 0.0054,
+  "G": 0.0139,
+  "A": 0.0138,
+  "C": 0.0198
+ },
+ "combined_with_bulk_iv_star": {
+  "qa_R<5_uniform+bulk_sys0.0": 0.208,
+  "qa_R<5_uniform+bulk_sys0.4": 0.208,
+  "qa_R<5_x0.5+bulk_sys0.0": 0.065,
+  "qa_R<5_x0.5+bulk_sys0.4": 0.065,
+  "qa_R<5_x0.25+bulk_sys0.0": 0.026,
+  "qa_R<5_x0.25+bulk_sys0.4": 0.026
+ }
+}

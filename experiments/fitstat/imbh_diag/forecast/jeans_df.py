@@ -11,6 +11,8 @@ Per-star quantities are point values at the star's R (a dispersion or a density)
 import numpy as np
 from scipy.special import erf, i0e
 
+trapz = getattr(np, "trapezoid", None) or np.trapz  # numpy < 2 on the node
+
 PC = 5494 / 206264.806  # pc per arcsec
 G = 4.3009e-3
 KMS_YR = 3.15576e7 / 3.0857e13  # (km/s)^2/pc -> km/s/yr
@@ -34,6 +36,18 @@ def lum(r):
 
 
 NU, LUM = nu(RG), lum(RG)
+CUSP = dict(rb=0.0, gamma=0.0)
+
+
+def use_cusp(rb_arcsec, gamma):
+    """Multiply the tracer density by (1 + (rb/r)^gamma). An isotropic tracer around a point mass needs a cusp
+    gamma >= 1/2 (Tremaine et al. 1994); the cored MGE (inner sigma >= 2") gives f < 0 near the IMBH otherwise.
+    Recomputes the Jeans projection weights so Jeans and DF use the same tracer. Mass model unchanged."""
+    global NU, _N, _SIG
+    CUSP.update(rb=rb_arcsec, gamma=gamma)
+    NU = nu(RG) * (1 + (rb_arcsec * PC / RG) ** gamma)
+    _N = np.exp(np.interp(_lr, np.log(RG), np.log(NU)))
+    _SIG = 2 * np.sum(_N * _w, 1)
 
 
 def plum(m, a, r):
@@ -115,20 +129,32 @@ def potential(p):
 def eddington(p, n_eps=900, n_t=400):
     """f(eps) (isotropic; tracer = MGE light in the potential of p) and h(u) = int dv_z f(u - v_z^2/2)."""
     psi = potential(p)
-    ps, nus = psi[::-1], NU[::-1]
-    dnu = np.clip(np.gradient(nus, ps), 1e-300, None)
-    eps = np.logspace(np.log10(ps[0] * 1.0001), np.log10(ps[-1]), n_eps)
+    # d nu / d Psi = (d nu / dr) / (d Psi / dr) with the analytic d Psi / dr = -G M / r^2 (no differencing of Psi,
+    # which is ill-conditioned in a harmonic core)
+    dnu_dpsi = np.clip(-np.gradient(NU, RG) / (G * mass(p) / RG ** 2), 1e-300, None)
+    ps, dnu = psi[::-1], dnu_dpsi[::-1]  # increasing Psi
+    eps = ps[1::max(1, len(ps) // n_eps)]  # eps grid follows Psi(r): resolution where the potential is deep
     t = np.linspace(0, 1, n_t)[None, :]
     st = np.sqrt(eps - ps[0])[:, None] * t
     x = eps[:, None] - st ** 2
     dn = np.exp(np.interp(np.log(np.clip(x, ps[0], None)), np.log(ps), np.log(dnu)))
-    Gv = 2 * np.trapezoid(dn, st, axis=1)
+    Gv = 2 * trapz(dn, st, axis=1)
     f = np.gradient(Gv, eps) / (np.sqrt(8) * np.pi ** 2)
     fpos = np.clip(f, 0, None)
     su = np.sqrt(eps - eps[0])[:, None] * t
     fv = np.interp(eps[:, None] - su ** 2, eps, fpos, left=0.0)
-    h = np.sqrt(2) * 2 * np.trapezoid(fv, su, axis=1)
-    return dict(psi=psi, eps=eps, f=f, h=h, neg_frac=float(np.sum(np.clip(-f, 0, None)) / np.sum(np.abs(f))))
+    h = np.sqrt(2) * 2 * trapz(fv, su, axis=1)
+    # check: density recovered from the clipped f at r = 0.3, 1, 3, 10, 30" relative to the tracer
+    chk = {}
+    v = np.linspace(0, 1, 800)
+    for ra in (0.3, 1.0, 3.0, 10.0, 30.0):
+        r = ra * PC
+        ps_r = np.interp(np.log(r), np.log(RG), psi)
+        vv = v * np.sqrt(2 * ps_r)
+        e_ = ps_r - 0.5 * vv ** 2
+        rho = 4 * np.pi * trapz(vv ** 2 * np.interp(e_, eps, fpos, left=0.0), vv)
+        chk[ra] = round(float(rho / np.interp(np.log(r), np.log(RG), NU)), 3)
+    return dict(psi=psi, eps=eps, f=f, h=h, nu_ratio=chk)
 
 
 def pm_dist(df, Rarc, err=0.0, n_u=500):
@@ -142,10 +168,10 @@ def pm_dist(df, Rarc, err=0.0, n_u=500):
     uarg = psi[:, None] - 0.5 * WV[None, :] ** 2
     hv = np.interp(uarg, df["eps"], df["h"], left=0.0) * (uarg > df["eps"][0])
     p = np.sum(hv * dz[:, None], 0)
-    p = p / np.trapezoid(2 * np.pi * WV * p, WV)
+    p = p / trapz(2 * np.pi * WV * p, WV)
     if err > 0:
         a = WV[:, None] * WV[None, :] / err ** 2
         K = i0e(a) * np.exp(a - (WV[:, None] ** 2 + WV[None, :] ** 2) / (2 * err ** 2)) / (2 * np.pi * err ** 2)
         p = (K * (2 * np.pi * WV * p)[None, :]).sum(1) * (WV[1] - WV[0])
-        p = p / np.trapezoid(2 * np.pi * WV * p, WV)
+        p = p / trapz(2 * np.pi * WV * p, WV)
     return p
