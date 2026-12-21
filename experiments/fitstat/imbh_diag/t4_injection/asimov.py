@@ -7,7 +7,10 @@ Packs (built here from truth/truth_<t>.npz, the solved model's own histograms h;
               reach chi2 ~ 0; the other model's chi2 is the noise-free signal.
   G_<t>_s<k>  the noisy Test 4 mock (HST + MUSE through veldist), but Gaia and RVS = h of truth t instead of the real data.
               Tests whether the Test 4 result (true IMBH model loses) came from mixing mock HST/MUSE with real Gaia/RVS.
-Usage: asimov.py build | run PART NPARTS | read
+  C_<t>_<p>_s<k>  HST = multinomial star counts drawn from h of truth t (no velocity errors, no veldist), with the pack's own
+              error formula sqrt(max(n/N, 1/N)/N); other datasets noise-free. Compare HST with A (noise) and G (veldist).
+  P_<t>_<p>_s<k>  as C, but errors from the true h instead of the observed counts (tests the data-based-error bias).
+Usage: asimov.py build | run PART NPARTS | buildc | runc PART NPARTS | read
 """
 import json
 import shutil
@@ -23,6 +26,7 @@ OUT = HERE / "asimov"
 PAIR = {"imbh": "orblib_025_011_ml02.52", "null": "orblib_026_006_ml02.45"}
 SRC = {"prod": HERE.parents[1] / "pack_v2_gg_floor", "cut18.5": T3 / "cut18.5/pack"}
 VARIANTS = [f"A_{t}_{p}" for p in SRC for t in PAIR] + [f"G_{t}_s{k}" for t in PAIR for k in (0, 1)]
+COUNTS = [f"C_{t}_{p}_s{k}" for k in (0, 1) for p in SRC for t in PAIR] + [f"P_{t}_prod_s0" for t in PAIR]
 
 
 def set_pm(path, h):
@@ -55,22 +59,43 @@ def build():
         print("built", v, flush=True)
 
 
-def run(part, nparts):
+def build_counts():
+    for v in COUNTS:
+        kind, t, p, s = v.split("_")
+        dst = OUT / "packs" / v
+        shutil.rmtree(dst, ignore_errors=True)
+        shutil.copytree(OUT / "packs" / f"A_{t}_{p}", dst)
+        f = dst / "hst_veldist_pm_2dhist.npz"
+        z = dict(np.load(f))
+        h = np.maximum(np.load(HERE / "truth" / f"truth_{t}.npz")["h_hst_pm"], 0.0)
+        h /= h.sum(axis=1, keepdims=True)
+        n = z["nstarbin"].astype(int)
+        rng = np.random.default_rng([int(s[1:]), list(PAIR).index(t), list(SRC).index(p)])  # C and P share the draw
+        obs = np.stack([rng.multinomial(k, q) / k for k, q in zip(n, h, strict=True)])
+        m = n[:, None].astype(float)
+        sig = np.sqrt(np.maximum(obs if kind == "C" else h, 1 / m) / m)
+        z["PM_2dhist"], z["PM_2dhist_sigma"] = obs.reshape(z["PM_2dhist"].shape), sig.reshape(z["PM_2dhist"].shape)
+        assert np.allclose(z["PM_2dhist"].sum(axis=(1, 2)), 1) and n.min() > 0
+        np.savez(f, **z)
+        print("built", v, "chi2 at truth", round(float((((obs - h) / sig) ** 2).sum()), 1), "of", obs.size, flush=True)
+
+
+def run(part, nparts, variants=VARIANTS):
     sys.path.insert(0, str(T3))
     import resolve_t3 as R
 
     R.HERE = OUT
-    R.PACKS = {**R.PACKS, **{v: OUT / "packs" / v for v in VARIANTS}}
+    R.PACKS = {**R.PACKS, **{v: OUT / "packs" / v for v in variants}}
     dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
     rows = ",".join(str(dirs.index(d)) for d in PAIR.values())
-    for v in VARIANTS[part::nparts]:
+    for v in variants[part::nparts]:
         sys.argv = ["resolve_t3.py", "--variant", v, "--rows", rows]
         R.main()
 
 
 def read():
     print(f"{'pack':16s} {'true model':>11s} {'other':>8s} {'IMBH-null':>10s}   by dataset (hst, gaia, muse, rvs); HST shells")
-    for v in VARIANTS:
+    for v in VARIANTS + COUNTS:
         r = {t: OUT / "results" / v / f"{d}.json" for t, d in PAIR.items()}
         if not all(f.exists() for f in r.values()):
             continue
@@ -84,4 +109,5 @@ def read():
 
 
 if __name__ == "__main__":
-    {"build": build, "read": read, "run": lambda: run(int(sys.argv[2]), int(sys.argv[3]))}[sys.argv[1]]()
+    {"build": build, "read": read, "run": lambda: run(int(sys.argv[2]), int(sys.argv[3])),
+     "buildc": build_counts, "runc": lambda: run(int(sys.argv[2]), int(sys.argv[3]), COUNTS)}[sys.argv[1]]()
