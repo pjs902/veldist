@@ -237,6 +237,35 @@ variant. Before A, a cheaper check of whether the 150-350" mismatch is in the MG
 the DR4 (not DR3) member density at 200-350", where DR4's crowded-field gain is largest (numdens diag: DR4/VB21 ratio
 3-100 inside 200"); this needs only the members parquet and a reader with pyarrow (absent from ENV_mkl).
 
+## Follow-up tests D1-D3 (user: "do all the tests", 2026-12-21), predictions written before the results
+
+**D1, cheap: HST bright counts vs Gaia DR4 member counts** (\`gaia_dr4_check.py\`, popdyn-omegaCen venv for pyarrow).
+The MGE's Gaia input at 200-800" is DR4 G < 18 members divided by \`c_s(R)\` (numdens \`gaia_dr4_completeness.npz\`,
+bright curve), which is not monotonic: 1.08-1.13 at 50-180", 0.99 at 224", 0.78 at 282", 0.60 at 355-447", 0.71 at
+562", ~1.0 beyond 900". A real detection completeness should rise outward.
+- Prediction if the 150-350" mismatch is this curve: the direct DR4 detection fraction of HST bright stars rises
+  monotonically with R; (sum P / c_s) / N_HST, normalised at 150-200", rises outward by ~1.2-1.6 at 300-450" (the
+  inverse of the bright/MGE fall, 1.16 -> 0.90); and DR4-corrected / MGE on full annuli is flat (the MGE reproduces
+  its input).
+- Prediction if instead the HST counts at 250-350" are low (mosaic edge): raw DR4 / HST jumps at 250-350" while the
+  direct detection fraction stays smooth there.
+
+**D2: HST-count MGE refit (pot + lum) and a segregation tracer.** Design fixed after D1 (the outer constraint depends
+on whether the Gaia completeness curve is trusted at 300-800").
+
+**D3: 20-model test** with new orbit libraries for the refit potential; re-solves (a) refit pot + lum, (b) refit pot +
+segregation tracer, against the current MGE (-31.6) and the bright tracer (+21.0).
+
+**What would favour adopting the refit for Grid v5** (written before any result):
+1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts.
+2. The refit reproduces the HST counts at 20-280" (chi2/N <~ 2) and the corrected Gaia counts beyond 300", with the
+   total luminosity within a few per cent of the current MGE.
+3. On the 20 parameter sets with refit libraries, (a) is not worse than the current MGE in total kinchi2 for most
+   models (difference <~ 20, or better), with the HST 100-300" shell improving and MUSE/Gaia not degrading by more
+   than ~10 each.
+4. (a) and (b) give IMBH contrasts within ~20 chi2 of each other, i.e. the remaining tracer detail (segregation) no
+   longer moves the contrast by ~50. If it still does, the tracer is an open systematic and Paper 1 carries both rows.
+
 ## Not checked
 
 - No artificial-star tests: completeness inside ~90" rests on magnitude-limit stability and the LF shape.
