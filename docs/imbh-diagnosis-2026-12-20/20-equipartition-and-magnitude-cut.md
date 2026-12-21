@@ -197,9 +197,17 @@ with magnitude at the rate of the main-sequence trend (~1%/mag) would instead gi
 against the prediction), but the pooled mean is ln ratio = -0.020 +- 0.008: the giants are 2.0% colder at 2.5 sigma.
 This test therefore does not exclude a ~1%/mag magnitude systematic on its own. Two candidate explanations that are not
 PM systematics: blue/extreme HB stars (0.5-0.65 Msun after RGB mass loss) sit at F814W 16-18 in the 16-17.5 group,
-and blends. *Follow-up T1b (pending):* the same split restricted to +-0.08 mag of the F606W-F814W ridge, which removes HB
-stars and blends. If the 2% gap closes, T1 passes; if it stays, a magnitude-dependent term of about that size has to be
-carried as a systematic. Independent evidence against a magnitude systematic is already in section 1: at fixed magnitude
+and blends. *Follow-up T1b* (job `eqtests_followup_n13`, `node_out/tests_followup.json`, figure
+`fig20_t1b_t3b` panel a): the same split restricted to +-0.08 mag of the F606W-F814W ridge (16,279 of 30,186 stars
+kept; removes HB stars and blends). *Prediction:* the gap closes if contamination caused it. *Result:* it does not close:
+pooled -2.3 +- 1.1% (chi2 vs 1 = 12.9 / 12). So stars brighter than F814W 16 (median 15.4) are ~2% colder than those at
+16-17.5 (median 17.1) at the same mass. Possible causes, not separated here: a magnitude-dependent PM systematic at the
+bright end (giants approach saturation in some exposures), or a real kinematic difference of the giants. Either way its
+size in the baseline is negligible: stars brighter than 16 are ~5% of the cut18.5 sample at 30-200", so a 2% offset of
+theirs moves the cut18.5 dispersion by ~0.1%, below the section-4 threshold. It does not affect the faint-star
+excess either, which grows smoothly with mass from 17.5 to 23 (section 1) and is predicted aperture by aperture (T2).
+T1 is therefore reported as a partial pass: it does not by itself exclude magnitude systematics, but T2, T3b and the
+error-split test bound any such term well below the equipartition signal at the magnitudes the cut removes. Independent evidence against a magnitude systematic is already in section 1: at fixed magnitude
 the low-error and high-error halves agree to 0.18 +- 0.19%, and errors x1.3 move eta(100") by only 0.004.
 
 **T2, aperture-level prediction vs observation.** For each of the 1,406 production HST apertures: the veldist moment
@@ -227,13 +235,27 @@ fits, not the Gaia veldist pack) at 300-600". *Prediction:* cut18.5 / Gaia = 1, 
 usable HST bright stars (1,966 at F814W < 18.5, 351 Gaia); at 340-380" HST cut18.5 has 10 stars (errors +-0.23). At
 300-340" both HST samples are 5.3-5.8% hotter than Gaia with +-4% errors, so the predicted 3% difference between them
 is below the noise (the common HST/Gaia offset is 1.3 sigma and also not significant).
-*Follow-up T3b (pending):* the Gaia input also holds ~3,600 stars inside 300" (median G 15-17, i.e. giants and SGB,
+*Follow-up T3b:* the Gaia input also holds ~3,600 stars inside 300" (median G 15-17, i.e. giants and SGB,
 F814W ~ 14.5-16.5; these are not in the production Gaia pack, which starts at 300"). T3b compares HST F814W < 17.5
-(mass-matched to Gaia), HST cut18.5 and HST all against Gaia in 30-100, 100-200 and 200-340" (1,000-1,500 Gaia stars per
-annulus, ~1% per-annulus error on the R-T mean). *Prediction:* HST < 17.5 / Gaia = 1 and cut18.5 / Gaia = 1.00, all /
-Gaia = 1.025-1.03. Caveats: Gaia astrometry inside 300" is crowding-affected; the production Gaia build rescales errors
-per bin (`inv/pm/errscale_per_bin.csv`), which T3/T3b do not apply (a 30% error underestimate at 2 km/s changes sigma
-by ~0.6%).
+(mass-matched to Gaia), HST cut18.5 and HST all against Gaia in 30-100, 100-200 and 200-340" (1,089 / 1,705 / 1,133 Gaia
+stars). *Prediction:* HST < 17.5 / Gaia = 1, cut18.5 / Gaia = 1.00, all / Gaia = 1.025-1.03.
+*Result* (figure `fig20_t1b_t3b` panel b; ln ratio in %, mean of R and T, per annulus 30-100 / 100-200 / 200-340, then
+pooled over annuli and components):
+
+| HST sample | 30-100" | 100-200" | 200-340" | pooled |
+|---|---|---|---|---|
+| F814W < 17.5 | -0.6 | -1.8 | +0.6 | -0.7 +- 0.9 |
+| F814W < 18.5 (baseline) | +0.4 | -1.1 | +0.8 | -0.1 +- 0.9 |
+| all magnitudes | +2.8 | +1.5 | +3.4 | +2.5 +- 0.9 |
+
+The prediction holds: the bright HST samples agree with Gaia to 1% and the all-magnitude sample is 2.5 +- 0.9% hotter
+(2.8 sigma), as predicted. The three HST rows share the Gaia sample, so their differences are not independent of each
+other (the all-minus-cut difference is the T2 quantity); the independent content of T3b is that cut18.5 matches an
+external bright tracer. Caveats: inside 200" the Gaia errors are large (median 6.2-6.6 km/s against sigma ~ 15-20 km/s),
+so the Gaia dispersion there depends on its error calibration (a 10% error mis-scale moves it by ~1.5%); at 200-340" the
+errors are 2.3 km/s, and there alone the three samples give +0.6 +- 1.7%, +0.8 +- 1.6% and +3.4 +- 1.6% (F814W < 17.5,
+cut18.5, all; R and T pooled). Gaia DR4 astrometry inside 300" is crowding-affected and not used in the production Gaia pack; the
+production per-bin error rescaling (`inv/pm/errscale_per_bin.csv`) is not applied here.
 
 ### Model level (re-solve the same 20 frozen Grid v3 models)
 

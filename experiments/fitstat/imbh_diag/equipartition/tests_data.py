@@ -333,6 +333,7 @@ def followup_figure(res):
 
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.ticker
 
     fig, axs = plt.subplots(1, 2, figsize=(14, 5.4))
     rows = res["T1b"]["annuli"]
@@ -341,7 +342,7 @@ def followup_figure(res):
         y = np.exp([r[f"lnratio_{k}"] for r in rows])
         axs[0].errorbar(rr * dx, y, y * np.array([r[f"e_lnratio_{k}"] for r in rows]), color=col, marker=mk, ls="none", ms=6,
                         label={"R": "radial", "T": "tangential"}[k])
-    axs[0].set_ylabel(r"$\sigma(F814W<16)/\sigma(16\le F814W<17.5)$, ridge")
+    axs[0].set_ylabel(r"$\sigma_{\rm RGB}/\sigma_{\rm SGB}$ (colour ridge)")
     rows = res["T3b"]
     rr = np.array([np.sqrt(r["R"][0] * r["R"][1]) for r in rows])
     for name, col, mk, dx, lab in (("hst_lt17.5", "k", "o", 0.95, r"HST $F814W<17.5$"), ("hst_cut18.5", "#1b76d2", "D", 1.0,
@@ -355,10 +356,14 @@ def followup_figure(res):
         ax.set_xscale("log")
         ax.set_xticks([30, 100, 300])
         ax.set_xticklabels(["30", "100", "300"])
+        ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
         ax.set_xlabel(r"$R$ (arcsec)")
         ax.grid(ls="--", alpha=0.3)
         ax.text(0.04, 0.93, f"({'ab'[i]})", transform=ax.transAxes)
-        ax.legend(fontsize=13, loc="lower right")
+    axs[0].legend(fontsize=13, loc="upper center", ncol=2)
+    axs[0].set_ylim(0.88, 1.18)
+    axs[1].legend(fontsize=13, loc="upper center", ncol=3, handletextpad=0.2)
+    axs[1].set_ylim(0.96, 1.08)
     out = HERE / "figs"
     fig.savefig(out / "fig20_t1b_t3b.pdf", bbox_inches="tight")
     fig.savefig(out / "fig20_t1b_t3b.png", bbox_inches="tight")
@@ -367,6 +372,9 @@ def followup_figure(res):
 
 def main() -> None:
     eq = json.loads((HERE / "equip_results.json").read_text())
+    if "--followup-plot" in sys.argv:
+        followup_figure(json.loads((HERE / "tests_followup.json").read_text()))
+        return
     if "--followup" in sys.argv:
         ph = np.load(ME.PHOT)
         d = ME.load("prod", ph, np.load(T3.F814W_NPZ)["mag"])
