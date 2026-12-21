@@ -296,6 +296,13 @@ keeps its isotropic-Jeans dispersion profile closest to the current one (`ml_res
 residual chi2 before and after). m-bh, sBH and shape parameters stay as in Grid v3. The factor is an isotropic,
 spherical estimate, not a fit to the data, so a moderate loss in (a) can still come from ml.
 
+**D3 prediction for the potential shape (written before D3):** at fixed total luminosity the refit puts 11-24% more
+stellar mass inside 100" (3D, v1). That central stellar mass can stand in for part of an IMBH or a concentrated sBH
+component, so the refit potential by itself should move the IMBH contrast towards no-IMBH (Delta less negative than
+-31.6), whatever the tracer. The per-model ml factor rescales the whole MGE, so it cannot remove this shape change. A
+contrast shift in (a) toward no-IMBH is therefore expected and is not on its own evidence about the tracer. The tracer
+effect is (b) - (a) on the same libraries.
+
 **D3 design** (\`d3_setup.py\`, \`d3_driver.py\`, \`d3_post.py\`): the 20 Grid v3 parameter sets with mge_pot = mge_lum =
 refit, cut18.5 pack, in 4 output trees of 5 models (one job of 44 cores each; production stack, new orbit libraries).
 Then (a) decomposition of those solves and (b) weight-only re-solves on the same libraries with mge_lum = segregation
