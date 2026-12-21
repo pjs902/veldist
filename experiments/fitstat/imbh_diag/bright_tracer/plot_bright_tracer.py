@@ -104,14 +104,32 @@ for i, ax in enumerate(axs):
     logx(ax)
     ax.set_xlabel(r"$R$ (arcsec)")
     letter(ax, i)
-    ax.legend(fontsize=11, loc="lower right")
+    if i == 0:
+        ax.legend(fontsize=11, loc="lower right")
+axs[1].legend(fontsize=11, loc="lower left", bbox_to_anchor=(0.0, 0.22))
+axs[1].set_ylim(0.0, 1.6)
 save(fig, "fig21_2_completeness")
 
 # 3. colour / quality splits and magnitude groups
 fig, axs = plt.subplots(1, 2, figsize=(15, 5.6))
-for (k, lab), col, mk, dx in zip((("lt18.5", "all"), ("lt18.5_blue", "blue half"), ("lt18.5_red", "red half"),
-                                  ("lt18.5_clean", "QFIT/o clean"), ("lt18.5_no_pm_cut", "no PM cut")), C, "osD^v", (1, .96, 1.04, .92, 1.08)):
-    prof(axs[0], k, col, lab, mk, dx)
+# (a) subsets relative to all F814W < 18.5 stars, normalised over 100-150": the F606W-based quantities (colour,
+# QFIT, o) do not cover R > ~150", so the 200-350" normalisation of the other panels is not usable here
+nb = np.array(P["lt18.5"]["n"], float)
+w15 = (E[:-1] >= 100) & (E[1:] <= 150)
+print("subset / all bright, norm. 100-150 arcsec:")
+for (k, lab), col, mk, dx in zip((("lt18.5_blue", "blue half"), ("lt18.5_red", "red half"), ("lt18.5_clean", "QFIT/o clean"),
+                                  ("lt18.5_hq", "HQ kinematic")), C[1:], "sD^v", (.96, 1.04, .92, 1.08)):
+    n = np.array(P[k]["n"], float)
+    c = n[w15].sum() / nb[w15].sum()
+    with np.errstate(invalid="ignore", divide="ignore"):
+        y = n / nb / c
+        e = y * np.sqrt(1 / np.maximum(n, 1) + 1 / np.maximum(nb, 1))
+    s = (n >= 10) & (E[1:] <= 150)
+    axs[0].errorbar(RM[s] * dx, y[s], e[s], color=col, marker=mk, ms=5, lw=1.5, label=lab)
+    for lo, hi in ((0, 10), (10, 30), (30, 100)):
+        m = (E[:-1] >= lo) & (E[1:] <= hi)
+        r = n[m].sum() / nb[m].sum() / c
+        print(f"  {k} {lo}-{hi}: {r:.3f} +- {r * np.sqrt(1 / n[m].sum() + 1 / nb[m].sum()):.3f}")
 for (k, lab), col, mk, dx in zip((("-inf_17", r"$<17$"), ("17.5_18", "17.5--18"), ("18_18.5", "18--18.5"),
                                   ("19_20", "19--20"), ("20_21", "20--21"), ("21_22", "21--22")), C, "osD^v<", (1, .96, 1.04, .92, 1.08, 1.12)):
     prof(axs[1], k, col, lab, mk, dx)
@@ -119,10 +137,12 @@ for i, ax in enumerate(axs):
     logx(ax)
     ax.axhline(1, color="0.5", ls=":", lw=1)
     ax.set_xlabel(r"$R$ (arcsec)")
-    ax.set_ylabel(r"$n_\star / \Sigma_{\rm MGE}$ (norm.)")
     letter(ax, i)
-    ax.legend(fontsize=11, loc="upper right", ncol=2)
-axs[1].set_ylim(0.0, 2.0)
+    ax.legend(fontsize=11, loc="lower center", ncol=2)
+axs[0].set_ylabel(r"subset / all $F814W<18.5$ (norm.\ 100--150$''$)")
+axs[1].set_ylabel(r"$n_\star / \Sigma_{\rm MGE}$ (norm.)")
+axs[0].set_ylim(0.6, 1.4)
+axs[1].set_ylim(0.4, 2.0)
 save(fig, "fig21_3_splits")
 
 # 4. mass-segregation prediction
@@ -176,14 +196,18 @@ axs[0].set_xlim(-lim, lim)
 axs[0].set_ylim(-lim, lim)
 cb = fig.colorbar(im, ax=axs[0], fraction=0.046)
 cb.set_label(r"$\log_{10}(n_\star / \Sigma_{\rm MGE})$")
-for (k, lab), col, mk in zip((("shape_lt18.5", r"$F814W<18.5$"), ("shape_19_21", "19--21")), C[1:], "os"):
-    s = res[k]
-    axs[1].errorbar(s["R_mid"], s["q_stars"], s["e_q"], color=col, marker=mk, ms=5, ls="none", label=f"stars {lab}")
-s = res["shape_lt18.5"]
-axs[1].plot(s["R_mid"], s["q_mge"], color="k", lw=2, label="MGE, same pixels")
+for (k, lab), col, mk, dx in zip((("shape_lt18.5", r"$F814W<18.5$"), ("shape_19_21", "19--21")), C[1:], "os", (0.98, 1.02)):
+    sh = res[k]
+    ok = np.array(sh["R_mid"]) >= 60  # inside ~60" the profile is too flat for the m = 2 estimator (e_q > 0.15)
+    axs[1].errorbar(np.array(sh["R_mid"])[ok] * dx, np.array(sh["q_stars"])[ok], np.array(sh["e_q"])[ok], color=col,
+                    marker=mk, ms=6, ls="none", label=f"stars {lab}")
+sh = res["shape_lt18.5"]
+ok = np.array(sh["R_mid"]) >= 60
+axs[1].plot(np.array(sh["R_mid"])[ok], np.array(sh["q_mge"])[ok], color="k", lw=2, label="MGE, same pixels")
 axs[1].set_xscale("log")
-axs[1].set_xticks([20, 50, 100, 200])
-axs[1].set_xticklabels(["20", "50", "100", "200"])
+axs[1].set_ylim(0.6, 1.1)
+axs[1].set_xticks([70, 100, 150, 200])
+axs[1].set_xticklabels(["70", "100", "150", "200"])
 axs[1].grid(ls="--", alpha=0.3)
 axs[1].set_xlabel(r"$R$ (arcsec)")
 axs[1].set_ylabel(r"$b/a$ (m = 2 moment)")

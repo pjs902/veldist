@@ -5,9 +5,21 @@ Code: `experiments/fitstat/imbh_diag/bright_tracer/` (= `$W/dr4std/imbh_diag/bri
 `make_bright_config.py` (DYNAMITE decoupling + verification), `resolve_bright.py` + `compare_bright.py` (20 frozen
 Grid v3 models), driver `run_bright_tracer.sh measure|prep|resolve|compare`. Figures: `21-figs/`.
 
-**Status: design and verification scripts written; node results pending (job `bt21_measure`).** The provenance and
-DYNAMITE-design sections below are established from code and files; every number marked "pending" comes from the
-node job and is filled in when it returns.
+Node jobs: `bt21_measure_n11` (first run: footprint bug, see Results 1), `bt21_measprep2_n11` (measure + prep),
+`bt21_resolve_11` (20 re-solves). Numbers: `bright_tracer/node_out/{bright_results,verify,compare_bright}.json`; bright
+MGEs `bright_tracer/node_out/mge/`.
+
+**Summary.** (1) Bright stars (F814W < 18.5) are complete to >= 95-99% wherever they can be checked and are 1.25-1.33x
+above the DYNAMITE MGE inside 100" (normalised at 200-350"). (2) Most of that excess is not a bright-star property: every
+magnitude group from F814W < 17 to 21-22 shows 1.1-1.4x, HST counts follow the JWST profile within ~4% inside 150", and
+all groups fall to ~0.9 of the MGE at 250-350". It is the shape of the MGE at 150-350", where it switches from JWST to
+completeness-corrected Gaia counts. (3) The genuine bright-vs-faint term is a few per cent (2-8% between 10-100" and
+100-150"), of the size the mass-segregation Jeans prediction gives. (4) DYNAMITE already separates tracer and potential
+(`mge_lum` vs `mge_pot`), verified byte-for-byte. (5) With the HST-fitted bright tracer on frozen Grid v3 potentials,
+every model gets worse (+70 to +227 kinchi2: HST +190 to +301, MUSE -74 to -116), and the IMBH contrast moves from -31.6 to
++21.0. The contrast is sensitive at the ~50 chi2 level to how the tracer is built at 100-350"; this frozen-potential test
+cannot say which tracer is right. Next step (below): refit the MGE at 150-350" from HST counts for both potential and
+tracer, then a tracer that carries only the segregation ratio.
 
 ## Question
 
@@ -67,7 +79,7 @@ work): add the cut18.5 pack to `PACKS` and a `--tracer {mge,bright18.5}` option 
 **Verification** (`make_bright_config.py`, for the best IMBH and no-IMBH models of the cut18.5 re-solve; asserts):
 `parameters_pot.in` byte-identical between `mge_lum = mge.ecsv` and `mge_lum = mge_bright18.5.ecsv`;
 `parameters_lum.in` differs and equals the bright MGE; enclosed potential mass identical; cumulative intrinsic tracer
-mass and per-aperture masses change as intended. Result: pending.
+mass and per-aperture masses change as intended. Result in Results 4.
 
 ## Tests and their predictions (stated before the results)
 
@@ -94,13 +106,143 @@ mass and per-aperture masses change as intended. Result: pending.
 
 ## Results
 
-Pending (node jobs below).
+Figures in \`21-figs/\` (fig21_2, fig21_3 and fig21_6 are being regenerated with the corrected panels described below;
+the numbers here come from the JSON files, the split numbers from \`plot_bright_tracer.py\`).
 
-## Not checked (so far)
+### 1. Density, completeness and the footprint
 
-- No artificial-star tests exist in the node workspace or the oMEGACat files used here; completeness of bright stars
-  is checked against Gaia DR3 and internally, not injected.
-- The bright MGE takes its shape (q per Gaussian) from the current MGE; test 3 of the measure job checks the bright
-  b/a against the MGE's over the same pixels, but no separate shape fit is made.
-- Beyond 300" the bright MGE follows the current MGE (Gaia G < 18 to 800", G < 20 beyond): the 0.73-0.78 vs
-  0.77-0.79 Msun difference there is ignored.
+- **Footprint.** The astrometric catalogue extends beyond the F814W photometry at R > ~250": the first run counted
+  that area as covered, so the F814W-limited ratio fell to zero beyond 350" and the 200-350" normalisation was biased.
+  The footprint is now built from stars with F814W (coverage 1.0 to 250", 0.72 at 250-300", 0.12 at 300-350"). This is
+  also the most likely cause of the "bright drop at 300-450" (0.41)" left unexplained in doc 20.
+- **Ratio to the MGE** (fig21_1a, F814W < 18.5, normalised at 200-350"): 1.40-1.52 at 4-20" (errors 0.06-0.16),
+  1.28-1.33 at 20-100", 1.25 at 100-125", 1.16 at 150-175", 1.05 at 200-250", 0.94 at 250-300", 0.90 at 300-350".
+  Limits 17.5, 18.0 and 19.0 agree with 18.5 within the errors outside 20" (fig21_1a).
+- **Completeness** (fig21_2): Gaia DR3 stars found in HST: G < 17 0.97-1.00 at 15-350", 17 < G < 18 0.95-0.99 at
+  90-350", 18 < G < 19 0.95-0.99 at 200-350" (0.83 +- 0.06 at 175-200", 36 stars). Stars with F606W < 19 that have
+  F814W: >= 0.96 at every radius inside 300". Luminosity-function shape N(18-18.5)/N(< 18), normalised: 0.89-0.99 at
+  20-150" (+-0.02-0.05), 0.76-0.87 at 13-25", noisy inside 10". No artificial-star tests exist in the workspace; inside
+  ~90" (where Gaia DR3 has no stars) completeness rests on the limit stability and the LF shape only.
+- **Gaia DR3 is not a usable reference inside ~200"**: it recovers 2-9% of the HST bright stars inside 100", 11-16% at
+  100-200", 23-47% at 200-350". The MGE between 200 and ~800" is built from Gaia G < 18 counts divided by a completeness
+  that is this small and steep (numdens rmin = 200", c >= 0.2).
+- **JWST** (fig21_1b): JWST / MGE (normalised at 50-120") is 0.96-1.06 inside 150", 0.93 at 200", 0.84 at 260-280",
+  0.70-0.80 at 300-500" (JWST azimuthal coverage there is ~10%, so PA-biased). HST / JWST (normalised at 100-150"):
+  F814W < 22 1.01-1.05 at 15-150"; F814W < 19 1.03-1.10 at 15-60".
+
+### 2. Why (a, b): most of the excess is common to all magnitudes
+
+| F814W group | <17 | 17.5-18 | 18-18.5 | 19-20 | 20-21 | 21-22 | 22-23 |
+|---|---|---|---|---|---|---|---|
+| ratio to MGE at 30-100" (norm. 200-350") | 1.27-1.40 | 1.28-1.43 | 1.24-1.28 | 1.17-1.22 | 1.15-1.18 | 1.10-1.16 | 0.83-0.90 |
+
+All groups except 22-23 (HST incomplete there) fall to 0.86-0.98 at 300-350" (fig21_3b). Relative to all F814W < 18.5
+stars, normalised at 100-150" (where every quantity has full coverage):
+
+| subset / all bright | 0-10" | 10-30" | 30-100" |
+|---|---|---|---|
+| F814W 21-22 | 0.89 +- 0.05 | 0.92 +- 0.02 | 0.986 +- 0.007 |
+| F814W 20-21 | 0.90 +- 0.06 | 0.94 +- 0.02 | 0.986 +- 0.007 |
+| F814W 19-20 | 0.97 +- 0.06 | 0.96 +- 0.02 | 0.974 +- 0.008 |
+| blue half of the CMD ridge | 1.01 +- 0.08 | 0.99 +- 0.03 | 1.012 +- 0.010 |
+| red half | 1.09 +- 0.09 | 1.12 +- 0.04 | 1.090 +- 0.011 |
+| QFIT/o clean (worst ~20-30% removed) | 1.01 +- 0.07 | 0.96 +- 0.03 | 1.034 +- 0.009 |
+
+- **The bright-vs-faint difference is small**: 1.5-3% at 30-100" and 4-8% at 10-30" relative to 100-150" (fig21_3a).
+- **Mass-segregation prediction** (fig21_4): isotropic two-tracer Jeans with the measured k = sigma_all/sigma_bright =
+  1.025 (mean of 20-300"; 1.00-1.03 per annulus) gives a projected bright/MGE ratio of 1.12 at the centre, 1.11 at 36",
+  1.08 at 96", 1.01 at 251" (normalised 200-350"); k = 1.04 gives 1.21/1.18/1.14. Between 36" and 96" the prediction is
+  +2.5%, of the size measured against 19-22 stars (+1.5-3%). The prediction does not reach the 1.3 against the MGE:
+  segregation accounts for about a third of the log-excess against the MGE, and the measured bright-vs-faint term is of
+  the predicted size. (Prediction 2 partly confirmed: right size for the bright/faint term, not for the MGE excess.)
+- **Selection** (prediction 3): the clean subset agrees with all stars to 3-4%; the no-PM-cut sample is identical to
+  < 1%. Colour is not neutral: the red half of the ridge is 9-12% more concentrated than the blue half inside 100". This
+  can be multiple populations or crowding blends (blends move stars redder); it is not separated here. Since the
+  kinematic sample contains both halves, the tracer must too. The HQ fraction of bright stars varies between 0.63 and
+  0.84 with radius, with a dip at 125-175": this is why the tracer is fitted to all detected stars.
+- **2D shape** (fig21_6): at 110-225" bright stars have b/a 0.90, 0.88, 0.75, 0.82, 0.79 (+-0.04 to 0.015) against the
+  MGE's 0.90, 0.88, 0.84, 0.87, 0.84 over the same pixels; 19-21 stars 0.92, 0.86, 0.84, 0.85, 0.82. Both magnitude
+  groups are flatter than the MGE at 160-225" by 0.03-0.09 (2-4 sigma): another MGE-construction offset common to all
+  magnitudes. PA offsets are within +-5 deg (errors 2-10 deg). Inside ~60" the m = 2 estimator is uninformative.
+
+### 3. Jeans consistency (c): prediction not confirmed
+
+Spherical isotropic Jeans in the potential of the best no-IMBH model (027_009), one free scale (fig21_5):
+
+| tracer | bright kinematics (11 annuli) | all-magnitude kinematics (12 annuli) |
+|---|---|---|
+| MGE | chi2 482, scale 0.976 | 1360, 1.011 |
+| bright MGE | 938, 1.015 | 2658, 1.051 |
+
+The IMBH model (022_002) gives 467/928 and 1314/2624. The bright tracer is worse with both dispersion profiles. Both
+fits are poor in absolute terms (isotropy, no rotation, potential tuned with the MGE tracer), so this is evidence
+against swapping only the tracer in a fixed potential, not against the bright tracer as such.
+
+### 4. DYNAMITE decoupling: verified
+
+\`make_bright_config.py\`, both models: \`parameters_pot.in\` byte-identical; \`parameters_lum.in\` equals the bright MGE;
+enclosed potential mass identical (max relative difference 0); intrinsic grids finite. Cumulative 3D tracer mass
+bright/base (radial shells): 1.81 inside ~1", 1.34 at ~50", 1.30 at ~130", 1.20 at ~250", 1.10 at ~350", 1.01 at ~700". Aperture masses (normalised)
+bright/base, median (min-max): MUSE 1.10 (0.89-1.28), HST 1.06 (0.87-1.31), Gaia 0.95 (0.89-0.96), RVS 0.95.
+Bright MGE (F814W < 18.5): 8 Gaussians, HST annulus chi2 43.7 for 22 annuli; pulls < 2 inside 200", +2.5 / -4.0 / -2.8
+at 200-350" where the HST counts fall below the outer constraint (bright = current MGE beyond 300"). F814W < 18.0 /
+19.0: chi2 28.2 / 41.6.
+
+### 5. Model level: 20 frozen Grid v3 models, cut18.5 pack
+
+| tracer | Delta kin (IMBH - no-IMBH) | HST | Gaia | MUSE | RVS | HST <10 | 10-30 | 30-100 | 100-300 | >300 | best IMBH / no-IMBH |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| MGE (doc 20) | -31.6 | -2.8 | -15.7 | -12.6 | -0.6 | -0.7 | +3.2 | +4.0 | -8.7 | -0.6 | 022_002 / 027_009 |
+| bright MGE | **+21.0** | +8.6 | +5.6 | +5.5 | +1.4 | -2.5 | -0.2 | -3.8 | +14.8 | +0.3 | 027_005 / 026_008 |
+
+- Every model is worse with the bright tracer: total kinchi2 +70 to +227 (HST +190 to +301, Gaia -2 to -8, MUSE -74 to
+  -116). MUSE (bright, central) prefers the bright tracer; HST strongly prefers the MGE tracer in these potentials.
+- The IMBH contrast moves by +52.6, mostly in the HST 100-300" shell (+23.5) and in Gaia and MUSE (+21, +18). The best
+  pair changes. 100-300" is where the two tracers differ most in shape (1.25 -> 0.9) and where the MGE is least secure.
+- Prediction 5 failed: the bright tracer does not lower the HST chi2, and the contrast change (+53) is not small. The
+  potentials (ml, sBH mass and scale) were tuned with the MGE tracer; with orbits and potential frozen the solver must
+  reproduce the HST kinematics with a tracer that is ~30% more concentrated, which the Jeans test (3) shows those
+  potentials do not support. A tracer comparison needs re-fitted potentials.
+
+## Interpretation and next step
+
+The tracer question has two parts with different answers:
+1. **MGE construction at 150-350" (dominant, ~25%).** The excess is the same for all magnitudes and is a mismatch
+   between HST star counts (complete to >= 95% where testable) and an MGE built from JWST inside 150" and
+   completeness-corrected Gaia DR3/DR4 counts (completeness 0.1-0.5 there) beyond 200". If the HST counts are right, the
+   MGE is too extended at 150-350" for every population, i.e. for the potential as well as the tracer.
+2. **Mass segregation (real, a few per cent).** Bright stars are 1.5-8% more concentrated than F814W 19-22 stars
+   between 10" and 150", consistent with the measured partial equipartition.
+
+Swapping in a bright MGE fitted to HST counts mixes both, keeps the old potential and fails in the frozen-model test.
+The principled next step, in order (not launched):
+
+**Step A: refit the number-density MGE with HST counts at 20-280" for both mge_pot and mge_lum.** Add the HST F814W < 20
+annulus counts on the F814W footprint (this file's machinery; complete per section 1, and HST < 22 follows JWST within
+4% inside 150") as a radial dataset in \`numdens/mge/scripts/run_final.py\`, replacing JWST beyond 100" and the Gaia
+sector points inside 280"; keep Gaia beyond 300" with the level tied in the 200-280" overlap; refit the shape with the
+HST b/a at 110-225" from section 2. Cost: the numdens refit is CPU-minutes to an hour on one node core set (24 starts;
+not timed here) plus ~1 day of work and a user decision (the MGE is a frozen Paper 1 product). Verification: HST counts
+within errors at 20-280", Gaia unchanged beyond 300", L(< R) change reported.
+
+**Step B: tracer = refit MGE x segregation ratio S(R).** mge_lum = MGE_A x S(R) with S from the measured bright/(19-22)
+ratio or from the Jeans prediction with k = 1.025 (1.00-1.12, smooth), refitted as an MGE with the same q set;
+mge_pot = MGE_A. This carries only the population difference, through the already-verified \`mge_lum\` route.
+
+**Test.** A changes the potential, so the 20 models need new orbit libraries: 20 x ~6.5 core-h (Grid v3 cost) = ~130
+core-h, ~2 h on 64 cores; re-solves with tracer A and tracer B on those libraries are ~150 s each (3 x 16 threads, ~75
+GB, ~30 min for both). Because ml and the sBH parameters were tuned with the old MGE, the 20 parameter sets are only a
+first look; the decision needs the Grid v5 run (a few hundred models) on MGE_A with tracer B as the bright-pack
+variant. Before A, a cheaper check of whether the 150-350" mismatch is in the MGE: compare the HST bright counts with
+the DR4 (not DR3) member density at 200-350", where DR4's crowded-field gain is largest (numdens diag: DR4/VB21 ratio
+3-100 inside 200"); this needs only the members parquet and a reader with pyarrow (absent from ENV_mkl).
+
+## Not checked
+
+- No artificial-star tests: completeness inside ~90" rests on magnitude-limit stability and the LF shape.
+- Whether the HST counts at 250-350" are depressed by the mosaic edge (coverage 0.72 and 0.12); they are excluded from
+  the proposed refit range for that reason.
+- The red/blue concentration difference (multiple populations vs blends).
+- Jeans tests are isotropic and spherical, in potentials tuned with the MGE tracer.
+- The JWST filter of the "mag < 22" cut and its completeness correction (collaborator).
+- Re-solves keep potentials and orbit libraries frozen; no re-optimisation of ml or the dark components.
