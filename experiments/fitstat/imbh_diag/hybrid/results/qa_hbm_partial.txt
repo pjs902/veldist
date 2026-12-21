@@ -1,0 +1,14 @@
+# partial (8/16), read 2026-12-21T16:04:29.643Z; Haeberle stars as confirmed members (f_infl=f_cat=0, C_s=0)
+fin0 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
+fin0p5 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
+fin1 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
+fin2 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A']
+fam     M_BH run                             S_hyb       dS   chi2bulk     -2lnLc  -2lnLc@w0 T2 kinchi2     gap  it exp>60 obs>60 exp>70 obs>70
+fin0   15000 haeberle_member_fbadmodel    66856.61      nan   10876.07   55980.55   56005.68   10903.25   0.058  30   8.02     34   0.36     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 37.93, 'D': 43.65, 'B': 39.04, 'E': 36.76, 'G': 36.05, 'A': 45.46, 'C': 41.99}
+fin0   30000 haeberle_member_fbadmodel    66993.46      nan   10994.01   55999.44   56024.68   11022.63   0.084  30  23.08     34   2.80     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 35.57, 'D': 39.97, 'B': 35.86, 'E': 34.27, 'G': 33.72, 'A': 42.41, 'C': 37.98}
+fin0   45000 haeberle_member_fbadmodel    67456.48      nan   11368.05   56088.43   56121.31   11413.81   0.075  30  47.13     34   8.55     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 34.05, 'D': 37.46, 'B': 34.16, 'E': 32.83, 'G': 32.6, 'A': 40.38, 'C': 35.68}
+fin1   30000 haeberle_member_fbadmodel    67483.49      nan   11388.79   56094.70   56131.82   11436.24   0.055  30  44.10     34   6.26     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 34.1, 'D': 38.39, 'B': 34.45, 'E': 33.07, 'G': 32.74, 'A': 42.2, 'C': 36.51}
