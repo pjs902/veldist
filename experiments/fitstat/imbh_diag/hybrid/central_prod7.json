@@ -1,0 +1,22 @@
+{
+ "layout": "prod7",
+ "K": 23,
+ "h": 7.2006,
+ "n_candidates": 2105,
+ "n_selected": 2098,
+ "n_haeberle": 7,
+ "haeberle_selected": "",
+ "stars_per_ap": {
+  "4": 311,
+  "9": 347,
+  "24": 260,
+  "30": 340,
+  "67": 277,
+  "199": 326,
+  "254": 237
+ },
+ "n_field_total": 3.3817934894194526,
+ "speed_gt60_selected": 5,
+ "off_grid": 2,
+ "kernel_nnz_median": 15.0
+}
