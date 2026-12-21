@@ -5,8 +5,8 @@
   (b) refit pot + segregation tracer: weight-only re-solve on the SAME refit orbit libraries with
       stars.mge_lum = mge_refit_seg.ecsv (tracer files recomputed, as resolve_bright.py), then decompose ->
       results/d3_seg/<grid_v3 key>.json.
-Records follow the resolve_t3 format, so compare_bright.py reads them. --part/--nparts split the 20 models.
-Usage (node, run_bright_tracer.sh d3post): python d3_post.py --part k --nparts 3
+Records follow the resolve_t3 format, so compare_bright.py reads them. --part = the d3/part<k> tree.
+Usage (node, run_bright_tracer.sh d3post): python d3_post.py --part k   (one process per tree)
 """
 from __future__ import annotations
 
@@ -32,15 +32,14 @@ SEG = "mge_refit_seg.ecsv"
 PARAMS = RT.PARAMS
 
 
-def models():
-    out = []
-    for part in sorted((HERE / "d3").glob("part*")):
-        t = Table.read(part / "NGC5139_output/all_models.ecsv")
-        recs = json.loads((part / "rows.json").read_text())
-        assert len(t) == len(recs)
-        for i, rec in enumerate(recs):
-            out.append((part, i, rec, t[i]))
-    return out
+def models(k: int):
+    part = HERE / "d3" / f"part{k}"
+    t = Table.read(part / "NGC5139_output/all_models.ecsv")
+    recs = json.loads((part / "rows.json").read_text())
+    assert len(t) == len(recs)
+    for i, rec in enumerate(recs):
+        assert np.isclose(float(t["m-bh"][i]), rec["params"]["m-bh"]) and np.isclose(float(t["ml"][i]), rec["params"]["ml"])
+    return [(part, i, rec, t[i]) for i, rec in enumerate(recs)]
 
 
 def seg_input(part: Path) -> Path:
@@ -109,8 +108,7 @@ def record(rec, row, variant, dec, solved):
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", type=int, default=0)
-    ap.add_argument("--nparts", type=int, default=1)
+    ap.add_argument("--part", type=int, required=True)
     a = ap.parse_args()
     if os.environ.get("DYNAMITE_PM_FLOAT32") != "1" or os.environ.get("OMP_PROC_BIND", "").lower() != "false":
         sys.exit("set DYNAMITE_PM_FLOAT32=1 and OMP_PROC_BIND=false (Grid v3 stack)")
@@ -118,7 +116,7 @@ def main() -> None:
         sys.path.insert(0, p)
     import dynamite as dyn
 
-    todo = models()[a.part :: a.nparts]
+    todo = models(a.part)
     for part, i, rec, row in todo:
         assert bool(row["all_done"]), f"{part} row {i} not solved: run the D3 drivers first"
         key = rec["grid_v3_directory"].rstrip("/").replace("/", "_")
@@ -136,7 +134,7 @@ def main() -> None:
             fb.write_text(json.dumps(record(rec, row, "d3_seg", dec, json.loads((cp.parent / "solved.json").read_text())),
                                      indent=1, default=float))
             print(f"[d3_seg] {key} m_bh={row['m-bh']:.0f} kin={dec['recon_kinchi2']:.2f}", flush=True)
-    print(f"D3 post part {a.part}/{a.nparts} COMPLETE", flush=True)
+    print(f"D3 post part {a.part} COMPLETE", flush=True)
 
 
 if __name__ == "__main__":

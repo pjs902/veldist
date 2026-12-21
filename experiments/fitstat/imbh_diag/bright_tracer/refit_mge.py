@@ -2,31 +2,34 @@
 """Doc 21, test D2: refit the omega Cen number-density MGE with HST star counts at 20-300" (used for BOTH mge_pot and
 mge_lum), and a segregation tracer (mge_lum only) = refit x the measured bright/all ratio.
 
-Why (D1, gaia_dr4_check.json): the current MGE reproduces DR4 G < 18 member counts divided by the numdens completeness
-curve c_s(R), and inside the HST footprint that corrected DR4 profile rises against the HST bright counts by 1.25x from
-175" to 337" (normalised 150-200"): c_s (1.0 -> 0.60 over 224 -> 355") falls faster than the measured DR4 detection
-fraction of HST stars (0.85 -> 0.76).
+Why: the HST F814W < 22 counts and the current MGE differ in shape (HST / MGE 1.13 inside 100", 0.9 at 300-350";
+doc 21 section 1). The refit takes the HST shape at 20-300". It does NOT assume a cause: the D1 verdict (DR4 completeness
+curve too steep) is pending, so the default uses the numdens c_s as it is. --kcorr d1 adds the D1-based correction as a
+bracket only (outputs with suffix _kd1).
 
 Data (units: HST F814W < 22 counts):
   JWST   R < 20"   completeness-corrected profile (numdens), scaled to HST at 20-60" (HST < 22 follows JWST within 4%);
   HST    20-300"   oMEGACat F814W < 22, PM members, F814W footprint (measure_bright_density machinery); Poisson + 1%;
-  Gaia   350-1500" DR4 G < 18 sum P / (c_s x k), k(R) = the D1 corr/HST ratio at 225-350" (k = 1 at <= 225"), decaying
-                   log-linearly from k(337") to 1 at 900"; scaled to HST at 200-300" through the current MGE; Poisson + 3%;
+  Gaia   350-1500" DR4 G < 18 sum P / (c_s x k), k = 1 (default) or, with --kcorr d1, the D1 corr/HST ratio at
+                   225-350" decaying log-linearly from k(337") to 1 at 900"; scaled to HST at 200-300" through the current MGE; Poisson + 3%;
   outer  1500-5000" the current MGE (Gaia G < 20 / S8, unchanged), scaled at 1200-1500"; 5%.
 Fit: NNLS amplitudes of the candidate Gaussians (current 14 sigma/q + 6 added, as the bright MGE); total luminosity
-set equal to the current MGE (so the frozen Grid v3 ml values mean the same total stellar mass).
+set equal to the current MGE. The refit is more concentrated, so at fixed ml the inner mass rises (v1: +11-24% inside
+200") and every frozen model would be too hot whatever the tracer; ml_rescale therefore gives one factor per frozen
+model that keeps its isotropic-Jeans dispersion profile (weights: F814W < 18.5 annuli errors) as close as possible.
 Segregation tracer: F814W < 18.5 counts at 0-350" + (scale x refit) beyond 300" (measure_bright_density.fit_bright_mge
 with the refit as reference); S(R) = tracer / refit is reported.
-Outputs (HERE): mge/mge_refit.ecsv, mge/mge_refit_seg.ecsv, refit_results.json.
+Outputs (HERE): mge/mge_refit.ecsv, mge/mge_refit_seg.ecsv, refit_results.json (or *_kd1).
 Run: run_bright_tracer.sh refit (ENV_mkl, PYTHONPATH as measure; 1 core, < 12 GB, a few minutes).
 """
 from __future__ import annotations
 
+import argparse
 import json
 
 import numpy as np
 from astropy.table import Table
-from scipy.optimize import nnls
+from scipy.optimize import minimize_scalar, nnls
 
 import measure_bright_density as MB
 
@@ -60,7 +63,32 @@ def k_correction(R, d1):
     return k
 
 
+def ml_rescale(lum_cur, lum_new):
+    """Per frozen model: factor f on ml minimising sum ((sigma_new(f) - sigma_cur) / e)^2, isotropic Jeans."""
+    kin = json.loads((HERE / "bright_results.json").read_text())["kin"]["lt18.5"]
+    R = np.array([k["R_med"] for k in kin]) * MB.A2PC
+    e = np.array([k["e_sigma_iso"] for k in kin])
+    snap = Table.read(MB.T3.HERE / "grid_v3_selected_rows.ecsv")
+    out = {}
+    for row in snap:
+        ml, m_cur = float(row["ml"]), MB.potential_mass(row, lum_cur)
+        s_cur = MB.sigma_p(lum_cur, m_cur, R)
+        star = ml * MB.m_within(*lum_new, MB.RR)
+        a2 = MB.sigma_p(lum_new, star, R) ** 2  # sigma^2 is linear in the mass
+        b2 = MB.sigma_p(lum_new, m_cur - ml * MB.m_within(*lum_cur, MB.RR), R) ** 2
+        cost = lambda f: float(np.sum(((np.sqrt(f * a2 + b2) - s_cur) / e) ** 2))  # noqa: E731, B023
+        f = float(minimize_scalar(cost, bounds=(0.5, 1.5), method="bounded").x)
+        assert 0.51 < f < 1.49, f"ml factor at its bound: {f}"
+        out[str(row["directory"]).strip()] = {"f": f, "ml_grid_v3": ml, "ml_new": f * ml, "chi2_f1": cost(1.0), "chi2_best": cost(f),
+                                              "sigma_ratio": (np.sqrt(f * a2 + b2) / s_cur).tolist()}
+    return {"R_arcsec": (R / MB.A2PC).tolist(), "models": out}
+
+
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--kcorr", choices=("none", "d1"), default="none")
+    kcorr = ap.parse_args().kcorr
+    tag_k = "" if kcorr == "none" else "_kd1"
     i_cur, s_cur, q_cur = MB.read_mge(MB.MGE_FILE)
     sig, q = MB.candidate_gaussians(s_cur, q_cur)
     nc = len(i_cur)
@@ -75,7 +103,7 @@ def main() -> None:
     n22 = MB.ann_counts(d["r"], base & (d["m814"] < HST_LIM))
     nb = MB.ann_counts(d["r"], base & (d["m814"] < SEG_LIM))
     m_cur = ai["B"][:, :nc] @ i_cur
-    res: dict = {"hst_lim": HST_LIM, "seg_lim": SEG_LIM}
+    res: dict = {"kcorr": kcorr, "hst_lim": HST_LIM, "seg_lim": SEG_LIM}
     # HST rows
     hu = (lo >= HST_RANGE[0]) & (hi <= HST_RANGE[1]) & (ai["area"] > 0)
     eh = np.sqrt(n22 + (0.01 * n22) ** 2)
@@ -96,7 +124,7 @@ def main() -> None:
     gl, gh = G_EDGES[:-1], G_EDGES[1:]
     gm = np.sqrt(gl * gh)
     S, mfull, cs = (np.array(d1[k], float) for k in ("full_sum_P_G18", "full_mge_integral", "full_c_s"))
-    kc = k_correction(gm, d1)
+    kc = k_correction(gm, d1) if kcorr == "d1" else np.ones_like(gm)
     C = S / (cs * kc)
     t2 = (gl >= 200) & (gh <= 300)
     h2 = (lo >= 200) & (hi <= 300)
@@ -126,17 +154,20 @@ def main() -> None:
     res["k_correction"] = {"R": gm.tolist(), "k": kc.tolist(), "c_s": cs.tolist()}
     l_cur = np.sum(2 * np.pi * i_cur * q_cur * s_cur**2)
     I_r = a * l_cur / np.sum(2 * np.pi * a * q * sig**2)
-    MB.write_mge(HERE / "mge" / "mge_refit.ecsv", I_r, sig, q,
+    MB.write_mge(HERE / "mge" / f"mge_refit{tag_k}.ecsv", I_r, sig, q,
                  "Refit number-density MGE (doc 21 D2): JWST < 20 arcsec, HST F814W < 22 counts 20-300 arcsec, Gaia DR4 "
-                 "G < 18 with corrected completeness 350-1500 arcsec, current MGE beyond. For mge_pot AND mge_lum.")
+                 f"G < 18 / c_s (kcorr={kcorr}) 350-1500 arcsec, current MGE beyond.", "Use as mge_pot AND mge_lum.")
+    # DYNAMITE takes the viewing angles from the flattest mge_pot Gaussian: it must survive the NNLS (write_mge drops I ~ 0)
+    q_kept = q[I_r > 1e-6 * I_r.max()].min()
+    assert np.isclose(q_kept, q_cur.min()), f"flattest Gaussian lost ({q_kept} vs {q_cur.min()}): viewing angles would change"
     # segregation tracer relative to the refit
     m_ref = ai["B"] @ I_r
     w = (lo >= 150) & (hi <= 250)
     cnorm = float(nb[w].sum() / m_ref[w].sum())
     I_s, diag = MB.fit_bright_mge(nb, ai, I_r, sig, q, cnorm)
-    MB.write_mge(HERE / "mge" / "mge_refit_seg.ecsv", I_s, sig, q,
+    MB.write_mge(HERE / "mge" / f"mge_refit_seg{tag_k}.ecsv", I_s, sig, q,
                  f"Segregation tracer (doc 21 D2): F814W < {SEG_LIM:g} counts inside 350 arcsec, refit MGE shape beyond 300 "
-                 "arcsec. For mge_lum only, with mge_pot = mge_refit.ecsv.")
+                 "arcsec.", f"Use as mge_lum only, with mge_pot = mge_refit{tag_k}.ecsv.")
     res["seg_fit"] = {k: v for k, v in diag.items() if k not in ("pull",)}
     res["seg_fit"]["pull"] = diag["pull"]
     # comparisons
@@ -151,15 +182,17 @@ def main() -> None:
     lc, lr = MB.sph(i_cur, s_cur, q_cur), MB.sph(I_r, sig, q)
     res["M3d_ratio_refit_over_current"] = {"r_arcsec": rr.tolist(),
                                           "ratio": (MB.m_within(*lr, rr * MB.A2PC) / MB.m_within(*lc, rr * MB.A2PC)).tolist()}
+    res["ml_rescale"] = ml_rescale(lc, lr)
     with np.errstate(invalid="ignore", divide="ignore"):
         res["hst_data_over_refit"] = (n22 / m_ref / (n22[w].sum() / m_ref[w].sum())).tolist()
         res["hst_data_over_current"] = (n22 / m_cur / (n22[w].sum() / m_cur[w].sum())).tolist()
         res["bright_data_over_refit"] = (nb / m_ref / cnorm).tolist()
     res["redges"] = E.tolist()
     res["total_L_check"] = float(np.sum(2 * np.pi * I_r * q * sig**2) / l_cur)
-    (HERE / "refit_results.json").write_text(json.dumps(res, indent=1, default=float))
+    (HERE / f"refit_results{tag_k}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res["fit"]), "\nscales", res["scales"], "\nM3d ratio", np.round(res["M3d_ratio_refit_over_current"]["ratio"], 3),
-          "\n=== REFIT_MGE COMPLETE ===", flush=True)
+          "\nml factors", [round(m["f"], 3) for m in res["ml_rescale"]["models"].values()],
+          f"\n=== REFIT_MGE COMPLETE (kcorr={kcorr}) ===", flush=True)
 
 
 if __name__ == "__main__":

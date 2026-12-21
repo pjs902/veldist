@@ -12,10 +12,19 @@ import time
 from pathlib import Path
 
 import numpy as np
+from astropy.table import Table
 
 HERE = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/bright_tracer")
 BOOK = {"orblib_done": False, "weights_done": False, "all_done": False, "chi2": np.nan, "kinchi2": np.nan,
         "kinmapchi2": np.nan, "directory": "", "time_modified": "", "which_iter": 0}
+
+
+def check_potential(out: Path, part: Path, directory: str) -> None:
+    """The file the orbit integrator read must start with the refit Gaussians (I printed to 0.01, sigma to 1e-5)."""
+    ref = Table.read(part / "input/mge_refit.ecsv")
+    f = out / "models" / directory.strip().split("/")[0] / "infil/parameters_pot.in"
+    got = np.array([ln.split()[:2] for ln in f.read_text().splitlines()[1 : len(ref) + 1]], float)
+    assert np.allclose(got[:, 0], ref["I"], atol=0.006) and np.allclose(got[:, 1], ref["sigma"], atol=1e-4), f"{f}: not the refit MGE"
 
 
 class _NoOpGen:
@@ -61,6 +70,9 @@ def main(k: int, check: bool) -> None:
         print(f"  {rec['grid_v3_directory']} mbh={r['m-bh']:8.0f} kinchi2={r['kinchi2']:10.2f} all_done={r['all_done']} {r['directory']}")
     if not bool(np.all(np.asarray(t["all_done"], bool))):
         sys.exit(2)
+    for r in t:
+        check_potential(out, part, str(r["directory"]))
+    print(f"part{k}: potential files hold the refit MGE\n=== D3 PART{k} COMPLETE ===", flush=True)
 
 
 if __name__ == "__main__":

@@ -499,14 +499,14 @@ def fit_bright_mge(n_ann, ai, i_cur, sig, q, cnorm):
                  "ratio_norm_200_350": float(np.mean(ratio[(rc >= 200) & (rc <= 350)]))}
 
 
-def write_mge(path, I, sig, q, note):  # noqa: E741
+def write_mge(path, I, sig, q, note, usage="Use as stars.mge_lum only; mge_pot stays mge.ecsv (potential unchanged)."):  # noqa: E741
     keep = I > 1e-6 * I.max()
     t = Table([I[keep], sig[keep], q[keep], np.zeros(keep.sum())], names=("I", "sigma", "q", "PA_twist"))
     t["I"].unit, t["sigma"].unit = "solLum / pc2", "arcsec"
     t.meta["comments"] = [note, f"Built by bright_tracer/measure_bright_density.py from {MGE_FILE.name}: same sigma/q "
                           "set plus added Gaussians; I in the same units, total luminosity equal to the current MGE "
                           "(DYNAMITE normalises mge_lum masses, so only the shape matters).",
-                          "Use as stars.mge_lum only; mge_pot stays mge.ecsv (potential unchanged)."]
+                          usage]
     order = np.argsort(t["sigma"])
     t[order].write(path, format="ascii.ecsv", overwrite=True)
 

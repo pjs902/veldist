@@ -45,10 +45,10 @@ prep|resolve)
   exit $FAIL
   ;;
 refit)
-  /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/popdyn-omegaCen/.venv/bin/python -u gaia_dr4_check.py
   export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$D/t3_pack_nomember:$D/core_tail:$D/hybrid:$D/equipartition"
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-  "$PY" -u -W ignore refit_mge.py
+  "$PY" -u -W ignore refit_mge.py              # needs gaia_dr4_check.json (member counts, c_s) and bright_results.json
+  "$PY" -u -W ignore refit_mge.py --kcorr d1   # bracket only
   echo "=== RUN_BRIGHT_TRACER REFIT COMPLETE ==="
   ;;
 d3setup|d3|d3post)
@@ -60,12 +60,12 @@ d3setup|d3|d3post)
   unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME DYNAMITE_QGRID_LIGHT_ONLY || true
   case "$1" in
   d3setup) "$PY" -u -W ignore d3_setup.py --cores 44 ;;
-  d3) "$PY" -u -W ignore d3_driver.py "${2:?part index 0-3}" > "d3/driver_part${2}.log" 2>&1; rc=$?; tail -n 8 "d3/driver_part${2}.log"; exit $rc ;;
+  d3) "$PY" -u -W ignore d3_driver.py "${2:?part index 0-3}" > "d3/driver_part${2}.log" 2>&1 && rc=0 || rc=$?; tail -n 8 "d3/driver_part${2}.log"; exit $rc ;;
   d3post)
-    export OMP_NUM_THREADS=16
+    export OMP_NUM_THREADS=12 MKL_NUM_THREADS=12
     PIDS=()
-    for k in 0 1 2; do
-      nice -n 19 "$PY" -u -W ignore d3_post.py --part $k --nparts 3 > logs_d3post_$k.log 2>&1 &
+    for k in 0 1 2 3; do  # one process per d3/part tree: no two processes share an output dir
+      nice -n 19 "$PY" -u -W ignore d3_post.py --part $k > logs_d3post_$k.log 2>&1 &
       PIDS+=($!)
     done
     FAIL=0; for p in "${PIDS[@]}"; do wait $p || FAIL=1; done

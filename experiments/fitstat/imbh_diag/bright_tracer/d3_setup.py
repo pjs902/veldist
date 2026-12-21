@@ -3,8 +3,10 @@
 (mge_pot = mge_lum = mge_refit.ecsv), cut18.5 HST pack, split into NPARTS output trees of 5 models (one job each).
 
 Everything else is the Grid v3 config (config_draft.yaml): dprkn8, nE/nI2/nI3, mf_wseqp, pearson_kl_mrad 0.5,
-shell_plus_outer_polar, qgrid_light_only true, reuse_orblib_across_ml false. Rows copy all Grid v3 parameters of the
-model (m-bh, sBH mscale/rscale, q, p, u, ml): only the MGE differs, and its total luminosity equals the current MGE's.
+shell_plus_outer_polar, qgrid_light_only true, reuse_orblib_across_ml false. Rows copy the Grid v3 parameters of
+the model (m-bh, sBH mscale/rscale, q, p, u); the MGE differs and ml is multiplied by the per-model factor of
+refit_results.json (ml_rescale), which keeps the Jeans dispersion profile: with ml frozen the refit's higher inner mass
+would make every model too hot, whatever the tracer.
 Writes d3/part<k>/config.yaml, d3/part<k>/input -> symlinks, d3/part<k>/rows.json (Grid v3 directory per row) and
 d3/verify.json (DYNAMITE reads the refit as mge_pot and mge_lum; sBH and BH components unchanged).
 Usage (node, ENV_mkl): python d3_setup.py [--cores 44]
@@ -41,6 +43,9 @@ def main() -> None:
     noimbh = [i for i in order if float(snap["m-bh"][i]) <= 1e3][:10]
     sel = imbh + noimbh  # same 20 as resolve_t3.select_models(10)
     assert len(sel) == 20
+    mlr = json.loads((HERE / "refit_results.json").read_text())
+    assert mlr["kcorr"] == "none"
+    mlr = mlr["ml_rescale"]["models"]
     verify = {}
     for k in range(NPARTS):
         part = HERE / "d3" / f"part{k}"
@@ -57,6 +62,7 @@ def main() -> None:
         st["mge_pot"] = st["mge_lum"] = REFIT.name
         c["io_settings"]["input_directory"] = str(inp) + "/"
         c["io_settings"]["output_directory"] = str(out) + "/"
+        c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.0  # rescaled ml may fall below the grid's 2.1
         mp = c["multiprocessing_settings"]
         mp["total_cores"] = mp["orblib_workers"] = a.cores
         mp["ncpus"], mp["ncpus_weights"] = 4, 2
@@ -68,6 +74,10 @@ def main() -> None:
             recs.append({"grid_v3_directory": str(snap["directory"][i]).strip(), "grid_v3_row": int(snap["grid_v3_row"][i]),
                          "params": {cn: float(snap[cn][i]) for cn in snap.colnames
                                     if cn not in ("directory", "time_modified", "grid_v3_row") and snap[cn].dtype.kind in "fiub"}})
+        for r in recs:
+            m = mlr[r["grid_v3_directory"]]
+            assert np.isclose(m["ml_grid_v3"], r["params"]["ml"])
+            r["ml_grid_v3"], r["params"]["ml"] = m["ml_grid_v3"], m["ml_new"]
         (part / "rows.json").write_text(json.dumps(recs, indent=1))
         verify[f"part{k}"] = [r["grid_v3_directory"] for r in recs]
     # DYNAMITE-level check on part0: the refit is what mge_pot and mge_lum hold

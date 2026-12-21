@@ -259,22 +259,42 @@ the F814W footprint):
 | raw sum P / N_HST | 1.14 | 1.21 | 1.21 | 1.16 | 1.12 | 1.04 | 1.00 | 0.94 | 0.90 |
 | DR4 detection fraction of HST stars | 0.87 | 0.86 | 0.85 | 0.82 | 0.81 | 0.79 | 0.78 | 0.77 | 0.76 |
 
-- Met: the completeness-corrected DR4 profile, which the MGE reproduces (corrected DR4 / MGE on full annuli =
-  1.00-1.07 at 200-1200", normalised 700-900"), rises against the HST bright counts by 1.25 from 175" to 337", in the
-  predicted range. c_s falls by 40% over 224-355" while the measured DR4 detection fraction falls by 10%.
-- Not met: the direct detection fraction does not rise outward; it falls slowly (0.87 -> 0.76; G < 19: flat
-  0.87-0.90). Unexplained; it does not change the conclusion, since the corrected profile is what enters the MGE.
-- The mosaic-edge alternative is not supported: raw DR4 / HST falls at 250-350" (HST relatively high), not rises.
-- So the MGE's 150-350" excess is (at least mostly) the numdens DR4 completeness curve. Beyond 350" there is no HST
-  check; c_s stays at 0.60-0.71 to 560", so the MGE is probably too high there as well.
+**Verdict: PENDING (audit, 2026-12-21).** The table is measured; an earlier version of this section read it as an error
+in the numdens completeness curve c_s. That reading is withdrawn until the matching is checked, because the numbers are
+not mutually consistent:
+- The direct detection fraction at G < 18 is lower than at G < 19 (0.76-0.87 against 0.87-0.90) and falls outward.
+  Crowding losses go the other way in both magnitude and radius. This part of the prediction failed.
+- sum P / N_HST is 1.08-1.21 at 50-250" although only 81-87% of the HST stars there have a DR4 match, so about a
+  quarter of the DR4 weight has no counterpart in the HST sample. Candidates, none tested: the 0.2" radius with one bulk
+  offset, the single G - F814W = 0.673 (red giants differ from the turn-off), the 0.75 mag tolerance, and HST losses at
+  the bright end (F814W < 17.33).
+- What the comparison does show: (sum P / c_s) / N_HST rises by 1.25 from 175" to 337" (the last annulus has 79 HST
+  stars, +-16%; 1.20 +- 0.06 at 300-325"), and the current MGE follows sum P / c_s (0.95-1.07 at 200-1200", normalised
+  700-900"). Either c_s or the bright HST counts could cause the rise.
+- NaN positions (the invalid-cast warnings at lines 63-64) are now excluded explicitly; the rerun
+  (`bt21_refit_n11`) gives the same G < 18 and G < 19 ratios to the printed three decimals.
+- Independent of D1: the F814W < 22 counts, dominated by fainter stars, also differ from the MGE in shape (HST / MGE
+  1.13 inside 100", 0.91 at 250-300", 0.87 at 300-350", normalised 150-250"). That is the reason for D2; its cause is open.
 
-**D2 design (fixed after D1)** (\`refit_mge.py\`): NNLS refit of the same candidate Gaussians (current sigma/q set + 6)
-to JWST inside 20" (scaled to HST at 20-60"), HST F814W < 22 counts at 20-300" (Poisson + 1%), DR4 G < 18 member counts
-at 350-1500" with completeness c_s x k(R) (k = the D1 ratio at 225-350", decaying log-linearly to 1 at 900"; an
-assumption beyond 350"), and the current MGE beyond 1500" (5%). Total luminosity equal to the current MGE, so the frozen
-ml values mean the same total stellar mass. The shape (q per Gaussian) is not refitted. Segregation tracer: the
-F814W < 18.5 counts inside 350" with the refit's shape beyond 300" (mge_lum only). Population caveat as for the current
-MGE: inner (JWST / HST < 22) is faint-inclusive, outer (Gaia G < 18) is bright.
+**D2 design (revised after the audit; does not use the D1 match)** (`refit_mge.py`): NNLS refit of the same candidate
+Gaussians (current sigma/q set + 6) to JWST inside 20" (scaled to HST at 20-60"), HST F814W < 22 counts at 20-300"
+(Poisson + 1%), DR4 G < 18 member counts / c_s at 350-1500" with the numdens c_s unchanged (3%), and the current MGE
+beyond 1500" (5%). The Gaia level is tied to HST at 200-300", so an error in c_s there still enters through the
+junction. `--kcorr d1` also divides by the D1-based k(R) and is kept as a bracket only. Total luminosity equals the
+current MGE's; the shape (q per Gaussian) is not refitted. Segregation tracer: the F814W < 18.5 counts inside 350" with
+the refit's shape beyond 300" (mge_lum only). Population caveat as for the current MGE: inner (JWST / HST < 22) is
+faint-inclusive, outer (Gaia G < 18) is bright.
+
+**D2 first run (superseded: it used the D1 k(R); job `bt21_refit_n11`)**: chi2/N = 10.9/13 HST, 20.5/10 JWST, 4.3/7 Gaia;
+segregation tracer 28.6/22. Enclosed 3D mass refit / current at equal total luminosity: 1.11 at 1-5", 1.15 at 20", 1.24
+at 100", 1.21 at 200", 1.13 at 300", 1.02 at 500", 0.99 at 1000". The JWST part (R < 20") is the worst fit. The revised
+run has not been made.
+
+**D3 change before any D3 result:** with ml frozen, 11-24% more mass inside 200" would make every model too hot whatever
+the tracer, and criterion 3 would fail for a trivial reason. Each model's ml is therefore multiplied by one factor that
+keeps its isotropic-Jeans dispersion profile closest to the current one (`ml_rescale` in `refit_results.json`, with the
+residual chi2 before and after). m-bh, sBH and shape parameters stay as in Grid v3. The factor is an isotropic,
+spherical estimate, not a fit to the data, so a moderate loss in (a) can still come from ml.
 
 **D3 design** (\`d3_setup.py\`, \`d3_driver.py\`, \`d3_post.py\`): the 20 Grid v3 parameter sets with mge_pot = mge_lum =
 refit, cut18.5 pack, in 4 output trees of 5 models (one job of 44 cores each; production stack, new orbit libraries).
@@ -282,7 +302,8 @@ Then (a) decomposition of those solves and (b) weight-only re-solves on the same
 tracer.
 
 **What would favour adopting the refit for Grid v5** (written before any result):
-1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts.
+1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts. (Open: verdict
+   pending, see above.)
 2. The refit reproduces the HST counts at 20-280" (chi2/N <~ 2) and the corrected Gaia counts beyond 300", with the
    total luminosity within a few per cent of the current MGE.
 3. On the 20 parameter sets with refit libraries, (a) is not worse than the current MGE in total kinchi2 for most
