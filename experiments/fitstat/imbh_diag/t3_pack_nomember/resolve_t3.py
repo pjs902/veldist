@@ -8,7 +8,7 @@ io_settings.input_directory changed to the variant's pack, and DYNAMITE re-solve
 decomposed per dataset and radial shell with the Grid v3 audit contractor (decomp_test1.py, frozen copy here),
 which also asserts that its reconstructed kinchi2 equals the solver's to < 0.05.
 
-Variants: quality | prod_fast (packs from build_t3_pack.py), prod (control: production pack, must reproduce the
+Variants: quality | prod_fast | bright18 | bright18_quality (packs from build_t3_pack.py), prod (control: production pack, must reproduce the
 Grid v3 table), orig (no solve: decompose the original Grid v3 weights, the baseline for comparison).
 Models: top --n IMBH (m-bh >= 2e4) and top --n no-IMBH (m-bh <= 1e3) Grid v3 models by kinchi2.
 Parallelism: --part k --nparts n splits the model list; each process uses MKL_NUM_THREADS (16) threads.
@@ -35,7 +35,8 @@ G3 = W / "dr4std/grid_v3"
 G3_OUT = G3 / "NGC5139_output"
 G3_CFG = G3 / "config_draft.yaml"
 SO = G3 / "audit_diag/libaudit_contract.so"
-PACKS = {"quality": HERE / "quality/pack", "prod_fast": HERE / "prod_fast/pack", "prod": W / "dr4std/pack_v2_gg_floor"}
+PACKS = {"quality": HERE / "quality/pack", "prod_fast": HERE / "prod_fast/pack",
+         "bright18": HERE / "bright18/pack", "bright18_quality": HERE / "bright18_quality/pack", "prod": W / "dr4std/pack_v2_gg_floor"}
 PARAMS = ("m-bh", "mscale-sbh", "rscale-sbh", "q-stars", "p-stars", "u-stars", "ml")
 
 
@@ -136,7 +137,7 @@ def decompose(cfg_path: Path, row_i: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--variant", choices=("quality", "prod_fast", "prod", "orig"), required=True)
+    ap.add_argument("--variant", choices=tuple(PACKS) + ("orig",), required=True)
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--rows", default=None, help="comma-separated Grid v3 rows (overrides --n selection)")
     ap.add_argument("--part", type=int, default=0)

@@ -9,6 +9,9 @@ Selections (--selection):
   prod        selection_hq_astrometry_and_membership (= addback_ell/data/hst_hq_mask.npy); reproduces production
   quality     selection_hq_astrometry only (drops the CMD + |PM| < 4.5 mas/yr membership cut)
   prod_fast   prod plus the 7 Haeberle+24 fast stars (B, E, G are on the PM grid; A, C fall off it, D, F already in)
+  bright18          prod AND F814W_corrected_mag < 18.0 (merged.parquet column; masks/hst_f814w.npz via make_f814w_mag.py;
+                    stars with no F814W photometry are dropped)
+  bright18_quality  quality AND F814W_corrected_mag < 18.0
 
 Star -> pack is split into clean functions so injection-recovery can call stars_to_bins(x, y, pm1, pm2, cov)
 with mock velocities and the real positions/errors, then fit_bins + assemble.
@@ -57,7 +60,18 @@ RUN_KWARGS: dict[str, Any] = {"prior": "gg_core", "num_warmup": 300, "num_sample
 SEED, THIN, FLOOR = R0.DEFAULT_SEED, 10, True
 
 
+F814W_NPZ = HERE / "masks/hst_f814w.npz"
+BRIGHT_MAG = 18.0
+
+
 def selection_mask(name: str) -> np.ndarray:
+    if name in ("bright18", "bright18_quality"):
+        z = np.load(F814W_NPZ)
+        base = np.load(MASKS["prod" if name == "bright18" else "quality"])
+        ids = np.asarray(Table.read(ASTRO, memmap=True)["ID"])
+        assert np.array_equal(z["ID"][base], ids[base]), "F814W table rows are not aligned with astrometry.fits"
+        with np.errstate(invalid="ignore"):  # NaN (no F814W photometry) compares False -> dropped
+            return base & (z["mag"] < BRIGHT_MAG)
     if name == "prod_fast":
         m = np.load(MASKS["prod"]).copy()
         ids = np.asarray(Table.read(ASTRO, memmap=True)["ID"])
@@ -219,7 +233,7 @@ def self_test(n_jobs: int) -> dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--selection", choices=("prod", "quality", "prod_fast"))
+    ap.add_argument("--selection", choices=("prod", "quality", "prod_fast", "bright18", "bright18_quality"))
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--n-jobs", type=int, default=16)
     ap.add_argument("--shard", type=int, default=0)
@@ -236,6 +250,21 @@ def main() -> None:
     st = load_hst_stars(selection_mask(a.selection))
     bins, meta = stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
     print(f"{a.selection}: {len(st['pm1']):,} stars in {len(bins)} bins", flush=True)
+    n = np.array([len(b["pm1"]) for b in bins])
+    r = np.hypot(st["x"], st["y"])
+    fallback: list[int] = []
+    if a.selection in ("bright18", "bright18_quality"):
+        # shortcut: bins with < MIN_STARS bright stars (all at R > 220") take the non-magnitude-cut star list of the
+        # same selection, because the writer cannot drop an aperture without changing the production geometry.
+        base = "prod" if a.selection == "bright18" else "quality"
+        s0 = load_hst_stars(selection_mask(base))
+        b0, _ = stars_to_bins(s0["x"], s0["y"], s0["pm1"], s0["pm2"], s0["cov"])
+        fallback = [i for i in range(len(bins)) if n[i] < R0.MIN_STARS]
+        for i in fallback:
+            bins[i] = b0[i]
+        (work / "fallback_bins.json").write_text(json.dumps(fallback))
+    print("N per bin: min", n.min(), "bins <10:", int((n < R0.MIN_STARS).sum()), "<30:", int((n < 30).sum()),
+          "| stars within 15/30/100/300 arcsec:", [int((r < k).sum()) for k in (15, 30, 100, 300)], flush=True)
     if not a.assemble_only:
         if a.seed_from_prod and a.shard == 0:
             print(f"copied {len(seed_from_prod(bins, ckpt))} identical production checkpoints", flush=True)
@@ -247,7 +276,7 @@ def main() -> None:
     reused = work / "reused_from_prod.json"
     n_reused = len(json.loads(reused.read_text())) if reused.exists() else 0
     summary = {"selection": a.selection, "n_stars": int(len(st["pm1"])), "n_bins_reused_from_prod": n_reused,
-               "checks": checks, "pack": str(work / "pack"),
+               "n_fallback_bins": len(fallback), "checks": checks, "pack": str(work / "pack"),
                "npz_md5": R0.md5_file(work / "pack/hst_veldist_pm_2dhist.npz")}
     (work / "summary.json").write_text(json.dumps(summary, indent=1))
     print(json.dumps(summary, indent=1))

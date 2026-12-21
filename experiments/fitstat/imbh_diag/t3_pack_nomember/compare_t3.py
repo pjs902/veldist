@@ -28,7 +28,7 @@ def kin(rec, ds=None, shell=None):
 
 out = {}
 orig = {r["directory"]: r for r in load("orig")}
-for v in ("orig", "prod", "quality", "prod_fast"):
+for v in ("orig", "prod", "quality", "prod_fast", "bright18", "bright18_quality"):
     recs = load(v)
     if not recs:
         continue
