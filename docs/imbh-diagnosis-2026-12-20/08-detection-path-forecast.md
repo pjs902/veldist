@@ -1,3 +1,5 @@
+> **Scope note (user, 2026-12-20):** no significant acceleration fits exist beyond the 7 fast stars, so option (v) is not available for Paper 1; the fast stars (with their accelerations) and the central high-velocity tail are the point-mass probes.
+
 # 08 — Detection path for the IMBH: information forecast (2026-12-21)
 
 Question: what is the most powerful principled way to measure M_BH (and separate a point mass from a compact dark
