@@ -120,13 +120,23 @@ def radial_tables(row: dict, mges: dict, log_nu: np.ndarray, r_tidal: float | No
     return {"ve": np.sqrt(np.maximum(2.0 * (phi_t - phi), 0.0)), "g": g, "sig": sig, "log_nu": log_nu}
 
 
+def vz_support(ve: np.ndarray, v2d: float, e2d: float) -> np.ndarray:
+    """|v_z| beyond which v2D_true < v2D_obs - 8 e2D is needed (integrand < Phi(-8)); keeps the GL nodes on the step.
+
+    Falls back to ve where no bound region exists (a star > 8 sigma unbound at every v_z).
+    """
+    b2 = ve * ve - np.maximum(v2d - 8.0 * e2d, 0.0) ** 2
+    return np.where(b2 > 0.0, np.sqrt(np.maximum(b2, 0.0)), ve)
+
+
 def log_p_bound(ve: np.ndarray, v2d: float, e2d: float, vlos: float, elos: np.ndarray | float) -> np.ndarray:
     """log P(|v_true| < ve): 2-D speed error as in fast_star_bounds; v_z ~ N(vlos, elos) on [-ve, ve] (48-node GL).
 
     2-D-only bound: vlos = 0, elos -> 0.  Unknown v_z: vlos = 0, elos = model sigma.
     """
     e = np.broadcast_to(np.maximum(elos, 1e-3), ve.shape)
-    lo, hi = np.maximum(-ve, vlos - 8.0 * e), np.minimum(ve, vlos + 8.0 * e)
+    b = vz_support(ve, v2d, e2d)
+    lo, hi = np.maximum(-b, vlos - 8.0 * e), np.minimum(b, vlos + 8.0 * e)
     hi = np.maximum(hi, lo + 1e-9)
     half, mid = 0.5 * (hi - lo), 0.5 * (hi + lo)
     vz = mid[..., None] + half[..., None] * _GL_X
@@ -151,27 +161,64 @@ def z_log_weights(log_nu_r3: np.ndarray) -> np.ndarray:
     return lw - logsumexp(lw, axis=-1, keepdims=True)
 
 
-def star_logs(tab: dict, star: dict, cx: np.ndarray, cy: np.ndarray, *, vz: str, v_cut: float | None) -> dict:
-    """Per-centre log terms for one star: bound, joint, acc_only and the selection normaliser (0 if v_cut is None)."""
+def log_v_uniform_sphere(ve: np.ndarray, v2d: float, e2d: float) -> np.ndarray:
+    """log of int_{-ve}^{ve} dv_z P(v2D_true < sqrt(ve^2 - v_z^2)): the v_z-marginal of the escape sphere (no RV)."""
+    half = np.maximum(vz_support(ve, v2d, e2d), 1e-9)
+    vz = half[..., None] * _GL_X
+    vmax = np.sqrt(np.maximum(ve[..., None] ** 2 - vz * vz, 0.0))
+    return logsumexp(np.log(half[..., None] * _GL_W) + log_ndtr((vmax - v2d) / e2d), axis=-1)
+
+
+def velocity_term(ve: np.ndarray, star: dict, e_z: np.ndarray | float, df: str | None) -> np.ndarray:
+    """log P_bound (df=None) or log of the error-convolved uniform-escape-sphere velocity density (df="uniform").
+
+    df="uniform" is f(v | r) = 1 / (4/3 pi v_esc^3) for |v| < v_esc: the constant phase-space density of bound stars
+    that HB26 adopt as their orbit prior (their eq. B2 with p(e) ~ e).  It is a normalised density, so a model is also
+    penalised when the star would be moving far below the local escape speed.
+    """
+    if np.isfinite(star["vlos"]):
+        lp = log_p_bound(ve, star["v2d"], star["e2d"], star["vlos"], star["elos"])
+    elif df == "uniform":
+        lp = log_v_uniform_sphere(ve, star["v2d"], star["e2d"])
+    else:
+        lp = log_p_bound(ve, star["v2d"], star["e2d"], 0.0, e_z)
+    return lp if df is None else lp - np.log(4.0 / 3.0 * np.pi * np.maximum(ve, 1e-9) ** 3)
+
+
+def selection_term(lw: np.ndarray, ve: np.ndarray, star: dict, v_cut: float | None, df: str | None) -> np.ndarray:
+    """log P(selected | R, model) = log int dz p(z|R) P_sel(z); 0 if v_cut is None.
+
+    df=None: P_sel = Phi((v_esc - v_cut) / e2D), the z-volume where a bound star could pass the cut.
+    df="uniform": exact selected fraction of the escape sphere, (1 - v_cut^2 / v_esc^2)^(3/2).
+    shortcut: floored at 1e-3 (stands in for a contaminant / unbound branch); only binds where v_esc < v_cut along the
+    whole line of sight (no or small IMBH), which the numerator already excludes by > 100.
+    """
+    if not v_cut:
+        return np.zeros(lw.shape[0])
+    if df is None:
+        lps = log_ndtr((ve - v_cut) / star["e2d"])
+    else:
+        with np.errstate(divide="ignore"):
+            lps = 1.5 * np.log(np.clip(1.0 - (v_cut / np.maximum(ve, 1e-9)) ** 2, 0.0, None))
+    return np.maximum(logsumexp(lw + lps, axis=1), np.log(1e-3))
+
+
+def star_logs(tab: dict, star: dict, cx: np.ndarray, cy: np.ndarray, **cfg: object) -> dict:
+    """Per-centre log terms for one star: bound, joint, acc_only and the selection normaliser (cfg: vz, v_cut, df)."""
     dx, dy = star["dx"] - cx, star["dy"] - cy
     r3 = np.hypot(np.hypot(dx, dy)[:, None], Z_GRID[None, :])
     lr = np.log(np.maximum(r3, R_GRID[0]))
     ve, g = np.interp(lr, _LR, tab["ve"]), np.interp(lr, _LR, tab["g"])
     lw = z_log_weights(np.interp(lr, _LR, tab["log_nu"]))
-    has_rv = np.isfinite(star["vlos"])
-    if has_rv:
-        lpb = log_p_bound(ve, star["v2d"], star["e2d"], star["vlos"], star["elos"])
-    else:
-        e_z = np.interp(lr, _LR, tab["sig"]) if vz == "model" else 0.0
-        lpb = log_p_bound(ve, star["v2d"], star["e2d"], 0.0, e_z)
+    e_z = np.interp(lr, _LR, tab["sig"]) if cfg.get("vz", "model") == "model" else 0.0
+    lpb = velocity_term(ve, star, e_z, cfg.get("df"))
     ax, ay = model_accel(g, dx[:, None], dy[:, None], r3)
     lpa = -0.5 * ((star["ax"] - ax) / star["eax"]) ** 2 - 0.5 * ((star["ay"] - ay) / star["eay"]) ** 2  # chi2 form
-    sel = logsumexp(lw + log_ndtr((ve - v_cut) / star["e2d"]), axis=1) if v_cut else np.zeros(cx.size)
     return {
         "bound": logsumexp(lw + lpb, axis=1),
         "joint": logsumexp(lw + lpb + lpa, axis=1),
         "acc_only": logsumexp(lw + lpa, axis=1),
-        "sel": sel,
+        "sel": selection_term(lw, ve, star, cfg.get("v_cut"), cfg.get("df")),
     }
 
 
@@ -191,6 +238,7 @@ def fast_star_m2lnl(row: dict, *, mges: dict | None = None, stars: dict | None =
 
     cfg: centre=(dx_E, dy_N) arcsec from AvdM10 [(0, 0)], centre_sigma [0.5; 0 = fixed, None = flat +-2"], n_centre [21],
     tracer ["mge" | "cusp" | "gauss"], gamma [1.5], vz ["model" | "2d"], v_cut [None; km/s selection normaliser],
+    df [None = P_bound indicator | "uniform" = normalised escape-sphere velocity density],
     r_tidal [2904"].  Returns centre-marginalised totals per term and per-star values at the prior-mean centre.
     """
     if mges is None:
@@ -201,12 +249,7 @@ def fast_star_m2lnl(row: dict, *, mges: dict | None = None, stars: dict | None =
     centre = cfg.get("centre", (0.0, 0.0))
     cx, cy, lwc = centre_grid(centre, cfg.get("centre_sigma", 0.5), int(cfg.get("n_centre", 21)))
     cx, cy = np.append(cx, centre[0]), np.append(cy, centre[1])  # last node = prior mean, for the per-star table
-    per = [
-        star_logs(
-            tab, {k: v[i] for k, v in stars.items()}, cx, cy, vz=str(cfg.get("vz", "model")), v_cut=cfg.get("v_cut")
-        )
-        for i in range(len(stars["label"]))
-    ]
+    per = [star_logs(tab, {k: v[i] for k, v in stars.items()}, cx, cy, **cfg) for i in range(len(stars["label"]))]
     return summarise(per, lwc, [str(lb) for lb in stars["label"]])
 
 

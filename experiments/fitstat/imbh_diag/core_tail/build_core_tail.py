@@ -270,33 +270,47 @@ def cmd_design(a):
     print("stars/bin:", nstar.tolist())
 
 
-def _load(centre):
-    with (HERE / f"work_{centre}" / "bins.pkl").open("rb") as f:
+def _work(a) -> Path:
+    """work_<centre>[_<suffix>]; a suffixed (e.g. smoke) dir starts from the base dir's bins.pkl."""
+    base = HERE / f"work_{a.centre}"
+    if not a.suffix:
+        return base
+    w = HERE / f"work_{a.centre}_{a.suffix}"
+    w.mkdir(exist_ok=True)
+    if not (w / "bins.pkl").exists():
+        shutil.copy2(base / "bins.pkl", w / "bins.pkl")
+    return w
+
+
+def _load(a):
+    with (_work(a) / "bins.pkl").open("rb") as f:
         return pickle.load(f)
 
 
 def cmd_smoke(a):
-    d = _load(a.centre)
+    d = _load(a)
     b = d["bins"][0]
     rk = dict(RUN_KWARGS, num_warmup=a.warmup, num_samples=a.samples)
     t0 = time.perf_counter()
     _, s, keep = fit_one(0, b["pm1"], b["pm2"], b["cov"], float(d["eps"][0]), SEED, rk)
-    h = np.asarray(s.clipped_samples["median"] if hasattr(s, "clipped_samples") and isinstance(s.clipped_samples, dict)
-                   else np.median(s.samples["intrinsic_pdf"], 0)).reshape(K, K)
+    dt = time.perf_counter() - t0
+    h = np.median(np.asarray(s.samples["intrinsic_pdf"]), 0).reshape(K, K)
+    print(f"smoke warmup={a.warmup} samples={a.samples}: {dt:.1f}s")
     print(json.dumps(dict(n=int(keep.sum()), dropped=int((~keep).sum()), seconds=round(time.perf_counter() - t0, 1),
                           mass_sum=float(h.sum())), indent=1))
 
 
 def cmd_fit(a):
-    d = _load(a.centre)
-    ck = HERE / f"work_{a.centre}" / "ckpt"
+    d = _load(a)
+    ck = _work(a) / "ckpt"
+    rk = dict(RUN_KWARGS, num_warmup=a.warmup, num_samples=a.samples)
     ck.mkdir(exist_ok=True)
     todo = [i for i in range(len(d["bins"])) if not (ck / f"bin_{i:03d}.pkl").exists()]
     print(f"fit: {len(todo)} of {len(d['bins'])} bins, n_jobs={a.n_jobs}", flush=True)
     t0 = time.perf_counter()
     with ProcessPoolExecutor(max_workers=a.n_jobs, mp_context=mp.get_context("spawn")) as ex:
         futs = [ex.submit(fit_one, i, d["bins"][i]["pm1"], d["bins"][i]["pm2"], d["bins"][i]["cov"],
-                          float(d["eps"][i]), SEED + i) for i in todo]
+                          float(d["eps"][i]), SEED + i, rk) for i in todo]
         for fut in as_completed(futs):
             i, s, keep = fut.result()
             tmp = ck / f"bin_{i:03d}.pkl.tmp"
@@ -360,8 +374,8 @@ def cmd_assemble(a):
     sys.path.insert(0, str(T3.REF))
     import dynamite_frame as dfm
 
-    work = HERE / f"work_{a.centre}"
-    d = _load(a.centre)
+    work = _work(a)
+    d = _load(a)
     sol, star_data = [], []
     for i, b in enumerate(d["bins"]):
         with (work / "ckpt" / f"bin_{i:03d}.pkl").open("rb") as f:
@@ -436,7 +450,7 @@ def consistency(pack: Path):
 def cmd_inject(a):
     """Wings recovery on the innermost bin's real errors: truth = 2D isotropic scale mixture
     (1-f) N(0, 21^2) + f N(0, s_t^2); compare posterior P(speed > 60/70) with the cell-integrated truth."""
-    d = _load(a.centre)
+    d = _load(a)
     b = d["bins"][0]
     rng = np.random.default_rng(a.seed)
     n = len(b["pm1"])
@@ -468,7 +482,7 @@ def cmd_inject(a):
                                                                                    ("v>90", 90.0))},
                          n=n, reps=res)
         print(name, json.dumps(out[name]), flush=True)
-    (HERE / f"work_{a.centre}" / "inject.json").write_text(json.dumps(out, indent=1))
+    (_work(a) / "inject.json").write_text(json.dumps(out, indent=1))
 
 
 def main():
@@ -479,8 +493,9 @@ def main():
     ap.add_argument("--n-jobs", type=int, default=8)
     ap.add_argument("--reps", type=int, default=2)
     ap.add_argument("--seed", type=int, default=11)
-    ap.add_argument("--warmup", type=int, default=RUN_KWARGS["num_warmup"])  # smoke only
-    ap.add_argument("--samples", type=int, default=RUN_KWARGS["num_samples"])  # smoke only
+    ap.add_argument("--warmup", type=int, default=RUN_KWARGS["num_warmup"])  # smoke / quick test packs only
+    ap.add_argument("--samples", type=int, default=RUN_KWARGS["num_samples"])  # smoke / quick test packs only
+    ap.add_argument("--suffix", default="", help="work dir suffix (e.g. smoke: a throwaway pack from short chains)")
     a = ap.parse_args()
     {"design": cmd_design, "smoke": cmd_smoke, "fit": cmd_fit, "assemble": cmd_assemble, "inject": cmd_inject}[a.cmd](a)
 

@@ -51,21 +51,24 @@ VARIANTS = {
     "all7": (tuple("ABCDEFG"), "muse", {}),
     **{f"drop_{s}": (tuple(x for x in ROBUST if x != s), "muse", {}) for s in ROBUST},
 }
+CUSP = {"tracer": "cusp", "gamma": 1.5}
+REC = {  # recommended configuration (df="uniform", selection on, cusp tracer around the IMBH) and its sensitivity
+    "rec": (ROBUST, "muse", CUSP),
+    "rec_centre_0p25": (ROBUST, "muse", {**CUSP, "centre_sigma": 0.25}),
+    "rec_centre_1p0": (ROBUST, "muse", {**CUSP, "centre_sigma": 1.0}),
+    "rec_centre_flat2": (ROBUST, "muse", {**CUSP, "centre_sigma": None}),
+    "rec_centre_hb26_fixed": (ROBUST, "muse", {**CUSP, "centre": HB26_CENTRE, "centre_sigma": 0.0}),
+    "rec_vlos_goold_nirspec": (ROBUST, "goold", CUSP),
+    "rec_all7": (tuple("ABCDEFG"), "muse", CUSP),
+    **{f"rec_drop_{s}": (tuple(x for x in ROBUST if x != s), "muse", CUSP) for s in ROBUST},
+}
+VARIANTS.update(REC)
 
 
 def jobs() -> list[tuple[str, tuple]]:
     out = []
-    for fam, bg in BG.items():
-        for name, (labels, vlos, cfg) in VARIANTS.items():
-            if fam == "compact" and name not in ("default", "tracer_cusp1p5", "centre_flat2"):
-                continue
-            out += [(f"scan/{fam}/{name}", ({**bg, "m_bh": m}, labels, vlos, {**cfg, "v_cut": V_CUT})) for m in M_SCAN]
-    for name, cfg in {
-        "hb26_centre_fixed": {"centre": HB26_CENTRE, "centre_sigma": 0.0},
-        "centre_flat2": {"centre": HB26_CENTRE, "centre_sigma": None},
-    }.items():
-        base = {"tracer": "cusp", "gamma": 1.5, "r_tidal": None, "v_cut": V_CUT, **cfg}
-        out += [(f"point/{name}", ({**POINT, "m_bh": m}, ROBUST, "muse", base)) for m in M_SCAN]
+    for df in (None, "uniform"):
+        out += scan_jobs(df)
     models = json.loads(BUNDLE.read_text())["models"]
     best = {}
     for m in models:
@@ -74,7 +77,33 @@ def jobs() -> list[tuple[str, tuple]]:
             best[k] = m
     for (fam, mbh), m in sorted(best.items()):
         row = {**m["spec"], "family": fam}
-        out.append((f"grid/{fam}/{int(mbh)}/{m['id']}", (row, ROBUST, "muse", {"v_cut": V_CUT})))
+        for df in (None, "uniform"):
+            out.append((f"grid/{df}/{fam}/{int(mbh)}/{m['id']}", (row, ROBUST, "muse", {"v_cut": V_CUT, "df": df})))
+    return out
+
+
+def scan_jobs(df: str | None) -> list[tuple[str, tuple]]:
+    out = []
+    for fam, bg in BG.items():
+        for name, (labels, vlos, cfg) in VARIANTS.items():
+            if name.startswith("rec") and df is None:
+                continue
+            if fam == "compact" and name not in (
+                "default",
+                "tracer_cusp1p5",
+                "centre_flat2",
+                "rec",
+                "rec_centre_flat2",
+            ):
+                continue
+            c = {**cfg, "v_cut": V_CUT, "df": df}
+            out += [(f"scan/{df}/{fam}/{name}", ({**bg, "m_bh": m}, labels, vlos, c)) for m in M_SCAN]
+    for name, cfg in {
+        "hb26_centre_fixed": {"centre": HB26_CENTRE, "centre_sigma": 0.0},
+        "centre_flat2": {"centre": HB26_CENTRE, "centre_sigma": None},
+    }.items():
+        base = {"tracer": "cusp", "gamma": 1.5, "r_tidal": None, "v_cut": V_CUT, "df": df, **cfg}
+        out += [(f"point/{df}/{name}", ({**POINT, "m_bh": m}, ROBUST, "muse", base)) for m in M_SCAN]
     return out
 
 

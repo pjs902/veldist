@@ -214,6 +214,10 @@ Baseline = addback + diagonal floored χ². DYNAMITE side: fork branch
   support (member density 1.2e-4 vs contaminant 2.9e-6); 540652 (217 km/s, 4.7") and 537761 (110 km/s, 9.75")
   are contaminants under this model. A chi2 profile needs tables for several M (one ~18 h re-integration each).
   Bug fixed: fast-only runs write the 2D stream to *_losvd_hist.dat (56a29b3).
+  [2026-12-20] Simple analytic version built: docs/imbh-diagnosis-2026-12-20/10-fast-star-likelihood.md
+  (experiments/fitstat/imbh_diag/fast_star_lik/, drop-in fast_star_m2lnl(row)). P_bound indicator = lower limit only
+  (selection-biased high); df="uniform" + selection normaliser reproduces HB26 point-mass LL. Open: Eddington f(E)
+  instead of constant f; pick p(z|R) (cusp vs MGE) for Paper 1; MUSE vs NIRSpec v_LOS of star E (3.1 sigma).
 - [ ] Phase 2 gate: rescore finished v4 models, baseline vs Laplace, along the IMBH profile.
 - [DONE] Time one production solve: `docs/laplace-solve-performance-record.md` (dsyrk ~70%).
 - [DONE] Speedups A (row-space rows), B (fused capture, cell-space chi2), D1 (KKT working set) in the fork

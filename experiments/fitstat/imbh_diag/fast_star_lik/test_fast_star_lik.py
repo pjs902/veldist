@@ -9,6 +9,7 @@ from fast_star_lik import (
     Z_GRID,
     fast_star_m2lnl,
     log_p_bound,
+    log_v_uniform_sphere,
     model_accel,
     radial_tables,
     stars_table,
@@ -67,6 +68,14 @@ def test_log_p_bound_matches_reference(ve: float) -> None:
         np.array([ve]), np.array([70.0]), np.array([1.0]), np.array([np.nan]), np.array([np.nan])
     )
     np.testing.assert_allclose(log_p_bound(np.array([ve]), 70.0, 1.0, 0.0, 0.0), ref2, atol=1e-4)
+    ref3 = log_p_bound_per_star(np.array([ve]), np.array([70.0]), np.array([1.0]), np.array([0.0]), np.array([30.0]))
+    np.testing.assert_allclose(log_p_bound(np.array([ve]), 70.0, 1.0, 0.0, 30.0), ref3, rtol=1e-3, atol=3e-3)
+
+
+def test_uniform_sphere_vz_marginal() -> None:
+    """No-RV marginal of the escape sphere: int dv_z 1[v_z^2 < ve^2 - v2d^2] = 2 sqrt(ve^2 - v2d^2) for tiny errors."""
+    ve = np.array([80.0, 120.0])
+    np.testing.assert_allclose(np.exp(log_v_uniform_sphere(ve, 70.0, 0.01)), 2 * np.sqrt(ve**2 - 70.0**2), rtol=3e-3)
 
 
 def test_end_to_end_point_mass_prefers_imbh() -> None:
