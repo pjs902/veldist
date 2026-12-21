@@ -1,4 +1,3 @@
-# partial (12/16), read 2026-12-21T16:50:39.074Z; Haeberle stars as confirmed members (f_infl=f_cat=0, C_s=0)
 fin0 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
 fin0p5 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
 fin1 row0 haeberle_member_fbadmodel: EXCLUDED, no orbit reaches member star(s) ['A', 'C']
@@ -12,6 +11,10 @@ fin0   45000 haeberle_member_fbadmodel    67456.48      nan   11368.05   56088.4
       -2 ln q (Haeberle): {'F': 34.05, 'D': 37.46, 'B': 34.16, 'E': 32.83, 'G': 32.6, 'A': 40.38, 'C': 35.68}
 fin0p5  15000 haeberle_member_fbadmodel    66874.94      nan   10891.24   55983.69   56008.60   10915.65   0.090  30  13.35     34   0.67     12  NOT CONVERGED
       -2 ln q (Haeberle): {'F': 36.82, 'D': 42.67, 'B': 37.69, 'E': 35.55, 'G': 35.01, 'A': 45.86, 'C': 40.99}
+fin0p5  30000 haeberle_member_fbadmodel    67192.34      nan   11152.58   56039.76   56068.98   11189.21   0.056  30  32.86     34   4.25     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 34.76, 'D': 39.1, 'B': 35.02, 'E': 33.71, 'G': 33.22, 'A': 42.29, 'C': 37.37}
+fin0p5  45000 haeberle_member_fbadmodel    67817.09      nan   11661.08   56156.01   56196.92   11718.31   0.090  30  61.70     34  11.91     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 33.46, 'D': 36.75, 'B': 33.72, 'E': 32.42, 'G': 32.2, 'A': 40.23, 'C': 35.05}
 fin1   15000 haeberle_member_fbadmodel    67004.64      nan   10995.89   56008.75   56036.78   11025.68   0.054  30  20.36     34   1.30     12  NOT CONVERGED
       -2 ln q (Haeberle): {'F': 35.78, 'D': 41.6, 'B': 36.58, 'E': 34.68, 'G': 34.09, 'A': 45.6, 'C': 40.38}
 fin1   30000 haeberle_member_fbadmodel    67483.49      nan   11388.79   56094.70   56131.82   11436.24   0.055  30  44.10     34   6.26     12  NOT CONVERGED
@@ -20,3 +23,7 @@ fin1   45000 haeberle_member_fbadmodel    68261.45      nan   12031.06   56230.3
       -2 ln q (Haeberle): {'F': 32.84, 'D': 36.15, 'B': 33.22, 'E': 31.99, 'G': 31.82, 'A': 39.96, 'C': 34.49}
 fin2   15000 haeberle_member_fbadmodel    67531.46      nan   11424.81   56106.65   56145.04   11474.39   0.125  30  42.68     34   4.37     12  NOT CONVERGED
       -2 ln q (Haeberle): {'F': 34.18, 'D': 39.63, 'B': 34.73, 'E': 33.17, 'G': 32.83, 'A': 44.95, 'C': 38.17}
+fin2   30000 haeberle_member_fbadmodel    68317.47      nan   12072.66   56244.82   56296.35   12145.23   0.058  30  80.17     34  14.33     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 32.82, 'D': 36.68, 'B': 33.31, 'E': 32.04, 'G': 31.84, 'A': 41.79, 'C': 34.98}
+fin2   45000 haeberle_member_fbadmodel    69368.25      nan   12955.60   56412.65   56477.17   13052.24   0.063  30 129.33     34  31.33     12  NOT CONVERGED
+      -2 ln q (Haeberle): {'F': 32.01, 'D': 34.83, 'B': 32.43, 'E': 31.39, 'G': 31.15, 'A': 39.48, 'C': 33.28}
