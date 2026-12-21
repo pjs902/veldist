@@ -15,6 +15,7 @@ import numpy as np
 from astropy.table import Table
 
 HERE = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/bright_tracer")
+TREE = os.environ.get("BTR_D3", "d3")
 BOOK = {"orblib_done": False, "weights_done": False, "all_done": False, "chi2": np.nan, "kinchi2": np.nan,
         "kinmapchi2": np.nan, "directory": "", "time_modified": "", "which_iter": 0}
 
@@ -40,11 +41,11 @@ def main(k: int, check: bool) -> None:
     import dynamite as dyn  # noqa: PLC0415
 
     os.environ["OMP_PROC_BIND"] = "false"
-    part = HERE / "d3" / f"part{k}"
+    part = HERE / TREE / f"part{k}"
     config = dyn.config_reader.Configuration(str(part / "config.yaml"), reset_logging=True, user_logfile=False,
                                              reset_existing_output=False)
     out = Path(config.settings.io_settings["output_directory"])
-    assert str(out).startswith(str(HERE / "d3")), f"refusing output dir {out}"
+    assert str(out).startswith(str(HERE / TREE) + "/"), f"refusing output dir {out}"
     recs = json.loads((part / "rows.json").read_text())
     tbl = config.all_models.table
     if len(tbl) == 0:

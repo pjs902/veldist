@@ -29,26 +29,28 @@ HERE = W / "dr4std/imbh_diag/bright_tracer"
 T3D = W / "dr4std/imbh_diag/t3_pack_nomember"
 G3_CFG = W / "dr4std/grid_v3/config_draft.yaml"
 PACK = T3D / "cut18.5/pack"
-REFIT = HERE / "mge" / "mge_refit.ecsv"
+TREE = os.environ.get("BTR_D3", "d3")
 NPARTS = 4
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--cores", type=int, default=44)
+    ap.add_argument("--tag", required=True, help="refit variant suffix: '' (c_s), _sea, _sea19, ...")
     a = ap.parse_args()
+    refit = HERE / "mge" / f"mge_refit{a.tag}.ecsv"
     snap = Table.read(T3D / "grid_v3_selected_rows.ecsv")
     order = [i for i in np.argsort(np.asarray(snap["kinchi2"], float)) if bool(snap["all_done"][i])]
     imbh = [i for i in order if float(snap["m-bh"][i]) >= 2e4][:10]
     noimbh = [i for i in order if float(snap["m-bh"][i]) <= 1e3][:10]
     sel = imbh + noimbh  # same 20 as resolve_t3.select_models(10)
     assert len(sel) == 20
-    mlr = json.loads((HERE / "refit_results.json").read_text())
+    mlr = json.loads((HERE / f"refit_results{a.tag}.json").read_text())
     assert mlr["kcorr"] == "none"
     mlr = mlr["ml_rescale"]["models"]
-    verify = {}
+    verify = {"tag": a.tag}
     for k in range(NPARTS):
-        part = HERE / "d3" / f"part{k}"
+        part = HERE / TREE / f"part{k}"
         out = part / "NGC5139_output"
         if out.exists():
             sys.exit(f"{out} exists: refusing to overwrite a D3 tree")
@@ -56,10 +58,11 @@ def main() -> None:
         inp.mkdir(parents=True)
         for f in sorted(PACK.iterdir()):
             os.symlink(f.resolve(), inp / f.name)
-        shutil.copy2(REFIT, inp / REFIT.name)
+        shutil.copy2(refit, inp / "mge_refit.ecsv")  # fixed names inside the tree, whatever the variant
+        shutil.copy2(HERE / "mge" / f"mge_refit_seg{a.tag}.ecsv", part / "mge_refit_seg.ecsv")
         c = yaml.safe_load(G3_CFG.read_text())
         st = c["system_components"]["stars"]
-        st["mge_pot"] = st["mge_lum"] = REFIT.name
+        st["mge_pot"] = st["mge_lum"] = "mge_refit.ecsv"
         c["io_settings"]["input_directory"] = str(inp) + "/"
         c["io_settings"]["output_directory"] = str(out) + "/"
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.0  # rescaled ml may fall below the grid's 2.1
@@ -85,15 +88,15 @@ def main() -> None:
         sys.path.insert(0, p)
     import dynamite as dyn
 
-    cfg = dyn.config_reader.Configuration(str(HERE / "d3/part0/config.yaml"), reset_logging=True, user_logfile=False,
+    cfg = dyn.config_reader.Configuration(str(HERE / TREE / "part0/config.yaml"), reset_logging=True, user_logfile=False,
                                           reset_existing_output=False)
     stars = cfg.system.get_unique_triaxial_visible_component()
-    ref = Table.read(REFIT)
+    ref = Table.read(refit)
     verify["mge_pot_is_refit"] = bool(np.allclose(np.asarray(stars.mge_pot.data["sigma"]), np.asarray(ref["sigma"])))
     verify["mge_lum_is_refit"] = bool(np.allclose(np.asarray(stars.mge_lum.data["I"]), np.asarray(ref["I"])))
     verify["sbh_mge"] = str(cfg.system.get_sbh_component().mge_pot.datafile) if hasattr(cfg.system.get_sbh_component().mge_pot, "datafile") else "?"
     assert verify["mge_pot_is_refit"] and verify["mge_lum_is_refit"]
-    (HERE / "d3/verify.json").write_text(json.dumps(verify, indent=1))
+    (HERE / TREE / "verify.json").write_text(json.dumps(verify, indent=1))
     print(json.dumps(verify, indent=1), "\n=== D3 SETUP COMPLETE ===", flush=True)
 
 

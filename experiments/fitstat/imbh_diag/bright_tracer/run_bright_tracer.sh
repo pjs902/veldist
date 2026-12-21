@@ -13,7 +13,7 @@ PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
 source "$W/env.sh"
 cd "$H"
 CUT=${BTR_CUT:-18.5}
-case "${1:?measure|prep|resolve|compare|refit|d3setup|d3|d3post}" in
+case "${1:?measure|prep|resolve|compare|refit|refit_sea|d3setup|d3|d3post}" in
 measure)
   export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$D/t3_pack_nomember:$D/core_tail:$D/hybrid:$D/equipartition"
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
@@ -51,7 +51,15 @@ refit)
   "$PY" -u -W ignore refit_mge.py --kcorr d1   # bracket only
   echo "=== RUN_BRIGHT_TRACER REFIT COMPLETE ==="
   ;;
+refit_sea)  # Gaia input incl. SEA sources: counts + checks, then all G limits and the selected one (suffix _sea)
+  "$W/popdyn-omegaCen/.venv/bin/python" -u dr4_unique_counts.py
+  export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$D/t3_pack_nomember:$D/core_tail:$D/hybrid:$D/equipartition"
+  export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+  for g in 17 17.5 18 18.5 19 best; do "$PY" -u -W ignore refit_mge.py --gaia sea --glim $g; done
+  echo "=== RUN_BRIGHT_TRACER REFIT_SEA COMPLETE ==="
+  ;;
 d3setup|d3|d3post)
+  export BTR_D3=${BTR_D3:-d3}  # output tree; use d3_sea for the SEA refit
   export PATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin:$PATH
   export PYTHONPATH="$W/dynamite-prod:$W/dynamite_analysis-prod"
   export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
@@ -59,17 +67,17 @@ d3setup|d3|d3post)
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=16
   unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME DYNAMITE_QGRID_LIGHT_ONLY || true
   case "$1" in
-  d3setup) "$PY" -u -W ignore d3_setup.py --cores 44 ;;
-  d3) "$PY" -u -W ignore d3_driver.py "${2:?part index 0-3}" > "d3/driver_part${2}.log" 2>&1 && rc=0 || rc=$?; tail -n 8 "d3/driver_part${2}.log"; exit $rc ;;
+  d3setup) "$PY" -u -W ignore d3_setup.py --cores 44 --tag="${2?refit suffix: '' or _sea}" ;;
+  d3) "$PY" -u -W ignore d3_driver.py "${2:?part index 0-3}" > "$BTR_D3/driver_part${2}.log" 2>&1 && rc=0 || rc=$?; tail -n 8 "$BTR_D3/driver_part${2}.log"; exit $rc ;;
   d3post)
     export OMP_NUM_THREADS=12 MKL_NUM_THREADS=12
     PIDS=()
     for k in 0 1 2 3; do  # one process per d3/part tree: no two processes share an output dir
-      nice -n 19 "$PY" -u -W ignore d3_post.py --part $k > logs_d3post_$k.log 2>&1 &
+      nice -n 19 "$PY" -u -W ignore d3_post.py --part $k > logs_${BTR_D3}post_$k.log 2>&1 &
       PIDS+=($!)
     done
     FAIL=0; for p in "${PIDS[@]}"; do wait $p || FAIL=1; done
-    tail -n 3 logs_d3post_*.log
+    tail -n 3 logs_${BTR_D3}post_*.log
     "$PY" compare_bright.py
     echo "=== RUN_BRIGHT_TRACER D3POST COMPLETE (fail=$FAIL) ==="
     exit $FAIL ;;

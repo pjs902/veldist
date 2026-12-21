@@ -259,18 +259,29 @@ the F814W footprint):
 | raw sum P / N_HST | 1.14 | 1.21 | 1.21 | 1.16 | 1.12 | 1.04 | 1.00 | 0.94 | 0.90 |
 | DR4 detection fraction of HST stars | 0.87 | 0.86 | 0.85 | 0.82 | 0.81 | 0.79 | 0.78 | 0.77 | 0.76 |
 
-**Verdict: PENDING (audit, 2026-12-21).** The table is measured; an earlier version of this section read it as an error
-in the numdens completeness curve c_s. That reading is withdrawn until the matching is checked, because the numbers are
-not mutually consistent:
-- The direct detection fraction at G < 18 is lower than at G < 19 (0.76-0.87 against 0.87-0.90) and falls outward.
-  Crowding losses go the other way in both magnitude and radius. This part of the prediction failed.
-- sum P / N_HST is 1.08-1.21 at 50-250" although only 81-87% of the HST stars there have a DR4 match, so about a
-  quarter of the DR4 weight has no counterpart in the HST sample. Candidates, none tested: the 0.2" radius with one bulk
-  offset, the single G - F814W = 0.673 (red giants differ from the turn-off), the 0.75 mag tolerance, and HST losses at
-  the bright end (F814W < 17.33).
-- What the comparison does show: (sum P / c_s) / N_HST rises by 1.25 from 175" to 337" (the last annulus has 79 HST
-  stars, +-16%; 1.20 +- 0.06 at 300-325"), and the current MGE follows sum P / c_s (0.95-1.07 at 200-1200", normalised
-  700-900"). Either c_s or the bright HST counts could cause the rise.
+**Verdict (2026-12-21, after the source audit): c_s over-corrects, because the counts it is applied to leave out real
+stars.** D1 and the numdens Gaia input both drop the DR4 sources with `astrometry_origin == gaia_source_environment`
+(SEA; no P). Evidence (`d1_match_audit.py`, `d1_sea_audit.py`, JSONs in `node_out/`):
+- HST F814W < 17.33 stars found in DR4 (0.2", |dG| < 0.75): 0.92, 0.95, 0.965, 0.97, 0.975, 0.97 at 50-350" with SEA,
+  against 0.86 -> 0.77 without. Radius 0.1-0.3" gives the same, and median pair offsets are 1-2 mas, so the matching is
+  sound. This removes both inconsistencies of the first table (wrong trend with radius and with magnitude).
+- SEA sources are 16-19% of the G < 18 stars at 250-550" (29% at G < 17, 274"). DR4 is thus ~97% complete at 350" and
+  the numdens curve assigns 0.60-0.67 there. Even relative to counts without SEA, the loss is ~0.8, not 0.6.
+- Unique counts (SEA included, twins removed, no completeness correction) over the current MGE, normalised 700-1200":
+  1.22, 1.28, 1.25, 1.10, 0.92, 0.84, 0.73, 0.74, 0.75, 0.80, 0.95 at 71-794" for G < 18; at 324-794" G < 17 and G < 19
+  agree with this within 0.04. The current MGE is therefore ~25% too high at 350-600", relative to 700-1200".
+
+Review of the audit scripts (points that could change the result):
+- Mean P for SEA: safe. With P = 0.95-0.98 at R < 550" and 17-19% SEA, even P = 1 for all SEA changes the counts by
+  <= 1%; at 1000" by ~1.5%.
+- Twin removal (15% of SEA have a twin): dropping or doubling it moves the counts by a few per cent at most.
+- **Open:** unique DR4 / HST at the same limit is not flat and exceeds 1: 1.04, 1.12, 1.20, 1.17, 1.11, 1.04 (G < 18) and
+  0.95 -> 1.13 (G < 19) at 50-350", although ~97% of HST is matched. The peak moves outward with the limit (122" at
+  G < 17.5, 173" at 18, 274" at 18.5, >= 324" at 19), as does the changeover from crowded-field to standard sources. So
+  duplicates between origins or a G offset between them are possible; the audit tested only HST -> DR4. The effect is
+  ~10-15%, smaller than the 25-35% error of c_s, but it enters the junction. `dr4_unique_counts.py` tests both.
+- The SEA exclusion is marked "user decision" in numdens (`mge/scripts/dr4_gaia_inputs.py`). numdens is not changed;
+  **the user should decide whether SEA sources enter the Paper 1 MGE.**
 - NaN positions (the invalid-cast warnings at lines 63-64) are now excluded explicitly; the rerun
   (`bt21_refit_n11`) gives the same G < 18 and G < 19 ratios to the printed three decimals.
 - Independent of D1: the F814W < 22 counts, dominated by fainter stars, also differ from the MGE in shape (HST / MGE
@@ -300,6 +311,17 @@ edge. The per-model ml factor is 0.978-0.984 for all 20 models: rescaling ml can
 isotropic-Jeans dispersion profile still differs from the current one (residual chi2 ~20 against ~53 at ml fixed, in
 units of the F814W < 18.5 errors). The refit potential is a genuinely different shape, not a renormalisation.
 
+**D2 variant with SEA sources (written, not run)** (`dr4_unique_counts.py`, `refit_mge.py --gaia sea`): the Gaia rows at
+350-1500" become the unique DR4 counts including SEA, divided by the HST-matched completeness (constant beyond 350", its
+250-350" mean). All limits G < 17, 17.5, 18, 18.5, 19 are refitted; the selected one has the smallest error-weighted
+scatter against HST F814W < 22 in the same footprint at 200-350", the junction of the fit (rule fixed before the run).
+The spread over limits and over the tie radius (150-250", 250-350") is the systematic. The c_s variant above is kept for
+comparison.
+- Prediction: the MGE drops at 350-600", so at fixed total luminosity the inner mass ratio exceeds the c_s variant's
+  1.23, and the ml factor falls below 0.98.
+- It fails if chi2/N of the Gaia rows is > ~2, if the limits disagree by > ~5% in M(< 100")/M_total, or if the reverse
+  match shows > ~5% unmatched DR4 stars at 200-350".
+
 **D3 change before any D3 result:** with ml frozen, 11-24% more mass inside 200" would make every model too hot whatever
 the tracer, and criterion 3 would fail for a trivial reason. Each model's ml is therefore multiplied by one factor that
 keeps its isotropic-Jeans dispersion profile closest to the current one (`ml_rescale` in `refit_results.json`, with the
@@ -316,11 +338,12 @@ effect is (b) - (a) on the same libraries.
 **D3 design** (\`d3_setup.py\`, \`d3_driver.py\`, \`d3_post.py\`): the 20 Grid v3 parameter sets with mge_pot = mge_lum =
 refit, cut18.5 pack, in 4 output trees of 5 models (one job of 44 cores each; production stack, new orbit libraries).
 Then (a) decomposition of those solves and (b) weight-only re-solves on the same libraries with mge_lum = segregation
-tracer.
+tracer. The tree `d3/` uses the c_s refit, which D1 now disfavours; its results do not decide adoption. The SEA refit goes
+to a separate tree, `d3_sea/`.
 
 **What would favour adopting the refit for Grid v5** (written before any result):
-1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts. (Open: verdict
-   pending, see above.)
+1. D1 shows the 150-350" mismatch is in the MGE's Gaia completeness correction, not in the HST counts. (Met for
+   c_s; the size of the correction is open at the 10-15% level, see above.)
 2. The refit reproduces the HST counts at 20-280" (chi2/N <~ 2) and the corrected Gaia counts beyond 300", with the
    total luminosity within a few per cent of the current MGE.
 3. On the 20 parameter sets with refit libraries, (a) is not worse than the current MGE in total kinchi2 for most

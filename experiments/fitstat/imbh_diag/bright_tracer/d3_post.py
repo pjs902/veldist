@@ -29,11 +29,12 @@ sys.path.insert(0, str(T3D))
 import resolve_t3 as RT  # noqa: E402
 
 SEG = "mge_refit_seg.ecsv"
+TREE = os.environ.get("BTR_D3", "d3")
 PARAMS = RT.PARAMS
 
 
 def models(k: int):
-    part = HERE / "d3" / f"part{k}"
+    part = HERE / TREE / f"part{k}"
     t = Table.read(part / "NGC5139_output/all_models.ecsv")
     recs = json.loads((part / "rows.json").read_text())
     assert len(t) == len(recs)
@@ -48,14 +49,15 @@ def seg_input(part: Path) -> Path:
         inp.mkdir()
         for f in sorted((part / "input").iterdir()):
             os.symlink(f.resolve(), inp / f.name)
-        shutil.copy2(HERE / "mge" / SEG, inp / SEG)
+        src = part / SEG if (part / SEG).exists() else HERE / "mge" / SEG  # trees set up before --tag have no copy
+        shutil.copy2(src, inp / SEG)
     return inp
 
 
 def solve_seg(part: Path, row, dyn) -> Path:
     rel = str(row["directory"]).strip().rstrip("/")
     orb_dir, ml_dir = rel.split("/")
-    run_dir = HERE / "resolve/d3_seg" / f"{part.name}_{orb_dir}_{ml_dir}"
+    run_dir = HERE / f"resolve/{TREE}_seg" / f"{part.name}_{orb_dir}_{ml_dir}"
     if (run_dir / "solved.json").exists():
         return run_dir / "config.yaml"
     shutil.rmtree(run_dir, ignore_errors=True)
@@ -120,18 +122,18 @@ def main() -> None:
     for part, i, rec, row in todo:
         assert bool(row["all_done"]), f"{part} row {i} not solved: run the D3 drivers first"
         key = rec["grid_v3_directory"].rstrip("/").replace("/", "_")
-        fa = HERE / "results/d3_refit" / f"{key}.json"
+        fa = HERE / f"results/{TREE}_refit" / f"{key}.json"
         if not fa.exists():
             fa.parent.mkdir(parents=True, exist_ok=True)
             dec = RT.decompose(part / "config.yaml", i)
-            fa.write_text(json.dumps(record(rec, row, "d3_refit", dec, {"kinchi2": float(row["kinchi2"])}), indent=1, default=float))
+            fa.write_text(json.dumps(record(rec, row, f"{TREE}_refit", dec, {"kinchi2": float(row["kinchi2"])}), indent=1, default=float))
             print(f"[d3_refit] {key} m_bh={row['m-bh']:.0f} kin={dec['recon_kinchi2']:.2f} (table {row['kinchi2']:.2f})", flush=True)
-        fb = HERE / "results/d3_seg" / f"{key}.json"
+        fb = HERE / f"results/{TREE}_seg" / f"{key}.json"
         if not fb.exists():
             fb.parent.mkdir(parents=True, exist_ok=True)
             cp = solve_seg(part, row, dyn)
             dec = RT.decompose(cp, 0)
-            fb.write_text(json.dumps(record(rec, row, "d3_seg", dec, json.loads((cp.parent / "solved.json").read_text())),
+            fb.write_text(json.dumps(record(rec, row, f"{TREE}_seg", dec, json.loads((cp.parent / "solved.json").read_text())),
                                      indent=1, default=float))
             print(f"[d3_seg] {key} m_bh={row['m-bh']:.0f} kin={dec['recon_kinchi2']:.2f}", flush=True)
     print(f"D3 post part {a.part} COMPLETE", flush=True)

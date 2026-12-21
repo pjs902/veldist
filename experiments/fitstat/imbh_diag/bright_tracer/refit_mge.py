@@ -12,6 +12,7 @@ Data (units: HST F814W < 22 counts):
   HST    20-300"   oMEGACat F814W < 22, PM members, F814W footprint (measure_bright_density machinery); Poisson + 1%;
   Gaia   350-1500" DR4 G < 18 sum P / (c_s x k), k = 1 (default) or, with --kcorr d1, the D1 corr/HST ratio at
                    225-350" decaying log-linearly from k(337") to 1 at 900"; scaled to HST at 200-300" through the current MGE; Poisson + 3%;
+         --gaia sea: unique DR4 counts incl. SEA sources / HST-matched completeness (gaia_dr4_unique.json) instead;
   outer  1500-5000" the current MGE (Gaia G < 20 / S8, unchanged), scaled at 1200-1500"; 5%.
 Fit: NNLS amplitudes of the candidate Gaussians (current 14 sigma/q + 6 added, as the bright MGE); total luminosity
 set equal to the current MGE. The refit is more concentrated, so at fixed ml the inner mass rises (v1: +11-24% inside
@@ -19,7 +20,7 @@ set equal to the current MGE. The refit is more concentrated, so at fixed ml the
 model that keeps its isotropic-Jeans dispersion profile (weights: F814W < 18.5 annuli errors) as close as possible.
 Segregation tracer: F814W < 18.5 counts at 0-350" + (scale x refit) beyond 300" (measure_bright_density.fit_bright_mge
 with the refit as reference); S(R) = tracer / refit is reported.
-Outputs (HERE): mge/mge_refit.ecsv, mge/mge_refit_seg.ecsv, refit_results.json (or *_kd1).
+Outputs (HERE): mge/mge_refit.ecsv, mge/mge_refit_seg.ecsv, refit_results.json (suffix _kd1, _sea, _sea<G>).
 Run: run_bright_tracer.sh refit (ENV_mkl, PYTHONPATH as measure; 1 core, < 12 GB, a few minutes).
 """
 from __future__ import annotations
@@ -87,8 +88,17 @@ def ml_rescale(lum_cur, lum_new):
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--kcorr", choices=("none", "d1"), default="none")
-    kcorr = ap.parse_args().kcorr
+    ap.add_argument("--gaia", choices=("cs", "sea"), default="cs")
+    ap.add_argument("--glim", default="best", help="with --gaia sea: G limit in gaia_dr4_unique.json, or 'best'")
+    args = ap.parse_args()
+    kcorr, use_sea = args.kcorr, args.gaia == "sea"
+    assert not (use_sea and kcorr == "d1"), "the D1 k(R) corrects c_s; it does not apply to the SEA counts"
     tag_k = "" if kcorr == "none" else "_kd1"
+    if use_sea:
+        uq = json.loads((HERE / "gaia_dr4_unique.json").read_text())
+        glim = uq["glim_best"] if args.glim == "best" else args.glim
+        assert np.allclose(uq["edges"], G_EDGES)
+        tag_k = "_sea" if args.glim == "best" else f"_sea{glim}"
     i_cur, s_cur, q_cur = MB.read_mge(MB.MGE_FILE)
     sig, q = MB.candidate_gaussians(s_cur, q_cur)
     nc = len(i_cur)
@@ -103,7 +113,7 @@ def main() -> None:
     n22 = MB.ann_counts(d["r"], base & (d["m814"] < HST_LIM))
     nb = MB.ann_counts(d["r"], base & (d["m814"] < SEG_LIM))
     m_cur = ai["B"][:, :nc] @ i_cur
-    res: dict = {"kcorr": kcorr, "hst_lim": HST_LIM, "seg_lim": SEG_LIM}
+    res: dict = {"kcorr": kcorr, "gaia": args.gaia, "glim": glim if use_sea else "18", "hst_lim": HST_LIM, "seg_lim": SEG_LIM}
     # HST rows
     hu = (lo >= HST_RANGE[0]) & (hi <= HST_RANGE[1]) & (ai["area"] > 0)
     eh = np.sqrt(n22 + (0.01 * n22) ** 2)
@@ -125,6 +135,8 @@ def main() -> None:
     gm = np.sqrt(gl * gh)
     S, mfull, cs = (np.array(d1[k], float) for k in ("full_sum_P_G18", "full_mge_integral", "full_c_s"))
     kc = k_correction(gm, d1) if kcorr == "d1" else np.ones_like(gm)
+    if use_sea:
+        S, cs = np.array(uq["limits"][glim]["N"], float), np.array(uq["limits"][glim]["c"], float)
     C = S / (cs * kc)
     t2 = (gl >= 200) & (gh <= 300)
     h2 = (lo >= 200) & (hi <= 300)
@@ -150,13 +162,20 @@ def main() -> None:
     res["fit"] = {t: {"chi2": float(np.sum(pull[tag == t] ** 2)), "n": int(np.sum(tag == t)),
                       "max_abs_pull": float(np.max(np.abs(pull[tag == t])))} for t in ("hst", "jwst", "gaia", "outer")}
     res["pulls"] = {t: pull[tag == t].tolist() for t in ("hst", "jwst", "gaia", "outer")}
+    with np.errstate(invalid="ignore"):
+        res["gaia_data_over_fit"] = {"R": gm[gu].tolist(), "ratio": (C[gu] * s_g / (U @ a)).tolist()}
+    # level of the Gaia rows if it is tied at another radius (the junction systematic)
+    res["gaia_tie_alternatives"] = {}
+    for r1, r2 in ((150, 250), (250, 350)):
+        tg, th = (gl >= r1) & (gh <= r2), (lo >= r1) & (hi <= r2)
+        res["gaia_tie_alternatives"][f"{r1}-{r2}"] = float((np.sum(n22[th]) / np.sum(m_cur[th])) / (np.sum(C[tg]) / np.sum(mfull[tg])) / s_g)
     res["scales"] = {"s_jwst": float(s_j), "s_gaia": float(s_g), "s_outer": float(s_o)}
     res["k_correction"] = {"R": gm.tolist(), "k": kc.tolist(), "c_s": cs.tolist()}
     l_cur = np.sum(2 * np.pi * i_cur * q_cur * s_cur**2)
     I_r = a * l_cur / np.sum(2 * np.pi * a * q * sig**2)
     MB.write_mge(HERE / "mge" / f"mge_refit{tag_k}.ecsv", I_r, sig, q,
                  "Refit number-density MGE (doc 21 D2): JWST < 20 arcsec, HST F814W < 22 counts 20-300 arcsec, Gaia DR4 "
-                 f"G < 18 / c_s (kcorr={kcorr}) 350-1500 arcsec, current MGE beyond.", "Use as mge_pot AND mge_lum.")
+                 f"G < {res['glim']} ({'incl. SEA / HST-matched c' if use_sea else f'/ c_s, kcorr={kcorr}'}) 350-1500 arcsec, current MGE beyond.", "Use as mge_pot AND mge_lum.")
     # DYNAMITE takes the viewing angles from the flattest mge_pot Gaussian: it must survive the NNLS (write_mge drops I ~ 0)
     q_kept = q[I_r > 1e-6 * I_r.max()].min()
     assert np.isclose(q_kept, q_cur.min()), f"flattest Gaussian lost ({q_kept} vs {q_cur.min()}): viewing angles would change"
@@ -192,7 +211,7 @@ def main() -> None:
     (HERE / f"refit_results{tag_k}.json").write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps(res["fit"]), "\nscales", res["scales"], "\nM3d ratio", np.round(res["M3d_ratio_refit_over_current"]["ratio"], 3),
           "\nml factors", [round(m["f"], 3) for m in res["ml_rescale"]["models"].values()],
-          f"\n=== REFIT_MGE COMPLETE (kcorr={kcorr}) ===", flush=True)
+          f"\n=== REFIT_MGE COMPLETE (gaia={args.gaia} G<{res['glim']} kcorr={kcorr}) ===", flush=True)
 
 
 if __name__ == "__main__":
