@@ -16,16 +16,16 @@ or completed.
 ## Build & Test
 
 ```bash
-pip install -e ".[dev]"
+uv sync --extra dev
 
 # Fast tests only (excludes full MCMC runs)
-pytest tests/ -v --tb=short -m "not slow"
+uv run pytest tests/ -v --tb=short -m "not slow"
 
 # Run a single test
-pytest tests/test_basic.py::test_setup_grid -v
+uv run pytest tests/test_basic.py::test_setup_grid -v
 
 # Full test suite including slow MCMC inference tests
-pytest tests/ -v --tb=short
+uv run pytest tests/ -v --tb=short
 ```
 
 Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run them** — `KinematicSolver.run` defaults to `num_chains=4`, which a GitHub runner serialises, making the suite hours rather than minutes. They are `workflow_dispatch`-only (Actions tab → Run workflow).
@@ -37,10 +37,10 @@ Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run the
 # The flag must be set in pytest's OWN process: numpyro.set_host_device_count
 # mutates XLA_FLAGS in the calling interpreter, so setting it in a separate
 # `python -c` beforehand does nothing at all.
-XLA_FLAGS="--xla_force_host_platform_device_count=4" pytest tests/ -v --tb=short -m slow
+XLA_FLAGS="--xla_force_host_platform_device_count=4" uv run pytest tests/ -v --tb=short -m slow
 ```
 
-The gates that matter most there are `test_sbc_calibration` (both priors) and `test_per_bin_losvd_coverage`. Note the `rtk` pytest wrapper can report exit 0 on a failing run and has misreported collection, so read the summary line rather than trusting `$?`; `rtk proxy pytest ...` gives unfiltered output.
+The gates that matter most there are `test_sbc_calibration` (`rw1` and `gaussian_core` only; the default `gg_core` is not covered) and `test_per_bin_losvd_coverage`. Note the `rtk` pytest wrapper can report exit 0 on a failing run and has misreported collection, so read the summary line rather than trusting `$?`; `rtk proxy pytest ...` gives unfiltered output.
 
 ## Architecture
 
@@ -98,7 +98,7 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 
 - Run Python, linters, type checks, and tests through `uv run` (`uv run ruff format`, `uv run ruff check --no-cache`, `uv run ty check`, `uv run pytest -q -m "not slow"`).
 - **Never commit raw Gaia DR4 data or private manuscript drafts** to public `veldist` `main`.
-- **Figures:** Strictly inherit `~/.matplotlib/matplotlibrc` with **zero `rcParams` overrides**, Machado-2009 CVD + grayscale safety, vector PDF + visually inspect every output PNG via `read_file`.
+- **Figures:** Strictly inherit `~/.matplotlib/matplotlibrc` with **zero `rcParams` overrides**, Machado-2009 CVD + grayscale safety, vector PDF + visually inspect every output PNG with the Read tool.
 
 ## Paper scope (user, re-confirmed 2026-12-20)
 
