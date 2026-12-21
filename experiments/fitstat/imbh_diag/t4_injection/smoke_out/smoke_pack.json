@@ -1,0 +1,17 @@
+{
+ "aperture": 9,
+ "r_arcsec": 3.5355339059327378,
+ "n_stars": 519,
+ "fit_s": 0.0,
+ "sigma_truth": 22.05443132776907,
+ "sigma_mock_veldist": 21.54405367291458,
+ "sigma_real_veldist": 21.401769341267695,
+ "other_apertures_identical": true,
+ "checks": {
+  "r1_parity": 0.9996673303396724,
+  "r2_parity": 0.9995127292835824,
+  "min_floor_ratio": 0.9999999999999996,
+  "med_N_s2_over_h": 1518.0083848868653,
+  "med_vT_outer_kms": -6.897214532445457
+ }
+}
