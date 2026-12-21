@@ -3,7 +3,7 @@
 ## Current Status (2026-12-20)
 
 - **Paper 1 is veldist-based** (histograms → DYNAMITE χ² → grid + GP), with one exception agreed 2026-12-20: a single per-star likelihood in the core (~15″) where the IMBH acts.
-- **Paper 1 structure (agreed 2026-12-20):** (1) global model; (2) IMBH discussion of modelling choices: bulk-only per dark-remnant family (CMC cusp, cored Plummer), fast stars in model potentials (+ HB26 comparison: cluster potential lowers their median 10–30%, 99% floor 35–50%; doc 15), and the FLAGSHIP star-by-star core measurement.
+- **Paper 1 structure (agreed 2026-12-20):** (1) global model; (2) IMBH discussion of modelling choices: bulk-only per dark-remnant family (CMC cusp, cored Plummer), fast stars in model potentials (+ HB26 comparison: cluster potential lowers their median 10–30%, 99% floor 35–50%; doc 15), and the FLAGSHIP star-by-star core measurement, reported per dark-remnant family (not marginalised).
 - **IMBH diagnosis (docs/imbh-diagnosis-2026-12-20/01–17):** bulk penalty on the IMBH was a modelling artefact (triaxial point-mass response +71 vs −3 axisymmetric; selection systematics; pipeline cannot recover an injected IMBH). Bulk measures total central mass only.
 - **In progress:** new grid design (doc 14, experiments/fitstat/paper1_grid_v5); hybrid central per-star likelihood (doc 17); quality-selection vs velocity (doc 16); core-tail pack (node); bright-star packs; 372-model per-shell decomposition; test-4 null mocks.
 - **Paper 2** (multi-population, exact per star): parked.
