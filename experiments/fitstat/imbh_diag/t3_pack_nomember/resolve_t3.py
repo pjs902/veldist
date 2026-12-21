@@ -37,11 +37,31 @@ G3_CFG = G3 / "config_draft.yaml"
 SO = G3 / "audit_diag/libaudit_contract.so"
 PACKS = {"quality": HERE / "quality/pack", "prod_fast": HERE / "prod_fast/pack",
          "bright18": HERE / "bright18/pack", "bright18_quality": HERE / "bright18_quality/pack", "prod": W / "dr4std/pack_v2_gg_floor"}
+# Grid v3 all_models.ecsv was truncated 372 -> 324 rows at 04:03 on 2026-12-21 (lost the iter-27 rows) while resolves ran,
+# so rows are read from a frozen snapshot of the 20 selected models (rows saved by the "orig" variant, column
+# grid_v3_row = original Grid v3 row index). shortcut: only valid for --n <= 10, rebuild via make_snapshot() otherwise.
+SNAP = HERE / "grid_v3_selected_rows.ecsv"
 PARAMS = ("m-bh", "mscale-sbh", "rscale-sbh", "q-stars", "p-stars", "u-stars", "ml")
 
 
+def make_snapshot() -> None:
+    from astropy.table import vstack
+    rows = []
+    for f in sorted((HERE / "results/orig").glob("*.json")):
+        d = json.loads(f.read_text())
+        r = Table.read(HERE / "resolve/orig" / d["directory"] / "NGC5139_output/all_models.ecsv")
+        r["grid_v3_row"] = d["row"]
+        rows.append(r)
+    vstack(rows).write(SNAP, format="ascii.ecsv", overwrite=True)
+
+
+def load_table() -> Table:
+    return Table.read(SNAP)
+
+
 def select_models(n: int) -> list[int]:
-    t = Table.read(G3_OUT / "all_models.ecsv")
+    assert n <= 10, "snapshot holds only the top 10 + 10"
+    t = load_table()
     idx = [i for i in np.argsort(np.asarray(t["kinchi2"], float)) if bool(t["all_done"][i])]
     imbh = [int(i) for i in idx if float(t["m-bh"][i]) >= 2e4][:n]
     noimbh = [int(i) for i in idx if float(t["m-bh"][i]) <= 1e3][:n]
@@ -78,7 +98,7 @@ def write_config(out: Path, run_dir: Path, pack: Path) -> Path:
 
 def solve(row_i: int, variant: str, dyn) -> Path:
     """Re-solve weights of Grid v3 row row_i on the variant pack; returns the config path of the run."""
-    t = Table.read(G3_OUT / "all_models.ecsv")
+    t = load_table()
     row = t[row_i]
     run_dir = HERE / "resolve" / variant / str(row["directory"]).strip().rstrip("/").replace("/", "_")
     if (run_dir / "solved.json").exists():
@@ -87,6 +107,7 @@ def solve(row_i: int, variant: str, dyn) -> Path:
     run_dir.mkdir(parents=True)
     out = link_library(row, run_dir)
     t1 = t[[row_i]]
+    t1.remove_column("grid_v3_row")
     t1["weights_done"] = False
     t1["all_done"] = False
     for k in ("chi2", "kinchi2", "kinmapchi2"):
@@ -113,7 +134,7 @@ def solve(row_i: int, variant: str, dyn) -> Path:
 def link_original(row_i: int) -> Path:
     """Symlink tree of the original Grid v3 model incl. its solved weights, so the audit reads it without
     pointing a DYNAMITE Configuration at grid_v3/NGC5139_output."""
-    t = Table.read(G3_OUT / "all_models.ecsv")
+    t = load_table()
     row = t[row_i]
     rel = str(row["directory"]).strip().rstrip("/")
     run_dir = HERE / "resolve/orig" / rel.replace("/", "_")
@@ -122,7 +143,9 @@ def link_original(row_i: int) -> Path:
     out = link_library(row, run_dir)
     for p in os.listdir(G3_OUT / "models" / rel):
         os.symlink(G3_OUT / "models" / rel / p, out / "models" / rel / p)
-    t[[row_i]].write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
+    t1 = t[[row_i]]
+    t1.remove_column("grid_v3_row")
+    t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
     return write_config(out, run_dir, PACKS["prod"])
 
 
@@ -153,7 +176,7 @@ def main() -> None:
 
     rows = [int(r) for r in a.rows.split(",")] if a.rows else select_models(a.n)
     rows = rows[a.part :: a.nparts]
-    t = Table.read(G3_OUT / "all_models.ecsv")
+    t = load_table()
     res_dir = HERE / "results" / a.variant
     res_dir.mkdir(parents=True, exist_ok=True)
     for r in rows:
@@ -168,7 +191,7 @@ def main() -> None:
             cfg = solve(r, a.variant, dyn)
             dec = decompose(cfg, 0)
             solved = json.loads((cfg.parent / "solved.json").read_text())
-        rec = {"row": r, "directory": key, "variant": a.variant, "params": {p: float(t[p][r]) for p in PARAMS},
+        rec = {"row": int(t["grid_v3_row"][r]), "directory": key, "variant": a.variant, "params": {p: float(t[p][r]) for p in PARAMS},
                "grid_v3_kinchi2": float(t["kinchi2"][r]), "grid_v3_chi2": float(t["chi2"][r]),
                "solved": solved, "decomp": dec}
         f.write_text(json.dumps(rec, indent=1, default=float))
