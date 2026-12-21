@@ -29,7 +29,7 @@ def kin(rec, ds=None, shell=None):
 out = {}
 orig = {r["directory"]: r for r in load("orig")}
 for v in ("orig", "prod", "quality", "prod_fast", "bright18", "bright18_quality") + tuple(
-        sorted(p.name for p in (HERE / "results").glob("cut*") if p.is_dir())):
+        sorted(p.name for p in (HERE / "results").iterdir() if p.is_dir() and p.name.startswith(("cut", "faint", "nmatch", "rescale")))):
     recs = load(v)
     if not recs:
         continue

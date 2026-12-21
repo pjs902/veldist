@@ -169,9 +169,7 @@ def main() -> None:
     if os.environ.get("DYNAMITE_PM_FLOAT32") != "1" or os.environ.get("OMP_PROC_BIND", "").lower() != "false":
         sys.exit("set DYNAMITE_PM_FLOAT32=1 and OMP_PROC_BIND=false (Grid v3 stack)")
     if a.variant != "orig" and a.variant not in PACKS:
-        if not a.variant.startswith("cut"):
-            sys.exit(f"unknown variant {a.variant}")
-        PACKS[a.variant] = HERE / a.variant / "pack"
+        PACKS[a.variant] = HERE / a.variant / "pack"  # any build_t3_pack selection (cut*, faint*, nmatch*, rescale)
     if a.variant != "orig" and not (PACKS[a.variant] / "hst_veldist_pm_2dhist.npz").exists():
         sys.exit(f"pack missing: {PACKS[a.variant]} (run build_t3_pack.py first)")
     for p in (str(HERE), str(W / "dynamite_analysis-prod"), str(W / "dynamite-prod")):

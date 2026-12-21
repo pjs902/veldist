@@ -12,6 +12,10 @@ Selections (--selection):
   bright18          prod AND F814W_corrected_mag < 18.0 (merged.parquet column; masks/hst_f814w.npz via make_f814w_mag.py;
                     stars with no F814W photometry are dropped)
   bright18_quality  quality AND F814W_corrected_mag < 18.0
+  faint<X>          prod AND F814W >= X (doc 20 test T4, dose-response; same fallback and parity rules as cut<X>)
+  nmatch<X>_s<k>    prod stars randomly subsampled, per aperture, to the star count of cut<X> (doc 20 test T5; seed k)
+  rescale           prod with each star's pm and error scaled by (m/m_ref)^eta(R) (doc 20 test T6; isochrone masses and
+                    eta(R) from equipartition/equip_results.json); a test, not a baseline
   cut<X>[_quality]  prod (or quality) AND F814W < X from the oMEGACat F814W photometry file (hybrid/phot_qual.npz,
                     row-aligned with astrometry.fits); e.g. cut19.5. Doc 20 (equipartition) chooses X. Stars with no
                     F814W are dropped. Same < MIN_STARS fallback as bright18.
@@ -70,16 +74,47 @@ PHOT_NPZ = W / "dr4std/imbh_diag/hybrid/phot_qual.npz"
 
 
 def cut_spec(name: str) -> tuple[float, str] | None:
-    """'cut19.5' -> (19.5, 'prod'), 'cut19.5_quality' -> (19.5, 'quality'); None for other names."""
-    if not name.startswith("cut"):
-        return None
-    mag, _, base = name[3:].partition("_")
-    assert base in ("", "quality"), name
-    return float(mag), base or "prod"
+    """'cut19.5' -> (19.5, 'prod'), 'cut19.5_quality' -> (19.5, 'quality'), 'faint19.5' -> (-19.5, 'prod')
+    (negative = keep F814W >= |X|); None for other names."""
+    for pre, sgn in (("cut", 1.0), ("faint", -1.0)):
+        if name.startswith(pre):
+            mag, _, base = name[len(pre):].partition("_")
+            assert base in ("", "quality"), name
+            return sgn * float(mag), base or "prod"
+    return None
 
 
 def is_mag_cut(name: str) -> bool:
-    return name.startswith(("bright18", "cut"))
+    return name.startswith(("bright18", "cut", "faint"))
+
+
+def nmatch_spec(name: str) -> tuple[str, int] | None:
+    """'nmatch18.5_s1' -> ('cut18.5', 1)."""
+    if not name.startswith("nmatch"):
+        return None
+    mag, _, seed = name[6:].partition("_s")
+    return f"cut{mag}", int(seed)
+
+
+def known_selection(s: str) -> bool:
+    return s in ("prod", "quality", "prod_fast", "bright18", "bright18_quality", "rescale") or bool(
+        cut_spec(s) or nmatch_spec(s))
+
+
+def rescale_factors(st: dict[str, np.ndarray], mask: np.ndarray) -> np.ndarray:
+    """(m/m_ref)^eta(R) per star (<= 1; 1 for stars above the reference mass or without a mass), doc 20 T6."""
+    import measure_equipartition as ME  # PYTHONPATH must include equipartition/, core_tail/, hybrid/
+
+    ph = np.load(PHOT_NPZ)
+    rows = np.flatnonzero(mask)
+    r = np.hypot(st["x"], st["y"])
+    mass, _ = ME.mass_model(ph["mag606"][rows], ph["mag814"][rows], r)
+    e = json.loads((ME.HERE / "equip_results.json").read_text())["eta_prod"]["eta_R_RT"]
+    m_ref = float(mass(ME.REF_MAG))
+    m = mass(ph["mag814"][rows])
+    with np.errstate(invalid="ignore"):
+        s = (np.minimum(m, m_ref) / m_ref) ** ME.eta_of_r(r, e["e0"], e["e1"])
+    return np.where(np.isfinite(s), s, 1.0)
 
 
 def selection_mask(name: str) -> np.ndarray:
@@ -90,7 +125,10 @@ def selection_mask(name: str) -> np.ndarray:
         real = ids < 999999
         assert np.array_equal(z["ID"][real], ids[real]), "phot_qual.npz rows are not aligned with astrometry.fits"
         with np.errstate(invalid="ignore"):  # NaN (no F814W photometry) compares False -> dropped
-            return np.load(MASKS[spec[1]]) & (z["mag814"] < spec[0])
+            keep = (z["mag814"] < spec[0]) if spec[0] > 0 else (z["mag814"] >= -spec[0])
+            return np.load(MASKS[spec[1]]) & keep
+    if name == "rescale" or nmatch_spec(name):
+        return np.load(MASKS["prod"])
     if name in ("bright18", "bright18_quality"):
         z = np.load(F814W_NPZ)
         base = np.load(MASKS["prod" if name == "bright18" else "quality"])
@@ -239,6 +277,8 @@ def parity_threshold(selection: str) -> tuple[float, float | None]:
     """0.999 for production-size bins (>= 176 stars). For the small-bin variants the expected r comes from
     parity_subsample.py (production stars subsampled to this variant's per-bin N, same fitter), and the threshold is
     1 - PARITY_MARGIN * (1 - r_expected), min over the two axes."""
+    if nmatch_spec(selection):  # same per-aperture N as cut<X>, so the same finite-N expectation
+        selection = nmatch_spec(selection)[0]
     if not is_mag_cut(selection):
         return 0.999, None
     f = HERE / f"parity_subsample_{selection}.json"
@@ -317,8 +357,7 @@ def self_test(n_jobs: int) -> dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--selection", type=lambda s: s if s in ("prod", "quality", "prod_fast", "bright18", "bright18_quality")
-                    or cut_spec(s) else ap.error(f"unknown selection {s}"))
+    ap.add_argument("--selection", type=lambda s: s if known_selection(s) else ap.error(f"unknown selection {s}"))
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--n-jobs", type=int, default=16)
     ap.add_argument("--shard", type=int, default=0)
@@ -332,11 +371,24 @@ def main() -> None:
     work = HERE / a.selection
     ckpt = work / "ckpt"
     ckpt.mkdir(parents=True, exist_ok=True)
-    st = load_hst_stars(selection_mask(a.selection))
+    mask = selection_mask(a.selection)
+    st = load_hst_stars(mask)
+    if a.selection == "rescale":
+        s = rescale_factors(st, mask)
+        st["pm1"], st["pm2"], st["cov"] = st["pm1"] * s, st["pm2"] * s, st["cov"] * (s * s)[:, None, None]
+        print(f"rescale: factor quantiles 1/50/99% = {np.percentile(s, [1, 50, 99]).round(4).tolist()}", flush=True)
     bins, meta = stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
+    if nmatch_spec(a.selection):
+        ref, seed = nmatch_spec(a.selection)
+        sr = load_hst_stars(selection_mask(ref))
+        nref = [len(b["pm1"]) for b in stars_to_bins(sr["x"], sr["y"], sr["pm1"], sr["pm2"], sr["cov"])[0]]
+        for i, bd in enumerate(bins):
+            pick = np.sort(np.random.default_rng(1_000_003 * seed + i).choice(len(bd["pm1"]), nref[i], replace=False))
+            bins[i] = {k: bd[k][pick].copy() for k in ("pm1", "pm2", "cov")}
+        st = {"pm1": np.zeros(sum(nref)), "x": np.zeros(0), "y": np.zeros(0)}  # for the counts printed below
     print(f"{a.selection}: {len(st['pm1']):,} stars in {len(bins)} bins", flush=True)
     n = np.array([len(b["pm1"]) for b in bins])
-    r = np.hypot(st["x"], st["y"])
+    r = np.hypot(st["x"], st["y"])  # empty for nmatch (counts below then read 0)
     fallback: list[int] = []
     if is_mag_cut(a.selection):
         # shortcut: bins with < MIN_STARS bright stars (all at R > 220") take the non-magnitude-cut star list of the
