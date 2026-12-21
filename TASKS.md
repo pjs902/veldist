@@ -1,6 +1,11 @@
 # Tasks
 
-## Current Status (2026-12-20)
+## Current Status (2026-12-21)
+
+- **READ FIRST: `docs/imbh-diagnosis-2026-12-20/23-audit-report-and-plan.md`** (audits, tests, proposed plan; awaiting user approval, no grid before that). Where it disagrees with the 2026-12-20 entries below (flagship core fit, Grid v5, "modelling artefact", "magnitude cut removes the penalty"), doc 23 is the newer evidence.
+- `asimov.py` count packs show the HST veldist histograms lose ~2/3 of an injected IMBH signal; redraw the T4 mocks smoothly before any calibration.
+
+### Status as of 2026-12-20
 
 - **Paper 1 is veldist-based** (histograms → DYNAMITE χ² → grid + GP), with one exception agreed 2026-12-20: a single per-star likelihood in the core (~15″) where the IMBH acts.
 - **Paper 1 structure (agreed 2026-12-20):** (1) global model; (2) IMBH discussion of modelling choices: bulk-only per dark-remnant family (CMC cusp, cored Plummer), fast stars in model potentials (+ HB26 comparison: cluster potential lowers their median 10–30%, 99% floor 35–50%; doc 15), and the FLAGSHIP star-by-star core measurement, reported per dark-remnant family (not marginalised).

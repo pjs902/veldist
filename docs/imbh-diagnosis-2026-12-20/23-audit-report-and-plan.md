@@ -1,0 +1,100 @@
+# 23. What the audits and tests showed, and the plan (2026-12-21)
+
+**Status: proposal. No grid starts before the user approves it.** Evidence: audits `22-audit-2026-12-21-{A..G}`, and the tests below.
+
+## Answer
+
+- The bulk data measure how much dark mass sits inside about 10" (~1.5e4 Msun, depending on the dark profile). They do not show whether it is a black hole.
+- The fast stars require compact mass. That is a lower limit on M_BH, not a measurement.
+- The HST veldist histograms lose about two thirds of an injected black hole signal. Raw star counts keep it. Fix this before any new grid.
+
+## Tests finished today
+
+Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, one fixed model pair. Negative favours the black hole.
+
+| mock data | black hole true | no black hole true | gap |
+|---|---|---|---|
+| all stars, noise-free | -84 | +126 | 210 |
+| all stars, through veldist (2 seeds) | +12, +29 | +90, +91 | 71 |
+| all stars, HST star counts, no veldist (2 seeds) | -44, -85 | +186, +121 | 218 |
+| all stars, counts, errors from the true model (1 seed) | -15 | +149 | 163 |
+| F814W < 18.5, noise-free | -10 | +28 | 38 |
+| F814W < 18.5, star counts (2 seeds) | -13, -14 | +7, **-9** | 12 |
+
+1. **The orbit models can recover a black hole; the HST histogram step loses it.** Taking the errors from the true model does not help, so the error formula is not the cause. Not yet separated: veldist itself, and the mock flaw (stars drawn uniformly inside cells, 1-2% too broad beyond 30"). The count mocks have no velocity errors, and in them only HST is noisy.
+2. **F814W < 18.5 has little power on M_BH for this pair.** One of two no-black-hole mocks picks the wrong model.
+3. **Axisymmetric twins** (8 re-solves, cut18.5): triaxial is better by 91-110 (198-336 with all stars). The axisymmetric models were never tuned, so this is an upper limit.
+4. **Point against extended dark mass** (same runs): a 15k point costs -4 (triaxial) and -11 (axisymmetric) on cut18.5; it cost +71 triaxial on all stars. A 30k point is worse than a 15k one by 133 and 150.
+5. **160 Grid v3 models re-solved on cut18.5.** Best per M_BH class, relative to the overall best:
+
+| M_BH (Msun) | models | kinematic chi2 | total chi2 (with mass) |
+|---|---|---|---|
+| <= 1e3 | 80 | +131 | +10 |
+| 1e3-1e4 | 17 | +103 | 0 |
+| 1e4-2e4 | 23 | +202 | not in the best 12 |
+| 2e4-3e4 | 27 | 0 | +0.1 |
+| >= 3e4 | 13 | +206 | not in the best 12 |
+
+   The two best kinematic fits (030_010, 030_011) are the only models with M/L < 2.36, and no low-M_BH model was run there. Against the next-best model (019_002) they gain mostly in Gaia (-55) and MUSE (-36), little in HST (-9), and they lose it all in the mass rows. This fits a colder bright sample asking for less stellar mass; it is not a black hole detection. **Grid v3 does not cover the best-fit region of the bright sample.** The old "-31.6" is withdrawn.
+
+## What the audits changed
+
+| earlier claim | verdict |
+|---|---|
+| central star-by-star likelihood measures M_BH | wrong: 18k with no inner dark mass, 10k with half and ~0 with all of it fit equally well |
+| fin0/15k is the best central model | unsupported: it wins only after the member rule removes every M_BH = 100 model |
+| stars A and C cannot be bound without extra mass | holds: 98 and 115 km/s against v_esc 69-81 |
+| magnitude mix caused the black hole penalty | unsupported: a random subset of equal size behaves like the cut |
+| triaxiality is measured | unsupported: best models sit at the sampling edge (u = p) |
+| total stellar-mass black hole mass 2.98e5 Msun | not a measurement: refitting the star counts moves as much mass |
+| kappa = 0.69 and sigma_mc = 2.08 as error bars | wrong: use the scatter of mocks |
+| data dispersions and frames | hold to ~1%; Gaia error factor at 200-300" is too large (5.2 adopted, 3.3 measured) |
+
+## Plan
+
+**Recommended method.** Model the potential with orbits; compare HST with raw star counts per aperture, after blurring the model by the measurement errors. No deconvolution, no prior. Veldist stays for MUSE and RVS, where errors matter. Baseline sample F814W < 18.5, because it matches the stars MUSE and Gaia see. M_BH comes from two parts: the bulk gives the central dark mass, and the fast stars give the minimum compact mass.
+
+**Main alternative: mean and variance per aperture (5 rows instead of 529).** Simpler still, and it picked the truth in 4 of 4 mocks, but only with fixed weights. It runs in the same test; if it does as well as counts, use it.
+
+**Rejected: Grid v5 as designed** (~5,500 core-h). Same edges, same histograms, and it would not answer the M_BH question.
+
+**Runs**
+
+| # | run | cost | decides |
+|---|---|---|---|
+| 1 | Redraw the mocks smoothly, with velocity errors. Compare veldist, counts and moments on both samples | re-solves only, a few hours on two nodes | the HST statistic |
+| 2 | ~20 models: M/L 2.30-2.40 with low M_BH, tuned axisymmetric, wider viewing angles | ~130 core-h | geometry and grid ranges |
+| 3 | Grid: CMC and Plummer dark profiles, ~60 models each, M_BH = 0, 0.5, 1, 2, 3, 4.5e4 | ~800 core-h | central dark mass per profile |
+| 4 | Re-solve the best ~40 on mocks with M_BH = 0 and 2e4 | re-solves only | the error bar |
+| 5 | Minimum M_BH that binds the fast stars, in every grid model | minutes | the lower limit |
+
+**Stopping rules**
+- Run 1: a statistic must pick the truth in every all-star mock, for both truths. If none does, the bulk gives M(<10") only.
+- Run 2: if tuned axisymmetric models come within 100 of the best triaxial one, use axisymmetric. Otherwise fix one triaxial shape. p is not a free grid parameter either way.
+- Run 4: if the mocks do not separate 0 from 2e4, report M(<10") and the fast-star limit, and no bulk M_BH.
+- After run 5, write.
+
+**Cut from Paper 1:** hybrid likelihood, core star-by-star fit, accelerations, kappa and per-shell temperatures, pfseq and pfcusp profiles, free dark radius, GP and pocoMC (three or four parameters need only a profile), LVM, exact likelihood.
+
+## Paper (~12 pages, 7 figures)
+
+**Claim:** orbit models fix the central dark mass of omega Cen but not how much of it is a black hole; the fast stars require a compact mass of at least X.
+1. Data and why F814W < 18.5
+2. Model, statistic and mock recovery
+3. Global results: M/L, shape, M(<r), anisotropy and rotation
+4. M_BH: bulk profile per dark profile, fast-star limit, effect of the assumed centre
+5. Discussion: comparison with HB26 and Haberle+24
+
+X is ~1.4e4 (cored) or ~0.95e4 (compact) at the AvdM10 centre, and 0.85e4 or 0.60e4 with a free centre. These use Grid v4 potentials and must be redone in run 5.
+
+## Decisions for the user
+
+1. HST star counts (or moments) instead of veldist histograms. *Recommended: yes, if run 1 passes.*
+2. Drop the core star-by-star fit as the flagship. *Recommended: yes; use the fast-star limit.*
+3. Drop free p; fix the shape from run 2. *Recommended: yes.*
+4. Count the `gaia_source_environment` sources in the density profile. *Recommended: yes; they are 17-19% of G < 18 stars at 300-560".*
+5. RVS. *Recommended: keep, in one line; it is the only line-of-sight set beyond ~6'.*
+
+## Not checked
+
+One model pair carries all the mock results. Solver convergence of the hybrid runs, fast-star membership and the CMC run behind the dark profile are also open. If more bulk sensitivity to M_BH is wanted, the principled route is to fit faint stars as a second tracer in the same potential; that is not in this plan.
