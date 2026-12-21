@@ -3,7 +3,64 @@
 Code: `experiments/fitstat/imbh_diag/hybrid/` = `$W/dr4std/imbh_diag/hybrid/` (same files). Nothing launched, nothing
 existing modified, nothing committed. Selection follows doc 16 (adopted at the coordinator's request).
 
-## 1. Objective
+## 0. Selection and bad measurements (revised 2026-12-21, user decision: keep all 7 fast stars)
+
+- **Cut:** Häberle+24 astrometric quality cuts only ("qa": nused >= 20, baseline >= 20 yr, rejected < 15%,
+  PM error < 0.194 mas/yr, chi2x,y < 10). There is no magnitude limit: Häberle+24 state none for the search, and
+  their Besançon range 16 <= F606W <= 24 would drop star D (F606W = 24.14, measured). There is no CMD or
+  membership cut either; field stars go into the field mixture. The cut is position plus quality only. All 7
+  stars pass (asserted).
+  This replaces HQ & qa & F814W < 20 (§1 below), which kept none of the 7.
+- **Selection model (assumption):** qa efficiency does not depend on velocity for *real* stars at fixed magnitude
+  and position. Evidence:
+  - Doc 16 below 60 km/s: qa slope -0.08 ± 0.03 per 10 km/s at F814W < 20, attributed there to blended faint
+    stars, so not clean.
+  - Häberle+24 ran no injection or completeness test of qa versus velocity. They checked the 7 stars individually
+    (QFIT, radial excess, neighbour flux, multi-epoch images, single-filter refits) and compared catalogue depth.
+  The assumption is therefore not independently tested. The measured-fast excess of failures and outliers is
+  assigned to bad measurements, as below.
+- **Per-star bad-measurement rates** (`calibrate_fbad.py`, `fbad_calib.json`). The rates are fitted on qa stars
+  at R = 30-60", where no IMBH tail is expected; 40,000 stars are drawn from about 58k. The model there:
+  - The cluster is one Gaussian per sub-annulus.
+  - The field is the doc-11 PM Gaussian.
+  - Two quality-dependent bad classes, with rates from a softmax in z:
+    - error underestimation: the kernel is convolved with σ_infl = 6.2 km/s;
+    - catastrophic: N(0, σ_cat² + S), with σ_cat = 44.8 km/s.
+  - z = log max chi2, log o606, log(1 - QFIT606), log rx606, log PM error, F606W.
+
+  Fit results: mean rates are 0.33 (inflation) and 0.0020 (catastrophic); 81 catastrophic stars are expected
+  against 129 observed above 60 km/s, which also include field stars. In the pack, inflation enters the per-star
+  kernel K_s = (1 - f_i) K(S) + f_i K(S + σ_i² I), which is still linear in h. The catastrophic rate enters C_s.
+  The global-rate scan is kept as a sensitivity: `--fbad model,model*0.3,model*3,0.01,0.03`.
+- **New pack `central_prod7_qa.npz`** (measured):
+  - 5,645 stars in the 7 apertures (652-954 each); none lacks F606W.
+  - Stars faster than 50/60/70/80 km/s: 257 / 34 / 12 / 5. 5 stars are off the ±82.8 grid and go to the open
+    border cells.
+  - 9.1 expected field stars and 8.0 expected catastrophic stars (sum of f_cat). The median f_cat of the stars
+    faster than 60 km/s is 5e-4.
+  - Häberle stars:
+
+    | Star | F606W | f_cat | f_infl |
+    |---|---|---|---|
+    | A | 23.37 | 0.0000 | 1.00 |
+    | B | 22.35 | 0.0088 | 0.22 |
+    | C | 23.46 | 0.0009 | 0.98 |
+    | D | 24.14 | 0.0000 | 1.00 |
+    | E | 20.04 | 0.0000 | 0.00 |
+    | F | 21.34 | 0.0000 | 0.00 |
+    | G | 20.89 | 0.0000 | 0.03 |
+
+  The calibrated model therefore treats the fast stars as real or field stars, not as bad measurements.
+  Field stars are fast in the cluster frame (mean (-69, -83) km/s), so the field normalisation (a shortcut,
+  scaled from doc 11) now matters more. Check it with the sensitivity runs.
+- **Sensitivity sets:** `selected` (all 7 in) versus `minus_haeberle` (the 7 removed by hand; this selects on
+  velocity, so it is a diagnostic only).
+- **Calibration caveats:**
+  - Transferring the metric-to-rate map from 30-60" to the crowded centre assumes the metrics capture crowding.
+  - The cluster at 30-60" is modelled as one Gaussian, so real non-Gaussian wings can leak into the bad classes.
+  - The catastrophic class is a single Gaussian, so its far tail may be too light.
+
+## 1. Objective (original design; selection superseded by §0)
 
 One convex problem in the orbit weights w (w >= 0, sum w = M_tot, as production):
 
@@ -69,26 +126,38 @@ constants exist with the signatures used. QP wall time is unmeasured.
 
 ## 4. First test and launch
 
-Cheap first test = the Test-2 libraries (4 families x M_BH {100, 1.5e4, 3e4, 4.5e4}). They already contain the 7
-central production apertures, so the per-star region = those apertures (`--layout prod7`, 23x23, +-82.8 km/s).
-A and C lie beyond 82.8 km/s and only see the border cells. That is a resolution limit of this test, which
-`--layout core23` removes once libraries with the core_tail `hst_core` set exist (doc 11; same code, rebuild the pack).
+Engine smoke (old strict pack, node 12): passed. For fin1, M_BH 100 vs 4.5e4:
 
-    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh smoke" | ssh astro-node-1X "$W/launch.sh imbh_hybrid_smoke"
-    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh test2" | ssh astro-node-1X "$W/launch.sh imbh_hybrid_test2"
-    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh sens 1" | ssh astro-node-1X "$W/launch.sh imbh_hybrid_sens1"
+| | M_BH = 100 | M_BH = 4.5e4 |
+|---|---|---|
+| S_hyb | 31340.31 | 32698.77 |
+| bulk chi2 | 10804 | 12017 |
+| central -2 ln L | 20536 | 20682 |
+| FW gap | 0.024 | 0.048 |
+| expected > 60 km/s | 2.6 | 31.2 |
 
-Cost (estimates, not measured): per library, a production-size load (~35 GB, Test-2 node memory log) plus
-~5-8 production QP solves.
-- smoke: 2 x 16 threads, <= 80 GB, ~0.5-1 h.
-- test2: 16 libraries, 4 x 16 threads, <= 160 GB, ~2-4 h.
-- sens: 4 x 16 threads, 6 SQPs each, ~3-6 h.
+Gaps converged in 4-6 iterations; 5 stars above 60 km/s were observed. That pack is selection-biased by
+construction. Outputs are in `out/`.
 
-Read: `out*/summary.txt` (`read_hybrid.py`). Per library and run it lists S_hybrid = chi2_kin(bulk) + (-2 ln L_c),
-dS against M_BH = 100 in the same family, the split, -2 ln L_c at the production weights, the Test-2 pure-chi2
-kinchi2, the FW gap and iterations, and expected vs observed counts at > 60/70 km/s. Per-run JSON and logs are in
-`out*/fin*_row*.{json,log}`, and the solved weights in `*.w.npy`. Check the smoke logs first: the `[load]` line,
-`fw_gap` falling, `qp_ok` true.
+Cheap test = the Test-2 libraries (4 families x M_BH {100, 1.5e4, 3e4, 4.5e4}), which already contain the 7
+central production apertures (`--layout prod7`, 23x23, ±82.8 km/s). `central_core23_qa.npz` (the core_tail
+`hst_core` set, ±147.6 km/s) is ready for libraries integrated with that set. It has the same 5,645 stars in 23 bins (141-281 each), and 1 star is off the ±147.6 grid.
+
+    # optional: rebuild calibration + pack (already done; ~6 min, 8 cores, <16 GB)
+    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh pack"   | ssh astro-node-1X "$W/launch.sh imbh_hybrid_pack"
+    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh test2"  | ssh astro-node-1X "$W/launch.sh imbh_hybrid_qa_test2"
+    printf '%s\n' "bash $W/dr4std/imbh_diag/hybrid/run_hybrid.sh sens 1" | ssh astro-node-1X "$W/launch.sh imbh_hybrid_qa_sens1"
+
+Cost:
+- The qa pack has 5,652 central rows instead of 2,105, which adds about 2 GB for the dense central block and
+  about 3 GB for the appended rows per process.
+- Estimate about 40 GB per process, 16 threads, 4 processes in parallel: about 160 GB and 64 cores.
+- test2: 16 SQPs at about 5 QPs each.
+- sens: 4 libraries x 10 SQPs.
+- Wall time from the smoke run is not logged separately; expect test2 to take ~2-4 h and sens ~6-10 h.
+
+Read `out_qa/summary.txt` or `out_qa_sens/summary.txt` (`read_hybrid.py OUTDIR PACK`); the columns are as
+before.
 
 ## 5. Caveats
 

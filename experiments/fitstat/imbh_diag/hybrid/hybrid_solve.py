@@ -8,7 +8,8 @@ extended-Poisson likelihood with field and bad-measurement mixtures is used. One
 chi2_bulk, the KL ridge d and the simplex are exactly the production MF-WSEQP problem with the central
 apertures' kinematic rows removed (their projected-mass rows stay). m_s = K_s^T P: star s's error kernel
 integrated over the model's own orbit histogram cells of its aperture (no DF / isotropy assumption);
-L_a = 1^T P_a w. C_s = Lobs_a h^2 [eps_a f_field(v_s) + f_bad g_bad(v_s)] / (1 - eps_a - f_bad) > 0.
+L_a = 1^T P_a w. K_s already mixes in the calibrated error-inflation component (build_central_pack.py).
+C_s = Lobs_a h^2 [eps_a f_field(v_s) + f_s g_bad(v_s)] / (1 - eps_a - f_s) > 0, f_s = per-star catastrophic rate.
 
 Solver: sequential QP. At w_k, -ln q_s -> 0.5 (m_s.w / q_k - (2 - C_s/q_k))^2 (exact gradient and
 Hessian) and the linear N_a L_a/Lobs_a -> 0.5 (sqrt(N_a) (L_a - L_a,k + Lobs_a)/Lobs_a)^2 (exact gradient,
@@ -23,7 +24,6 @@ import argparse
 import ctypes
 import json
 import os
-import sys
 import time
 from pathlib import Path
 from typing import Any
@@ -278,7 +278,16 @@ class MfBackend:
 
 
 # ----------------------------------------------------------------------------- pack -> central term
-def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, f_bad: float) -> tuple[CentralTerm, np.ndarray]:
+def bad_terms(pack: dict[str, Any], spec: str) -> tuple[np.ndarray, np.ndarray]:
+    """(f_s, g_s h^2) of the bad-measurement term for every pack star. spec: 'model' (per-star calibrated
+    f_cat with N(0, s_cat^2 + S)), 'model*X' (f_cat scaled by X), or a number (global rate with N(0, 60^2 + S))."""
+    if spec.startswith("model"):
+        scale = float(spec.split("*")[1]) if "*" in spec else 1.0
+        return np.minimum(scale * pack["f_cat"], 0.5), pack["cat_h2"]
+    return np.full(len(pack["ap"]), float(spec)), pack["bad_h2"]
+
+
+def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, fb_spec: str) -> tuple[CentralTerm, np.ndarray]:
     """Stars of the pack in the backend's central apertures -> CentralTerm. Returns (term, star index array)."""
     ap_pos = np.array([be.order[(str(pack["set_name"]), int(a))] for a in pack["ap"]])
     idx = np.flatnonzero(star_mask)
@@ -299,7 +308,9 @@ def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, f_
     n_a = np.bincount(star_ap, minlength=n_ap).astype(np.float64)
     eps = np.array([pack["n_field_ap"][i] for i in range(n_ap)]) / np.maximum(n_a, 1.0)
     e_s, l_s = eps[star_ap], be.l_obs[star_ap]
-    c_s = l_s * (e_s * pack["field_h2"][idx] + f_bad * pack["bad_h2"][idx]) / (1.0 - e_s - f_bad)
+    f_all, g_all = bad_terms(pack, fb_spec)
+    f_s = f_all[idx]
+    c_s = l_s * (e_s * pack["field_h2"][idx] + f_s * g_all[idx]) / (1.0 - e_s - f_s)
     return CentralTerm(M, star_ap, be.l_obs, c_s), idx
 
 
@@ -318,8 +329,8 @@ def main() -> None:
     ap.add_argument("--model-dir", required=True, help="the ml directory (holds orbit_weights.ecsv); datfil is its parent's")
     ap.add_argument("--row", type=int, default=0)
     ap.add_argument("--pack", required=True, help="central_pack.npz from build_central_pack.py")
-    ap.add_argument("--fbad", default="0.01", help="comma list; one SQP per value")
-    ap.add_argument("--star-sets", default="selected", help="comma list of selected,plus_haeberle")
+    ap.add_argument("--fbad", default="model", help="comma list of model | model*X | number; one SQP per value")
+    ap.add_argument("--star-sets", default="selected", help="comma list of selected, minus_haeberle")
     ap.add_argument("--threads", type=int, default=16)
     ap.add_argument("--max-iter", type=int, default=30)
     ap.add_argument("--gap-tol", type=float, default=0.05)
@@ -346,15 +357,15 @@ def main() -> None:
     jb0, _, info0 = be.value_grad(w_prod)
     out["production_weights_bulk"] = info0
     for sset in args.star_sets.split(","):
-        mask = pk["selected"].copy() if sset == "selected" else (pk["selected"] | pk["haeberle"])
-        for fb in (float(x) for x in args.fbad.split(",")):
+        mask = pk["selected"].copy() if sset == "selected" else (pk["selected"] & ~pk["haeberle"])
+        for fb in args.fbad.split(","):
             ct, idx = build_central(be, pk, mask, fb)
             rep0 = ct.report(w_prod)
             w, res = solve_hybrid(be, ct, w_prod, args.max_iter, args.gap_tol, log=lambda s: print(s, flush=True))
             rep = ct.report(w)
             fast = {str(pk["haeberle_letter"][s]): float(rep["m2lnq_star"][j]) for j, s in enumerate(idx) if pk["haeberle"][s]}
             jb, _, info = be.value_grad(w)
-            key = f"{sset}_fbad{fb:g}"
+            key = f"{sset}_fbad{fb}"
             out["runs"][key] = {
                 "n_star": int(len(idx)), "n_a": ct.n_a.tolist(),
                 "S_hybrid": info["chi2_kin"] + rep["m2lnL_ext"],  # model-comparison statistic (-2 ln L units)

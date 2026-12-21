@@ -10,12 +10,13 @@ import numpy as np
 
 D = Path(__file__).resolve().parent
 T2 = json.loads((D.parent / "decoupled_sbh/results.json").read_text())
-pk = np.load(D / "central_prod7.npz", allow_pickle=True)
+OUT = sys.argv[1] if len(sys.argv) > 1 else "out"
+pk = np.load(D / (sys.argv[2] if len(sys.argv) > 2 else "central_prod7_qa.npz"), allow_pickle=True)
 speed = np.hypot(pk["pm1"], pk["pm2"])
-obs = {s: {v: int((speed[pk["selected"] | (s == "plus_haeberle") & pk["haeberle"]] > v).sum()) for v in (60, 70)}
-       for s in ("selected", "plus_haeberle")}
+obs = {s: {v: int((speed[pk["selected"] & ~((s == "minus_haeberle") & pk["haeberle"])] > v).sum()) for v in (60, 70)}
+       for s in ("selected", "minus_haeberle")}
 rows = []
-for f in sorted((D / (sys.argv[1] if len(sys.argv) > 1 else "out")).glob("fin*_row*.json")):
+for f in sorted((D / OUT).glob("fin*_row*.json")):
     d = json.loads(f.read_text())
     tag, row = f.stem.split("_row")
     t2 = T2[f"{tag}_mbh{[100, 15000, 30000, 45000][int(row)]}"]
