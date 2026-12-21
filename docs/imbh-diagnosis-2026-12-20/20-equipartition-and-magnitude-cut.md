@@ -138,12 +138,52 @@ and the 7 fast stars be added back explicitly.
 `t3_pack_nomember/build_t3_pack.py` accepts `cut<X>[_quality]` (prod or quality AND photometry-file F814W < X; same
 fallback; parity threshold from `parity_subsample.py`). `run_t3_cut.sh pack` builds cut18.5 and cut19.0 (job
 `t3cut_pack_n13`, astro-node-13); `run_t3_cut.sh resolve` re-solves the same 20 frozen models
-(`grid_v3_selected_rows.ecsv`); `compare_t3.py` adds the cut* rows to `compare_t3.json`. Result: pending.
+(`grid_v3_selected_rows.ecsv`); `compare_t3.py` adds the cut* rows to `compare_t3.json` (copied to `t3_pack_nomember/results/compare_t3.json`).
+Packs: cut18.5 102,465 stars, cut19.0 160,353, both with 0 fallback apertures; per-star parity r1 = 0.9984 / 0.9989
+against finite-N thresholds 0.9948 / 0.9974. Control: the prod re-solve reproduces the original Grid v3 kinchi2
+exactly (max |d kin| = 0.000).
+
+## Verification result (20 frozen Grid v3 models, 10 IMBH + 10 no-IMBH)
+
+Delta kin = best IMBH minus best no-IMBH (negative favours the IMBH models):
+
+| pack | HST stars | Delta kin | HST | Gaia | MUSE | RVS | HST <10 | 10-30 | 30-100 | 100-300 | >300 | best IMBH / no-IMBH |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| prod (all mags) | 610,846 | +98.2 | +115.9 | -4.7 | -11.0 | -2.0 | 0.0 | +20.4 | +37.0 | +53.4 | +5.1 | 027_004 / 026_006 |
+| bright18 (merged mags) | 54,826 | -31.9 | -5.1 | -14.0 | -11.9 | -0.9 | -0.6 | +0.9 | +1.5 | -8.6 | +1.8 | 022_002 / 027_009 |
+| **cut18.5** | **102,465** | **-31.6** | **-2.8** | **-15.7** | **-12.6** | **-0.6** | **-0.7** | **+3.2** | **+4.0** | **-8.7** | **-0.6** | 022_002 / 027_009 |
+| cut19.0 | 160,353 | -37.6 | -6.9 | -17.0 | -12.7 | -0.9 | -1.4 | +5.0 | +7.3 | -16.3 | -1.4 | 022_002 / 027_009 |
+
+HST kinchi2 of the best IMBH model: 2,370 (bright18), 3,312 (cut18.5), 4,287 (cut19.0), 8,756-8,872 (prod).
+
+Interpretation:
+- **The production IMBH penalty is the magnitude mix.** Every cut at or brighter than 19.0 removes it: Delta kin goes
+  from +98 to -32/-38, the HST term from +116 to -3/-7, and the 30-300" shells together from +90.4 in prod to -4.7
+  (cut18.5), -7.2 (bright18) and -9.0 (cut19.0). The same two models are best in all three cut packs, so the
+  ranking is stable across cuts, unlike prod (different best pair).
+- **cut18.5 reproduces bright18 with 1.9x the stars:** Delta kin -31.6 vs -31.9, HST -2.8 vs -5.1, shells within
+  ~3 chi2. So the bright18 result is not a small-sample artefact, and the ~4,100 stars bright18 lost to missing
+  merged.parquet magnitudes, plus its 42 fallback apertures, did not drive it.
+- **cut18.5 vs cut19.0.** The predicted bias chi2 rises from 1.7 to 11.4 (raw; shape 0.07 to 0.41). The realised
+  Delta moves by -5.9 overall and -4.2 in HST, with the shells moving in opposite directions (10-100" +5.0,
+  100-300" -7.6). That is consistent with statistical change from 57% more stars (chi2 differences grow roughly
+  with N), and the test cannot separate a residual bias of that size from noise; the predicted bias at 19.0 is a
+  ~0.4% mean offset which, against bright MUSE/Gaia, should show up in the mass normalisation rather than in the
+  IMBH contrast. Nothing in the re-solves contradicts the prediction, and nothing confirms it at the chi2 ~ 10 level.
+- **Size check of the chi2 approximation.** The predicted all-star bias chi2 (2,043 raw, 17 shape) is a per-pack
+  total, not a model difference, so it is not directly comparable with Delta kin. Its ordering is consistent with the
+  realised Delta (prod >> cuts), and the realised IMBH contrast shift (+130 between prod and cut18.5) is far above
+  the residual predicted for cut18.5.
+- **Adopted for the bright-star HST variant: F814W < 18.5 from the photometry-file magnitudes (cut18.5).** The
+  Paper 1 baseline remains the standard pack (CLAUDE.md, paper scope); this doc says the all-magnitude pack carries a
+  measured mass-dependent bias that changes the IMBH contrast by ~130 chi2, so the choice of baseline must be made
+  with that in view (decision for the user).
 
 ## Not checked
 
 - Completeness: the density comparison and the per-aperture mix are of the HQ-selected sample, not corrected.
 - The mass scale (single MIST isochrone, empirical turnoff shift 0.22 mag beyond nominal).
 - Whether the chi2 approximation (Gaussian Fisher information per aperture) matches DYNAMITE's histogram chi2 in size;
-  the re-solves test this directly.
+  the re-solves test it only by ordering (section "Verification result").
+- The re-solves use 20 frozen Grid v3 models (no re-gridding); a full grid on cut18.5 is not run.
 - Literature eta values (Haeberle+25 body, Watkins+22).
