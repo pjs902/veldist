@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -129,6 +130,7 @@ ax.set_xlabel(r"aperture $R$ (arcsec)")
 ax.set_ylabel(r"$n_\star / \Sigma_{\rm MGE}$ (norm.\ 100--300$''$)")
 ax.set_yticks([0.3, 0.5, 1.0, 1.5])
 ax.set_yticklabels(["0.3", "0.5", "1.0", "1.5"])
+ax.yaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 ax.set_xticks([10, 30, 100, 300])
 ax.set_xticklabels(["10", "30", "100", "300"])
 ax.grid(ls="--", alpha=0.3)
