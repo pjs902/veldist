@@ -12,6 +12,8 @@ draw stars uniformly inside cells, which is what the rows assume, so that mock f
   counts    Pearson: binned stars against the blurred model, variances from the blurred veldist fit
   poisson   exact likelihood of the same binned stars, 2 sum(mu - c ln mu) (is the loss binning or the Gaussian form?)
   merge<m>  counts, with tail cells merged outside-in until each expects >= m stars (usual chi2 rule)
+  pool<k>   fisher at the star-weighted mean veldist fit of the k nearest apertures, the aperture itself left out
+  mix_<ref> fisher at the mean of that orbit model and pool30 (no empty cells: the safeguard for a second pass)
   at_<ref>  fisher, but score and curvature expanded at an orbit model (imbh, null, or their mean) instead of veldist
 Usage: linked_bins.py NAME SEED | read
 """
@@ -27,7 +29,7 @@ import t4
 
 K = t4.K_HST
 OUT = t4.HERE / "linked_bins"
-STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean")
+STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean", "pool8", "pool30", "mix_imbh", "mix_null", "mix_mean")
 
 
 def blur(edges, s):
@@ -80,6 +82,11 @@ def run(name, seed):
     D, E = z["PM_2dhist"].reshape(-1, K * K) / s, z["PM_2dhist_sigma"].reshape(-1, K * K) / s
     h0 = z["PM_lap_h0"].reshape(-1, K * K)
     h0 = h0 / h0.sum(1, keepdims=True)
+    from scipy.spatial import cKDTree
+    xy = np.stack([z["xbin"], z["ybin"]], 1)
+    near = cKDTree(xy).query(xy, 31)[1][:, 1:]
+    w = np.asarray(z["nstarbin"], float)
+    pool = {k: np.stack([w[j[:k]] @ h0[j[:k]] / w[j[:k]].sum() for j in near]) for k in (8, 30)}
     ap = np.asarray(z["PM_star_aperture"])
     from veldist.fitstat import sharpen_matrix
     unsharp = np.linalg.inv(sharpen_matrix(K)) if z["PM_star_sharpened"] else np.eye(K * K)  # mocks are flat inside cells
@@ -129,7 +136,9 @@ def run(name, seed):
             gr = merge(mu0, cen, mn)
             s0, sc = np.bincount(gr, mu0), np.bincount(gr, c)
             res[f"merge{mn}"][a] = [((sc - np.bincount(gr, u)) ** 2 / s0).sum() for u in mu]
-        for lab, ref in (("at_imbh", hs[0]), ("at_null", hs[1]), ("at_mean", hs.mean(0))):
+        for lab, ref in (("at_imbh", hs[0]), ("at_null", hs[1]), ("at_mean", hs.mean(0)), ("pool8", pool[8][a]), ("pool30", pool[30][a]),
+                         ("mix_imbh", (hs[0] + pool[30][a]) / 2), ("mix_null", (hs[1] + pool[30][a]) / 2),
+                         ("mix_mean", (hs.mean(0) + pool[30][a]) / 2)):
             y, F = hs - ref, np.zeros((K * K, K * K))
             for i in q:
                 B = np.kron(blur(e, sg[i, 0].mean()), blur(e, sg[i, 1].mean()))

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# resolve_linked.py: THREADS MODE PACK MODEL  (~60-80 GB, one Gram solve)  |  read
+set -euo pipefail
+W=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat
+PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
+source "$W/env.sh"
+cd "$W/dr4std/imbh_diag/t4_injection"
+export PATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin:$PATH JAX_PLATFORMS=cpu
+export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$W/dr4std/imbh_diag/t3_pack_nomember:$PWD"
+export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
+export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false KMP_BLOCKTIME=0
+unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
+[ "$1" = read ] && exec "$PY" -W ignore resolve_linked.py read
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=$1 MKL_NUM_THREADS=$1; shift
+exec "$PY" -u -W ignore resolve_linked.py "$@"
