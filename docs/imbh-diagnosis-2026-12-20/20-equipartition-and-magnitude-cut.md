@@ -285,15 +285,18 @@ thresholds; the prod re-solve control reproduces the original kinchi2 exactly). 
 | cut18.5 (baseline) | 102,465 | -31.6 | -2.8 | -15.7 | -12.6 | +3.2 / +4.0 / -8.7 | 022_002 / 027_009 |
 | T4 faint19.5 | 382,329 | +42.5 | +36.4 | -5.4 | +11.5 | -0.3 / +1.1 / +35.0 | 024_003 / 026_007 |
 | T5 nmatch18.5_s1 | 102,465 | -6.5 | +19.1 | -25.8 | +0.6 | +0.8 / +8.6 / +10.0 | 022_002 / 026_007 |
+| T5 nmatch18.5_s2 | 102,465 | -8.4 | +16.8 | -25.9 | +1.0 | +1.0 / +6.6 / +10.2 | 022_002 / 026_007 |
 | T6 rescale | 610,846 | -80.2 | -0.1 | -42.6 | -33.2 | +26.6 / +23.7 / -44.5 | 022_002 / 026_006 |
 
 HST kinchi2 of the same model under two packs (paired over all 20 models, not pre-registered, added because it is the
 most direct goodness-of-fit comparison available):
-- nmatch18.5_s1 minus cut18.5, same star count in every aperture: **+198** (range +181 to +222; IMBH models +200, no-IMBH
-  +196). The predicted bias chi2 of the all-magnitude mix at cut18.5 counts was 333 raw / 3.1 shape (table above); the
+- nmatch18.5_s1 minus cut18.5, same star count in every aperture: median **+197** (range +181 to +222; IMBH models +199,
+  no-IMBH +195) for seed 1 and **+145** (range +127 to +165; +146 / +138) for seed 2. Seed 2 minus seed 1 is -56, nearly
+  the same in all models (-57 to -50): the choice of random subset shifts the absolute HST chi2 by ~50 in common, so the
+  20 models are not 20 independent confirmations, and two seeds only roughly measure that scatter. The predicted bias chi2 of the all-magnitude mix at cut18.5 counts was 333 raw / 3.1 shape (table above); the
   realised penalty lies between, as expected when the joint solve absorbs part of the mean offset. Every one of the 20
-  models fits the bright subset better than a random subset of the same size.
-- rescale minus prod (all stars both): **+771** (range +513 to +982): the rescaled pack fits every model worse.
+  models fits the bright subset better than either random subset of the same size.
+- rescale minus prod (all stars both): median **+768** (range +513 to +982): the rescaled pack fits every model worse.
 
 Assessment against the stated predictions:
 - **T4 (dose-response): partly confirmed.** Prediction: Delta more positive than production per star, driven by HST
@@ -301,15 +304,19 @@ Assessment against the stated predictions:
   100-300" shell (+35.0 of +36.4). The size does not: per star the contrast is 1.1e-4 against 1.6e-4 for production, not
   larger, and the best pair changes. The bias-chi2 bookkeeping (2,673 vs 2,043) does not translate linearly into the IMBH
   contrast; faint stars carry larger errors and the MUSE term changes sign (+11.5), so the joint solution moves too.
-- **T5 (N-matched control): confirmed for HST, not for the total.** Prediction: Delta stays positive at about
-  +98 x 0.17 ~ +15. The HST term is +19.1, matching the scaled production HST penalty (+115.9 x 0.168 = +19.5) and far
-  from the cut18.5 value (-2.8) at identical star counts. The total is -6.5 because the Gaia term moves to -25.8 and the
+- **T5 (N-matched control): confirmed for HST in both seeds, not for the total.** Prediction: Delta stays positive at about
+  +98 x 0.17 ~ +15. The HST term is +19.1 (seed 1) and +16.8 (seed 2), matching the scaled production HST penalty (+115.9 x 0.168 = +19.5) and far
+  from the cut18.5 value (-2.8) at identical star counts. The total is -6.5 / -8.4 because the Gaia term moves to -25.8 / -25.9 and the
   best no-IMBH model changes (026_007 instead of 027_009). So the HST-level sign flip is not a sample-size effect, but
   part of the total-Delta flip is: with 17% of the HST stars, the Gaia and MUSE preference for the IMBH models carries
-  more weight. Seed 2 (pending) sets the noise on these numbers.
+  more weight. The prediction that the total stays positive fails in both seeds. The two seeds differ by 2.2 (HST) and
+  1.8 (total), so the contrast is insensitive to which random stars are drawn (two seeds, both drawn from the same parent
+  sample). The change of best no-IMBH model does not drive the HST result: for 022_002 minus 027_009 (the cut18.5 best
+  pair) HST is +17.2 / +17.0 in the two seeds and -2.8 in cut18.5; for 022_002 minus 026_007 it is +19.1 / +16.8 and
+  -12.3 (post hoc check).
 - **T6 (rescale): not confirmed.** Prediction: Delta near -31.6 with all stars, within the eta-uncertainty residual
   (shape chi2 <= 3.3). Result: Delta = -80.2, overshooting; the HST total is ~0 but its shells swing by +27 / +24 / -45,
-  Gaia and MUSE move by -43 / -33, and HST kinchi2 is worse than production by +771 in every model. The rescaled data are
+  Gaia and MUSE move by -43 / -33, and HST kinchi2 is worse than production by +513 to +982 in every model. The rescaled data are
   not "cut18.5 with more stars": a single power law in mass with one eta(R), applied star by star to 611k stars, leaves
   residual structure far above the predicted residual, i.e. the residual estimate of section 4 (which propagated only the
   eta(R) fit errors) is too small. T6 confirms that the IMBH contrast moves by tens of chi2 under percent-level changes of
@@ -318,7 +325,8 @@ Assessment against the stated predictions:
 
 Summary of the suite: the case for cut18.5 rests on T2 (the pack-level dispersion shifts are the predicted equipartition
 shifts, aperture by aperture), T3b (cut18.5 matches Gaia, all-magnitude is 2.5% hotter), T5 (at equal star count the HST
-IMBH penalty is +19 for random stars and -3 for bright stars, and the bright subset fits every model better by ~200) and
+IMBH penalty is +17 to +19 for random stars and -3 for bright stars, and the bright subset fits every model better, by
+~145-197 in the median) and
 T4 (removing the bright stars brings the penalty back, in the same 100-300" shell). T1 is a partial pass (2% offset of
 the giants, negligible for the baseline) and T6 fails as a causal test. The tracer density for the bright sample is
 treated separately in doc 21 (`21-bright-tracer-density.md`).
