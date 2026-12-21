@@ -1,0 +1,235 @@
+"""Simple fast-star likelihood for omega Cen Paper 1: boundness + sky-plane acceleration in a grid model's potential.
+
+Doc: docs/imbh-diagnosis-2026-12-20/10-fast-star-likelihood.md.  Per star i and IMBH/cluster centre c,
+
+    L_i(c) = int dz p(z | R_i, model) P_bound,i(z) N(a_obs,i | a_model,i(z), C_a,i),
+
+with p(z|R) the model's tracer density along the line of sight (stellar MGE by default), P_bound the probability that
+the true speed is below v_esc(r3D) of the model, and a_model = -g(r3D) (x, y) / r3D.  Everything is even in z, so z >= 0.
+The centre is shared by all stars and is marginalised over a 2-D Gaussian prior on a grid.  No Keplerian orbits.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from scipy.special import log_ndtr, logsumexp, roots_legendre
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "paper1_grid_v3"))
+from fast_star_bounds import (  # noqa: E402
+    A_BH_PC,
+    G_KMS,
+    PC_PER_ARCSEC,
+    R_TIDAL_DEFAULT,
+    mge_triaxial_potential_avg,
+)
+from fast_star_per_model import load_inputs  # noqa: E402
+
+D_KPC = PC_PER_ARCSEC * 206.264806247  # model distance, 5.494 kpc
+KMS_PER_MASYR = 4.740470446 * D_KPC
+YR_PER_PC_PER_KMS = 977792.2  # 1 pc / (1 km/s) in yr
+V_SCALE = D_KPC / 5.43  # HB26 / Haeberle+24 velocities are at 5.43 kpc
+V_CUT = 2.4 * 4.740470446 * D_KPC  # Haeberle+24 selection, 2.4 mas/yr (= 62 km/s at 5.43 kpc)
+SIGMA_STARS_ARCSEC = 0.0221 / (5430.0 / 206264.806247)  # Haeberle+24 MCMC LOS prior width, 0.84"
+
+R_GRID = np.geomspace(1e-3, 3.0e3, 700)  # arcsec
+_LR = np.log(R_GRID)
+Z_GRID = 1e-3 * np.sinh(np.linspace(0.0, np.arcsinh(3.0e3 / 1e-3), 300))  # arcsec, ~5% steps above 1e-3"
+_DZ = np.gradient(Z_GRID)
+_DZ[[0, -1]] *= 0.5  # trapezoid end weights
+LOG_DZ = np.log(_DZ)
+_GL_X, _GL_W = roots_legendre(48)
+
+# Henault-Brunet, Hayduk & Thompson (arXiv:2612.05975v1), Appendix A, Table A1 (= Haeberle+24, Nature 631, 285, Extended
+# Data Table 1). t0 = 2012.0. Offsets (E, N) from the AvdM10 centre [arcsec]; PM accelerations [1e-3 mas/yr^2], 1 sigma,
+# no correlations reported (HB26 set rho = 0); v2D [km/s] at 5.43 kpc; vLOS from VLT/MUSE, systemic 232.78 subtracted.
+HB26 = {
+    "label": np.array(list("ABCDEFG")),
+    "dx": np.array([-0.260, 0.135, -0.476, 0.003, 1.155, 2.139, -1.702]),
+    "dy": np.array([-0.051, -0.520, 0.728, 0.886, -0.666, 1.105, 1.839]),
+    "v2d": np.array([113.0, 66.6, 94.9, 77.9, 69.6, 67.4, 66.2]),
+    "e2d": np.array([1.1, 4.1, 1.7, 2.0, 0.8, 0.4, 1.9]),
+    "vlos": np.array([np.nan, np.nan, np.nan, np.nan, 28.9, -0.3, np.nan]),
+    "elos": np.array([np.nan, np.nan, np.nan, np.nan, 2.7, 4.0, np.nan]),
+    "ax": 1e-3 * np.array([-6.9, 70.2, 2.8, 35.7, 7.2, 5.2, -19.7]),
+    "eax": 1e-3 * np.array([8.3, 23.9, 33.3, 17.7, 4.2, 3.8, 26.7]),
+    "ay": 1e-3 * np.array([8.5, 22.8, -6.0, -19.4, -0.9, -1.5, 17.3]),
+    "eay": 1e-3 * np.array([9.8, 15.7, 12.3, 16.2, 7.5, 3.8, 17.0]),
+}
+ROBUST = ("A", "C", "D", "E", "F")  # Haeberle+24 / HB26 baseline; B and G are not 3 sigma above v_esc
+
+
+def stars_table(labels: tuple[str, ...] = ROBUST, vlos: str = "muse") -> dict[str, np.ndarray]:
+    """HB26 Table A1 rows at the model distance; vlos = "muse" (E, F), "goold" (Paper 1 NIRSpec table, A-E) or "none"."""
+    idx = np.array([int(np.flatnonzero(HB26["label"] == lb)[0]) for lb in labels])
+    s = {k: np.array(v[idx]) for k, v in HB26.items()}
+    s["v2d"], s["e2d"] = s["v2d"] * V_SCALE, s["e2d"] * V_SCALE
+    if vlos == "goold":  # Paper 1 fast-star table (fast_stars_goold26.ecsv, as in the plot bundle): NIRSpec A-E
+        g, _ = load_inputs()
+        s["vlos"] = np.array([g["vlos"][ord(lb) - ord("A")] for lb in labels])
+        s["elos"] = np.array([g["elos"][ord(lb) - ord("A")] for lb in labels])
+    elif vlos == "none":
+        s["vlos"] = s["elos"] = np.full(len(labels), np.nan)
+    return s
+
+
+def tracer_log_density(kind: str, mge: tuple | None, gamma: float = 1.5) -> np.ndarray:
+    """log nu(r) on R_GRID (arbitrary units): stellar MGE ("mge"), r^-gamma ("cusp") or Haeberle+24 Gaussian ("gauss").
+
+    shortcut: the MGE Gaussians are treated as spherical with their major-axis sigma (the inner 8 are round, q = 0.9999,
+    and the flattened outer ones are nearly constant over the depths that matter); use the deprojected q if the outer
+    tracer ever matters.
+    """
+    if kind == "cusp":
+        return -gamma * _LR
+    if kind == "gauss":
+        return -0.5 * (R_GRID / SIGMA_STARS_ARCSEC) ** 2
+    i, s, q = (np.asarray(a, dtype=float) for a in mge)
+    terms = np.log(i * q / s) - 0.5 * (R_GRID[:, None] / s[None, :]) ** 2  # L_k / sigma_k^3 = 2 pi I q / sigma
+    return logsumexp(terms, axis=1)
+
+
+def background_phi(row: dict, mges: dict) -> np.ndarray:
+    """Axis-averaged stars x ml + dark MGE (mscale, rscale) potential [(km/s)^2] on R_GRID, without the IMBH."""
+    rp = R_GRID * PC_PER_ARCSEC
+    si, ss, sq = mges["stars"]
+    phi = mge_triaxial_potential_avg(rp, si, ss, sq, q_intr=row["q"], p_intr=row["p"], scale_mass=row["ml"])
+    dark = mges.get(row.get("family"))
+    if dark is not None and row.get("mscale_sbh", 0.0) > 0.0:
+        di, dsg, dq = dark
+        phi = phi + mge_triaxial_potential_avg(
+            rp, di, dsg, dq, q_intr=0.9999, p_intr=0.99995, scale_mass=row["mscale_sbh"], scale_r=row["rscale_sbh"]
+        )
+    return phi
+
+
+def radial_tables(row: dict, mges: dict, log_nu: np.ndarray, r_tidal: float | None = R_TIDAL_DEFAULT) -> dict:
+    """v_esc, g = |dPhi/dr| [(km/s)^2/pc] and isotropic Jeans sigma [km/s] on R_GRID (IMBH = Plummer, DYNAMITE a)."""
+    rp = R_GRID * PC_PER_ARCSEC
+    mbh, s2 = float(row["m_bh"]), rp * rp + A_BH_PC * A_BH_PC
+    phi_bg = background_phi(row, mges)
+    phi = phi_bg - G_KMS * mbh / np.sqrt(s2)
+    g = np.gradient(phi_bg, rp) + G_KMS * mbh * rp / s2**1.5
+    phi_t = 0.0 if r_tidal is None else float(np.interp(np.log(r_tidal), _LR, phi))
+    nu = np.exp(log_nu - log_nu.max())
+    f = nu * g
+    tail = np.concatenate([np.cumsum((0.5 * (f[1:] + f[:-1]) * np.diff(rp))[::-1])[::-1], [0.0]])
+    sig = np.sqrt(np.maximum(tail, 0.0) / np.maximum(nu, 1e-300))
+    return {"ve": np.sqrt(np.maximum(2.0 * (phi_t - phi), 0.0)), "g": g, "sig": sig, "log_nu": log_nu}
+
+
+def log_p_bound(ve: np.ndarray, v2d: float, e2d: float, vlos: float, elos: np.ndarray | float) -> np.ndarray:
+    """log P(|v_true| < ve): 2-D speed error as in fast_star_bounds; v_z ~ N(vlos, elos) on [-ve, ve] (48-node GL).
+
+    2-D-only bound: vlos = 0, elos -> 0.  Unknown v_z: vlos = 0, elos = model sigma.
+    """
+    e = np.broadcast_to(np.maximum(elos, 1e-3), ve.shape)
+    lo, hi = np.maximum(-ve, vlos - 8.0 * e), np.minimum(ve, vlos + 8.0 * e)
+    hi = np.maximum(hi, lo + 1e-9)
+    half, mid = 0.5 * (hi - lo), 0.5 * (hi + lo)
+    vz = mid[..., None] + half[..., None] * _GL_X
+    log_w = (
+        np.log(half[..., None] * _GL_W)
+        - 0.5 * ((vz - vlos) / e[..., None]) ** 2
+        - np.log(np.sqrt(2 * np.pi) * e)[..., None]
+    )
+    vmax = np.sqrt(np.maximum(ve[..., None] ** 2 - vz * vz, 0.0))
+    return logsumexp(log_w + log_ndtr((vmax - v2d) / e2d), axis=-1)
+
+
+def model_accel(g_r3: np.ndarray, dx: np.ndarray, dy: np.ndarray, r3: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Sky-plane acceleration [mas/yr^2] towards the centre: -g(r3) (dx, dy) / r3, g in (km/s)^2/pc."""
+    amag = g_r3 / YR_PER_PC_PER_KMS / KMS_PER_MASYR / r3
+    return -amag * dx, -amag * dy
+
+
+def z_log_weights(log_nu_r3: np.ndarray) -> np.ndarray:
+    """Normalised log p(z | R) on Z_GRID (z >= 0) from log nu(sqrt(R^2 + z^2)) along the last axis."""
+    lw = log_nu_r3 + LOG_DZ
+    return lw - logsumexp(lw, axis=-1, keepdims=True)
+
+
+def star_logs(tab: dict, star: dict, cx: np.ndarray, cy: np.ndarray, *, vz: str, v_cut: float | None) -> dict:
+    """Per-centre log terms for one star: bound, joint, acc_only and the selection normaliser (0 if v_cut is None)."""
+    dx, dy = star["dx"] - cx, star["dy"] - cy
+    r3 = np.hypot(np.hypot(dx, dy)[:, None], Z_GRID[None, :])
+    lr = np.log(np.maximum(r3, R_GRID[0]))
+    ve, g = np.interp(lr, _LR, tab["ve"]), np.interp(lr, _LR, tab["g"])
+    lw = z_log_weights(np.interp(lr, _LR, tab["log_nu"]))
+    has_rv = np.isfinite(star["vlos"])
+    if has_rv:
+        lpb = log_p_bound(ve, star["v2d"], star["e2d"], star["vlos"], star["elos"])
+    else:
+        e_z = np.interp(lr, _LR, tab["sig"]) if vz == "model" else 0.0
+        lpb = log_p_bound(ve, star["v2d"], star["e2d"], 0.0, e_z)
+    ax, ay = model_accel(g, dx[:, None], dy[:, None], r3)
+    lpa = -0.5 * ((star["ax"] - ax) / star["eax"]) ** 2 - 0.5 * ((star["ay"] - ay) / star["eay"]) ** 2  # chi2 form
+    sel = logsumexp(lw + log_ndtr((ve - v_cut) / star["e2d"]), axis=1) if v_cut else np.zeros(cx.size)
+    return {
+        "bound": logsumexp(lw + lpb, axis=1),
+        "joint": logsumexp(lw + lpb + lpa, axis=1),
+        "acc_only": logsumexp(lw + lpa, axis=1),
+        "sel": sel,
+    }
+
+
+def centre_grid(centre: tuple[float, float], sigma: float | None, n: int) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Centre nodes and log prior weights: Gaussian (sigma) on +-3 sigma, flat on +-2" (None), or fixed (0)."""
+    if sigma == 0.0:
+        return np.array([centre[0]]), np.array([centre[1]]), np.zeros(1)
+    half = 2.0 if sigma is None else 3.0 * sigma
+    u = np.linspace(-half, half, n)
+    ux, uy = (a.ravel() for a in np.meshgrid(u, u, indexing="ij"))
+    lw = np.zeros(ux.size) if sigma is None else -0.5 * (ux * ux + uy * uy) / sigma**2
+    return centre[0] + ux, centre[1] + uy, lw - logsumexp(lw)
+
+
+def fast_star_m2lnl(row: dict, *, mges: dict | None = None, stars: dict | None = None, **cfg: object) -> dict:
+    """Drop-in: -2 ln L of the fast stars for one model row (m_bh, mscale_sbh, rscale_sbh, ml, q, p, family).
+
+    cfg: centre=(dx_E, dy_N) arcsec from AvdM10 [(0, 0)], centre_sigma [0.5; 0 = fixed, None = flat +-2"], n_centre [21],
+    tracer ["mge" | "cusp" | "gauss"], gamma [1.5], vz ["model" | "2d"], v_cut [None; km/s selection normaliser],
+    r_tidal [2904"].  Returns centre-marginalised totals per term and per-star values at the prior-mean centre.
+    """
+    if mges is None:
+        _, mges = load_inputs()
+    stars = stars_table() if stars is None else stars
+    log_nu = tracer_log_density(str(cfg.get("tracer", "mge")), mges["stars"], float(cfg.get("gamma", 1.5)))
+    tab = radial_tables(row, mges, log_nu, cfg.get("r_tidal", R_TIDAL_DEFAULT))
+    centre = cfg.get("centre", (0.0, 0.0))
+    cx, cy, lwc = centre_grid(centre, cfg.get("centre_sigma", 0.5), int(cfg.get("n_centre", 21)))
+    cx, cy = np.append(cx, centre[0]), np.append(cy, centre[1])  # last node = prior mean, for the per-star table
+    per = [
+        star_logs(
+            tab, {k: v[i] for k, v in stars.items()}, cx, cy, vz=str(cfg.get("vz", "model")), v_cut=cfg.get("v_cut")
+        )
+        for i in range(len(stars["label"]))
+    ]
+    return summarise(per, lwc, [str(lb) for lb in stars["label"]])
+
+
+def summarise(per: list[dict], lwc: np.ndarray, labels: list[str]) -> dict:
+    """Centre-marginalised -2 ln L per term (acc_given_bound = joint - bound) and per star at the prior-mean centre."""
+
+    def tot(key: str, *, minus_sel: bool = False) -> float:
+        s = sum(p[key][:-1] - (p["sel"][:-1] if minus_sel else 0.0) for p in per)
+        return -2.0 * float(logsumexp(s + lwc))
+
+    terms = {k: tot(k) for k in ("bound", "joint", "acc_only")}
+    terms["acc_given_bound"] = terms["joint"] - terms["bound"]
+    terms["bound_sel"], terms["joint_sel"] = tot("bound", minus_sel=True), tot("joint", minus_sel=True)
+    post = sum(p["joint"][:-1] for p in per) + lwc
+    per_star = {
+        lb: {k: -2.0 * float(p[k][-1]) for k in ("bound", "joint", "acc_only", "sel")}
+        for lb, p in zip(labels, per, strict=True)
+    }
+    for v in per_star.values():
+        v["acc_given_bound"] = v["joint"] - v["bound"]
+    return {
+        "total": terms["joint"],
+        "terms": terms,
+        "per_star_at_prior_mean": per_star,
+        "centre_map_index": int(np.argmax(post)),
+    }
