@@ -38,9 +38,17 @@ case "${1:-smoke}" in
   test2)
     for tag in 0 0p5 1 2; do for row in 0 1 2 3; do throttle; one out_qa $tag $row model selected & done; done
     wait; OD=out_qa ;;
+  member)  # Haeberle stars as confirmed members (HB26): pack with f_infl=f_cat=0 for them, C_s=0; families given as args
+    PACK=$D/central_prod7_qa_hbm.npz
+    for tag in "${@:2}"; do for row in 0 1 2 3; do throttle; one out_qa_hbm $tag $row model haeberle_member & done; done
+    wait; OD=out_qa_hbm ;;
+  hbmpack)
+    export PYTHONPATH="$D:$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$W/dr4std/imbh_diag/t3_pack_nomember:$W/dr4std/imbh_diag/core_tail"
+    export OPENBLAS_NUM_THREADS=8 OMP_NUM_THREADS=8 MKL_NUM_THREADS=8
+    "$PY" -W ignore build_central_pack.py --layout prod7 --haeberle-member --out $D/central_prod7_qa_hbm.npz; exit $? ;;
   sens)
     tag=${2:?family}
     for row in 0 1 2 3; do one out_qa_sens $tag $row model,model*0.3,model*3,0.01,0.03 selected,minus_haeberle & done
     wait; OD=out_qa_sens ;;
 esac
-"$PY" read_hybrid.py "$OD" central_prod7_qa.npz | tee "$D/$OD/summary.txt"
+"$PY" read_hybrid.py "$OD" "$(basename "$PACK")" | tee "$D/$OD/summary.txt"

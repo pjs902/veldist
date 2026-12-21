@@ -15,12 +15,16 @@ pk = np.load(D / (sys.argv[2] if len(sys.argv) > 2 else "central_prod7_qa.npz"),
 speed = np.hypot(pk["pm1"], pk["pm2"])
 obs = {s: {v: int((speed[pk["selected"] & ~((s == "minus_haeberle") & pk["haeberle"])] > v).sum()) for v in (60, 70)}
        for s in ("selected", "minus_haeberle")}
+obs["haeberle_member"] = obs["selected"]
 rows = []
 for f in sorted((D / OUT).glob("fin*_row*.json")):
     d = json.loads(f.read_text())
     tag, row = f.stem.split("_row")
     t2 = T2[f"{tag}_mbh{[100, 15000, 30000, 45000][int(row)]}"]
     for k, r in d["runs"].items():
+        if r.get("excluded"):
+            print(f"{tag} row{row} {k}: EXCLUDED, no orbit reaches member star(s) {r['unhosted']}")
+            continue
         sset = k.rsplit("_fbad", 1)[0]
         rows.append(dict(fam=tag, mbh=t2["params"]["m_bh"], run=k, S=r["S_hybrid"], bulk=r["chi2_kin_bulk"],
                          cen=r["central"]["m2lnL_ext"], cen0=r["central_at_production_w"]["m2lnL_ext"],

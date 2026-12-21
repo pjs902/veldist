@@ -55,7 +55,7 @@ class CentralTerm:
         assert self.M.shape[1] == self.n_star + self.n_ap
         self.n_a = np.bincount(self.star_ap, minlength=self.n_ap).astype(np.float64)
         self.c = np.asarray(c_s, dtype=np.float64)
-        assert np.all(self.c > 0), "C_s must be > 0 (field or bad-measurement mixture), else -ln q can be +inf"
+        assert np.all(self.c >= 0), "C_s must be >= 0"  # C_s = 0 only for confirmed members (haeberle_member)
         self.M32 = np.ascontiguousarray(self.M, dtype=np.float32)
 
     def parts(self, w: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -287,7 +287,8 @@ def bad_terms(pack: dict[str, Any], spec: str) -> tuple[np.ndarray, np.ndarray]:
     return np.full(len(pack["ap"]), float(spec)), pack["bad_h2"]
 
 
-def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, fb_spec: str) -> tuple[CentralTerm, np.ndarray]:
+def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, fb_spec: str,
+                  member: np.ndarray | None = None) -> tuple[CentralTerm, np.ndarray]:
     """Stars of the pack in the backend's central apertures -> CentralTerm. Returns (term, star index array)."""
     ap_pos = np.array([be.order[(str(pack["set_name"]), int(a))] for a in pack["ap"]])
     idx = np.flatnonzero(star_mask)
@@ -311,6 +312,8 @@ def build_central(be: MfBackend, pack: dict[str, Any], star_mask: np.ndarray, fb
     f_all, g_all = bad_terms(pack, fb_spec)
     f_s = f_all[idx]
     c_s = l_s * (e_s * pack["field_h2"][idx] + f_s * g_all[idx]) / (1.0 - e_s - f_s)
+    if member is not None:  # confirmed members: no field or bad-measurement explanation (HB26)
+        c_s = np.where(member[idx], 0.0, c_s)
     return CentralTerm(M, star_ap, be.l_obs, c_s), idx
 
 
@@ -330,7 +333,7 @@ def main() -> None:
     ap.add_argument("--row", type=int, default=0)
     ap.add_argument("--pack", required=True, help="central_pack.npz from build_central_pack.py")
     ap.add_argument("--fbad", default="model", help="comma list of model | model*X | number; one SQP per value")
-    ap.add_argument("--star-sets", default="selected", help="comma list of selected, minus_haeberle")
+    ap.add_argument("--star-sets", default="selected", help="comma list of selected, minus_haeberle, haeberle_member")
     ap.add_argument("--threads", type=int, default=16)
     ap.add_argument("--max-iter", type=int, default=30)
     ap.add_argument("--gap-tol", type=float, default=0.05)
@@ -357,11 +360,22 @@ def main() -> None:
     jb0, _, info0 = be.value_grad(w_prod)
     out["production_weights_bulk"] = info0
     for sset in args.star_sets.split(","):
-        mask = pk["selected"].copy() if sset == "selected" else (pk["selected"] & ~pk["haeberle"])
+        mask = pk["selected"] & ~pk["haeberle"] if sset == "minus_haeberle" else pk["selected"].copy()
+        member = pk["haeberle"] if sset == "haeberle_member" else None
         for fb in args.fbad.split(","):
-            ct, idx = build_central(be, pk, mask, fb)
+            ct, idx = build_central(be, pk, mask, fb, member)
             rep0 = ct.report(w_prod)
-            w, res = solve_hybrid(be, ct, w_prod, args.max_iter, args.gap_tol, log=lambda s: print(s, flush=True))
+            ms = ct.M[:, : ct.n_star]
+            dead = np.flatnonzero((ct.c == 0) & (ms.max(0) <= 0))
+            if dead.size:  # no orbit reaches a member star's kernel: the model cannot host it, -2 ln L = +inf
+                out["runs"][f"{sset}_fbad{fb}"] = {"excluded": True,
+                                                    "unhosted": [str(pk["haeberle_letter"][idx[j]]) for j in dead]}
+                Path(args.out_json).write_text(json.dumps(out, indent=1))
+                continue
+            w0 = w_prod.copy()
+            if np.any(ct.parts(w0)[0] <= 0):  # strictly feasible start: tiny uniform admixture
+                w0 = (1.0 - 1e-6) * w0 + 1e-6 * w0.sum() / len(w0)
+            w, res = solve_hybrid(be, ct, w0, args.max_iter, args.gap_tol, log=lambda s: print(s, flush=True))
             rep = ct.report(w)
             fast = {str(pk["haeberle_letter"][s]): float(rep["m2lnq_star"][j]) for j, s in enumerate(idx) if pk["haeberle"][s]}
             jb, _, info = be.value_grad(w)

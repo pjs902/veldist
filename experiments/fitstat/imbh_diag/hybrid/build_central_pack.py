@@ -62,6 +62,8 @@ def main() -> None:
     p.add_argument("--layout", choices=("prod7", "core23"), default="prod7")
     p.add_argument("--sigma-bad", type=float, default=60.0, help="km/s, global-f_bad sensitivity Gaussian about 0")
     p.add_argument("--out", required=True)
+    p.add_argument("--haeberle-member", action="store_true",
+                   help="treat the 7 Haeberle+24 fast stars as confirmed members with correct errors (f_infl = f_cat = 0), as HB26")
     a = p.parse_args()
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
@@ -104,6 +106,8 @@ def main() -> None:
     pm1, pm2, cov, ap = pm1[order], pm2[order], cov[order], ap[order]
     sel, fast, ids, mag, qa, f_infl, f_cat, zq = (x[keep][order] for x in (sel, fast, ids, mag, qa, f_infl, f_cat, zq))
     xs, ys = st["x"][keep][order], st["y"][keep][order]
+    if a.haeberle_member:
+        f_infl, f_cat = np.where(fast, 0.0, f_infl), np.where(fast, 0.0, f_cat)
 
     grid = setup_grid_2d((0.0, 0.0), (kk * h, kk * h), kk)
     si2 = cal["sigma_infl"] ** 2 * np.eye(2)[None]
