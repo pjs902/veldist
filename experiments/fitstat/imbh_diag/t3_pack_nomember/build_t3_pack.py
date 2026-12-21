@@ -12,6 +12,9 @@ Selections (--selection):
   bright18          prod AND F814W_corrected_mag < 18.0 (merged.parquet column; masks/hst_f814w.npz via make_f814w_mag.py;
                     stars with no F814W photometry are dropped)
   bright18_quality  quality AND F814W_corrected_mag < 18.0
+  cut<X>[_quality]  prod (or quality) AND F814W < X from the oMEGACat F814W photometry file (hybrid/phot_qual.npz,
+                    row-aligned with astrometry.fits); e.g. cut19.5. Doc 20 (equipartition) chooses X. Stars with no
+                    F814W are dropped. Same < MIN_STARS fallback as bright18.
 
 Star -> pack is split into clean functions so injection-recovery can call stars_to_bins(x, y, pm1, pm2, cov)
 with mock velocities and the real positions/errors, then fit_bins + assemble.
@@ -63,9 +66,31 @@ PARITY_MARGIN = 2.0  # allowed (1 - r) is PARITY_MARGIN x the finite-N expectati
 
 F814W_NPZ = HERE / "masks/hst_f814w.npz"
 BRIGHT_MAG = 18.0
+PHOT_NPZ = W / "dr4std/imbh_diag/hybrid/phot_qual.npz"
+
+
+def cut_spec(name: str) -> tuple[float, str] | None:
+    """'cut19.5' -> (19.5, 'prod'), 'cut19.5_quality' -> (19.5, 'quality'); None for other names."""
+    if not name.startswith("cut"):
+        return None
+    mag, _, base = name[3:].partition("_")
+    assert base in ("", "quality"), name
+    return float(mag), base or "prod"
+
+
+def is_mag_cut(name: str) -> bool:
+    return name.startswith(("bright18", "cut"))
 
 
 def selection_mask(name: str) -> np.ndarray:
+    spec = cut_spec(name)
+    if spec is not None:
+        z = np.load(PHOT_NPZ)
+        ids = np.asarray(Table.read(ASTRO, memmap=True)["ID"])
+        real = ids < 999999
+        assert np.array_equal(z["ID"][real], ids[real]), "phot_qual.npz rows are not aligned with astrometry.fits"
+        with np.errstate(invalid="ignore"):  # NaN (no F814W photometry) compares False -> dropped
+            return np.load(MASKS[spec[1]]) & (z["mag814"] < spec[0])
     if name in ("bright18", "bright18_quality"):
         z = np.load(F814W_NPZ)
         base = np.load(MASKS["prod" if name == "bright18" else "quality"])
@@ -214,7 +239,7 @@ def parity_threshold(selection: str) -> tuple[float, float | None]:
     """0.999 for production-size bins (>= 176 stars). For the small-bin variants the expected r comes from
     parity_subsample.py (production stars subsampled to this variant's per-bin N, same fitter), and the threshold is
     1 - PARITY_MARGIN * (1 - r_expected), min over the two axes."""
-    if not selection.startswith("bright18"):
+    if not is_mag_cut(selection):
         return 0.999, None
     f = HERE / f"parity_subsample_{selection}.json"
     if not f.exists():
@@ -292,7 +317,8 @@ def self_test(n_jobs: int) -> dict[str, Any]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--selection", choices=("prod", "quality", "prod_fast", "bright18", "bright18_quality"))
+    ap.add_argument("--selection", type=lambda s: s if s in ("prod", "quality", "prod_fast", "bright18", "bright18_quality")
+                    or cut_spec(s) else ap.error(f"unknown selection {s}"))
     ap.add_argument("--self-test", action="store_true")
     ap.add_argument("--n-jobs", type=int, default=16)
     ap.add_argument("--shard", type=int, default=0)
@@ -312,10 +338,10 @@ def main() -> None:
     n = np.array([len(b["pm1"]) for b in bins])
     r = np.hypot(st["x"], st["y"])
     fallback: list[int] = []
-    if a.selection in ("bright18", "bright18_quality"):
+    if is_mag_cut(a.selection):
         # shortcut: bins with < MIN_STARS bright stars (all at R > 220") take the non-magnitude-cut star list of the
         # same selection, because the writer cannot drop an aperture without changing the production geometry.
-        base = "prod" if a.selection == "bright18" else "quality"
+        base = "quality" if a.selection.endswith("_quality") else "prod"
         s0 = load_hst_stars(selection_mask(base))
         b0, _ = stars_to_bins(s0["x"], s0["y"], s0["pm1"], s0["pm2"], s0["cov"])
         fallback = [i for i in range(len(bins)) if n[i] < R0.MIN_STARS]

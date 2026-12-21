@@ -160,7 +160,7 @@ def decompose(cfg_path: Path, row_i: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--variant", choices=tuple(PACKS) + ("orig",), required=True)
+    ap.add_argument("--variant", required=True, help="orig, a PACKS key, or a build_t3_pack cut<X> selection")
     ap.add_argument("--n", type=int, default=10)
     ap.add_argument("--rows", default=None, help="comma-separated Grid v3 rows (overrides --n selection)")
     ap.add_argument("--part", type=int, default=0)
@@ -168,6 +168,10 @@ def main() -> None:
     a = ap.parse_args()
     if os.environ.get("DYNAMITE_PM_FLOAT32") != "1" or os.environ.get("OMP_PROC_BIND", "").lower() != "false":
         sys.exit("set DYNAMITE_PM_FLOAT32=1 and OMP_PROC_BIND=false (Grid v3 stack)")
+    if a.variant != "orig" and a.variant not in PACKS:
+        if not a.variant.startswith("cut"):
+            sys.exit(f"unknown variant {a.variant}")
+        PACKS[a.variant] = HERE / a.variant / "pack"
     if a.variant != "orig" and not (PACKS[a.variant] / "hst_veldist_pm_2dhist.npz").exists():
         sys.exit(f"pack missing: {PACKS[a.variant]} (run build_t3_pack.py first)")
     for p in (str(HERE), str(W / "dynamite_analysis-prod"), str(W / "dynamite-prod")):

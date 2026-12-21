@@ -24,7 +24,7 @@ def main() -> None:
     R0 = B.R0
     var = sys.argv[1]  # bright18 | bright18_quality
     nb, nj = int(sys.argv[2]), int(sys.argv[3])
-    base = "prod" if var == "bright18" else "quality"; st = B.load_hst_stars(B.selection_mask(base)); prod, meta = B.stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
+    base = "quality" if var.endswith("_quality") else "prod"; st = B.load_hst_stars(B.selection_mask(base)); prod, meta = B.stars_to_bins(st["x"], st["y"], st["pm1"], st["pm2"], st["cov"])
     sb = B.load_hst_stars(B.selection_mask(var)); b18, _ = B.stars_to_bins(sb["x"], sb["y"], sb["pm1"], sb["pm2"], sb["cov"])
     n18 = np.array([len(b["pm1"]) for b in b18])
     fb = {i for i in range(len(b18)) if n18[i] < R0.MIN_STARS}  # build_t3_pack gives these the full star list; excluded here
