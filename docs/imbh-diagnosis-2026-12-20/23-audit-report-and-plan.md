@@ -37,6 +37,18 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 
    The two best kinematic fits (030_010, 030_011) are the only models with M/L < 2.36, and no low-M_BH model was run there. Against the next-best model (019_002) they gain mostly in Gaia (-55) and MUSE (-36), little in HST (-9), and they lose it all in the mass rows. This fits a colder bright sample asking for less stellar mass; it is not a black hole detection. **Grid v3 does not cover the best-fit region of the bright sample.** The old "-31.6" is withdrawn.
 
+6. **Linked bins** (`linked_bins.py`, four all-star mocks, fixed weights, same model pair). The mocks match the star rows exactly here, so the mock flaw plays no part.
+
+| HST statistic | gap | offset (0 = unbiased) | truth picked |
+|---|---|---|---|
+| exact star likelihood | 370 | -7 | 4/4 |
+| veldist, independent cells (current) | 68 | +55 | 2/4 |
+| veldist, cells linked by the star information | 294 | +58 | 4/4 |
+| same links, computed at the mean orbit model | 338 | +12 | 4/4 |
+| binned stars, Poisson | 314 | +2 | 4/4 |
+
+   The covariance of the stored posterior draws is unusable (100 draws for 529 cells, and it includes the prior). Not yet tested with refitted weights.
+
 ## What the audits changed
 
 | earlier claim | verdict |
