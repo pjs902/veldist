@@ -521,7 +521,10 @@ def main() -> None:
     d = load_catalogue()
     res: dict = {"redges": REDGES.tolist(), "norm": NORM, "pm_member_masyr": PM_MEMBER, "pix": PIX, "block": BLOCK,
                  "mge_file": str(MGE_FILE), "cand_sigma": sig.tolist(), "cand_q": q.tolist()}
-    fp = footprint(d["x"][d["ok"]], d["y"][d["ok"]])
+    # footprint of the F814W photometry, not of the astrometric catalogue: the catalogue extends beyond the F814W
+    # coverage at R > ~250", and an all-star footprint there made the F814W-limited ratio fall to zero (first run)
+    f814 = d["ok"] & np.isfinite(d["m814"])
+    fp = footprint(d["x"][f814], d["y"][f814])
     core = d["ok"] & in_core(fp, d["x"], d["y"])
     ai = area_integrals(fp, sig, q, i_cur)
     m_ann = ai["B"][:, : len(i_cur)] @ i_cur

@@ -93,47 +93,51 @@ def main() -> None:
     make_input()
     res = {"bright_mge": BRIGHT, "input": str(INPUT)}
     cfgs = {"base": config("base", "mge.ecsv", PACK), "btr": config("btr", BRIGHT, INPUT)}
-    conf = {k: dyn.config_reader.Configuration(str(p), reset_logging=True, user_logfile=str(p.parent / "dynamite"),
-                                               reset_existing_output=False) for k, p in cfgs.items()}
-    stars = {k: c.system.get_unique_triaxial_visible_component() for k, c in conf.items()}
-    assert np.array_equal(np.asarray(stars["base"].mge_pot.data["I"]), np.asarray(stars["btr"].mge_pot.data["I"]))
     rr = np.array([1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 3000.0])
-    d_pc = conf["base"].system.distMPc * 1e6
-    res["models"] = {}
-    for i in range(len(conf["base"].all_models.table)):
-        rec = {}
-        files = {}
-        for k, c in conf.items():
+    # One Configuration at a time: a second Configuration(reset_logging=True) replaces the loggers the first one's
+    # parameter space holds, and its get_model_from_row (deepcopy) then fails with "logger cannot be pickled".
+    per, files, pot_data, lum_data, ma, kin_sets = {}, {}, {}, {}, {}, []
+    for k, p in cfgs.items():
+        c = dyn.config_reader.Configuration(str(p), reset_logging=True, user_logfile=str(p.parent / "dynamite"),
+                                            reset_existing_output=False)
+        stars = c.system.get_unique_triaxial_visible_component()
+        pot_data[k] = {c_: np.asarray(stars.mge_pot.data[c_], float) for c_ in ("I", "sigma", "q")}
+        lum_data[k] = {c_: np.asarray(stars.mge_lum.data[c_], float) for c_ in ("I", "sigma", "q")}
+        ma[k] = np.asarray(stars.mass_aper, float)
+        if k == "btr":
+            kin_sets = [(getattr(kd, "name", str(j)), int(max(kd.dp_args["idx_bin_to_pix"]) + 1))
+                        for j, kd in enumerate(stars.kinematic_data)]
+        d_pc = c.system.distMPc * 1e6
+        for i in range(len(c.all_models.table)):
+            rec = per.setdefault(i, {})
             model = c.all_models.get_model_from_row(i)
             infil = Path(model.directory_noml) / "infil"
             infil.mkdir(parents=True, exist_ok=True)
             orb = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
             try:
                 orb.create_fortran_input_orblib(str(infil) + "/")
-                files[k] = infil
+                files[(i, k)] = infil
             except Exception as exc:  # noqa: BLE001  # fall back to the MGE-array checks below, but say so
-                rec["fortran_input_error"] = repr(exc)
+                rec[f"fortran_input_error_{k}"] = repr(exc)
             (Path(model.directory_noml) / "datfil").mkdir(exist_ok=True)
-            radmass, qgrid = stars[k].mge_lum.get_intrinsic_masses(model, use_cache=False, parallel=False)
+            radmass, qgrid = stars.mge_lum.get_intrinsic_masses(model, use_cache=False, parallel=False)
             rec[f"radmass_{k}"] = np.asarray(radmass).tolist()
             rec[f"qgrid_finite_{k}"] = bool(np.all(np.isfinite(qgrid)))
-            sbh = c.system.get_sbh_component()
-            rec[f"m_pot_{k}"] = m_pot(stars[k], sbh, c.all_models.table[i], rr, d_pc).tolist()
+            rec[f"m_pot_{k}"] = m_pot(stars, c.system.get_sbh_component(), c.all_models.table[i], rr, d_pc).tolist()
             rec["directory"] = str(c.all_models.table["directory"][i])
-        if len(files) == 2:
-            rec["parameters_pot_identical"] = filecmp.cmp(files["base"] / "parameters_pot.in",
-                                                          files["btr"] / "parameters_pot.in", shallow=False)
-            rec["parameters_lum_identical"] = filecmp.cmp(files["base"] / "parameters_lum.in",
-                                                          files["btr"] / "parameters_lum.in", shallow=False)
-            lum = np.loadtxt(files["btr"] / "parameters_lum.in", skiprows=1, max_rows=len(stars["btr"].mge_lum.data))
-            rec["parameters_lum_equals_bright_mge"] = bool(np.allclose(
-                lum[:, 1], np.asarray(stars["btr"].mge_lum.data["sigma"]), atol=1e-4))
+        del c, stars
+    res["models"] = {}
+    for i, rec in per.items():
+        if (i, "base") in files and (i, "btr") in files:
+            fb, ft = files[(i, "base")], files[(i, "btr")]
+            rec["parameters_pot_identical"] = filecmp.cmp(fb / "parameters_pot.in", ft / "parameters_pot.in", shallow=False)
+            rec["parameters_lum_identical"] = filecmp.cmp(fb / "parameters_lum.in", ft / "parameters_lum.in", shallow=False)
+            lum = np.loadtxt(ft / "parameters_lum.in", skiprows=1, max_rows=len(lum_data["btr"]["sigma"]))
+            rec["parameters_lum_equals_bright_mge"] = bool(np.allclose(lum[:, 1], lum_data["btr"]["sigma"], atol=1e-4))
         else:  # no Fortran inputs: compare the MGE tables DYNAMITE would write
-            rec["parameters_pot_identical"] = all(np.array_equal(np.asarray(stars["base"].mge_pot.data[c_]),
-                                                                 np.asarray(stars["btr"].mge_pot.data[c_])) for c_ in ("I", "sigma", "q"))
-            rec["parameters_lum_identical"] = len(stars["base"].mge_lum.data) == len(stars["btr"].mge_lum.data) and all(
-                np.array_equal(np.asarray(stars["base"].mge_lum.data[c_]), np.asarray(stars["btr"].mge_lum.data[c_]))
-                for c_ in ("I", "sigma", "q"))
+            rec["parameters_pot_identical"] = all(np.array_equal(pot_data["base"][c_], pot_data["btr"][c_]) for c_ in pot_data["base"])
+            rec["parameters_lum_identical"] = len(lum_data["base"]["I"]) == len(lum_data["btr"]["I"]) and all(
+                np.array_equal(lum_data["base"][c_], lum_data["btr"][c_]) for c_ in lum_data["base"])
         rec["m_pot_max_rel_diff"] = float(np.max(np.abs(np.array(rec["m_pot_btr"]) / np.array(rec["m_pot_base"]) - 1)))
         cb, cr = np.cumsum(rec["radmass_base"]), np.cumsum(rec["radmass_btr"])
         rec["cum_tracer_ratio_btr_over_base"] = (cr / np.maximum(cb, 1e-30)).tolist()
@@ -143,16 +147,13 @@ def main() -> None:
         res["models"][rec["directory"]] = rec
         print(rec["directory"], "pot identical:", rec["parameters_pot_identical"], "lum differs:",
               not rec["parameters_lum_identical"], flush=True)
-    ma = {k: np.asarray(s.mass_aper, float) for k, s in stars.items()}
     ratio = ma["btr"] / ma["base"]
     res["mass_aper"] = {"n": int(len(ratio)), "sum_base": float(ma["base"].sum()), "sum_btr": float(ma["btr"].sum()),
-                        "ratio_quantiles_1_16_50_84_99": np.percentile(ratio, [1, 16, 50, 84, 99]).tolist()}
+                        "ratio_quantiles_1_16_50_84_99": np.percentile(ratio, [1, 16, 50, 84, 99]).tolist(), "per_set": {}}
     off = 0
-    res["mass_aper"]["per_set"] = {}
-    for kd in stars["btr"].kinematic_data:
-        nb = int(max(kd.dp_args["idx_bin_to_pix"]) + 1)
+    for name, nb in kin_sets:
         r = ratio[off: off + nb]
-        res["mass_aper"]["per_set"][getattr(kd, "name", str(off))] = {"n": nb, "ratio_min_median_max": [float(r.min()), float(np.median(r)), float(r.max())]}
+        res["mass_aper"]["per_set"][name] = {"n": nb, "ratio_min_median_max": [float(r.min()), float(np.median(r)), float(r.max())]}
         off += nb
     res["radii_arcsec_for_m_pot"] = rr.tolist()
     (HERE / "verify" / "verify.json").write_text(json.dumps(res, indent=1, default=float))
