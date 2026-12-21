@@ -58,6 +58,7 @@ FAST_IDS = (532867, 475236, 1422379, 476492, 509644, 476467, 510061)  # Haeberle
 RUN_KWARGS: dict[str, Any] = {"prior": "gg_core", "num_warmup": 300, "num_samples": 1000, "target_accept_prob": 0.92,
                               "dense_mass": False, "gpu": False, "pad_bucket": 256}
 SEED, THIN, FLOOR = R0.DEFAULT_SEED, 10, True
+PARITY_MARGIN = 2.0  # allowed (1 - r) is PARITY_MARGIN x the finite-N expectation of the variant
 
 
 F814W_NPZ = HERE / "masks/hst_f814w.npz"
@@ -168,7 +169,7 @@ def fit_bins(bins, ckpt_dir: Path, indices, n_jobs: int) -> None:
                 print(f"  {done}/{len(todo)} ({time.perf_counter() - t0:.0f}s)", flush=True)
 
 
-def assemble(bins, meta, ckpt_dir: Path, out_dir: Path) -> dict[str, Any]:
+def assemble(bins, meta, ckpt_dir: Path, out_dir: Path, selection: str = "prod") -> dict[str, Any]:
     """Write x-West + x-East HST files exactly as the production builder does, and run its checks."""
     from veldist.dynamite2d import write_dynamite_kinematics_2d
 
@@ -190,7 +191,65 @@ def assemble(bins, meta, ckpt_dir: Path, out_dir: Path) -> dict[str, Any]:
     df_mod.convert_datapack(xw, xe, partial=True)
     for fn, md5 in (("hst_veldist_aperture.dat", R0.PROD_APERTURE_MD5), ("hst_veldist_bins.dat", R0.PROD_BINS_MD5)):
         assert R0.md5_file(xe / fn) == md5, f"{fn} geometry changed"
-    return R0.check_perstar_parity_and_floor(xe / "hst_veldist_pm_2dhist.npz", expect_floor=FLOOR)
+    return check_pack(xe / "hst_veldist_pm_2dhist.npz", selection)
+
+
+def parity_r(npz: Path) -> tuple[float, float]:
+    """r1, r2 exactly as R0.check_perstar_parity_and_floor (histogram mean vs per-star-mass mean, over apertures)."""
+    z = np.load(npz, allow_pickle=True)
+    h = np.asarray(z["PM_2dhist"], float)
+    k = h.shape[1]
+    w, idx = h / h.sum(axis=(1, 2), keepdims=True), np.arange(k, dtype=float)
+    ptr, cell, mass, ap = z["PM_star_indptr"], z["PM_star_cell"], z["PM_star_mass"].astype(float), z["PM_star_aperture"]
+    sm = np.maximum(np.add.reduceat(mass, ptr[:-1]), 1e-12)
+    cnt = np.maximum(np.bincount(ap, minlength=h.shape[0]), 1)
+    out = []
+    for hm, c in ((np.sum(w * idx[None, :, None], axis=(1, 2)), cell // k), (np.sum(w * idx[None, None, :], axis=(1, 2)), cell % k)):
+        am = np.bincount(ap, weights=np.add.reduceat(mass * c, ptr[:-1]) / sm, minlength=h.shape[0]) / cnt
+        out.append(float(np.corrcoef(hm, am)[0, 1]))
+    return out[0], out[1]
+
+
+def parity_threshold(selection: str) -> tuple[float, float | None]:
+    """0.999 for production-size bins (>= 176 stars). For the small-bin variants the expected r comes from
+    parity_subsample.py (production stars subsampled to this variant's per-bin N, same fitter), and the threshold is
+    1 - PARITY_MARGIN * (1 - r_expected), min over the two axes."""
+    if not selection.startswith("bright18"):
+        return 0.999, None
+    f = HERE / f"parity_subsample_{selection}.json"
+    if not f.exists():
+        raise SystemExit(f"{f} missing: run parity_subsample.py {selection} first (finite-N expected parity)")
+    r_exp = min(json.loads(f.read_text())["r_pred_subsampled_prod"])
+    return 1 - PARITY_MARGIN * (1 - r_exp), r_exp
+
+
+def check_pack(npz: Path, selection: str) -> dict[str, Any]:
+    """R0's floor / rotation-sign checks unchanged; only the parity threshold is per variant."""
+    thr, r_exp = parity_threshold(selection)
+    try:
+        checks = R0.check_perstar_parity_and_floor(npz, expect_floor=FLOOR)
+    except AssertionError as e:
+        if thr >= 0.999 or "Per-star parity" not in str(e):
+            raise
+        # R0 asserts parity before the rotation-sign check, so repeat the floor + sign checks it skipped (cheap).
+        z = np.load(npz, allow_pickle=True)
+        h, s, n = np.asarray(z["PM_2dhist"], float), np.asarray(z["PM_2dhist_sigma"], float), np.asarray(z["nstarbin"], float)
+        sc = h.sum(axis=(1, 2), keepdims=True)
+        w, nb = h / sc, n[:, None, None]
+        assert np.min(s / sc / np.sqrt(np.maximum(w, 1 / nb) / nb)) >= 0.9999, "Multinomial floor violated"
+        k = h.shape[1]
+        cx = np.linspace(-float(z["vxrange"]), float(z["vxrange"]), 2 * k + 1)[1::2]
+        cy = np.linspace(-float(z["vyrange"]), float(z["vyrange"]), 2 * k + 1)[1::2]
+        m1, m2 = np.sum(w * cx[None, :, None], axis=(1, 2)), np.sum(w * cy[None, None, :], axis=(1, 2))
+        xb, yb = np.asarray(z["xbin"], float), np.asarray(z["ybin"], float)
+        rb, pa = np.hypot(xb, yb), np.radians(R0.PA_KIN)
+        vt = (xb * (m1 * np.cos(pa) + m2 * np.sin(pa)) - yb * (m1 * np.sin(pa) - m2 * np.cos(pa))) / np.maximum(rb, 1e-6)
+        med = float(np.median(vt[rb > 150.0]))
+        assert med < -5.0, f"Wrong x-East rotation sign: med v_T(R>150)={med:.2f}"
+        checks = {"med_vT_outer_kms": med}
+    r1, r2 = parity_r(npz)
+    assert min(r1, r2) > thr, f"Per-star parity {r1:.5f}, {r2:.5f} below threshold {thr:.5f} (expected {r_exp})"
+    return {**checks, "r1_parity": r1, "r2_parity": r2, "parity_threshold": thr, "parity_expected_finiteN": r_exp}
 
 
 def make_pack(xeast: Path, pack_dir: Path) -> None:
@@ -271,7 +330,7 @@ def main() -> None:
         fit_bins(bins, ckpt, list(range(a.shard, len(bins), a.n_shards)), a.n_jobs)
         if a.n_shards > 1:
             return
-    checks = assemble(bins, meta, ckpt, work)
+    checks = assemble(bins, meta, ckpt, work, a.selection)
     make_pack(work / "xeast", work / "pack")
     reused = work / "reused_from_prod.json"
     n_reused = len(json.loads(reused.read_text())) if reused.exists() else 0

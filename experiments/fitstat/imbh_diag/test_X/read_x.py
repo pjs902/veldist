@@ -12,6 +12,8 @@ import json
 import sys
 from pathlib import Path
 
+from astropy.table import Table
+
 HERE = Path(__file__).resolve().parent
 DEC = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/decoupled_sbh")
 PAIRS = [("fin0_mbh15000", "fin1_mbh100"), ("fin0_mbh30000", "fin1_mbh100"), ("fin1_mbh15000", "fin1_mbh100"),
@@ -27,7 +29,10 @@ def main() -> None:
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--tags", default="1,0,1_t400,0_t400")
     a = ap.parse_args()
-    tags = [t for t in a.tags.split(",") if (HERE / f"config_fin{t}.yaml").exists()]
+    # only tags with a finished model: the T400 configs have an empty all_models table until run_X.sh t400 is done
+    tags = [t for t in a.tags.split(",") if (HERE / f"out_fin{t}/all_models.ecsv").exists()
+            and any(bool(r["all_done"]) for r in Table.read(HERE / f"out_fin{t}/all_models.ecsv"))]
+    print("reading tags:", tags, flush=True)
     sys.path.insert(0, str(DEC))
     import read_decoupled as rd
 
