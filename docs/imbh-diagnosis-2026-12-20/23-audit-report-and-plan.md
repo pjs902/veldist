@@ -6,7 +6,7 @@
 
 - **No black hole claim or exclusion is possible yet.** All results below are for mocks.
 - **The centre (R < 30") can be trusted, the outer field cannot.** With independent orbit libraries the true model misfits by < 2 inside 30" but by ~85-130 in total, mostly at 100-300". Twice the orbits lower 131 to 89. Outer-field differences below ~100 mean nothing.
-- **Expected central signal between a 3.9e4 Msun black hole and none: 3-4 sigma** (Poisson Delta -62 +- 18 and +48 +- 13, noise-free fits, stray stars modelled). Field stars and bad measurements must be in the model; ignoring them shifts Delta by ~27 towards the black hole.
+- **Expected central signal between a 3.9e4 Msun black hole and none: 3-4 sigma** (Poisson Delta -62 +- 18 and +48 +- 13, noise-free fits, stray stars modelled). Field stars and bad measurements belong in the model, but ignoring them shifts the veldist-based statistic by only ~5 towards the black hole (pure Poisson form: ~27).
 - **The stellar density must be settled first**: the wrong one costs ~4400 in kinematic chi2.
 - **The binned stars cannot tell a black hole from a dark cluster of up to 0.2 pc with the same mass (A10).** They measure central dark mass; compactness can only come from the fast stars.
 - **The fast stars supply it, if A or C is a bound member (A11):** a 0.2 pc cluster would need ~1.2e5 Msun inside 10". Dark mass of <= 4.5e4 Msun must be smaller than ~0.04 pc. Without both A and C a wide cluster is allowed. The missing number is the largest central mass the binned stars accept.
