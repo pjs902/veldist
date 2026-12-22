@@ -15,6 +15,10 @@ MODE wseqp: same problem and statistic, solved by the monotone working-set solve
 MODE wseqpown / controlown: as wseqp / control (both with the working-set solver), but the mass targets (projected and
 intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
+MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus 1% flat
+background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
+converged weights maximise the Poisson likelihood itself. "poisson" in the json holds P at the expansion point and the constant
+of the rows: kinchi2 - const + P is the kinematic -2 ln L of this pass, up to terms equal for both models.
 Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model (needed once by the *own modes)
        resolve_linked.py MODE PACK MODEL    PACK e.g. G_imbh_s0, MODEL in {imbh, null}
        resolve_linked.py read
@@ -63,6 +67,30 @@ def linked_terms(z, st, members):
             F += len(i) * (B.T / (B @ h0[a])) @ B
         Lt[a] = np.linalg.cholesky(F).T
     return Lt, g, h0
+
+
+EPS = 0.01  # flat background fraction
+
+
+def poisson_terms(c, A, h):
+    """Second-order terms of P(h) = 2 sum(mu - c ln mu), mu = A ((1 - EPS) h + EPS/K^2), at h: (Lt, g, P)."""
+    mu = A @ ((1 - EPS) * h + EPS / K**2 * h.sum())
+    J = (1 - EPS) * A + EPS / K**2 * A.sum(1, keepdims=True)
+    F = (J.T / mu) @ J + 1e-3 * c.sum() * np.eye(K * K)
+    return np.linalg.cholesky(F).T, J.T @ (1 - c / mu), 2 * float((mu - c * np.log(mu)).sum())
+
+
+def star_counts(z, st, members):
+    """Observed star counts [ap, cell] and summed error blur [ap, cell, cell] in the frame of the pack (x-East)."""
+    e = np.linspace(-float(z["vxrange"]), float(z["vxrange"]), K + 1)
+    obs = z["obs"] * [1, -1]
+    c, A = np.zeros((len(members), K * K)), np.zeros((len(members), K * K, K * K), np.float32)
+    for a, idx in enumerate(members):
+        c[a] = np.histogram2d(obs[idx, 0], obs[idx, 1], bins=[e, e])[0].ravel()
+        sg = np.sqrt(np.diagonal(st["cov"][idx], axis1=1, axis2=2))
+        for i in np.array_split(np.argsort(sg.sum(1)), min(5, len(idx))):
+            A[a] += len(i) * np.kron(blur(e, sg[i, 0].mean()), blur(e, sg[i, 1].mean()))
+    return c, A
 
 
 class WorkingSet:
@@ -125,7 +153,17 @@ def run(mode, pack, model):
 
     t0 = time.perf_counter()
     pdir = asimov.OUT / "packs" / pack
-    if base != "control":
+    pois, w0, info = base.startswith("pois"), None, {"P": 0.0, "const": 0.0}
+    if pois:
+        from astropy.table import Table
+
+        k = int(base[4:])
+        prev = OUT / "resolve" / f"{'wseqp' if k == 1 else f'pois{k - 1}'}own_{pack}" / asimov.PAIR[model]
+        (wf,) = prev.glob("NGC5139_output/models/*/*/orbit_weights.ecsv")
+        w0 = np.asarray(Table.read(wf)["weights"], float)
+        with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "mocks" / pack[2:] / "mock_stars.npz") as s:
+            terms = star_counts({"vxrange": z["vxrange"], "obs": s["hst_obs"]}, *t4.hst_stars())
+    elif base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             terms = linked_terms({k: z[k] for k in z.files}, *t4.hst_stars())
         print(f"terms built {time.perf_counter() - t0:.0f}s", flush=True)
@@ -146,7 +184,14 @@ def run(mode, pack, model):
         n_o, n_a = orb.shape[:2]
         out, tgt = np.empty_like(orb), np.empty((n_a, K * K))
         for a in range(n_a):
-            L, g, h0 = (t[ap0 + a] for t in terms)
+            if pois:
+                h0 = w0 @ (orb[:, a].reshape(n_o, -1) / prj[a])
+                L, g, P = poisson_terms(terms[0][ap0 + a], terms[1][ap0 + a].astype(float), h0)
+                y = np.linalg.solve(L.T, g)
+                info["P"] += P
+                info["const"] += float(y @ y)
+            else:
+                L, g, h0 = (t[ap0 + a] for t in terms)
             L = np.diag(L) if base == "control" else L
             tgt[a] = L @ h0 - (np.linalg.solve(L.T, g) if base != "control" else 0)
             out[:, a] = (orb[:, a].reshape(n_o, -1) @ (L.T / prj[a])).reshape(out[:, a].shape)
@@ -192,13 +237,13 @@ def run(mode, pack, model):
     cfg = R.solve(dirs.index(asimov.PAIR[model]), tag, dyn)
     s = json.loads((cfg.parent / "solved.json").read_text())
     OUT.mkdir(exist_ok=True)
-    f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s,
+    f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info,
                              "wall_s": time.perf_counter() - t0}, indent=1))
     print(mode, pack, model, "kinchi2", s["kinchi2"], "chi2", s["chi2"], s["meta"], f"{time.perf_counter() - t0:.0f}s", flush=True)
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "wseqpown"):
+    for mode in ("control", "linked", "wseqp", "controlown", "wseqpown", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode == "controlown" else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
@@ -210,7 +255,11 @@ def read():
             for m, x in r.items() if mode == "control" else ():
                 ref = json.loads((asimov.OUT / "results" / p / f"{asimov.PAIR[m]}.json").read_text())["solved"]
                 print(f"control {p} {m}: kinchi2 {x['solved']['kinchi2']:.2f} vs mf {ref['kinchi2']:.2f}; chi2 {x['solved']['chi2']:.2f} vs {ref['chi2']:.2f}")
-            if len(r) == 2:
+            if len(r) == 2 and mode.startswith("pois"):
+                q = {m: x["solved"]["kinchi2"] - x["poisson"]["const"] + x["poisson"]["P"] for m, x in r.items()}
+                step = {m: x["solved"]["kinchi2"] - x["poisson"]["const"] for m, x in r.items()}
+                print(f"{mode} {p}: IMBH-null kinematic {q['imbh'] - q['null']:+.1f}  at expansion {r['imbh']['poisson']['P'] - r['null']['poisson']['P']:+.1f} (HST only)  step {step}")
+            elif len(r) == 2:
                 print(f"{mode} {p}: IMBH-null kinematic {r['imbh']['solved']['kinchi2'] - r['null']['solved']['kinchi2']:+.1f}  with mass {r['imbh']['solved']['chi2'] - r['null']['solved']['chi2']:+.1f}")
 
 

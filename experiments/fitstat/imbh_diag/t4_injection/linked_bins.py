@@ -16,6 +16,7 @@ draw stars uniformly inside cells, which is what the rows assume, so that mock f
   mix_<ref> fisher at the mean of that orbit model and pool30 (no empty cells: the safeguard for a second pass)
   np_own, np30, np100   no veldist prior anywhere: fisher at the maximum-likelihood histogram (error blur included) of the
             aperture's own stars, or of its 30 / 100 nearest neighbours without it; one star spread evenly keeps cells non-empty
+  cpois     poisson with 1% of the stars from a flat background, so empty model cells stay finite (the form used in the A2 refits)
   at_<ref>  fisher, but score and curvature expanded at an orbit model (imbh, null, or their mean) instead of veldist
 Usage: linked_bins.py NAME SEED | read
 """
@@ -31,7 +32,7 @@ import t4
 
 K = t4.K_HST
 OUT = t4.HERE / "linked_bins"
-STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean", "pool8", "pool30", "mix_imbh", "mix_null", "mix_mean", "np_own", "np30", "np100")
+STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean", "pool8", "pool30", "mix_imbh", "mix_null", "mix_mean", "np_own", "np30", "np100", "cpois")
 
 
 def blur(edges, s):
@@ -150,6 +151,8 @@ def run(name, seed):
         mu = hs @ mean.T
         res["counts"][a] = (((c - mu) ** 2) / mu0).sum(1)
         res["poisson"][a] = 2 * (mu - c * np.log(mu)).sum(1)
+        muc = (0.99 * hs + 0.01 / K**2) @ mean.T
+        res["cpois"][a] = 2 * (muc - c * np.log(muc)).sum(1)
         for mn in (1, 5):
             gr = merge(mu0, cen, mn)
             s0, sc = np.bincount(gr, mu0), np.bincount(gr, c)

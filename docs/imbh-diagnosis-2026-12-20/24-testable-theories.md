@@ -42,4 +42,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
 
 ## Results
 
+- **A1, first limit (2026-12-22): passed.** Noise-free IMBH mock with its own masses: the true model reaches chi2 0.24 (kinematic 0.17, mass 0.07). The null model
+  is worse by 103.5 (kinematic) and 165.9 (mass); before, with the real masses, the mass terms favoured the null by 65. Noisy mocks still running.
+- A2 design check (fixed weights, before the refits): 1% flat background keeps empty cells finite. Accepted if gap and offset stay within 10% of the gap
+  and 10 of the offset of the pure Poisson form (314 / +2).
+
 (added below as they come, with date and verdict)
