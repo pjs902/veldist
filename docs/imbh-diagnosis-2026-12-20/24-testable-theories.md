@@ -97,6 +97,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   the library.
 - **A4c (2026-12-22): PASSED, with a drift.** Real data, 30912 orbits: IMBH 10590.2 (-387.5), null 10466.8 (-363.4). Delta = **+123.4**, 15 from +138 (limit 20). Series with library: +147.6 (15000),
   +138.3 (15180, other grid), +123.4 (30912): the ranking holds, the size falls by 24 in total. Absolute chi2 is not converged for either model.
+- **A1b (2026-12-22): PASSED, narrowly.** A1 fits (noisy, shared library), HST R < 30": -50.3, -26.6 (IMBH true), +63.1, +83.4 (null true): 4/4 right, gap 112, midpoint **+17** (limit 20; star noise on it
+  ~8). The other ~36 of the +53 lean comes from R > 30" and the other data sets. Two sigma from zero, so a small central lean is not excluded. The IMBH-true central signal is only 38 on average with noisy veldist-based
+  terms, against 60-120 noise-free: the pooled veldist reference gives the few fast stars less weight.
 - **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
   is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
 - **A6b (i), IMBH truth (null truth running): PASSED so far.** Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
