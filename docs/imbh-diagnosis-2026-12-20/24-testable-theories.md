@@ -97,6 +97,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
 - **A6b (i), IMBH truth (null truth running): PASSED so far.** Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
   -23). 80 of it lies at R < 10". Total kinematic Delta -137.2, with mass -142.2; the true model misfits by 86.7. Caution: part of the < 10" signal comes from cells the null model leaves
   empty, whose weight depends on the 0.1% flat floor in h0; the floor must be varied before this number is used.
+- **A6b floor check, IMBH truth (2026-12-22): PASSED, but the size depends on how empty cells are treated.** HST Delta at R < 30" (weights solved with floor 1e-3): floor 1e-4 -158, 1e-3 -108, 0.01 -65,
+  0.1 -37; exact Poisson deviance without h0 **-118.5** (< 10": -89.8; 10-30": -28.8). If the models carry a flat fraction of 1e-4 or 1e-3 of stray stars: -73 and -60. The 10-30" part is stable (-22 to -29);
+  the < 10" part (519 stars at R < 5", 455 at 5-10") rests on a few stars at velocities the null model cannot reach, so it depends on field-star contamination. Quote 60-120, not one number.
 - **A1 (2026-12-22, 18:52 UTC): KILLED.** Own-mass mocks, full covariance, all converged: kinematic Delta -93.2, -79.5 (IMBH true), +186.8, +198.3 (null true): gap 279, offset **+53**
   (limit 37; +57 with the real masses). The mixed masses did not cause the lean. They did cause the wrong mass terms: with mass Delta is now -267, -256, +448, +466, 4/4 right (before +4, +14, +259, +269).
   The noise-free midpoint (independent bins) is +15 and the fixed-weight midpoint of this statistic +13, so ~40 is added when noisy data are refitted; candidate: the null library absorbs more
