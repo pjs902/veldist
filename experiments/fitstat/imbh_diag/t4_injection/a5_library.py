@@ -4,9 +4,11 @@
 nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of 30 x 25 x 20 (15000), new random seed: every energy shell (except the two end
 points) and every angle moves; mass grid, prior definition and all other Grid v3 settings stay. The iterator also solves the weights on
 the real data, so kinchi2 against Grid v3 measures library noise directly.
+A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -17,9 +19,11 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-PART = HERE / "a5_lib/part0"
-GRID = {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
-MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")  # imbh, null (asimov.PAIR order)
+BIG = os.environ.get("A5B") == "1"
+TREE = "a5_lib2" if BIG else "a5_lib"
+PART = HERE / TREE / "part0"
+GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
+MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[: 1 if BIG else 2]  # imbh, null (asimov.PAIR order)
 
 
 def setup(cores=44):
@@ -46,24 +50,27 @@ def setup(cores=44):
 
 
 def check_same_potential(out, part, directory):
-    """parameters_pot.in must equal the Grid v3 file of the same model except in the nE and nI2 lines."""
+    """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines."""
     t = Table.read(out / "all_models.ecsv")
     i = [str(d).strip() for d in t["directory"]].index(directory.strip())
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
             for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[i])))
     diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]
-    assert len(diff) == 2 and [x[0] for x, _ in diff] == ["33", "23"] and [y[0] for _, y in diff] == ["30", "25"], diff
+    want = [(str(GRID[k]), str(v)) for k, v in (("nE", 30), ("nI2", 25), ("nI3", 20)) if GRID[k] != v]
+    assert [(x[0], y[0]) for x, y in diff] == want, diff
 
 
 def run():
     sys.path.insert(0, str(W / "dr4std/imbh_diag/bright_tracer"))
     import d3_driver as D
 
-    D.HERE, D.TREE, D.check_potential = HERE, "a5_lib", check_same_potential
+    D.HERE, D.TREE, D.check_potential = HERE, TREE, check_same_potential
     D.main(0, False)
     t = Table.read(PART / "NGC5139_output/all_models.ecsv")
     k, k0 = np.asarray(t["kinchi2"], float), np.array([r["grid_v3_kinchi2"] for r in json.loads((PART / "rows.json").read_text())])
-    print("real data kinchi2 new", k, "Grid v3", k0, "change", k - k0, "change of Delta(imbh - null)", (k - k0)[0] - (k - k0)[1], flush=True)
+    print("real data kinchi2 new", k, "Grid v3", k0, "change", k - k0, flush=True)
+    if not BIG:
+        print("change of Delta(imbh - null)", (k - k0)[0] - (k - k0)[1], flush=True)
 
 
 if __name__ == "__main__":

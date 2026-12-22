@@ -16,6 +16,7 @@ MODE wseqpown / controlown: as wseqp / control (both with the working-set solver
 intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
+MODE controlownC: the same with twice the orbits, IMBH model only (A5b).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
@@ -143,9 +144,9 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    new_lib = mode.endswith("B")
+    new_lib = {"B": "a5_lib", "C": "a5_lib2"}.get(mode[-1])
     own = "own" in mode
-    base = mode.removesuffix("B").removesuffix("D").removesuffix("own")
+    base = mode.removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists():
         return
@@ -242,7 +243,7 @@ def run(mode, pack, model):
     tag = f"{mode}_{pack}"
     R.PACKS = {tag: pdir}
     if new_lib:  # doc 24 test A5: same potentials, independent orbit libraries (a5_library.py)
-        R.G3_CFG, R.G3_OUT = t4.HERE / "a5_lib/part0/config.yaml", t4.HERE / "a5_lib/part0/NGC5139_output"
+        R.G3_CFG, R.G3_OUT = t4.HERE / new_lib / "part0/config.yaml", t4.HERE / new_lib / "part0/NGC5139_output"
 
         def load_new():
             t = R.Table.read(R.G3_OUT / "all_models.ecsv")
@@ -264,7 +265,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownD", "wseqpown", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "wseqpown", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith("controlown") else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}

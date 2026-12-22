@@ -61,6 +61,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **How A5/A6 are done** (written before any run): both truth potentials get a new library with nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of
   30 x 25 x 20 (15000) and a new seed, which moves every energy shell but the end points; mass grid and prior stay. Four noise-free fits: both truths,
   own masses, both models with the new libraries. A6 reads the R < 30" HST chi2 of the same fits.
+- **A5b (added 2026-12-22 after A5 failed for the IMBH truth; limits written before the run).** Two causes are possible: (i) our libraries have too few orbits, (ii) the mock itself is
+  spiky, because the truth is a sum of a few thousand orbits, which the real cluster is not. Test: IMBH potential, library with twice the orbits (42 x 32 x 23 = 30912), same noise-free mock. Kinematic chi2
+  < 65 (half): (i), use larger libraries. > 100: (ii), mocks must come from a smooth model instead. In between: both.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
@@ -81,6 +84,12 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   10830.1 -> 10728.9 (-101.2). Delta changes by -9.3 (limit 10), +147.6 -> +138.3. **But the absolute chi2 of both models drops by ~100 at an equal number of
   orbits (15180 against 15000)**: absolute chi2 is not converged in the start grid, so chi2 values from different start grids must never be mixed, and part of the misfit to the real data is
   the library.
+- **A5 (2026-12-22): KILLED by the IMBH truth (null truth still running).** True potential, independent library, noise-free: kinematic chi2 **130.9** (limit 50), total 388.5; with the
+  library that made the mock it was 0.17 / 0.24. Delta falls from -103.5 to **-49.4** (kinematic) and from -269 to **-53** (total). The misfit is not central: HST < 30" 2.1,
+  30-100" 11.8, 100-300" 90.8, > 300" 10.1. All earlier mock Delta values (same library for truth and fit) are therefore too optimistic.
+- **A6, IMBH truth: right sign, undecided size.** HST at R < 30": 2.1 (IMBH) against 25.1 (null), Delta = -23.0 (limits 16 / 36), independent-bin errors. Null truth still running.
+- **A7, IMBH truth: sign kept.** Targets shifted to the new density: total Delta -230.8 (was -269.4, moves by 39), kinematic -135.8 (was -103.5). But both models then misfit by
+  4400-4600 in kinematics: DYNAMITE divides each aperture histogram by the target mass, so a wrong density enters the kinematics directly. Null truth still running.
 - **A2 design check (2026-12-22): 1% background failed.** Gap 268, midpoint +50.5 against 314 / +2. Reason, computed at fixed weights: with a fraction eps of flat background in
   the models but not in the mocks, the expected midpoint is -39 (eps 0), -13 (1e-4), -2 (1e-3), +37 (1e-2). On the four mocks: 1e-3 gives 296 / +15.7 (fails the
   offset limit), **1e-4 gives 306 / +6.8 (passes)**. eps = 1e-4 was chosen after seeing these numbers. The first 1% refit was stopped unread. **A2 refits (~24 fits) on hold until A5-A7 are judged.**
