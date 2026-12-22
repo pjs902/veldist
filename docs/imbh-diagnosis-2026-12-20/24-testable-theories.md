@@ -75,6 +75,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A8 (added 2026-12-22, limits written before the run): the closest test to the real analysis.** Noisy mocks (all four), own masses, full covariance, **independent libraries**: Delta from HST at R < 30". Passed: right sign
   4/4 and the mean of each truth at |Delta| >= 36. Killed: a wrong sign, or either mean < 16. Reported next to it: total Delta.
 - **A1b (radial split of the A1 fits, no new solves):** theory "the +53 lean comes from the outer field, where libraries are not converged": the R < 30" part of the midpoint is <= 20. Killed if it is >= 35.
+- **A9 stray stars (added 2026-12-22, limits written before the run).** Expected Poisson Delta at R < 30" of the noise-free independent-library fits, with field stars (0.0070 arcsec^-2, the high estimate) and bad
+  measurements (0.2%, 45 km/s) added to the data, and modelled with rates right or wrong by a factor 2. Passed: right sign and |Delta| >= 36 for right rates in both truths, right sign for all factor-2 errors. Killed: |Delta| < 16
+  with the right rates, or a wrong sign for a factor 2. The current pipeline has no such component: its case (rates 0) is reported.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
@@ -102,6 +105,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   terms, against 60-120 noise-free: the pooled veldist reference gives the few fast stars less weight.
 - **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
   is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
+- **A6b floor check, null truth (2026-12-22): PASSED, but the +121 is too high.** Exact Poisson deviance at R < 30": **+50.6** (+51 to +52 with stray stars in the models); quadratic form with floors 1e-4 to 0.1: +284, +121, +65,
+  +39. The quadratic form with an almost empty reference exaggerates tail cells. **Numbers to quote (exact deviance): IMBH true -118 (-60 to -73 with stray stars), null true +51.** The gain over independent bins (23-24) is a
+  factor 2-5, not 5. The exact form is the reference from here on.
 - **A6b (i) complete (2026-12-22): PASSED for both truths.** Noise-free, full covariance, independent libraries, HST R < 30": **-108.2** (IMBH true) and **+121.0** (null true), limit 36; midpoint +6. All data:
   -137.2 / +182.2 kinematic, -142 / +296 with mass; midpoint +22 kinematic. The true model misfits by 1.7 and 1.4 at R < 30", by 87 and 85 in all data. Floor check of the null truth running.
 - A6b (i), first half, IMBH truth: Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
