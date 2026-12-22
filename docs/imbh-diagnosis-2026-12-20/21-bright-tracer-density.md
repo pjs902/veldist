@@ -311,7 +311,7 @@ edge. The per-model ml factor is 0.978-0.984 for all 20 models: rescaling ml can
 isotropic-Jeans dispersion profile still differs from the current one (residual chi2 ~20 against ~53 at ml fixed, in
 units of the F814W < 18.5 errors). The refit potential is a genuinely different shape, not a renormalisation.
 
-**D2 variant with SEA sources (written, not run)** (`dr4_unique_counts.py`, `refit_mge.py --gaia sea`): the Gaia rows at
+**D2 variant with SEA sources (run 2026-12-21, `bt21_refitsea_n11`; result below)** (`dr4_unique_counts.py`, `refit_mge.py --gaia sea`): the Gaia rows at
 350-1500" become the unique DR4 counts including SEA, divided by the HST-matched completeness (constant beyond 350", its
 250-350" mean). All limits G < 17, 17.5, 18, 18.5, 19 are refitted; the selected one has the smallest error-weighted
 scatter against HST F814W < 22 in the same footprint at 200-350", the junction of the fit (rule fixed before the run).
@@ -321,6 +321,14 @@ comparison.
   1.23, and the ml factor falls below 0.98.
 - It fails if chi2/N of the Gaia rows is > ~2, if the limits disagree by > ~5% in M(< 100")/M_total, or if the reverse
   match shows > ~5% unmatched DR4 stars at 200-350".
+
+- **Result (read 2026-12-22).** Selected limit G < 19 (scatter 0.009): chi2/N = 11.2/13 HST, 20.5/10 JWST, 2.2/7 Gaia, 0.3/8 outer. Enclosed 3D
+  mass refit / current: 1.15 at 1-10", 1.25 at 50", 1.26 at 100", 1.23 at 200", 1.17 at 300", 1.03 at 500", 0.98 at 1000". Per-model
+  ml factor 0.981-0.984.
+- Against the predictions: inner ratio above 1.23, met; ml factor below 0.98, not met for G < 19 (0.95-0.98 for the brighter limits).
+- Against the failure rules: Gaia chi2/N < 2, passes; reverse match 0.98-1.00, passes; the limits give 1.26-1.33 at 100", a
+  spread of 5.3% against the ~5% allowed, so it is on the edge.
+- Meaning: the density used in all of Grid v3 may hold about a quarter too little stellar mass inside 100". No orbit model has been run with it.
 
 **D3 change before any D3 result:** with ml frozen, 11-24% more mass inside 200" would make every model too hot whatever
 the tracer, and criterion 3 would fail for a trivial reason. Each model's ml is therefore multiplied by one factor that

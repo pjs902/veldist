@@ -64,6 +64,28 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
    - The mass terms favour the no-black-hole model by 65-95 in every mock, whichever model is true. The mocks kept the real mass targets instead of those of the true model, so the truth cannot fit its own mock (noise-free mass chi2 254 and 186, not 0). How much of the kinematic offset this causes is not tested.
    - Checks: control reproduces the independent-cell chi2 (8874.57); two solvers agree on one full-covariance solve (285542.7028). ADMM stalls on the null model; use mode `wseqp`.
 
+8. **Priors** (2026-12-22).
+   - *Orbit-weight prior* (`lambda_scan.py`, mock G_imbh_s0, full covariance, total chi2 with mass terms): Delta is +4.3 at production strength and +4.3 to +3.6
+     from 0.001x to 10x. A flat prior gives +4.2; neighbour smoothing at the same strength +3.9. Smoothing 100x stronger gives +31 but costs 230-360 in fit. It does not
+     cause the offset. (Neighbour smoothing at 10x did not converge for the null model and is not used.) The kinematic part alone was not separated.
+   - *Veldist prior* (`linked_bins.py`, fixed weights): binned stars with error blur, no prior and the Poisson likelihood is the least biased binned statistic
+     (gap 314, offset +2, 4/4). The same data as a Gaussian chi2 around a prior-free histogram fails (offsets of hundreds to thousands, wrong picks): empty cells
+     get almost infinite weight. So the prior can go only if the likelihood is Poisson, re-expanded around the current orbit model.
+
+## Tests still worth doing
+
+| # | test | question | cost |
+|---|---|---|---|
+| 1 | mocks with the true model's own masses, noise-free and noisy (running 2026-12-22) | does the offset come from the mocks? | 12 refits |
+| 2 | Poisson likelihood without veldist prior, re-expanded around the orbit model until stable | does it beat the full covariance after refitting? | ~3 x 8 refits |
+| 3 | 8 more noise seeds per truth | error on gap and offset (now 2 seeds) | veldist fits + 32 refits |
+| 4 | same parameters, new orbit-library seeds | numerical noise in Delta | new libraries, ~7 core-h each |
+| 5 | F814W < 18.5 mocks with the best statistic | is there enough M_BH signal in the baseline sample? | 8 refits |
+| 6 | mocks redrawn smoothly, with M_BH = 0 and 2e4, fitted by ~40 models | error bar and recovery when the truth is not in the grid | ~160 refits |
+| 7 | new density (doc 21, SEA) on 20 models | does 25% more central stellar mass replace the dark mass? | ~130 core-h, user decision |
+| 8 | M/L 2.30-2.40 at low M_BH | is the best-fit region covered? | new libraries |
+| 9 | same statistic for MUSE, Gaia, RVS; then real data | final ranking | after 1-5 |
+
 ## What the audits changed
 
 | earlier claim | verdict |

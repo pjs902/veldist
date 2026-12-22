@@ -12,7 +12,11 @@ MODE control: F = diag(1/err^2), g = 0, h0 = data. Must reproduce the mf_wseqp k
 MODE linked: ADMM. Its direct finish (_AdmmPolish) adds every violating orbit at once and never settles for the null model
 (60 of 60 rounds in every attempt, support 20k against ~6k), so those runs stop at 4000 iterations without a gap.
 MODE wseqp: same problem and statistic, solved by the monotone working-set solver (_qp_gram) with a certified chi2 gap.
-Usage: resolve_linked.py MODE PACK MODEL    MODE in {control, linked, wseqp}, PACK e.g. G_imbh_s0, MODEL in {imbh, null}
+MODE wseqpown / controlown: as wseqp / control (both with the working-set solver), but the mass targets (projected and
+intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
+real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
+Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model (needed once by the *own modes)
+       resolve_linked.py MODE PACK MODEL    PACK e.g. G_imbh_s0, MODEL in {imbh, null}
        resolve_linked.py read
 """
 import json
@@ -65,12 +69,14 @@ class WorkingSet:
     """Stands in for weight_solvers.AdmmNonNegSolver: same QP, solved by _qp_gram. The Gram problem is kept for retries."""
 
     keep = None
+    save_gram = True
 
     def __init__(self, P, q, eq_coeff, eq_rhs, *, chi2_scale, ridge_shift, polish_tol, logger, **_):
         from dynamite import _qp_gram
 
         P.flat[:: len(q) + 1] -= ridge_shift  # the solver takes the ridge separately
-        np.save(self.keep.with_suffix(".P.npy"), P)
+        if self.save_gram:
+            np.save(self.keep.with_suffix(".P.npy"), P)
         np.savez(self.keep.with_suffix(".npz"), q=q, a=eq_coeff, m=eq_rhs, scale=chi2_scale, ridge=ridge_shift)
         r = _qp_gram.solve_gram_wseqp(
             _qp_gram.WseqpProblem(P=P, q=q, d_reg=ridge_shift, eq_coeff=eq_coeff, eq_rhs=eq_rhs, chi2_scale=chi2_scale),
@@ -85,7 +91,30 @@ class WorkingSet:
         self.polish_enabled, self.polish_attempts = True, 1
 
 
+def true_masses(name):
+    """Intrinsic masses of a truth model: its Grid v3 weights times its orbit library. Checked against truth_<name>.npz."""
+    sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-prod")]
+    import dynamite as dyn
+    import resolve_t3 as R
+    from astropy.table import Table
+
+    R.HERE = OUT
+    dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
+    cfg = R.link_original(dirs.index(asimov.PAIR[name]))
+    c = dyn.config_reader.Configuration(str(cfg), reset_logging=True, user_logfile=str(OUT / f"masses_{name}"), reset_existing_output=False)
+    model = c.all_models.get_model_from_row(0)
+    w = np.asarray(Table.read(f"{model.directory}/orbit_weights.ecsv")["weights"], float)
+    lib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
+    lib.read_vel_histograms(kin_sets=[0])
+    m = np.tensordot(w, np.asarray(lib.intrinsic_masses, float), 1)
+    prj = w @ np.asarray(lib.projected_masses[0], float)
+    np.savez(OUT / f"masses_{name}.npz", intrinsic=m, prj0=prj)
+    print("masses", name, "sum w", w.sum(), "sum intrinsic", m.sum(), "shape", m.shape, "prj0 sum", prj.sum(), flush=True)
+
+
 def run(mode, pack, model):
+    own = mode.endswith("own")
+    base = mode.removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists():
         return
@@ -96,7 +125,7 @@ def run(mode, pack, model):
 
     t0 = time.perf_counter()
     pdir = asimov.OUT / "packs" / pack
-    if mode != "control":
+    if base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             terms = linked_terms({k: z[k] for k in z.files}, *t4.hst_stars())
         print(f"terms built {time.perf_counter() - t0:.0f}s", flush=True)
@@ -118,15 +147,33 @@ def run(mode, pack, model):
         out, tgt = np.empty_like(orb), np.empty((n_a, K * K))
         for a in range(n_a):
             L, g, h0 = (t[ap0 + a] for t in terms)
-            L = np.diag(L) if mode == "control" else L
-            tgt[a] = L @ h0 - (np.linalg.solve(L.T, g) if mode != "control" else 0)
+            L = np.diag(L) if base == "control" else L
+            tgt[a] = L @ h0 - (np.linalg.solve(L.T, g) if base != "control" else 0)
             out[:, a] = (orb[:, a].reshape(n_o, -1) @ (L.T / prj[a])).reshape(out[:, a].shape)
         return tgt.ravel(), np.ones(tgt.size), out
 
     dyn.weight_solvers.NNLS._prepare_kinematic_block = prepare_linked
-    if mode == "wseqp":
+    if own:
+        name = pack.split("_")[1]
+        z, m = np.load(t4.HERE / f"truth/truth_{name}.npz"), np.load(OUT / f"masses_{name}.npz")
+        masses = dyn.weight_solvers.NNLS.get_observed_mass_constraints
+
+        def own_masses(self):
+            masses(self)
+            names = [k.name for k in self.system.get_unique_triaxial_visible_component().kinematic_data]
+            ratio = np.concatenate([z[f"mratio_{k}"] for k in names])
+            assert np.allclose(m["prj0"], self.projected_masses[: len(m["prj0"])] * z[f"mratio_{names[0]}"], rtol=1e-3)
+            real = np.asarray(self.intrinsic_masses, float)
+            assert m["intrinsic"].size == real.size
+            self.projected_masses = self.projected_masses * ratio
+            self.intrinsic_masses = m["intrinsic"].reshape(real.shape) * real.sum() / m["intrinsic"].sum()
+            self.logger.info(f"own masses: projected ratio {ratio.min():.4f}-{ratio.max():.4f}")
+
+        dyn.weight_solvers.NNLS.get_observed_mass_constraints = own_masses
+    if own or mode == "wseqp":
         (OUT / "gram").mkdir(parents=True, exist_ok=True)
-        WorkingSet.keep = OUT / "gram" / f"{pack}_{model}"
+        WorkingSet.keep = OUT / "gram" / (f"own_{base}_{pack}_{model}" if own else f"{pack}_{model}")
+        WorkingSet.save_gram = not own
         dyn.weight_solvers.AdmmNonNegSolver = WorkingSet
     write = R.write_config
 
@@ -151,13 +198,13 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp"):
-        for p in ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
+    for mode in ("control", "linked", "wseqp", "controlown", "wseqpown"):
+        for p in ("A_imbh_prod", "A_null_prod") if mode == "controlown" else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
             for m, x in r.items() if mode != "control" else ():
                 i = x["solved"]["meta"]
-                print(f"{mode} {p} {m}: kinchi2 {x['solved']['kinchi2']:.4f} converged={i['admm_converged']} gap={i['admm_polish_gap']}")
+                print(f"{mode} {p} {m}: kinchi2 {x['solved']['kinchi2']:.4f} chi2 {x['solved']['chi2']:.4f} converged={i['admm_converged']} gap={i['admm_polish_gap']}")
             if mode == "wseqp" and "imbh" not in r and (OUT / f"linked_{p}_imbh.json").exists():  # certified by ADMM already
                 r["imbh"] = json.loads((OUT / f"linked_{p}_imbh.json").read_text())
             for m, x in r.items() if mode == "control" else ():
@@ -168,4 +215,9 @@ def read():
 
 
 if __name__ == "__main__":
-    read() if sys.argv[1] == "read" else run(*sys.argv[1:4])
+    if sys.argv[1] == "read":
+        read()
+    elif sys.argv[1] == "masses":
+        true_masses(sys.argv[2])
+    else:
+        run(*sys.argv[1:4])

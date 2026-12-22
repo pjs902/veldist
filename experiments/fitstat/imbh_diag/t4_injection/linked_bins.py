@@ -14,6 +14,8 @@ draw stars uniformly inside cells, which is what the rows assume, so that mock f
   merge<m>  counts, with tail cells merged outside-in until each expects >= m stars (usual chi2 rule)
   pool<k>   fisher at the star-weighted mean veldist fit of the k nearest apertures, the aperture itself left out
   mix_<ref> fisher at the mean of that orbit model and pool30 (no empty cells: the safeguard for a second pass)
+  np_own, np30, np100   no veldist prior anywhere: fisher at the maximum-likelihood histogram (error blur included) of the
+            aperture's own stars, or of its 30 / 100 nearest neighbours without it; one star spread evenly keeps cells non-empty
   at_<ref>  fisher, but score and curvature expanded at an orbit model (imbh, null, or their mean) instead of veldist
 Usage: linked_bins.py NAME SEED | read
 """
@@ -29,7 +31,7 @@ import t4
 
 K = t4.K_HST
 OUT = t4.HERE / "linked_bins"
-STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean", "pool8", "pool30", "mix_imbh", "mix_null", "mix_mean")
+STATS = ("exact", "diag", "postcov", "laplace", "fisher", "noscore", "counts", "poisson", "merge1", "merge5", "at_imbh", "at_null", "at_mean", "pool8", "pool30", "mix_imbh", "mix_null", "mix_mean", "np_own", "np30", "np100")
 
 
 def blur(edges, s):
@@ -39,6 +41,15 @@ def blur(edges, s):
     d = edges[:, None] - edges[None, :]
     c = (g(d[:, :-1]) - g(d[:, 1:])) / w  # P(observed < edge | cell j)
     return np.diff(c, axis=0)
+
+
+def ml_hist(c, A, it=300):
+    """Prior-free histogram: EM for counts c ~ Poisson(A h); one star spread evenly keeps every cell > 0."""
+    h, eff = np.full(A.shape[1], 1 / A.shape[1]), A.sum(0)
+    for _ in range(it):
+        h = h * (A.T @ (c / np.maximum(A @ h, 1e-300))) / eff
+    n = c.sum()
+    return (h / h.sum() * n + 1 / len(h)) / (n + 1)
 
 
 def merge(mu, cen, mn):
@@ -84,7 +95,7 @@ def run(name, seed):
     h0 = h0 / h0.sum(1, keepdims=True)
     from scipy.spatial import cKDTree
     xy = np.stack([z["xbin"], z["ybin"]], 1)
-    near = cKDTree(xy).query(xy, 31)[1][:, 1:]
+    near = cKDTree(xy).query(xy, 101)[1][:, 1:]
     w = np.asarray(z["nstarbin"], float)
     pool = {k: np.stack([w[j[:k]] @ h0[j[:k]] / w[j[:k]].sum() for j in near]) for k in (8, 30)}
     ap = np.asarray(z["PM_star_aperture"])
@@ -94,6 +105,12 @@ def run(name, seed):
     ptr = np.searchsorted(ap[order], np.arange(len(h0) + 1))
     res = {k: np.full((len(h0), 2), np.nan) for k in STATS}
     info = {"half": half, "min_h0": float(h0.min()), "sharpened": bool(z["PM_star_sharpened"]), "n_samples": 0, "bad_layout": 0, "min_row": 0.0}
+    cnt, bl = np.zeros((len(h0), K * K)), np.zeros((len(h0), K * K, K * K), np.float32)  # star counts and summed error blur
+    for a, idx in enumerate(members):
+        sg = np.sqrt(np.diagonal(st["cov"][idx], axis1=1, axis2=2))
+        cnt[a] = np.histogram2d(obs[idx, 0], obs[idx, 1], bins=[e, e])[0].ravel()
+        for i in np.array_split(np.argsort(sg.sum(1)), min(5, len(idx))) if len(idx) else ():
+            bl[a] += len(i) * np.kron(blur(e, sg[i, 0].mean()), blur(e, sg[i, 1].mean()))
     for a, idx in enumerate(members):
         m = M[order[ptr[a]:ptr[a + 1]]].toarray() @ unsharp
         info["min_row"] = min(info["min_row"], float(m.min(initial=0)))
@@ -123,6 +140,7 @@ def run(name, seed):
         C = ledoit_wolf(P)[0]
         r = hs - D[a]
         quad = lambda v, A: np.einsum("ij,jk,ik->i", v, A, v)
+        refs = {}
         res["exact"][a] = -2 * np.log(np.maximum(m @ hs.T, 1e-300)).sum(0)
         res["diag"][a] = ((r / E[a]) ** 2).sum(1)
         res["postcov"][a] = np.einsum("ij,ij->i", r, np.linalg.solve(C, r.T).T)
@@ -136,7 +154,9 @@ def run(name, seed):
             gr = merge(mu0, cen, mn)
             s0, sc = np.bincount(gr, mu0), np.bincount(gr, c)
             res[f"merge{mn}"][a] = [((sc - np.bincount(gr, u)) ** 2 / s0).sum() for u in mu]
-        for lab, ref in (("at_imbh", hs[0]), ("at_null", hs[1]), ("at_mean", hs.mean(0)), ("pool8", pool[8][a]), ("pool30", pool[30][a]),
+        for lab, j in (("np_own", [a]), ("np30", near[a, :30]), ("np100", near[a])):
+            refs[lab] = ml_hist(cnt[j].sum(0), bl[j].sum(0, dtype=float))
+        for lab, ref in (*refs.items(), ("at_imbh", hs[0]), ("at_null", hs[1]), ("at_mean", hs.mean(0)), ("pool8", pool[8][a]), ("pool30", pool[30][a]),
                          ("mix_imbh", (hs[0] + pool[30][a]) / 2), ("mix_null", (hs[1] + pool[30][a]) / 2),
                          ("mix_mean", (hs.mean(0) + pool[30][a]) / 2)):
             y, F = hs - ref, np.zeros((K * K, K * K))
