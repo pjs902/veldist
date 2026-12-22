@@ -17,6 +17,7 @@ intrinsic) are those of the model that made the mock instead of the real MGE. Th
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
 MODE controlownC: the same with twice the orbits (A5b, A4c).
+MODE wseqpownB: noisy mocks with the independent libraries (A8).
 MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
@@ -94,8 +95,8 @@ def asimov_terms(z, st, members, h, floor=1e-3):
     return Lt, np.zeros_like(h), h
 
 
-def hst_q(R, cfg, Lt, h):
-    """Q per HST aperture of a solved model (model histogram x mass ratio, as fitted), captured in the Grid v3 audit contractor."""
+def hst_q(R, cfg, Lt, g, h):
+    """Q (+ a constant equal for all models) per HST aperture of a solved model (model histogram x mass ratio, as fitted), captured in the Grid v3 audit contractor."""
     import decomp_test1 as D
 
     got, suite = {}, D.exact_star_nll_suite
@@ -112,7 +113,7 @@ def hst_q(R, cfg, Lt, h):
     finally:
         D.exact_star_nll_suite = suite
     np.save(cfg.parent / "hst_h.npy", got["hst_pm"])  # for floor_scan.py
-    return np.array([((L @ d) ** 2).sum() for L, d in zip(Lt, got["hst_pm"] - h, strict=True)])
+    return np.array([((L @ d + np.linalg.solve(L.T, b)) ** 2).sum() for L, b, d in zip(Lt, g, got["hst_pm"] - h, strict=True)])
 
 
 EPS = 1e-4  # flat background fraction (0.01 biases Delta by +40, doc 24)
@@ -304,8 +305,8 @@ def run(mode, pack, model):
     cfg = R.solve(row, tag, dyn)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
-    if base == "asi":
-        q = hst_q(R, cfg, terms[0], terms[2])
+    if base in ("asi", "wseqp") and own:
+        q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])
         dec = {"hst_q": {k: float(q[(r >= a) & (r < b)].sum()) for k, a, b in (("<10", 0, 10), ("10-30", 10, 30), ("30-100", 30, 100), ("100-300", 100, 300), (">300", 300, 1e9))}}
@@ -317,7 +318,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "wseqpownB", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith(("controlown", "asiown")) else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
@@ -334,6 +335,10 @@ def read():
                 step = {m: x["solved"]["kinchi2"] - x["poisson"]["const"] for m, x in r.items()}
                 print(f"{mode} {p}: IMBH-null kinematic {q['imbh'] - q['null']:+.1f}  at expansion {r['imbh']['poisson']['P'] - r['null']['poisson']['P']:+.1f} (HST only)  step {step}")
             elif len(r) == 2:
+                q = [(r[m].get("decomp") or {}).get("hst_q") for m in ("imbh", "null")]
+                if all(q):
+                    d = {k: q[0][k] - q[1][k] for k in q[0]}
+                    print(f"{mode} {p}: HST by radius", {k: round(v, 1) for k, v in d.items()}, f"R<30 {d['<10'] + d['10-30']:+.1f}")
                 print(f"{mode} {p}: IMBH-null kinematic {r['imbh']['solved']['kinchi2'] - r['null']['solved']['kinchi2']:+.1f}  with mass {r['imbh']['solved']['chi2'] - r['null']['solved']['chi2']:+.1f}")
 
 

@@ -72,6 +72,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
   "the A1 lean comes from noise absorbed in the refit": m0 <= +25, i.e. at least half of +53 is not in the noise-free fits. Killed if m0 >= +40 (the lean is in the statistic itself).
 - **A6b floor check (limits written before the run).** The two solved fits are evaluated again with h0 floors 1e-4 to 0.1 and with the exact expected Poisson deviance (no h0). The central signal stands if
   |Delta| at R < 30" stays >= 36 for every floor and for the exact deviance; it is a floor artefact if the exact deviance gives < 16.
+- **A8 (added 2026-12-22, limits written before the run): the closest test to the real analysis.** Noisy mocks (all four), own masses, full covariance, **independent libraries**: Delta from HST at R < 30". Passed: right sign
+  4/4 and the mean of each truth at |Delta| >= 36. Killed: a wrong sign, or either mean < 16. Reported next to it: total Delta.
+- **A1b (radial split of the A1 fits, no new solves):** theory "the +53 lean comes from the outer field, where libraries are not converged": the R < 30" part of the midpoint is <= 20. Killed if it is >= 35.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
@@ -94,6 +97,8 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   the library.
 - **A4c (2026-12-22): PASSED, with a drift.** Real data, 30912 orbits: IMBH 10590.2 (-387.5), null 10466.8 (-363.4). Delta = **+123.4**, 15 from +138 (limit 20). Series with library: +147.6 (15000),
   +138.3 (15180, other grid), +123.4 (30912): the ranking holds, the size falls by 24 in total. Absolute chi2 is not converged for either model.
+- **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
+  is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
 - **A6b (i), IMBH truth (null truth running): PASSED so far.** Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
   -23). 80 of it lies at R < 10". Total kinematic Delta -137.2, with mass -142.2; the true model misfits by 86.7. Caution: part of the < 10" signal comes from cells the null model leaves
   empty, whose weight depends on the 0.1% flat floor in h0; the floor must be varied before this number is used.
