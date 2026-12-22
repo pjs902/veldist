@@ -61,6 +61,8 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **How A5/A6 are done** (written before any run): both truth potentials get a new library with nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of
   30 x 25 x 20 (15000) and a new seed, which moves every energy shell but the end points; mass grid and prior stay. Four noise-free fits: both truths,
   own masses, both models with the new libraries. A6 reads the R < 30" HST chi2 of the same fits.
+- **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
+  (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
   < 10 (theory A4); > 20 means single-library Delta values in Grid v3 carry noise that must be added to the errors.
 - A3 and A4: more seeds than planned are needed (10 and 5 are too few to kill them reliably); A5 replaces A4.

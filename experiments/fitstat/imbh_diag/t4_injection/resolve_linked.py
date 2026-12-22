@@ -16,6 +16,7 @@ MODE wseqpown / controlown: as wseqp / control (both with the working-set solver
 intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
+MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus 1% flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
 converged weights maximise the Poisson likelihood itself. "poisson" in the json holds P at the expansion point and the constant
@@ -144,7 +145,7 @@ def true_masses(name):
 def run(mode, pack, model):
     new_lib = mode.endswith("B")
     own = "own" in mode
-    base = mode.removesuffix("B").removesuffix("own")
+    base = mode.removesuffix("B").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists():
         return
@@ -214,6 +215,11 @@ def run(mode, pack, model):
             assert m["intrinsic"].size == real.size
             self.projected_masses = self.projected_masses * ratio
             self.intrinsic_masses = m["intrinsic"].reshape(real.shape) * real.sum() / m["intrinsic"].sum()
+            if mode.endswith("D"):  # A7: targets as if the density were wrong by new/old
+                d = np.load(OUT / f"mass_shift_{name}.npz")
+                self.projected_masses = self.projected_masses * d["projected"]
+                self.intrinsic_masses = self.intrinsic_masses * d["intrinsic"].reshape(real.shape)
+                self.intrinsic_masses *= real.sum() / self.intrinsic_masses.sum()
             self.logger.info(f"own masses: projected ratio {ratio.min():.4f}-{ratio.max():.4f}")
 
         dyn.weight_solvers.NNLS.get_observed_mass_constraints = own_masses
@@ -258,7 +264,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "wseqpown", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownD", "wseqpown", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith("controlown") else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}

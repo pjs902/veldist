@@ -11,5 +11,6 @@ export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAY
 export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false KMP_BLOCKTIME=0
 unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = read ] && exec "$PY" -W ignore resolve_linked.py read
+[ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=$1 MKL_NUM_THREADS=$1; shift
 exec "$PY" -u -W ignore resolve_linked.py "$@"
