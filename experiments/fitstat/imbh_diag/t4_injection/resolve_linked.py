@@ -17,6 +17,7 @@ intrinsic) are those of the model that made the mock instead of the real MGE. Th
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
 MODE controlownC: the same with twice the orbits (A5b, A4c).
+MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
@@ -70,6 +71,46 @@ def linked_terms(z, st, members):
             F += len(i) * (B.T / (B @ h0[a])) @ B
         Lt[a] = np.linalg.cholesky(F).T
     return Lt, g, h0
+
+
+def asimov_terms(z, st, members, h):
+    """Noise-free full-covariance terms: Q = (x - h)' F (x - h), F the expected information at the truth pooled over 30 neighbours."""
+    from scipy.spatial import cKDTree
+
+    w = np.array([len(i) for i in members], float)
+    h = h / h.sum(1, keepdims=True)
+    h0 = np.stack([w[j] @ h[j] / w[j].sum() for j in cKDTree(np.stack([z["xbin"], z["ybin"]], 1)).query(np.stack([z["xbin"], z["ybin"]], 1), 31)[1][:, 1:]])
+    h0 = np.maximum(h0, 0) * (1 - 1e-3) + 1e-3 / K**2  # orbit-sum truths have empty cells even after pooling
+    e = np.linspace(-float(z["vxrange"]), float(z["vxrange"]), K + 1)
+    Lt = np.zeros((len(h), K * K, K * K))
+    for a, idx in enumerate(members):
+        sg = np.sqrt(np.diagonal(st["cov"][idx], axis1=1, axis2=2))
+        F = 1e-3 * len(idx) * np.eye(K * K)
+        for i in np.array_split(np.argsort(sg.sum(1)), min(5, len(idx))):
+            B = np.kron(blur(e, sg[i, 0].mean()), blur(e, sg[i, 1].mean()))
+            F += len(i) * (B.T / (B @ h0[a])) @ B
+        Lt[a] = np.linalg.cholesky(F).T
+    return Lt, np.zeros_like(h), h
+
+
+def hst_q(R, cfg, Lt, h):
+    """Q per HST aperture of a solved model (model histogram x mass ratio, as fitted), captured in the Grid v3 audit contractor."""
+    import decomp_test1 as D
+
+    got, suite = {}, D.exact_star_nll_suite
+
+    def spy(mm, h_norm, m_ratio):
+        got[next(k for k, v in D._G["star_meta"].items() if v is mm)] = np.array(h_norm, float) * np.array(m_ratio, float)[:, None]
+        return suite(mm, h_norm, m_ratio)
+
+    D.exact_star_nll_suite = spy
+    try:
+        R.decompose(cfg, 0)
+    except AssertionError as err:  # the contractor compares with the pack's own errors, which this mode replaces
+        print("contractor chi2 differs as expected:", str(err)[:120], flush=True)
+    finally:
+        D.exact_star_nll_suite = suite
+    return np.array([((L @ d) ** 2).sum() for L, d in zip(Lt, got["hst_pm"] - h, strict=True)])
 
 
 EPS = 1e-4  # flat background fraction (0.01 biases Delta by +40, doc 24)
@@ -167,6 +208,9 @@ def run(mode, pack, model):
         w0 = np.asarray(Table.read(wf)["weights"], float)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "mocks" / pack[2:] / "mock_stars.npz") as s:
             terms = star_counts({"vxrange": z["vxrange"], "obs": s["hst_obs"]}, *t4.hst_stars())
+    elif base == "asi":
+        with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "truth" / f"truth_{pack.split('_')[1]}.npz") as t:
+            terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars(), t["h_hst_pm"])
     elif base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             terms = linked_terms({k: z[k] for k in z.files}, *t4.hst_stars())
@@ -258,6 +302,12 @@ def run(mode, pack, model):
     cfg = R.solve(row, tag, dyn)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
+    if base == "asi":
+        q = hst_q(R, cfg, terms[0], terms[2])
+        with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
+            r = np.hypot(z["xbin"], z["ybin"])
+        dec = {"hst_q": {k: float(q[(r >= a) & (r < b)].sum()) for k, a, b in (("<10", 0, 10), ("10-30", 10, 30), ("30-100", 30, 100), ("100-300", 100, 300), (">300", 300, 1e9))}}
+        print("HST Q by radius", dec["hst_q"], "sum", q.sum(), flush=True)
     OUT.mkdir(exist_ok=True)
     f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
                              "wall_s": time.perf_counter() - t0}, indent=1))
@@ -265,8 +315,8 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "wseqpown", "pois1own", "pois2own", "pois3own"):
-        for p in ("A_imbh_prod", "A_null_prod") if mode.startswith("controlown") else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "pois1own", "pois2own", "pois3own"):
+        for p in ("A_imbh_prod", "A_null_prod") if mode.startswith(("controlown", "asiown")) else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
             for m, x in r.items() if mode != "control" else ():

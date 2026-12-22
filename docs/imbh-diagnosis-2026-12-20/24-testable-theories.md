@@ -67,6 +67,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A4c (added 2026-12-22; limits written after seeing the IMBH half, before the null half).** Real data, IMBH potential, 30912 orbits: kinematic chi2 10977.7 -> 10590.2 (-387.5), so
   Grid v3 is far from converged in orbit number. The null potential gets the same double library. Theory: the *ranking* of the pair is robust. Delta(IMBH - null) was +147.6 (Grid v3) and
   +138.3 (33 x 23 x 20). Passed: within 20 of +138; killed: moves by > 40 (Grid v3 differences of this size are then not usable). The same null library is fitted to the noise-free IMBH mock for Delta at twice the orbits.
+- **A6b (added 2026-12-22, limits written before the run).** Same four noise-free fits with the full-covariance statistic (expected Fisher matrix with error blur, at the truth pooled over 30
+  neighbours) instead of independent bins. (i) Independent libraries: theory "the central signal suffices": HST |Delta| at R < 30" >= 36 for both truths; killed if < 16 for either. (ii) Same library: midpoint m0. Theory
+  "the A1 lean comes from noise absorbed in the refit": m0 <= +25, i.e. at least half of +53 is not in the noise-free fits. Killed if m0 >= +40 (the lean is in the statistic itself).
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
@@ -87,6 +90,10 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   10830.1 -> 10728.9 (-101.2). Delta changes by -9.3 (limit 10), +147.6 -> +138.3. **But the absolute chi2 of both models drops by ~100 at an equal number of
   orbits (15180 against 15000)**: absolute chi2 is not converged in the start grid, so chi2 values from different start grids must never be mixed, and part of the misfit to the real data is
   the library.
+- **A1 (2026-12-22, 18:52 UTC): KILLED.** Own-mass mocks, full covariance, all converged: kinematic Delta -93.2, -79.5 (IMBH true), +186.8, +198.3 (null true): gap 279, offset **+53**
+  (limit 37; +57 with the real masses). The mixed masses did not cause the lean. They did cause the wrong mass terms: with mass Delta is now -267, -256, +448, +466, 4/4 right (before +4, +14, +259, +269).
+  The noise-free midpoint (independent bins) is +15 and the fixed-weight midpoint of this statistic +13, so ~40 is added when noisy data are refitted; candidate: the null library absorbs more
+  noise (p_null > p_IMBH). A6b measures it.
 - **A5, A6, A7 complete (2026-12-22, 18:44 UTC).** Noise-free mocks, own masses, independent-bin errors; Delta = chi2(IMBH) - chi2(null):
 
   | fit | IMBH true: chi2 of true model | Delta kin / total | null true: chi2 of true model | Delta kin / total |
