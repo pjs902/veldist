@@ -90,6 +90,11 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   10830.1 -> 10728.9 (-101.2). Delta changes by -9.3 (limit 10), +147.6 -> +138.3. **But the absolute chi2 of both models drops by ~100 at an equal number of
   orbits (15180 against 15000)**: absolute chi2 is not converged in the start grid, so chi2 values from different start grids must never be mixed, and part of the misfit to the real data is
   the library.
+- **A4c (2026-12-22): PASSED, with a drift.** Real data, 30912 orbits: IMBH 10590.2 (-387.5), null 10466.8 (-363.4). Delta = **+123.4**, 15 from +138 (limit 20). Series with library: +147.6 (15000),
+  +138.3 (15180, other grid), +123.4 (30912): the ranking holds, the size falls by 24 in total. Absolute chi2 is not converged for either model.
+- **A6b (i), IMBH truth (null truth running): PASSED so far.** Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
+  -23). 80 of it lies at R < 10". Total kinematic Delta -137.2, with mass -142.2; the true model misfits by 86.7. Caution: part of the < 10" signal comes from cells the null model leaves
+  empty, whose weight depends on the 0.1% flat floor in h0; the floor must be varied before this number is used.
 - **A1 (2026-12-22, 18:52 UTC): KILLED.** Own-mass mocks, full covariance, all converged: kinematic Delta -93.2, -79.5 (IMBH true), +186.8, +198.3 (null true): gap 279, offset **+53**
   (limit 37; +57 with the real masses). The mixed masses did not cause the lean. They did cause the wrong mass terms: with mass Delta is now -267, -256, +448, +466, 4/4 right (before +4, +14, +259, +269).
   The noise-free midpoint (independent bins) is +15 and the fixed-weight midpoint of this statistic +13, so ~40 is added when noisy data are refitted; candidate: the null library absorbs more
