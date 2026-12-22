@@ -87,6 +87,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A5, A5b | does orbit discreteness matter? | yes: too few orbits and a spiky mock, both |
 | A6 | central signal, independent cells | undecided (-23 / +24) |
 | A6b (i) | central signal, full covariance | passed; exact Poisson values -60 to -118 / +51 |
+| A6b (ii) | is the lean in the statistic itself? | less than half: +22 of +53 (noise-free); the rest appears when noisy data are refitted |
 | A7 | does a density error flip the answer? | no flip, but the fit becomes useless |
 | A9 | do stray stars destroy the central signal? | no, if they are modelled |
 | A8 | noisy mocks with independent libraries | running, **decides the method** |

@@ -129,7 +129,8 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
 - **A8, first of four mocks (IMBH true, seed 0):** HST R < 30" **-54.4** (shared library: -50.3), total kinematic -51.0, with mass -52.3. Right sign; verdict only when all four are in.
 - **A8, second mock (null true, seed 0):** HST R < 30" **+67.9** (shared library: +63.1), total kinematic +122.6 (shared: +186.8), with mass +228.4. Right sign. Independent orbits lower the outer-field part, not the central one.
-- **A6b (ii), IMBH truth:** same library, full covariance, noise-free: Delta kin -172.7 (R < 30" -109.2). Null truth running; m0 needs both.
+- **A6b (ii) (2026-12-22): PASSED, narrowly.** Same library, full covariance, noise-free: Delta kin -172.7 (IMBH true) and +217.6 (null true), midpoint m0 = **+22.4** (limit 25). R < 30": -109.2 / +119.4, midpoint +5. So ~22 of the A1 lean
+  of +53 is in the noise-free statistic and ~31 (+- 11) appears when noisy data are refitted.
 - **A1b (2026-12-22): PASSED, narrowly.** A1 fits (noisy, shared library), HST R < 30": -50.3, -26.6 (IMBH true), +63.1, +83.4 (null true): 4/4 right, gap 112, midpoint **+17** (limit 20; star noise on it
   ~8). The other ~36 of the +53 lean comes from R > 30" and the other data sets. Two sigma from zero, so a small central lean is not excluded. The IMBH-true central signal is only 38 on average with noisy veldist-based
   terms, against 60-120 noise-free. Possible cause, not tested: the pooled veldist reference gives the few fast stars less weight.
