@@ -8,7 +8,7 @@
 - **The centre (R < 30") can be trusted, the outer field cannot.** With independent orbit libraries the true model misfits by < 2 inside 30" but by ~85-130 in total, mostly at 100-300". Twice the orbits lower 131 to 89. Outer-field differences below ~100 mean nothing.
 - **Expected central signal between a 3.9e4 Msun black hole and none: 3-4 sigma** (Poisson Delta -62 +- 18 and +48 +- 13, noise-free fits, stray stars modelled). Field stars and bad measurements must be in the model; ignoring them shifts Delta by ~27 towards the black hole.
 - **The stellar density must be settled first**: the wrong one costs ~4400 in kinematic chi2.
-- Point mass or extended dark cluster is not decided by any of this: the two test models differ in more than the black hole (A10 running).
+- **The binned stars cannot tell a black hole from a dark cluster of up to 0.2 pc with the same mass (A10).** They measure central dark mass; compactness can only come from the fast stars.
 - The fast stars require compact mass: a lower limit on M_BH, not a measurement.
 - HST statistic: veldist with the full covariance keeps the injected signal; independent cells lose about two thirds of it.
 
@@ -89,13 +89,13 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A7 | does a density error flip the answer? | no flip, but the fit becomes useless |
 | A9 | do stray stars destroy the central signal? | no, if they are modelled |
 | A8 | noisy mocks with independent libraries | running, **decides the method** |
-| A10 | black hole against a dark cluster of 0.05 or 0.20 pc | running |
+| A10 | black hole against a dark cluster of 0.05 or 0.20 pc, same mass | **cannot be told apart** (-0.3 +- 2.1, -9.5 +- 7.6): the binned fit measures central dark mass only |
 
 ## Tests still to do, in order
 
 1. If A8 passes: put field stars and bad measurements into the HST statistic. If it is weak: Poisson form in the centre (A2). If it picks a wrong model: no M_BH from the binned fit.
 2. Density: decide which one is right, then refit (C2).
-3. A10 with the cluster mass free, if A10 passes.
+3. Fast stars: minimum mass that binds them as a function of the cluster size, against the central mass the binned stars allow.
 4. Mass recovery with truths outside the grid (B2); bright stars only (B1); M/L 2.30-2.40 at low M_BH (C1).
 5. Real data with the accepted statistic (C3, C4).
 

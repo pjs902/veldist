@@ -106,6 +106,10 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   +138.3 (15180, other grid), +123.4 (30912): the ranking holds, the size falls by 24 in total. Absolute chi2 is not converged for either model.
 - **A4c, mock half (2026-12-22; no limit had been set).** Noise-free IMBH mock, 30912 orbits: true model 89.2, null 133.6, Delta kin **-44.3** (total -42.6), against -49.4 (-53.2) with 15180 orbits. Twice the orbits lower both misfits by ~42-47
   and leave Delta almost unchanged: the common part of the library noise cancels in this pair.
+- **A10 (2026-12-22, 22:02 UTC): KILLED for 0.20 pc; second theory confirmed for 0.05 pc.** IMBH mock, noise-free, independent libraries, expected Poisson Delta (point - extended, same 3.86e4 Msun) at R < 30" with stray stars at the
+  right rates: 7.5" **-9.5 +- 7.6** (limit 16; -6 to -12 for wrong rates, -19 +- 16 without stray stars), 2" **-0.3 +- 2.1**. **The binned central stars cannot tell a black hole from a dark cluster of up to 0.2 pc with the same mass.**
+  The binned fit can measure central dark mass only. Weights were fitted with the quadratic form (kinematic 86.7 point, 87.7 for 2", 121.4 for 7.5"); a Poisson refit can lower the 7.5" value further by more than the
+  point value, so the verdict is safe. Compactness must come from the seven fast stars, taken one by one.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
 - **A8, first of four mocks (IMBH true, seed 0):** HST R < 30" **-54.4** (shared library: -50.3), total kinematic -51.0, with mass -52.3. Right sign; verdict only when all four are in.
