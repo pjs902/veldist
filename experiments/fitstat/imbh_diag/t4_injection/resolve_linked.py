@@ -155,7 +155,7 @@ class WorkingSet:
         if self.save_gram:
             np.save(self.keep.with_suffix(".P.npy"), P)
         np.savez(self.keep.with_suffix(".npz"), q=q, a=eq_coeff, m=eq_rhs, scale=chi2_scale, ridge=ridge_shift)
-        for add in (-1, 1000, 500, 250):  # orbits added per round: the default can cycle, smaller batches are slower but steadier
+        for add in (1000, 500, 250, -1):  # orbits added per round: the default (-1, up to 4000) cycled in 3 of 11 independent-library fits
             r = _qp_gram.solve_gram_wseqp(
                 _qp_gram.WseqpProblem(P=P, q=q, d_reg=ridge_shift, eq_coeff=eq_coeff, eq_rhs=eq_rhs, chi2_scale=chi2_scale),
                 _qp_gram.WseqpConfig(tol=polish_tol, max_rounds=200, max_add=add),
