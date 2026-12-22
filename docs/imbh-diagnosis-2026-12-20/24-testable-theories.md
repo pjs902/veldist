@@ -82,6 +82,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
   changes: Plummer radius 0.01" (point), 2" (0.05 pc), 7.5" (0.20 pc); same total mass, independent library, noise-free IMBH mock. Statistic: expected Poisson Delta at R < 30" with stray stars at the right rates (as A9).
   Theory: "the central stars tell a black hole from a 0.2 pc dark cluster": point better than 7.5" by >= 36; killed if < 16. Second theory: "they cannot resolve 0.05 pc": point better than 2" by < 16; killed if >= 36.
   The mass is not refitted, so a pass is necessary but not sufficient: the next test then frees the cluster mass. The driver also fits the real data; those numbers are informative only (nothing else re-optimised).
+- **A11 fast stars against cluster size (added 2026-12-22 after A10, limits written before the run).** Smallest central dark mass that binds the seven fast stars (-2 sum ln P = 9, stars at z = 0, stars + remnants of the two test
+  models) as a function of its Plummer radius. Theory: "a 0.2 pc dark cluster cannot replace the black hole": the minimum added mass inside 10" for a = 7.5" is >= 4.5e4 Msun, the top of the planned grid range. Killed if <= 2.5e4,
+  which the binned fits accept. A rough estimate by hand gives ~9e4, so a pass is expected; the size at which the mass crosses 4.5e4 is the real result. Reported also without A, C, and both.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by

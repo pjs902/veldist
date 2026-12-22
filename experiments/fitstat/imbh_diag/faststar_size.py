@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""Doc 24, test A11: smallest central dark mass that binds the seven fast stars, as a function of its Plummer radius a.
+
+Uses fast_star_bounds.py (paper1_grid_v3): stars + remnants of a Grid v3 model, tidal truncation, log P(bound) per star.
+Stars sit at their projected radius (z = 0), which gives the lowest mass. M_min: -2 sum ln P = 9.
+Usage: faststar_size.py DATA_DIR   (paper1_plot_bundle_372_exact_ll.npz, paper1_bench_moments.npz)
+"""
+import sys
+from pathlib import Path
+
+import fast_star_bounds as B
+import numpy as np
+from scipy.optimize import brentq
+
+MODELS = {"imbh": (4.0607, 1.3734, 2.5221, 0.4371, 0.9748), "null": (6.5231, 1.4477, 2.4468, 0.4477, 0.9754)}  # mscale rscale ml q p
+
+
+def main(data):
+    f, b = (dict(np.load(data / n)) for n in ("paper1_plot_bundle_372_exact_ll.npz", "paper1_bench_moments.npz"))
+    s = B.D_REF_PC / 1000 / B.FAST_DIST_KPC
+    dx, dy, lab = f["fs_dx_arcsec"], f["fs_dy_arcsec"], f["fs_label"].astype(str)
+    obs = [np.asarray(x, float) for x in (f["fs_v2d"] * s, f["fs_v2d_err"] * s, f["fs_vlos"], f["fs_vlos_err"])]
+    unit = 2 * np.pi * (b["sbh_I"] * b["sbh_q"] * (b["sbh_sigma"] * B.PC_PER_ARCSEC) ** 2).sum()
+    print("stars", dict(zip(lab, obs[0].round(1))), "remnant template mass", round(unit), "(CMC template: 4.68e4)")
+    for name, (ms, rs, ml, q, p) in MODELS.items():
+        for centre, (cx, cy) in {"AvdM10": (0, 0), "HB26": B.G26_OFFSET}.items():
+            r = np.hypot(dx - cx, dy - cy)
+            v2 = B.eval_vesc_triaxial(r, mge_i=f["mge_I"], mge_sigma=f["mge_sigma"], mge_q=f["mge_q"], sbh_i=b["sbh_I"], sbh_sigma=b["sbh_sigma"],
+                                      sbh_q=b["sbh_q"], mbh=0.0, mscale=ms, rscale=rs, ml=ml, q_intr=q, p_intr=p) ** 2
+            for keep, m in {"all 7": np.ones(len(r), bool), "without A": lab != "A", "without C": lab != "C", "without A, C": ~np.isin(lab, ["A", "C"])}.items():
+                out = []
+                for a in (0.01, 1.0, 2.0, 4.0, 7.5):
+                    def stat(lg, a=a):
+                        ve = np.sqrt(v2 + 2 * B.G_KMS * 10**lg * (1 / (np.hypot(r, a) * B.PC_PER_ARCSEC) - 1 / (B.R_TIDAL_DEFAULT * B.PC_PER_ARCSEC)))
+                        return -2 * B.log_p_bound_per_star(ve[m], *(o[m] for o in obs)).sum() - 9
+                    mmin = 10 ** brentq(stat, 0, 7) if stat(0) > 0 else 0.0
+                    out.append(f'{a:g}": {mmin:.3g} ({mmin * (100 / (100 + a * a)) ** 1.5:.3g})')
+                print(f"{name} {centre} {keep}: M_min total (inside 10 arcsec)  " + "  ".join(out), flush=True)
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))
