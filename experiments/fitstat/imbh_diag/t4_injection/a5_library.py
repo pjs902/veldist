@@ -73,7 +73,7 @@ def check_same_potential(out, part, directory):
     if RIVAL:  # the remnant Gaussians (4 columns) may differ only by the mass scale
         m, s = RIVAL[i]
         g = [(x, y) for x, y in diff if len(x) == 4]
-        assert len(g) == 11 and all(x[1:] == y[1:] and abs(float(x[0]) - float(y[0]) * s / 4.0607) < 0.02 for x, y in g), g
+        assert len(g) == 11 and all(x[1:] == y[1:] and abs(float(x[0]) - float(y[0]) * s / 4.060726) < 0.01 + 1e-5 * float(x[0]) for x, y in g), g
         diff = [(x, y) for x, y in diff if len(x) != 4]
         assert float(diff[0][0][0]) == m and diff[0][1][0].startswith("38649.4"), diff[0]
         diff = diff[1:]
