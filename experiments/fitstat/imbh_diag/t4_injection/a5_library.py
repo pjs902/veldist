@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Doc 24, tests A5/A6: independent orbit libraries for the two truth models (same potential, different start grid).
+
+nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of 30 x 25 x 20 (15000), new random seed: every energy shell (except the two end
+points) and every angle moves; mass grid, prior definition and all other Grid v3 settings stay. The iterator also solves the weights on
+the real data, so kinchi2 against Grid v3 measures library noise directly.
+Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
+"""
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import yaml
+from astropy.table import Table
+
+W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
+HERE = W / "dr4std/imbh_diag/t4_injection"
+G3 = W / "dr4std/grid_v3"
+PART = HERE / "a5_lib/part0"
+GRID = {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
+MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")  # imbh, null (asimov.PAIR order)
+
+
+def setup(cores=44):
+    out = PART / "NGC5139_output"
+    if out.exists():
+        sys.exit(f"{out} exists: refusing to overwrite")
+    PART.mkdir(parents=True)
+    c = yaml.safe_load((G3 / "config_draft.yaml").read_text())
+    c["orblib_settings"].update(GRID)
+    c["io_settings"]["output_directory"] = str(out) + "/"
+    mp = c["multiprocessing_settings"]
+    mp["total_cores"] = mp["orblib_workers"] = cores
+    mp["ncpus"], mp["ncpus_weights"] = 2, 2
+    (PART / "config.yaml").write_text(yaml.safe_dump(c, sort_keys=False))
+    t = Table.read(W / "dr4std/imbh_diag/t3_pack_nomember/grid_v3_selected_rows.ecsv")
+    dirs = [str(d).strip() for d in t["directory"]]
+    recs = []
+    for m in MODELS:
+        r = t[dirs.index(m)]
+        recs.append({"grid_v3_directory": m, "grid_v3_kinchi2": float(r["kinchi2"]), "params": {
+            k: float(r[k]) for k in t.colnames if k not in ("directory", "time_modified", "grid_v3_row") and t[k].dtype.kind in "fiub"}})
+    (PART / "rows.json").write_text(json.dumps(recs, indent=1))
+    print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
+
+
+def check_same_potential(out, part, directory):
+    """parameters_pot.in must equal the Grid v3 file of the same model except in the nE and nI2 lines."""
+    t = Table.read(out / "all_models.ecsv")
+    i = [str(d).strip() for d in t["directory"]].index(directory.strip())
+    a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
+            for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[i])))
+    diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]
+    assert len(diff) == 2 and [x[0] for x, _ in diff] == ["33", "23"] and [y[0] for _, y in diff] == ["30", "25"], diff
+
+
+def run():
+    sys.path.insert(0, str(W / "dr4std/imbh_diag/bright_tracer"))
+    import d3_driver as D
+
+    D.HERE, D.TREE, D.check_potential = HERE, "a5_lib", check_same_potential
+    D.main(0, False)
+    t = Table.read(PART / "NGC5139_output/all_models.ecsv")
+    k, k0 = np.asarray(t["kinchi2"], float), np.array([r["grid_v3_kinchi2"] for r in json.loads((PART / "rows.json").read_text())])
+    print("real data kinchi2 new", k, "Grid v3", k0, "change", k - k0, "change of Delta(imbh - null)", (k - k0)[0] - (k - k0)[1], flush=True)
+
+
+if __name__ == "__main__":
+    {"setup": setup, "run": run}[sys.argv[1]]()

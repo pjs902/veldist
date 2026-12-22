@@ -15,6 +15,7 @@ MODE wseqp: same problem and statistic, solved by the monotone working-set solve
 MODE wseqpown / controlown: as wseqp / control (both with the working-set solver), but the mass targets (projected and
 intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
+MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus 1% flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
 converged weights maximise the Poisson likelihood itself. "poisson" in the json holds P at the expansion point and the constant
@@ -141,8 +142,9 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    own = mode.endswith("own")
-    base = mode.removesuffix("own")
+    new_lib = mode.endswith("B")
+    own = "own" in mode
+    base = mode.removesuffix("B").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists():
         return
@@ -233,18 +235,31 @@ def run(mode, pack, model):
     R.HERE = OUT
     tag = f"{mode}_{pack}"
     R.PACKS = {tag: pdir}
-    dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
-    cfg = R.solve(dirs.index(asimov.PAIR[model]), tag, dyn)
+    if new_lib:  # doc 24 test A5: same potentials, independent orbit libraries (a5_library.py)
+        R.G3_CFG, R.G3_OUT = t4.HERE / "a5_lib/part0/config.yaml", t4.HERE / "a5_lib/part0/NGC5139_output"
+
+        def load_new():
+            t = R.Table.read(R.G3_OUT / "all_models.ecsv")
+            t["grid_v3_row"] = -1
+            return t
+
+        R.load_table = load_new
+        row = list(asimov.PAIR).index(model)
+    else:
+        dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
+        row = dirs.index(asimov.PAIR[model])
+    cfg = R.solve(row, tag, dyn)
+    dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
     OUT.mkdir(exist_ok=True)
-    f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info,
+    f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
                              "wall_s": time.perf_counter() - t0}, indent=1))
     print(mode, pack, model, "kinchi2", s["kinchi2"], "chi2", s["chi2"], s["meta"], f"{time.perf_counter() - t0:.0f}s", flush=True)
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "wseqpown", "pois1own", "pois2own", "pois3own"):
-        for p in ("A_imbh_prod", "A_null_prod") if mode == "controlown" else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "wseqpown", "pois1own", "pois2own", "pois3own"):
+        for p in ("A_imbh_prod", "A_null_prod") if mode.startswith("controlown") else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
             for m, x in r.items() if mode != "control" else ():

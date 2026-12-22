@@ -58,6 +58,11 @@ Changes. The original limits above stay as written and will be reported, but A1 
 | A7 | Density errors do not decide the answer | mass targets shifted from the old to the new density: total Delta moves by < 20 | sign of total Delta flips | killed: density and its errors must be fixed and marginalised first |
 | A2 (restated) | Poisson bins are closer to the expectation | distance to the expected midpoint (noise-free Poisson refits) at least 10 smaller than for the full covariance | not smaller | keep veldist + full covariance |
 
+- **How A5/A6 are done** (written before any run): both truth potentials get a new library with nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of
+  30 x 25 x 20 (15000) and a new seed, which moves every energy shell but the end points; mass grid and prior stay. Four noise-free fits: both truths,
+  own masses, both models with the new libraries. A6 reads the R < 30" HST chi2 of the same fits.
+- **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
+  < 10 (theory A4); > 20 means single-library Delta values in Grid v3 carry noise that must be added to the errors.
 - A3 and A4: more seeds than planned are needed (10 and 5 are too few to kill them reliably); A5 replaces A4.
 - C2 is **on hold**: models tuned to the old density must be re-optimised first, so 20 frozen models would not decide it. A7 comes before it.
 - B1 keeps its limits; its forecast (41) lies in the undecided zone. C1 will also report total chi2.
