@@ -155,11 +155,16 @@ class WorkingSet:
         if self.save_gram:
             np.save(self.keep.with_suffix(".P.npy"), P)
         np.savez(self.keep.with_suffix(".npz"), q=q, a=eq_coeff, m=eq_rhs, scale=chi2_scale, ridge=ridge_shift)
-        r = _qp_gram.solve_gram_wseqp(
-            _qp_gram.WseqpProblem(P=P, q=q, d_reg=ridge_shift, eq_coeff=eq_coeff, eq_rhs=eq_rhs, chi2_scale=chi2_scale),
-            _qp_gram.WseqpConfig(tol=polish_tol, max_rounds=200),
-        )
-        logger.info(f"working set: {r.certified=} {r.gap=:.3e} {r.rounds=} {r.nnz=} {r.max_support=} {r.elapsed_s=:.0f}")
+        for add in (-1, 1000, 500, 250):  # orbits added per round: the default can cycle, smaller batches are slower but steadier
+            r = _qp_gram.solve_gram_wseqp(
+                _qp_gram.WseqpProblem(P=P, q=q, d_reg=ridge_shift, eq_coeff=eq_coeff, eq_rhs=eq_rhs, chi2_scale=chi2_scale),
+                _qp_gram.WseqpConfig(tol=polish_tol, max_rounds=200, max_add=add),
+            )
+            logger.info(f"working set: {add=} {r.certified=} {r.gap=:.3e} {r.rounds=} {r.nnz=} {r.max_support=} {r.elapsed_s=:.0f}")
+            if r.certified:
+                break
+        else:
+            np.save(self.keep.with_suffix(".P.npy"), P)  # keep the problem for diagnosis
         np.save(self.keep.with_suffix(".x.npy"), r.x)
         self.beta, self.iterations, self.elapsed, self.polish_gap = r.x, r.rounds, r.elapsed_s, r.gap
         self.success = self.polished = r.certified
@@ -314,9 +319,12 @@ def run(mode, pack, model):
         dec = {"hst_q": {k: float(q[(r >= a) & (r < b)].sum()) for k, a, b in (("<10", 0, 10), ("10-30", 10, 30), ("30-100", 30, 100), ("100-300", 100, 300), (">300", 300, 1e9))}}
         print("HST Q by radius", dec["hst_q"], "sum", q.sum(), flush=True)
     OUT.mkdir(exist_ok=True)
-    f.write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
+    ok = s["meta"]["admm_converged"]
+    (f if ok else f.with_suffix(".unconverged")).write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
                              "wall_s": time.perf_counter() - t0}, indent=1))
     print(mode, pack, model, "kinchi2", s["kinchi2"], "chi2", s["chi2"], s["meta"], f"{time.perf_counter() - t0:.0f}s", flush=True)
+    if not ok:
+        sys.exit("NOT CONVERGED: result not used")
 
 
 def read():
