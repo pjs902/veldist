@@ -105,6 +105,10 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   terms, against 60-120 noise-free: the pooled veldist reference gives the few fast stars less weight.
 - **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
   is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
+- **A9 (2026-12-22): PASSED, if stray stars are modelled.** R < 30": 10145 stars, 18.5 field stars and 20.3 bad measurements expected. Expected Poisson Delta with its star noise: right rates **-61.8 +- 18.2** (IMBH true) and
+  **+47.7 +- 12.7** (null true), 3.4 and 3.8 sigma; rates wrong by a factor 2 either way: -52 to -70 and +45 to +51. **Without a stray-star component (the current pipeline): -116 +- 35 and +22 +- 22: both shift towards the
+  IMBH by ~26-28**, and the null truth is only 1 sigma. The final HST statistic therefore needs a field + bad-measurement component. (Clean data here give -88, not -118: this script limits the model to >= 1e-12, the
+  floor check to 1e-300; only cells the null model cannot reach differ.) Not covered: weights are not refitted, and the 0.2% rate was calibrated at 30-60", not in the crowded centre.
 - **A6b floor check, null truth (2026-12-22): PASSED, but the +121 is too high.** Exact Poisson deviance at R < 30": **+50.6** (+51 to +52 with stray stars in the models); quadratic form with floors 1e-4 to 0.1: +284, +121, +65,
   +39. The quadratic form with an almost empty reference exaggerates tail cells. **Numbers to quote (exact deviance): IMBH true -118 (-60 to -73 with stray stars), null true +51.** The gain over independent bins (23-24) is a
   factor 2-5, not 5. The exact form is the reference from here on.
