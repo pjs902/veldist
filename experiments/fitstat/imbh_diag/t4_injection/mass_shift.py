@@ -45,9 +45,9 @@ def shift(name):
     old = np.asarray(Table.read(G3 / "models" / orb / "datfil/mass_qgrid.ecsv")["mass_qgrid"], float).reshape(new.shape)
     assert old.min() > 0 and new.min() > 0 and old_p.shape == new_p.shape
     np.savez(OUT / f"mass_shift_{name}.npz", intrinsic=new / old, projected=new_p / old_p)
-    sh = tuple(i for i, n in enumerate(new.shape) if n != 40)
+    a, b = (x.ravel().reshape(40, 20, 20).sum((1, 2)) for x in (old, new))  # file order is (r, theta, phi)
     print(name, "sums old/new", old.sum(), new.sum(), "projected ratio", np.percentile(new_p / old_p, [0, 16, 50, 84, 100]).round(3))
-    print("  shells new/old", (new.sum(sh) / old.sum(sh)).round(3), flush=True)
+    print("  shells new/old", (b / a).round(3), flush=True)
 
 
 if __name__ == "__main__":
