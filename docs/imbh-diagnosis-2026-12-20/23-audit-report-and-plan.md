@@ -2,13 +2,17 @@
 
 **Status: proposal. No grid starts before the user approves it.** Evidence: audits `22-audit-2026-12-21-{A..G}`, and the tests below.
 
-## Answer
+## Answer (updated 2026-12-22 evening; tests and limits in doc 24)
 
-- The bulk data measure how much dark mass sits inside about 10" (~1.5e4 Msun, depending on the dark profile). They do not show whether it is a black hole.
-- The fast stars require compact mass. That is a lower limit on M_BH, not a measurement.
-- The HST veldist histograms with independent cells lose about two thirds of an injected black hole signal. With the full cell-to-cell covariance they keep it, as well as raw star counts do (item 7). An offset against the black hole remains in both.
+- **No black hole claim or exclusion is possible yet.** All results below are for mocks.
+- **The centre (R < 30") can be trusted, the outer field cannot.** With independent orbit libraries the true model misfits by < 2 inside 30" but by ~85-130 in total, mostly at 100-300". Twice the orbits lower 131 to 89. Outer-field differences below ~100 mean nothing.
+- **Expected central signal between a 3.9e4 Msun black hole and none: 3-4 sigma** (Poisson Delta -62 +- 18 and +48 +- 13, noise-free fits, stray stars modelled). Field stars and bad measurements must be in the model; ignoring them shifts Delta by ~27 towards the black hole.
+- **The stellar density must be settled first**: the wrong one costs ~4400 in kinematic chi2.
+- Point mass or extended dark cluster is not decided by any of this: the two test models differ in more than the black hole (A10 running).
+- The fast stars require compact mass: a lower limit on M_BH, not a measurement.
+- HST statistic: veldist with the full covariance keeps the injected signal; independent cells lose about two thirds of it.
 
-## Tests finished today
+## Tests finished 2026-12-21 and early 2026-12-22
 
 Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, one fixed model pair. Negative favours the black hole.
 
@@ -72,19 +76,28 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
      (gap 314, offset +2, 4/4). The same data as a Gaussian chi2 around a prior-free histogram fails (offsets of hundreds to thousands, wrong picks): empty cells
      get almost infinite weight. So the prior can go only if the likelihood is Poisson, re-expanded around the current orbit model.
 
-## Tests still worth doing
+## Verdicts of the testable theories (doc 24)
 
-| # | test | question | cost |
-|---|---|---|---|
-| 1 | mocks with the true model's own masses, noise-free and noisy (running 2026-12-22) | does the offset come from the mocks? | 12 refits |
-| 2 | Poisson likelihood without veldist prior, re-expanded around the orbit model until stable | does it beat the full covariance after refitting? | ~3 x 8 refits |
-| 3 | 8 more noise seeds per truth | error on gap and offset (now 2 seeds) | veldist fits + 32 refits |
-| 4 | same parameters, new orbit-library seeds | numerical noise in Delta | new libraries, ~7 core-h each |
-| 5 | F814W < 18.5 mocks with the best statistic | is there enough M_BH signal in the baseline sample? | 8 refits |
-| 6 | mocks redrawn smoothly, with M_BH = 0 and 2e4, fitted by ~40 models | error bar and recovery when the truth is not in the grid | ~160 refits |
-| 7 | new density (doc 21, SEA) on 20 models | does 25% more central stellar mass replace the dark mass? | ~130 core-h, user decision |
-| 8 | M/L 2.30-2.40 at low M_BH | is the best-fit region covered? | new libraries |
-| 9 | same statistic for MUSE, Gaia, RVS; then real data | final ranking | after 1-5 |
+| test | question | verdict |
+|---|---|---|
+| A1 | did mixed masses in the mocks cause the lean against the black hole? | no (+53 remains); they did cause the wrong mass terms |
+| A1b | is that lean central? | mostly not: +17 +- 8 of +53 inside 30" |
+| A4b, A4c | is Delta on real data stable against new libraries? | yes, with drift: +148, +138, +123; absolute chi2 is not converged (-360 to -390 at twice the orbits) |
+| A5, A5b | does orbit discreteness matter? | yes: too few orbits and a spiky mock, both |
+| A6 | central signal, independent cells | undecided (-23 / +24) |
+| A6b (i) | central signal, full covariance | passed; exact Poisson values -60 to -118 / +51 |
+| A7 | does a density error flip the answer? | no flip, but the fit becomes useless |
+| A9 | do stray stars destroy the central signal? | no, if they are modelled |
+| A8 | noisy mocks with independent libraries | running, **decides the method** |
+| A10 | black hole against a dark cluster of 0.05 or 0.20 pc | running |
+
+## Tests still to do, in order
+
+1. If A8 passes: put field stars and bad measurements into the HST statistic. If it is weak: Poisson form in the centre (A2). If it picks a wrong model: no M_BH from the binned fit.
+2. Density: decide which one is right, then refit (C2).
+3. A10 with the cluster mass free, if A10 passes.
+4. Mass recovery with truths outside the grid (B2); bright stars only (B1); M/L 2.30-2.40 at low M_BH (C1).
+5. Real data with the accepted statistic (C3, C4).
 
 ## What the audits changed
 
@@ -100,6 +113,8 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | data dispersions and frames | hold to ~1%; Gaia error factor at 200-300" is too large (5.2 adopted, 3.3 measured) |
 
 ## Plan
+
+**Update 2026-12-22:** the plan below was written before the library tests. Runs 2-4 wait for A8 and the density decision; run 3 needs more orbits per model, so its cost must be estimated again.
 
 **Method (user, 2026-12-21: keep veldist, use the full covariance).** Model the potential with orbits; compare HST with the veldist histograms through their full cell-to-cell covariance (item 7). Star counts per aperture are the fallback. The remaining offset must be explained before a grid. Baseline sample F814W < 18.5, because it matches the stars MUSE and Gaia see. M_BH comes from two parts: the bulk gives the central dark mass, and the fast stars give the minimum compact mass.
 
