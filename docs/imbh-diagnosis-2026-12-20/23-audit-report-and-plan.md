@@ -90,13 +90,13 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A6b (ii) | is the lean in the statistic itself? | less than half: +22 of +53 (noise-free); the rest appears when noisy data are refitted |
 | A7 | does a density error flip the answer? | no flip, but the fit becomes useless |
 | A9 | do stray stars destroy the central signal? | no, if they are modelled |
-| A8 | noisy mocks with independent libraries | running, **decides the method** |
+| A8 | noisy mocks with independent libraries | **passed: right model 4/4 inside 30" (mean 41 and 74)**; all data fail to separate the models in one of two IMBH mocks (-0.6) |
 | A11 | can a 0.2 pc dark cluster bind the fast stars? | no: ~1.2e5 Msun needed; rests on stars A and C |
 | A10 | black hole against a dark cluster of 0.05 or 0.20 pc, same mass | **cannot be told apart** (-0.3 +- 2.1, -9.5 +- 7.6): the binned fit measures central dark mass only |
 
 ## Tests still to do, in order
 
-1. If A8 passes: put field stars and bad measurements into the HST statistic. If it is weak: Poisson form in the centre (A2). If it picks a wrong model: no M_BH from the binned fit.
+1. A8 passed: M_BH is judged on HST inside 30" with the full covariance. Next: put field stars and bad measurements into that statistic and repeat A8 with them in the mocks.
 2. Density: decide which one is right, then refit (C2).
 3. Upper limit on the central dark mass from the binned stars, for a point and for 1-2" clusters, to set against the fast-star minimum (A11 done).
 4. Mass recovery with truths outside the grid (B2); bright stars only (B1); M/L 2.30-2.40 at low M_BH (C1).
@@ -117,7 +117,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 
 ## Plan
 
-**Update 2026-12-22:** the plan below was written before the library tests. Runs 2-4 wait for A8 and the density decision; run 3 needs more orbits per model, so its cost must be estimated again.
+**Update 2026-12-22:** the plan below was written before the library tests. A8 has passed; runs 2-4 wait for the stray-star component and the density decision; run 3 needs more orbits per model, so its cost must be estimated again.
 
 **Method (user, 2026-12-21: keep veldist, use the full covariance).** Model the potential with orbits; compare HST with the veldist histograms through their full cell-to-cell covariance (item 7). Star counts per aperture are the fallback. The remaining offset must be explained before a grid. Baseline sample F814W < 18.5, because it matches the stars MUSE and Gaia see. M_BH comes from two parts: the bulk gives the central dark mass, and the fast stars give the minimum compact mass.
 

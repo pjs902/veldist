@@ -132,7 +132,10 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
-- **A8, fourth mock (null true, seed 1): NOT CONVERGED, no verdict yet.** The null-model fit stopped with a gap of 1e8 (the other seven: < 1e-13); its +73.3 at R < 30" is not used. Repeated with smaller solver steps; unconverged fits now stop with an error.
+- **A8 (2026-12-22, 23:43 UTC): PASSED.** Noisy mocks, independent libraries, full covariance, HST R < 30": **-54.4, -26.9** (IMBH true, mean -40.7) and **+67.9, +80.0** (null true, mean +74.0): right sign 4/4, both means >= 36. All eight fits
+  converged. Midpoint +17, as with shared libraries (A1b). All data, kinematic: -51.0, -0.6, +122.6, +154.3 (midpoint +56); with mass -52.3, -8.8, +228.4, +266.8. **The central statistic is accepted for this model pair; the all-data Delta is not.**
+  Limits of this result: two seeds per truth, one model pair, no stray stars in mocks or model, all magnitudes, true density known.
+- **A8, fourth mock (null true, seed 1):** the first null-model fit did not converge (gap 1e8, the solver cycled); repeated with 1000 orbits per step, gap 1e-14. Its unconverged value (+73.3) was not used. Unconverged fits now stop with an error.
 - **A8, third mock (IMBH true, seed 1):** R < 30" **-26.9**, right sign; total kinematic only -0.6: the field beyond 30" cancels the central signal.
 - **A8, first of four mocks (IMBH true, seed 0):** HST R < 30" **-54.4** (shared library: -50.3), total kinematic -51.0, with mass -52.3. Right sign; verdict only when all four are in.
 - **A8, second mock (null true, seed 0):** HST R < 30" **+67.9** (shared library: +63.1), total kinematic +122.6 (shared: +186.8), with mass +228.4. Right sign. Independent orbits lower the outer-field part, not the central one.
