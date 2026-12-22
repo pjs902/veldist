@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Doc 24. run_a8.sh split: radial split of the solved A1 fits (REDO, 4 at a time x 8 threads) | run_a8.sh fits: A8, 8 fits, 2 at a time x 22 threads, ~160 GB
 cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/t4_injection
-case "${1:?split|fits}" in
+case "${1:?split|fits|stray}" in
 split) M=wseqpown; T=8; export REDO=1; GROUPS_=("G_imbh_s0 G_imbh_s1" "G_null_s0 G_null_s1") ;;
 fits) M=wseqpownB; T=22; GROUPS_=(G_imbh_s0 G_null_s0 G_imbh_s1 G_null_s1) ;;
+stray) M=strayownB; T=22; GROUPS_=(G_imbh_s0 G_null_s0 G_imbh_s1 G_null_s1) ;;  # A13
 esac
 FAIL=0
 for g in "${GROUPS_[@]}"; do

@@ -135,6 +135,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **A13, check at fixed weights (2026-12-22): PASSED.** 24-29 stray stars per mock inside the grid (4-6 field, 19-24 bad); rebuilt rows equal the pack. HST Delta at R < 30", clean / modelled / ignored: -60.3 / -58.5 / -63.6, -46.9 / -45.9 / -51.8,
+  +69.8 / +63.7 / +60.4, +98.5 / +99.0 / +96.5. Modelling moves Delta by <= 6. **Ignoring them shifts the veldist-based statistic by only -2 to -9 (mean -5) towards the IMBH**, not by the ~27 of the pure Poisson form (A9): the pooled veldist
+  reference has no empty cells, so single stray stars weigh little. The eight fits are started.
 - **A12, first run: NOT CONVERGED, no verdict.** Both rival fits stopped with gaps of 3e7 and 1e9 (they had started before the solver retry was added); values not used (-18.6 for 2", -435 for 4", seen by me). Both repeated from the
   same libraries. Real-data side product (informative, all radii, current statistic, same start grid): 2" rival 10988.8, 4" rival 11396.1, point 10867.2, null model 10728.9.
 - **A8 (2026-12-22, 23:43 UTC): PASSED.** Noisy mocks, independent libraries, full covariance, HST R < 30": **-54.4, -26.9** (IMBH true, mean -40.7) and **+67.9, +80.0** (null true, mean +74.0): right sign 4/4, both means >= 36. All eight fits
