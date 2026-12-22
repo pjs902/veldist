@@ -18,6 +18,7 @@ real masses, so not even the true model can fit them. controlown on the noise-fr
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
 MODE controlownC: the same with twice the orbits (A5b, A4c).
 MODE wseqpownB: noisy mocks with the independent libraries (A8).
+MODE strayownB, ignorownB: as wseqpownB with field stars and bad measurements added to the mocks at R < 30", modelled / ignored (A13).
 MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
 MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central mass widened to 2" or 7.5" (A10).
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
@@ -28,7 +29,7 @@ converged weights maximise the Poisson likelihood itself. "poisson" in the json 
 of the rows: kinchi2 - const + P is the kinematic -2 ln L of this pass, up to terms equal for both models.
 Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model (needed once by the *own modes)
        resolve_linked.py MODE PACK MODEL    PACK e.g. G_imbh_s0, MODEL in {imbh, null}
-       resolve_linked.py read
+       resolve_linked.py read | straycheck
 """
 import json
 import os
@@ -45,8 +46,56 @@ K = t4.K_HST
 OUT = t4.HERE / "linked_refit"
 
 
-def linked_terms(z, st, members):
-    """(Lt, g, h0) per aperture for unit aperture mass; -log L units for g, as fitstat_pm."""
+def stray_stars(pack, z, st, members, model=True):
+    """Test A13: {aperture: (rows, c, eps, bg)} at R < 30 arcsec. Field stars and bad measurements (rates and shapes of contamination_scan.py,
+    velocities inside the grid) replace random mock stars. p_s = (1 - eps) m_s h + c_s; bg(s) = expected stray fraction per cell for errors s.
+    model=False: the same stars, but c = eps = bg = 0 (stray stars ignored)."""
+    import build_core_tail as CT
+    import contamination_scan as C
+    from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
+
+    half = float(z["vxrange"])
+    grid = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K))
+    e = np.linspace(-half, half, K + 1)
+    flip = np.array([[1, -1], [-1, 1]])
+    mu, cov, sig = CT.field_model()
+    mu, cov = mu * [1, -1], cov * flip
+    d = asimov.OUT / "packs" / pack
+    pix = np.array((d / "hst_veldist_bins.dat").read_text().split("\n", 2)[2].split(), int)
+    area = 25.0 * np.bincount(pix, minlength=len(members) + 1)[1:]
+    name, seed = pack[2:].split("_s")
+    rng = np.random.default_rng([77, int(seed), t4.TRUTH[name]])
+    with np.load(t4.vdir(name, int(seed)) / "mock_stars.npz") as s:
+        obs = s["hst_obs"] * [1, -1]
+    scov, out, count = st["cov"] * flip, {}, np.zeros(2, int)
+    for a in np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < 30):
+        idx = members[a]
+        n, v, sc = len(idx), obs[idx].copy(), scov[idx]
+        clean = precompute_design_matrix_2d(*v.T, sc, grid)
+        k = rng.permutation(n)
+        for kind, rate, m0, c0 in ((0, sig * area[a] / n, mu, cov), (1, C.F_BAD, np.zeros(2), np.eye(2) * C.S_BAD**2)):
+            for i in range(rng.poisson(rate * n)):
+                u = rng.multivariate_normal(m0, c0 + sc[k[i]])
+                if np.abs(u).max() < half:
+                    v[k[i]] = u
+                    count[kind] += 1
+            k = k[::-1]
+        rates = (sig * area[a] / n, C.F_BAD)
+
+        def bg(s, r=rates):
+            return r[0] * C.gauss_cells(e, mu, cov + np.diag(s**2)) + r[1] * C.gauss_cells(e, np.zeros(2), np.diag(C.S_BAD**2 + s**2))
+
+        w2 = (e[1] - e[0]) ** 2
+        c = w2 * np.array([rates[0] * CT.gauss2(x, mu, cov + q) + rates[1] * CT.gauss2(x, np.zeros(2), np.eye(2) * C.S_BAD**2 + q) for x, q in zip(v, sc, strict=True)])
+        eps = float(bg(np.sqrt(np.diagonal(sc, axis1=1, axis2=2)).mean(0)).sum())
+        rows = precompute_design_matrix_2d(*v.T, sc, grid).astype(float)
+        out[a] = (rows, c, eps, bg, clean) if model else (rows, np.zeros(n), 0.0, lambda s: 0.0, clean)
+    print(f"stray stars in {pack}: {count[0]} field, {count[1]} bad, modelled={model}", flush=True)
+    return out
+
+
+def linked_terms(z, st, members, stray=None, only=None):
+    """(Lt, g, h0) per aperture for unit aperture mass; -log L units for g, as fitstat_pm. stray: see stray_stars; only: apertures to do."""
     from scipy.sparse import csr_matrix
     from scipy.spatial import cKDTree
     from veldist.fitstat import sharpen_matrix
@@ -64,17 +113,39 @@ def linked_terms(z, st, members):
     ptr = np.searchsorted(ap[order], np.arange(len(h0) + 1))
     Lt, g = np.zeros((len(h0), K * K, K * K)), np.zeros_like(h0)
     for a, idx in enumerate(members):
+        if only is not None and a not in only:
+            continue
         m = np.maximum(M[order[ptr[a]:ptr[a + 1]]].toarray() @ un, 0)
         n = len(m)
         assert n == len(idx) > 0, (a, n, len(idx))
-        g[a] = n - m.T @ (1 / (m @ h0[a]))
+        c, eps, bg = 0.0, 0.0, lambda s: 0.0
+        if stray and a in stray:
+            assert np.abs(m - stray[a][4]).max() < 0.02, "rebuilt rows differ from the pack"
+            m, c, eps, bg = stray[a][:4]
+        g[a] = (1 - eps) * (n - m.T @ (1 / ((1 - eps) * (m @ h0[a]) + c)))
         sg = np.sqrt(np.diagonal(st["cov"][idx], axis1=1, axis2=2))
         F = 1e-3 * n * np.eye(K * K)  # DYNAMITE's own ridge (fitstat_pm.default_delta)
         for i in np.array_split(np.argsort(sg.sum(1)), min(5, n)):
             B = np.kron(blur(e, sg[i, 0].mean()), blur(e, sg[i, 1].mean()))
-            F += len(i) * (B.T / (B @ h0[a])) @ B
+            F += len(i) * (1 - eps) ** 2 * (B.T / ((1 - eps) * (B @ h0[a]) + bg(sg[i].mean(0)))) @ B
         Lt[a] = np.linalg.cholesky(F).T
     return Lt, g, h0
+
+
+def stray_check():
+    """Fixed weights, truth histograms: HST Delta(IMBH - null) at R < 30 arcsec without stray stars, with them modelled, and ignored."""
+    st, members = t4.hst_stars()
+    h = [np.maximum(np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"], 0) for t in asimov.PAIR]
+    h = [x / x.sum(1, keepdims=True) for x in h]
+    for pack in ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
+        with np.load(asimov.OUT / "packs" / pack / "hst_veldist_pm_2dhist.npz") as z:
+            z = {k: z[k] for k in z.files}
+        rad = np.hypot(z["xbin"], z["ybin"])
+        for tag, s in (("clean", None), ("modelled", stray_stars(pack, z, st, members)), ("ignored", stray_stars(pack, z, st, members, model=False))):
+            Lt, g, h0 = linked_terms(z, st, members, s, np.flatnonzero(rad < 30))
+            q = np.array([[((L @ x) ** 2).sum() + 2 * gg @ x for L, gg, x in zip(Lt, g, y - h0, strict=True)] for y in h])
+            d = q[0] - q[1]
+            print(f"{pack} {tag}: Delta <10 {d[rad < 10].sum():+.1f}  10-30 {d[(rad >= 10) & (rad < 30)].sum():+.1f}  R<30 {d[rad < 30].sum():+.1f}", flush=True)
 
 
 def asimov_terms(z, st, members, h, floor=1e-3):
@@ -223,7 +294,8 @@ def run(mode, pack, model):
             terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars(), t["h_hst_pm"])
     elif base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
-            terms = linked_terms({k: z[k] for k in z.files}, *t4.hst_stars())
+            z, hs = {k: z[k] for k in z.files}, t4.hst_stars()
+            terms = linked_terms(z, *hs, stray_stars(pack, z, *hs, model=base == "stray") if base in ("stray", "ignor") else None)
         print(f"terms built {time.perf_counter() - t0:.0f}s", flush=True)
     else:
         terms = None
@@ -312,7 +384,7 @@ def run(mode, pack, model):
     cfg = R.solve(row, tag, dyn)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
-    if base in ("asi", "wseqp") and own:
+    if base in ("asi", "wseqp", "stray", "ignor") and own:
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])
@@ -328,7 +400,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "wseqpownB", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "wseqpownB", "strayownB", "ignorownB", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith(("controlown", "asiown")) else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
@@ -355,6 +427,8 @@ def read():
 if __name__ == "__main__":
     if sys.argv[1] == "read":
         read()
+    elif sys.argv[1] == "straycheck":
+        stray_check()
     elif sys.argv[1] == "masses":
         true_masses(sys.argv[2])
     else:

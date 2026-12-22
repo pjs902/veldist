@@ -90,6 +90,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
   library, everything else as the IMBH model: 2" with 6.9e4 Msun and remnants x 2.5 (same dark mass inside 100"), 4" with 1.44e5 and remnants x 0.5. Statistic as A10. Theory: "every cluster wide enough to be resolved and heavy
   enough to bind the fast stars is rejected by the binned stars": point better by >= 36 for both. Killed if < 16 for either: then clusters of that size stay allowed. M/L and flattening are not refitted, so a pass still needs a
   check with M/L free. True mass assumed 3.9e4; for a lighter one the rivals fit worse.
+- **A13 stray stars in the noisy mocks (added 2026-12-22, limits written before the run).** A8 repeated with field stars (0.0070 arcsec^-2) and bad measurements (0.2%) replacing random mock stars at R < 30", and with both in the
+  statistic (score, expected information). Same limits as A8: right sign 4/4 and both means >= 36 passes; a wrong sign or a mean < 16 kills. First a check at fixed weights (`straycheck`): modelled, Delta may differ from the clean value by at most 20
+  per mock, and the rebuilt star rows must equal those of the pack. The fits run only if this holds. The version that ignores the stray stars is reported at fixed weights: it measures the bias of the current statistic.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by

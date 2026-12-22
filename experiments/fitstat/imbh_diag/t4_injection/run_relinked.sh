@@ -6,13 +6,14 @@ PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
 source "$W/env.sh"
 cd "$W/dr4std/imbh_diag/t4_injection"
 export PATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin:$PATH JAX_PLATFORMS=cpu
-export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$W/dr4std/imbh_diag/t3_pack_nomember:$PWD"
+export PYTHONPATH="$W/veldist/src:$W/pylib:$W/dr4std/pack_v2_scripts:$W/dr4std/imbh_diag/t3_pack_nomember:$PWD:$W/dr4std/imbh_diag/core_tail"
 export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
 export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false KMP_BLOCKTIME=0
 unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = read ] && exec "$PY" -W ignore resolve_linked.py read
+[ "$1" = straycheck ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore resolve_linked.py straycheck; }
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
-[ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 PYTHONPATH="$PYTHONPATH:$W/dr4std/imbh_diag/core_tail"; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }
+[ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }
 [ "$1" = floor ] && { shift; export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore floor_scan.py "$@"; }
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=$1 MKL_NUM_THREADS=$1; shift
 exec "$PY" -u -W ignore resolve_linked.py "$@"
