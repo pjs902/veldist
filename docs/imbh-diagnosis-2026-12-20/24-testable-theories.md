@@ -102,7 +102,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   terms, against 60-120 noise-free: the pooled veldist reference gives the few fast stars less weight.
 - **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
   is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
-- **A6b (i), IMBH truth (null truth running): PASSED so far.** Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
+- **A6b (i) complete (2026-12-22): PASSED for both truths.** Noise-free, full covariance, independent libraries, HST R < 30": **-108.2** (IMBH true) and **+121.0** (null true), limit 36; midpoint +6. All data:
+  -137.2 / +182.2 kinematic, -142 / +296 with mass; midpoint +22 kinematic. The true model misfits by 1.7 and 1.4 at R < 30", by 87 and 85 in all data. Floor check of the null truth running.
+- A6b (i), first half, IMBH truth: Noise-free, full covariance, independent library: HST R < 30" Q = 1.7 (IMBH) against 109.9 (null), **Delta = -108** (limit 36; independent bins gave
   -23). 80 of it lies at R < 10". Total kinematic Delta -137.2, with mass -142.2; the true model misfits by 86.7. Caution: part of the < 10" signal comes from cells the null model leaves
   empty, whose weight depends on the 0.1% flat floor in h0; the floor must be varied before this number is used.
 - **A6b floor check, IMBH truth (2026-12-22): PASSED, but the size depends on how empty cells are treated.** HST Delta at R < 30" (weights solved with floor 1e-3): floor 1e-4 -158, 1e-3 -108, 0.01 -65,
