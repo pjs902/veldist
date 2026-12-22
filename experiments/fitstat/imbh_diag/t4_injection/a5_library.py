@@ -42,6 +42,9 @@ def setup(cores=44):
     mp = c["multiprocessing_settings"]
     mp["total_cores"] = mp["orblib_workers"] = cores
     mp["ncpus"], mp["ncpus_weights"] = 2, 2
+    if RIVAL:  # outside the Grid v3 search ranges
+        c["system_components"]["bh"]["parameters"]["m"]["par_generator_settings"]["hi"] = 6.0
+        c["system_components"]["sbh"]["parameters"]["mscale"]["par_generator_settings"]["lo"] = -0.5
     (PART / "config.yaml").write_text(yaml.safe_dump(c, sort_keys=False))
     t = Table.read(W / "dr4std/imbh_diag/t3_pack_nomember/grid_v3_selected_rows.ecsv")
     dirs = [str(d).strip() for d in t["directory"]]
