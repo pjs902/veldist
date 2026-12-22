@@ -28,6 +28,7 @@ Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model
        resolve_linked.py read
 """
 import json
+import os
 import sys
 import time
 
@@ -73,14 +74,14 @@ def linked_terms(z, st, members):
     return Lt, g, h0
 
 
-def asimov_terms(z, st, members, h):
+def asimov_terms(z, st, members, h, floor=1e-3):
     """Noise-free full-covariance terms: Q = (x - h)' F (x - h), F the expected information at the truth pooled over 30 neighbours."""
     from scipy.spatial import cKDTree
 
     w = np.array([len(i) for i in members], float)
     h = h / h.sum(1, keepdims=True)
     h0 = np.stack([w[j] @ h[j] / w[j].sum() for j in cKDTree(np.stack([z["xbin"], z["ybin"]], 1)).query(np.stack([z["xbin"], z["ybin"]], 1), 31)[1][:, 1:]])
-    h0 = np.maximum(h0, 0) * (1 - 1e-3) + 1e-3 / K**2  # orbit-sum truths have empty cells even after pooling
+    h0 = np.maximum(h0, 0) * (1 - floor) + floor / K**2  # orbit-sum truths have empty cells even after pooling
     e = np.linspace(-float(z["vxrange"]), float(z["vxrange"]), K + 1)
     Lt = np.zeros((len(h), K * K, K * K))
     for a, idx in enumerate(members):
@@ -110,6 +111,7 @@ def hst_q(R, cfg, Lt, h):
         print("contractor chi2 differs as expected:", str(err)[:120], flush=True)
     finally:
         D.exact_star_nll_suite = suite
+    np.save(cfg.parent / "hst_h.npy", got["hst_pm"])  # for floor_scan.py
     return np.array([((L @ d) ** 2).sum() for L, d in zip(Lt, got["hst_pm"] - h, strict=True)])
 
 
@@ -189,7 +191,7 @@ def run(mode, pack, model):
     own = "own" in mode
     base = mode.removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
-    if f.exists():
+    if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
     sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-prod")]
     import dynamite as dyn

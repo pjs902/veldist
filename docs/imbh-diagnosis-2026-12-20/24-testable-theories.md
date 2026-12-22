@@ -70,6 +70,8 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A6b (added 2026-12-22, limits written before the run).** Same four noise-free fits with the full-covariance statistic (expected Fisher matrix with error blur, at the truth pooled over 30
   neighbours) instead of independent bins. (i) Independent libraries: theory "the central signal suffices": HST |Delta| at R < 30" >= 36 for both truths; killed if < 16 for either. (ii) Same library: midpoint m0. Theory
   "the A1 lean comes from noise absorbed in the refit": m0 <= +25, i.e. at least half of +53 is not in the noise-free fits. Killed if m0 >= +40 (the lean is in the statistic itself).
+- **A6b floor check (limits written before the run).** The two solved fits are evaluated again with h0 floors 1e-4 to 0.1 and with the exact expected Poisson deviance (no h0). The central signal stands if
+  |Delta| at R < 30" stays >= 36 for every floor and for the exact deviance; it is a floor artefact if the exact deviance gives < 16.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
