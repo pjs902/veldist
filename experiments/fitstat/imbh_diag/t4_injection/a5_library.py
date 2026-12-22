@@ -5,6 +5,7 @@ nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of 30 x 25 x 20 (15000), ne
 points) and every angle moves; mass grid, prior definition and all other Grid v3 settings stay. The iterator also solves the weights on
 the real data, so kinchi2 against Grid v3 measures library noise directly.
 A5B=3 (test A10): the IMBH model with its point mass widened to a Plummer sphere of 2" and 7.5" (same total mass), grid and seed of a5_lib, tree a5_lib4.
+A5B=4 (test A12): rival dark clusters that bind the fast stars (faststar_size.py swap), with fewer remnants, tree a5_lib5.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
@@ -20,12 +21,13 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
-A_BH = (2.0, 7.5) if BIG == 3 else ()  # arcsec; 0.053 and 0.20 pc
+A_BH = {3: (2.0, 7.5), 4: (2.0, 4.0)}.get(BIG, ())  # arcsec; 1 arcsec = 0.027 pc
+RIVAL = ((6.9e4, 2.5), (1.44e5, 0.5)) if BIG == 4 else ()  # total mass, remnant scale (4.06 in the IMBH model)
 MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
 
 
@@ -50,6 +52,8 @@ def setup(cores=44):
             k: float(r[k]) for k in t.colnames if k not in ("directory", "time_modified", "grid_v3_row") and t[k].dtype.kind in "fiub"}})
     for rec, a in zip(recs, A_BH):
         rec["params"]["a-bh"] = a
+    for rec, (m, s) in zip(recs, RIVAL):
+        rec["params"].update({"m-bh": m, "mscale-sbh": s})
     (PART / "rows.json").write_text(json.dumps(recs, indent=1))
     print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
 
@@ -63,6 +67,13 @@ def check_same_potential(out, part, directory):
     diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]
     want = [(str(GRID[k]), str(v)) for k, v in (("nE", 30), ("nI2", 25), ("nI3", 20)) if GRID[k] != v]
     want = [(str(A_BH[i]), "0.01"), *want] if A_BH else want
+    if RIVAL:  # the remnant Gaussians (4 columns) may differ only by the mass scale
+        m, s = RIVAL[i]
+        g = [(x, y) for x, y in diff if len(x) == 4]
+        assert len(g) == 11 and all(x[1:] == y[1:] and abs(float(x[0]) - float(y[0]) * s / 4.0607) < 0.02 for x, y in g), g
+        diff = [(x, y) for x, y in diff if len(x) != 4]
+        assert float(diff[0][0][0]) == m and diff[0][1][0].startswith("38649.4"), diff[0]
+        diff = diff[1:]
     assert [(x[0], y[0]) for x, y in diff] == want, diff
 
 

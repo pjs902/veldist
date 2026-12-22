@@ -6,7 +6,7 @@ data  d = (1 - e - f) B t + e F + f G   (B: error blur, F: field PM Gaussian of 
 model   = the same with assumed rates (e', f') = factor x the true ones, m instead of t
 e = Sigma_field x aperture area / stars, Sigma_field = 0.0070 arcsec^-2 (doc 11, the high estimate), f = 0.0020 (doc 17 mean rate).
 Prints the expected Poisson Delta(IMBH - null) at R < 10", 10-30" and its star noise. All cells of one aperture share the blur of its error groups.
-Usage: run_relinked.sh stray [ext]   ext (test A10): IMBH truth only, Delta = chi2(point) - chi2(same mass widened to 2" / 7.5")
+Usage: run_relinked.sh stray [ext | rival]   rival (test A12): the same against 2" and 4" clusters that bind the fast stars; ext (test A10): IMBH truth only, Delta = chi2(point) - chi2(same mass widened to 2" / 7.5")
 """
 import sys
 
@@ -29,7 +29,7 @@ def gauss_cells(e, mu, cov):
     return p.reshape(r.K, 5, r.K, 5).sum((1, 3)).ravel()
 
 
-def main(ext=False):
+def main(what=""):
     st, members = t4.hst_stars()
     pack = asimov.OUT / "packs/A_imbh_prod"
     with np.load(pack / "hst_veldist_pm_2dhist.npz") as f:
@@ -42,7 +42,8 @@ def main(ext=False):
     inner = np.flatnonzero(rad < 30)
     n = np.array([len(members[a]) for a in inner])
     print("R<30: stars", n.sum(), "field stars", round(sig * area[inner].sum(), 1), "bad", round(F_BAD * n.sum(), 1), "field mean", mu.round(1), "sigma", np.sqrt(np.diag(cov)).round(1))
-    pairs = [("imbh", (("asiownB", 0), ("asiownE", j)), f"point - {s}") for j, s in enumerate(("2in", "7.5in"))] if ext else [(t, (("asiownB", 0), ("asiownB", 1)), "imbh - null") for t in asimov.PAIR]
+    alt = {"ext": ("asiownE", "2in", "7.5in"), "rival": ("asiownF", "2in rival", "4in rival")}.get(what)
+    pairs = [("imbh", (("asiownB", 0), (alt[0], j)), f"point - {s}") for j, s in enumerate(alt[1:])] if alt else [(t, (("asiownB", 0), ("asiownB", 1)), "imbh - null") for t in asimov.PAIR]
     for truth, fits, label in pairs:
         p = f"A_{truth}_prod"
         with np.load(t4.HERE / "truth" / f"truth_{truth}.npz") as f:
@@ -70,4 +71,4 @@ def main(ext=False):
 
 
 if __name__ == "__main__":
-    main("ext" in sys.argv[1:])
+    main(*sys.argv[1:2])

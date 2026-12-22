@@ -85,6 +85,11 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A11 fast stars against cluster size (added 2026-12-22 after A10, limits written before the run).** Smallest central dark mass that binds the seven fast stars (-2 sum ln P = 9, stars at z = 0, stars + remnants of the two test
   models) as a function of its Plummer radius. Theory: "a 0.2 pc dark cluster cannot replace the black hole": the minimum added mass inside 10" for a = 7.5" is >= 4.5e4 Msun, the top of the planned grid range. Killed if <= 2.5e4,
   which the binned fits accept. A rough estimate by hand gives ~9e4, so a pass is expected; the size at which the mass crosses 4.5e4 is the real result. Reported also without A, C, and both.
+- **A12 rival clusters (added 2026-12-22, limits written before the run).** Preparation (`faststar_size.py swap`): removing remnants does not help a wide cluster. With no remnants at all a 2" cluster still needs 7.0-7.4e4 Msun inside 10" to
+  bind the seven fast stars, 4" 1.2e5; the IMBH model has 4.8e4 in total there. A 1" cluster (0.03 pc) needs 3.8-5.0e4, the same as the IMBH model, so binned stars can never exclude it. Rivals, IMBH mock, noise-free, independent
+  library, everything else as the IMBH model: 2" with 6.9e4 Msun and remnants x 2.5 (same dark mass inside 100"), 4" with 1.44e5 and remnants x 0.5. Statistic as A10. Theory: "every cluster wide enough to be resolved and heavy
+  enough to bind the fast stars is rejected by the binned stars": point better by >= 36 for both. Killed if < 16 for either: then clusters of that size stay allowed. M/L and flattening are not refitted, so a pass still needs a
+  check with M/L free. True mass assumed 3.9e4; for a lighter one the rivals fit worse.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by

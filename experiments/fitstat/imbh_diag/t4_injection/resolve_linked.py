@@ -20,6 +20,7 @@ MODE controlownC: the same with twice the orbits (A5b, A4c).
 MODE wseqpownB: noisy mocks with the independent libraries (A8).
 MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
 MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central mass widened to 2" or 7.5" (A10).
+MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
@@ -189,9 +190,9 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    new_lib = {"B": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4"}.get(mode[-1])
+    new_lib = {"B": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5"}.get(mode[-1])
     own = "own" in mode
-    base = mode.removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
+    base = mode.removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
@@ -299,7 +300,7 @@ def run(mode, pack, model):
             return t
 
         R.load_table = load_new
-        row = ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else 0
+        row = ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else 0
     else:
         dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
         row = dirs.index(asimov.PAIR[model])
