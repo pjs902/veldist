@@ -77,7 +77,15 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
 
 - **A1, first limit (2026-12-22): passed, but it only checks plumbing (see review).** Noise-free IMBH mock with its own masses: the true model reaches chi2 0.24 (kinematic 0.17, mass 0.07). The null model
   is worse by 103.5 (kinematic) and 165.9 (mass); before, with the real masses, the mass terms favoured the null by 65. Noisy mocks still running.
-- A2 design check (fixed weights, before the refits): 1% flat background keeps empty cells finite. Accepted if gap and offset stay within 10% of the gap
+- **A4b (2026-12-22): passed, narrowly; one draw only.** Real data, same potentials, new libraries (33 x 23 x 20): kinematic chi2 IMBH 10977.7 -> 10867.2 (-110.5), null
+  10830.1 -> 10728.9 (-101.2). Delta changes by -9.3 (limit 10), +147.6 -> +138.3. **But the absolute chi2 of both models drops by ~100 at an equal number of
+  orbits (15180 against 15000)**: absolute chi2 is not converged in the start grid, so chi2 values from different start grids must never be mixed, and part of the misfit to the real data is
+  the library.
+- **A2 design check (2026-12-22): 1% background failed.** Gap 268, midpoint +50.5 against 314 / +2. Reason, computed at fixed weights: with a fraction eps of flat background in
+  the models but not in the mocks, the expected midpoint is -39 (eps 0), -13 (1e-4), -2 (1e-3), +37 (1e-2). On the four mocks: 1e-3 gives 296 / +15.7 (fails the
+  offset limit), **1e-4 gives 306 / +6.8 (passes)**. eps = 1e-4 was chosen after seeing these numbers. The first 1% refit was stopped unread. **A2 refits (~24 fits) on hold until A5-A7 are judged.**
+  At eps 0, ~50 of the 222 expected for a true IMBH comes from cells that the null model leaves (almost) empty: candidate for orbit discreteness, decided by A5.
+- A2 design check as committed (fixed weights, before the refits): 1% flat background keeps empty cells finite. Accepted if gap and offset stay within 10% of the gap
   and 10 of the offset of the pure Poisson form (314 / +2).
 
 (added below as they come, with date and verdict)

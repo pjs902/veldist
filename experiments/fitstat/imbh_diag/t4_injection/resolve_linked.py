@@ -17,7 +17,7 @@ intrinsic) are those of the model that made the mock instead of the real MGE. Th
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
-MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus 1% flat
+MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
 converged weights maximise the Poisson likelihood itself. "poisson" in the json holds P at the expansion point and the constant
 of the rows: kinchi2 - const + P is the kinematic -2 ln L of this pass, up to terms equal for both models.
@@ -71,7 +71,7 @@ def linked_terms(z, st, members):
     return Lt, g, h0
 
 
-EPS = 0.01  # flat background fraction
+EPS = 1e-4  # flat background fraction (0.01 biases Delta by +40, doc 24)
 
 
 def poisson_terms(c, A, h):
