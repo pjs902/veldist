@@ -6,7 +6,7 @@
 
 - The bulk data measure how much dark mass sits inside about 10" (~1.5e4 Msun, depending on the dark profile). They do not show whether it is a black hole.
 - The fast stars require compact mass. That is a lower limit on M_BH, not a measurement.
-- The HST veldist histograms lose about two thirds of an injected black hole signal. Raw star counts keep it. Fix this before any new grid.
+- The HST veldist histograms with independent cells lose about two thirds of an injected black hole signal. With the full cell-to-cell covariance they keep it, as well as raw star counts do (item 7). An offset against the black hole remains in both.
 
 ## Tests finished today
 
@@ -45,9 +45,24 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | veldist, independent cells (current) | 68 | +55 | 2/4 |
 | veldist, cells linked by the star information | 294 | +58 | 4/4 |
 | same links, computed at the mean orbit model | 338 | +12 | 4/4 |
+| veldist, linked at the mean fit of the 30 nearest apertures (chosen) | 309 | +13 | 4/4 |
 | binned stars, Poisson | 314 | +2 | 4/4 |
 
-   The covariance of the stored posterior draws is unusable (100 draws for 529 cells, and it includes the prior). Not yet tested with refitted weights.
+   The covariance of the stored posterior draws is unusable (100 draws for 529 cells, and it includes the prior).
+
+7. **Full covariance with refitted weights** (2026-12-22, `resolve_linked.py`, chosen statistic of item 6, full 529 x 529 matrix per aperture, all eight solves converged).
+
+| Delta | black hole true | no black hole true | gap | offset |
+|---|---|---|---|---|
+| kinematic, independent cells | +12, +29 | +90, +91 | 71 | +55 |
+| **kinematic, full covariance** | **-62, -51** | **+170, +174** | **228** | **+57** |
+| kinematic, star counts (for comparison) | -44, -85 | +186, +121 | 218 | +45 |
+| with mass terms, full covariance | +4, +14 | +259, +269 | 255 | +136 |
+
+   - Truth picked in 4 of 4 on kinematics, but the offset is half of the half-gap, so the "bias well below the signal" rule is **not met**.
+   - The offset is not specific to veldist: star counts show it too, and noise-free data give +21.
+   - The mass terms favour the no-black-hole model by 65-95 in every mock, whichever model is true. The mocks kept the real mass targets instead of those of the true model, so the truth cannot fit its own mock (noise-free mass chi2 254 and 186, not 0). How much of the kinematic offset this causes is not tested.
+   - Checks: control reproduces the independent-cell chi2 (8874.57); two solvers agree on one full-covariance solve (285542.7028). ADMM stalls on the null model; use mode `wseqp`.
 
 ## What the audits changed
 
@@ -64,7 +79,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 
 ## Plan
 
-**Recommended method.** Model the potential with orbits; compare HST with raw star counts per aperture, after blurring the model by the measurement errors. No deconvolution, no prior. Veldist stays for MUSE and RVS, where errors matter. Baseline sample F814W < 18.5, because it matches the stars MUSE and Gaia see. M_BH comes from two parts: the bulk gives the central dark mass, and the fast stars give the minimum compact mass.
+**Method (user, 2026-12-21: keep veldist, use the full covariance).** Model the potential with orbits; compare HST with the veldist histograms through their full cell-to-cell covariance (item 7). Star counts per aperture are the fallback. The remaining offset must be explained before a grid. Baseline sample F814W < 18.5, because it matches the stars MUSE and Gaia see. M_BH comes from two parts: the bulk gives the central dark mass, and the fast stars give the minimum compact mass.
 
 **Main alternative: mean and variance per aperture (5 rows instead of 529).** Simpler still, and it picked the truth in 4 of 4 mocks, but only with fixed weights. It runs in the same test; if it does as well as counts, use it.
 
@@ -101,7 +116,7 @@ X is ~1.4e4 (cored) or ~0.95e4 (compact) at the AvdM10 centre, and 0.85e4 or 0.6
 
 ## Decisions for the user
 
-1. HST star counts (or moments) instead of veldist histograms. *Recommended: yes, if run 1 passes.*
+1. HST statistic. *Decided by the user 2026-12-21: veldist with the full covariance. Open: the offset (item 7).*
 2. Drop the core star-by-star fit as the flagship. *Recommended: yes; use the fast-star limit.*
 3. Drop free p; fix the shape from run 2. *Recommended: yes.*
 4. Count the `gaia_source_environment` sources in the density profile. *Recommended: yes; they are 17-19% of G < 18 stars at 300-560".*
