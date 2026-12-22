@@ -36,13 +36,39 @@ Already killed: "the orbit-weight prior causes the offset" (Delta moves by < 1 o
 
 C1-C4 use real data and are read only after A1 and A2 are settled.
 
-## Order
+## Fresh review, 2026-12-22 (independent Opus agent, checked by me; written with only one of eight noisy A1 refits read)
+
+What the review showed, and what I verified:
+
+1. **Offset 0 is the wrong expectation.** Refitted models obey E[Delta] = -+signal + (p_null - p_IMBH), p = effective number of fitted parameters, and the two
+   signals differ. Verified at fixed weights, with error blur: expected |Delta| 222 (IMBH true) and 144 (null true), so the unbiased midpoint is -39, not 0.
+2. **The A1 noise-free limit checks plumbing only.** The true weights fit their own mock by construction. "Passed" does not support the theory.
+3. **Mock and fit share the orbit library.** Every mock so far is easier to fit for its own model than real data could be.
+4. **Not all signal is central.** Verified expected signal by radius (IMBH true / null true): < 30" 145 / 67; 30-100" 26 / 26; > 100" 52 / 52. Beyond 60"
+   the dispersions differ by <= 0.04 km/s (dispersion alone gives ~5), so the ~65 there comes from histogram shape, possibly from orbit
+   discreteness. (The review said most of the signal lies outside; with error blur, half to two thirds is inside 30".) The pair also differs in remnant mass, flattening and M/L.
+5. **Kinematics alone is not what the solver minimises.** Total chi2, with realistic mass errors, must be reported next to it.
+
+Changes. The original limits above stay as written and will be reported, but A1 and A2 no longer decide acceptance by "offset near 0".
+
+| # | theory | prediction if true | killed if | then |
+|---|---|---|---|---|
+| A5 (now first) | Orbit discreteness does not matter | true potential, **independent** library, noise-free mock: kinematic chi2 < 20 | > 50, half the noise-free Delta (~100-126) | killed: Delta of a few tens to 100 between grid models is library noise; more orbits or library averaging first |
+| A6 | The central signal survives on its own | independent libraries: Delta from R < 30" keeps its sign in all four noise-free cases and \|Delta\| >= 36 (3 sigma) | < 16 (2 sigma) for either truth | killed: no bulk M_BH claim |
+| A7 | Density errors do not decide the answer | mass targets shifted from the old to the new density: total Delta moves by < 20 | sign of total Delta flips | killed: density and its errors must be fixed and marginalised first |
+| A2 (restated) | Poisson bins are closer to the expectation | distance to the expected midpoint (noise-free Poisson refits) at least 10 smaller than for the full covariance | not smaller | keep veldist + full covariance |
+
+- A3 and A4: more seeds than planned are needed (10 and 5 are too few to kill them reliably); A5 replaces A4.
+- C2 is **on hold**: models tuned to the old density must be re-optimised first, so 20 frozen models would not decide it. A7 comes before it.
+- B1 keeps its limits; its forecast (41) lies in the undecided zone. C1 will also report total chi2.
+
+## Order (original)
 
 A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on real data.
 
 ## Results
 
-- **A1, first limit (2026-12-22): passed.** Noise-free IMBH mock with its own masses: the true model reaches chi2 0.24 (kinematic 0.17, mass 0.07). The null model
+- **A1, first limit (2026-12-22): passed, but it only checks plumbing (see review).** Noise-free IMBH mock with its own masses: the true model reaches chi2 0.24 (kinematic 0.17, mass 0.07). The null model
   is worse by 103.5 (kinematic) and 165.9 (mass); before, with the real masses, the mass terms favoured the null by 65. Noisy mocks still running.
 - A2 design check (fixed weights, before the refits): 1% flat background keeps empty cells finite. Accepted if gap and offset stay within 10% of the gap
   and 10 of the offset of the pure Poisson form (314 / +2).
