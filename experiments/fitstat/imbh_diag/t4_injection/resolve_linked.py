@@ -16,7 +16,7 @@ MODE wseqpown / controlown: as wseqp / control (both with the working-set solver
 intrinsic) are those of the model that made the mock instead of the real MGE. The mocks otherwise mix model kinematics with
 real masses, so not even the true model can fit them. controlown on the noise-free packs A_<t>_prod: the truth must reach ~0.
 MODE controlownB: controlown with the independent orbit libraries of a5_library.py (doc 24, A5/A6).
-MODE controlownC: the same with twice the orbits, IMBH model only (A5b).
+MODE controlownC: the same with twice the orbits (A5b, A4c).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
@@ -144,7 +144,7 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    new_lib = {"B": "a5_lib", "C": "a5_lib2"}.get(mode[-1])
+    new_lib = {"B": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3"}.get(mode[-1])
     own = "own" in mode
     base = mode.removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
@@ -251,7 +251,7 @@ def run(mode, pack, model):
             return t
 
         R.load_table = load_new
-        row = list(asimov.PAIR).index(model)
+        row = list(asimov.PAIR).index(model) if new_lib == "a5_lib" else 0
     else:
         dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
         row = dirs.index(asimov.PAIR[model])

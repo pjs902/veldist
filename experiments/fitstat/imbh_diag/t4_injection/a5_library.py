@@ -4,7 +4,7 @@
 nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of 30 x 25 x 20 (15000), new random seed: every energy shell (except the two end
 points) and every angle moves; mass grid, prior definition and all other Grid v3 settings stay. The iterator also solves the weights on
 the real data, so kinchi2 against Grid v3 measures library noise directly.
-A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2.
+A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
 import json
@@ -19,11 +19,11 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = os.environ.get("A5B") == "1"
-TREE = "a5_lib2" if BIG else "a5_lib"
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null
+TREE = ("a5_lib", "a5_lib2", "a5_lib3")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
-MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[: 1 if BIG else 2]  # imbh, null (asimov.PAIR order)
+MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
 
 
 def setup(cores=44):

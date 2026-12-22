@@ -64,6 +64,9 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A5b (added 2026-12-22 after A5 failed for the IMBH truth; limits written before the run).** Two causes are possible: (i) our libraries have too few orbits, (ii) the mock itself is
   spiky, because the truth is a sum of a few thousand orbits, which the real cluster is not. Test: IMBH potential, library with twice the orbits (42 x 32 x 23 = 30912), same noise-free mock. Kinematic chi2
   < 65 (half): (i), use larger libraries. > 100: (ii), mocks must come from a smooth model instead. In between: both.
+- **A4c (added 2026-12-22; limits written after seeing the IMBH half, before the null half).** Real data, IMBH potential, 30912 orbits: kinematic chi2 10977.7 -> 10590.2 (-387.5), so
+  Grid v3 is far from converged in orbit number. The null potential gets the same double library. Theory: the *ranking* of the pair is robust. Delta(IMBH - null) was +147.6 (Grid v3) and
+  +138.3 (33 x 23 x 20). Passed: within 20 of +138; killed: moves by > 40 (Grid v3 differences of this size are then not usable). The same null library is fitted to the noise-free IMBH mock for Delta at twice the orbits.
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
