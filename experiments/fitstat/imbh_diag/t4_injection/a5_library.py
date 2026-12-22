@@ -4,6 +4,7 @@
 nE x nI2 x nI3 = 33 x 23 x 20 (15180 orbits) instead of 30 x 25 x 20 (15000), new random seed: every energy shell (except the two end
 points) and every angle moves; mass grid, prior definition and all other Grid v3 settings stay. The iterator also solves the weights on
 the real data, so kinchi2 against Grid v3 measures library noise directly.
+A5B=3 (test A10): the IMBH model with its point mass widened to a Plummer sphere of 2" and 7.5" (same total mass), grid and seed of a5_lib, tree a5_lib4.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
@@ -19,11 +20,13 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null
-TREE = ("a5_lib", "a5_lib2", "a5_lib3")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4")[BIG]
 PART = HERE / TREE / "part0"
-GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
+GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
+A_BH = (2.0, 7.5) if BIG == 3 else ()  # arcsec; 0.053 and 0.20 pc
+MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
 
 
 def setup(cores=44):
@@ -45,18 +48,21 @@ def setup(cores=44):
         r = t[dirs.index(m)]
         recs.append({"grid_v3_directory": m, "grid_v3_kinchi2": float(r["kinchi2"]), "params": {
             k: float(r[k]) for k in t.colnames if k not in ("directory", "time_modified", "grid_v3_row") and t[k].dtype.kind in "fiub"}})
+    for rec, a in zip(recs, A_BH):
+        rec["params"]["a-bh"] = a
     (PART / "rows.json").write_text(json.dumps(recs, indent=1))
     print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
 
 
 def check_same_potential(out, part, directory):
-    """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines."""
+    """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines (and the size of the central mass, A5B=3)."""
     t = Table.read(out / "all_models.ecsv")
     i = [str(d).strip() for d in t["directory"]].index(directory.strip())
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
             for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[i])))
     diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]
     want = [(str(GRID[k]), str(v)) for k, v in (("nE", 30), ("nI2", 25), ("nI3", 20)) if GRID[k] != v]
+    want = [(str(A_BH[i]), "0.01"), *want] if A_BH else want
     assert [(x[0], y[0]) for x, y in diff] == want, diff
 
 

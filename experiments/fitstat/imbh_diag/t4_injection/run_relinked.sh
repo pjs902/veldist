@@ -12,7 +12,7 @@ export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false KMP_BLOCKTIM
 unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = read ] && exec "$PY" -W ignore resolve_linked.py read
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
-[ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 PYTHONPATH="$PYTHONPATH:$W/dr4std/imbh_diag/core_tail"; exec "$PY" -u -W ignore contamination_scan.py; }
+[ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 PYTHONPATH="$PYTHONPATH:$W/dr4std/imbh_diag/core_tail"; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }
 [ "$1" = floor ] && { shift; export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore floor_scan.py "$@"; }
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=$1 MKL_NUM_THREADS=$1; shift
 exec "$PY" -u -W ignore resolve_linked.py "$@"

@@ -6,8 +6,10 @@ data  d = (1 - e - f) B t + e F + f G   (B: error blur, F: field PM Gaussian of 
 model   = the same with assumed rates (e', f') = factor x the true ones, m instead of t
 e = Sigma_field x aperture area / stars, Sigma_field = 0.0070 arcsec^-2 (doc 11, the high estimate), f = 0.0020 (doc 17 mean rate).
 Prints the expected Poisson Delta(IMBH - null) at R < 10", 10-30" and its star noise. All cells of one aperture share the blur of its error groups.
-Usage: run_relinked.sh stray
+Usage: run_relinked.sh stray [ext]   ext (test A10): IMBH truth only, Delta = chi2(point) - chi2(same mass widened to 2" / 7.5")
 """
+import sys
+
 import asimov
 import build_core_tail as CT
 import numpy as np
@@ -27,7 +29,7 @@ def gauss_cells(e, mu, cov):
     return p.reshape(r.K, 5, r.K, 5).sum((1, 3)).ravel()
 
 
-def main():
+def main(ext=False):
     st, members = t4.hst_stars()
     pack = asimov.OUT / "packs/A_imbh_prod"
     with np.load(pack / "hst_veldist_pm_2dhist.npz") as f:
@@ -40,12 +42,13 @@ def main():
     inner = np.flatnonzero(rad < 30)
     n = np.array([len(members[a]) for a in inner])
     print("R<30: stars", n.sum(), "field stars", round(sig * area[inner].sum(), 1), "bad", round(F_BAD * n.sum(), 1), "field mean", mu.round(1), "sigma", np.sqrt(np.diag(cov)).round(1))
-    for truth in asimov.PAIR:
+    pairs = [("imbh", (("asiownB", 0), ("asiownE", j)), f"point - {s}") for j, s in enumerate(("2in", "7.5in"))] if ext else [(t, (("asiownB", 0), ("asiownB", 1)), "imbh - null") for t in asimov.PAIR]
+    for truth, fits, label in pairs:
         p = f"A_{truth}_prod"
         with np.load(t4.HERE / "truth" / f"truth_{truth}.npz") as f:
             t = np.maximum(f["h_hst_pm"], 0)
         t = t / t.sum(1, keepdims=True)
-        m = [np.load(next((r.OUT / "resolve" / f"asiownB_{p}").glob(f"orblib_000_00{j}*/hst_h.npy"))) for j in (0, 1)]
+        m = [np.load(next((r.OUT / "resolve" / f"{mode}_{p}").glob(f"orblib_000_00{j}*/hst_h.npy"))) for mode, j in fits]
         for data, rates in (("clean", [(0, 0)]), ("stray", [(0, 0), (0.5, 0.5), (1, 1), (2, 2), (0.5, 2), (2, 0.5)])):
             on = data == "stray"
             for a_f, a_b in rates:
@@ -63,8 +66,8 @@ def main():
                         lr = np.log(q[0] / q[1])
                         d[k] += 2 * len(i) * (q[0] - q[1] - obs * lr).sum()
                         v[k] += 4 * len(i) * (obs * lr**2).sum()
-                print(f"truth {truth} data {data} model rates x{a_f:g} field x{a_b:g} bad: Delta <10 {d[0]:+.1f}  10-30 {d[1]:+.1f}  R<30 {d.sum():+.1f} +- {np.sqrt(v.sum()):.1f}", flush=True)
+                print(f"{label}: truth {truth} data {data} model rates x{a_f:g} field x{a_b:g} bad: Delta <10 {d[0]:+.1f}  10-30 {d[1]:+.1f}  R<30 {d.sum():+.1f} +- {np.sqrt(v.sum()):.1f}", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    main("ext" in sys.argv[1:])

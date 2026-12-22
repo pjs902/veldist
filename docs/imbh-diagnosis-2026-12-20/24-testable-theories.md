@@ -78,6 +78,10 @@ Changes. The original limits above stay as written and will be reported, but A1 
 - **A9 stray stars (added 2026-12-22, limits written before the run).** Expected Poisson Delta at R < 30" of the noise-free independent-library fits, with field stars (0.0070 arcsec^-2, the high estimate) and bad
   measurements (0.2%, 45 km/s) added to the data, and modelled with rates right or wrong by a factor 2. Passed: right sign and |Delta| >= 36 for right rates in both truths, right sign for all factor-2 errors. Killed: |Delta| < 16
   with the right rates, or a wrong sign for a factor 2. The current pipeline has no such component: its case (rates 0) is reported.
+- **A10 point against extended mass (added 2026-12-22, limits written before the run).** All tests so far compare two models that also differ in remnants, flattening and M/L. Here only the size of the 3.86e4 Msun central mass
+  changes: Plummer radius 0.01" (point), 2" (0.05 pc), 7.5" (0.20 pc); same total mass, independent library, noise-free IMBH mock. Statistic: expected Poisson Delta at R < 30" with stray stars at the right rates (as A9).
+  Theory: "the central stars tell a black hole from a 0.2 pc dark cluster": point better than 7.5" by >= 36; killed if < 16. Second theory: "they cannot resolve 0.05 pc": point better than 2" by < 16; killed if >= 36.
+  The mass is not refitted, so a pass is necessary but not sufficient: the next test then frees the cluster mass. The driver also fits the real data; those numbers are informative only (nothing else re-optimised).
 - **How A7 is done** (written before any fit): the noise-free own-mass fits are repeated with the projected and intrinsic mass targets multiplied by new/old density
   (SEA refit / Grid v3 MGE, `mass_shift.py`); kinematics unchanged. Compared with the same fits without the shift, in total chi2 and in kinematic chi2.
 - **Bonus check A4b (real data, only as library noise):** the new libraries are also fitted to the real data. The Grid v3 difference (IMBH - null = +147.6) should change by
@@ -102,11 +106,11 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   +138.3 (15180, other grid), +123.4 (30912): the ranking holds, the size falls by 24 in total. Absolute chi2 is not converged for either model.
 - **A1b (2026-12-22): PASSED, narrowly.** A1 fits (noisy, shared library), HST R < 30": -50.3, -26.6 (IMBH true), +63.1, +83.4 (null true): 4/4 right, gap 112, midpoint **+17** (limit 20; star noise on it
   ~8). The other ~36 of the +53 lean comes from R > 30" and the other data sets. Two sigma from zero, so a small central lean is not excluded. The IMBH-true central signal is only 38 on average with noisy veldist-based
-  terms, against 60-120 noise-free: the pooled veldist reference gives the few fast stars less weight.
+  terms, against 60-120 noise-free. Possible cause, not tested: the pooled veldist reference gives the few fast stars less weight.
 - **A5b (2026-12-22): in between (89.2; limits 65 / 100): both causes.** Twice the orbits reduce the misfit of the true potential from 130.9 to 89.2 (total 388.5 -> 206.0). HST < 30": 0.8; 100-300": 69.5. The centre
   is converged; the outer part is not, and the mock is itself partly spiky. Outer-field chi2 differences below ~100 must not be interpreted.
 - **A9 (2026-12-22): PASSED, if stray stars are modelled.** R < 30": 10145 stars, 18.5 field stars and 20.3 bad measurements expected. Expected Poisson Delta with its star noise: right rates **-61.8 +- 18.2** (IMBH true) and
-  **+47.7 +- 12.7** (null true), 3.4 and 3.8 sigma; rates wrong by a factor 2 either way: -52 to -70 and +45 to +51. **Without a stray-star component (the current pipeline): -116 +- 35 and +22 +- 22: both shift towards the
+  **+47.7 +- 12.7** (null true), 3.4 and 3.8 sigma; rates wrong by a factor 2 either way: -52 to -70 and +45 to +51. **Without a stray-star component (Poisson form; the size of the shift in the current veldist statistic is not measured): -116 +- 35 and +22 +- 22: both shift towards the
   IMBH by ~26-28**, and the null truth is only 1 sigma. The final HST statistic therefore needs a field + bad-measurement component. (Clean data here give -88, not -118: this script limits the model to >= 1e-12, the
   floor check to 1e-300; only cells the null model cannot reach differ.) Not covered: weights are not refitted, and the 0.2% rate was calibrated at 30-60", not in the crowded centre.
 - **A6b floor check, null truth (2026-12-22): PASSED, but the +121 is too high.** Exact Poisson deviance at R < 30": **+50.6** (+51 to +52 with stray stars in the models); quadratic form with floors 1e-4 to 0.1: +284, +121, +65,

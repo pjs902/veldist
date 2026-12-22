@@ -12,7 +12,7 @@ libs)  # same environment as run_bright_tracer.sh d3
   export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false
   export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=16
   unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY KMP_INIT_AT_FORK KMP_DUPLICATE_LIB_OK KMP_BLOCKTIME DYNAMITE_QGRID_LIGHT_ONLY || true
-  T=a5_lib; [ "${A5B:-}" = 1 ] && T=a5_lib2; [ "${A5B:-}" = 2 ] && T=a5_lib3
+  T=a5_lib; [ "${A5B:-}" = 1 ] && T=a5_lib2; [ "${A5B:-}" = 2 ] && T=a5_lib3; [ "${A5B:-}" = 3 ] && T=a5_lib4
   [ -d $T/part0/NGC5139_output ] || python -u -W ignore a5_library.py setup
   python -u -W ignore a5_library.py run
   echo "=== A5 LIBS COMPLETE ==="
