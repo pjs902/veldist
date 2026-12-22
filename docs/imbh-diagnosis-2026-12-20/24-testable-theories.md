@@ -113,6 +113,18 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   right rates: 7.5" **-9.5 +- 7.6** (limit 16; -6 to -12 for wrong rates, -19 +- 16 without stray stars), 2" **-0.3 +- 2.1**. **The binned central stars cannot tell a black hole from a dark cluster of up to 0.2 pc with the same mass.**
   The binned fit can measure central dark mass only. Weights were fitted with the quadratic form (kinematic 86.7 point, 87.7 for 2", 121.4 for 7.5"); a Poisson refit can lower the 7.5" value further by more than the
   point value, so the verdict is safe. Compactness must come from the seven fast stars, taken one by one.
+- **A11 (2026-12-22): PASSED with all seven stars, and it rests on A and C.** Minimum added dark mass inside 10" (1e4 Msun; -2 sum ln P = 9, z = 0; ranges over the two test potentials):
+
+  | Plummer radius | all 7, AvdM10 centre | all 7, HB26 centre | without C | without A and C |
+  |---|---|---|---|---|
+  | point | 2.6-2.8 | 1.2-1.3 | 0.5-1.2 | 0.2-0.4 |
+  | 1" (0.03 pc) | 3.9-4.1 | 3.2-3.4 | 2.4-2.7 | 0.3-0.6 |
+  | 2" (0.05 pc) | 6.2-6.6 | 5.8-6.2 | 4.5-4.9 | 0.5-0.9 |
+  | 7.5" (0.20 pc) | **11.8-12.5** | **11.7-12.4** | 9.0-9.8 | **1.0-1.7** |
+
+  A 0.2 pc cluster needs ~1.2e5 Msun inside 10" (limit 4.5e4). The mass crosses 4.5e4 at a = 1.2-1.5" (0.03-0.04 pc) with all seven, at ~2" without C; dropping A alone changes nothing. **Without both A and C the theory is killed (1.0-1.7e4 <= 2.5e4).**
+  Not covered: 4.5e4 is the top of the planned grid, not a measured upper limit from the binned stars; stars and remnants were not refitted; stars may be unbound or non-members. First run failed (the table holds 12 stars and the root
+  search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
 - **A8, first of four mocks (IMBH true, seed 0):** HST R < 30" **-54.4** (shared library: -50.3), total kinematic -51.0, with mass -52.3. Right sign; verdict only when all four are in.
