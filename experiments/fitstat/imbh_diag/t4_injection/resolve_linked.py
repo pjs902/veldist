@@ -9,7 +9,10 @@ with d = h0 - F^-1 g: F is the full 529 x 529 inverse covariance of the cell mas
 Other sets are unchanged (independent cells). The HST rows are transformed by the Cholesky factor of F before the standard Gram
 solve (NNLS._prepare_kinematic_block wrapped in this process only; nothing in dynamite-prod is edited).
 MODE control: F = diag(1/err^2), g = 0, h0 = data. Must reproduce the mf_wseqp kinchi2 of the same pack (asimov/results).
-Usage: resolve_linked.py MODE PACK MODEL    MODE in {control, linked}, PACK e.g. G_imbh_s0, MODEL in {imbh, null}
+MODE linked: ADMM. Its direct finish (_AdmmPolish) adds every violating orbit at once and never settles for the null model
+(60 of 60 rounds in every attempt, support 20k against ~6k), so those runs stop at 4000 iterations without a gap.
+MODE wseqp: same problem and statistic, solved by the monotone working-set solver (_qp_gram) with a certified chi2 gap.
+Usage: resolve_linked.py MODE PACK MODEL    MODE in {control, linked, wseqp}, PACK e.g. G_imbh_s0, MODEL in {imbh, null}
        resolve_linked.py read
 """
 import json
@@ -58,6 +61,30 @@ def linked_terms(z, st, members):
     return Lt, g, h0
 
 
+class WorkingSet:
+    """Stands in for weight_solvers.AdmmNonNegSolver: same QP, solved by _qp_gram. The Gram problem is kept for retries."""
+
+    keep = None
+
+    def __init__(self, P, q, eq_coeff, eq_rhs, *, chi2_scale, ridge_shift, polish_tol, logger, **_):
+        from dynamite import _qp_gram
+
+        P.flat[:: len(q) + 1] -= ridge_shift  # the solver takes the ridge separately
+        np.save(self.keep.with_suffix(".P.npy"), P)
+        np.savez(self.keep.with_suffix(".npz"), q=q, a=eq_coeff, m=eq_rhs, scale=chi2_scale, ridge=ridge_shift)
+        r = _qp_gram.solve_gram_wseqp(
+            _qp_gram.WseqpProblem(P=P, q=q, d_reg=ridge_shift, eq_coeff=eq_coeff, eq_rhs=eq_rhs, chi2_scale=chi2_scale),
+            _qp_gram.WseqpConfig(tol=polish_tol, max_rounds=200),
+        )
+        logger.info(f"working set: {r.certified=} {r.gap=:.3e} {r.rounds=} {r.nnz=} {r.max_support=} {r.elapsed_s=:.0f}")
+        np.save(self.keep.with_suffix(".x.npy"), r.x)
+        self.beta, self.iterations, self.elapsed, self.polish_gap = r.x, r.rounds, r.elapsed_s, r.gap
+        self.success = self.polished = r.certified
+        self.status = "optimal" if r.certified else "unknown"
+        self.rho = self.r_pri = self.r_dual = 0.0
+        self.polish_enabled, self.polish_attempts = True, 1
+
+
 def run(mode, pack, model):
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists():
@@ -69,7 +96,7 @@ def run(mode, pack, model):
 
     t0 = time.perf_counter()
     pdir = asimov.OUT / "packs" / pack
-    if mode == "linked":
+    if mode != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             terms = linked_terms({k: z[k] for k in z.files}, *t4.hst_stars())
         print(f"terms built {time.perf_counter() - t0:.0f}s", flush=True)
@@ -92,11 +119,15 @@ def run(mode, pack, model):
         for a in range(n_a):
             L, g, h0 = (t[ap0 + a] for t in terms)
             L = np.diag(L) if mode == "control" else L
-            tgt[a] = L @ h0 - (np.linalg.solve(L.T, g) if mode == "linked" else 0)
+            tgt[a] = L @ h0 - (np.linalg.solve(L.T, g) if mode != "control" else 0)
             out[:, a] = (orb[:, a].reshape(n_o, -1) @ (L.T / prj[a])).reshape(out[:, a].shape)
         return tgt.ravel(), np.ones(tgt.size), out
 
     dyn.weight_solvers.NNLS._prepare_kinematic_block = prepare_linked
+    if mode == "wseqp":
+        (OUT / "gram").mkdir(parents=True, exist_ok=True)
+        WorkingSet.keep = OUT / "gram" / f"{pack}_{model}"
+        dyn.weight_solvers.AdmmNonNegSolver = WorkingSet
     write = R.write_config
 
     def write_config(out, run_dir, p):
@@ -120,10 +151,15 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked"):
+    for mode in ("control", "linked", "wseqp"):
         for p in ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
+            for m, x in r.items() if mode != "control" else ():
+                i = x["solved"]["meta"]
+                print(f"{mode} {p} {m}: kinchi2 {x['solved']['kinchi2']:.4f} converged={i['admm_converged']} gap={i['admm_polish_gap']}")
+            if mode == "wseqp" and "imbh" not in r and (OUT / f"linked_{p}_imbh.json").exists():  # certified by ADMM already
+                r["imbh"] = json.loads((OUT / f"linked_{p}_imbh.json").read_text())
             for m, x in r.items() if mode == "control" else ():
                 ref = json.loads((asimov.OUT / "results" / p / f"{asimov.PAIR[m]}.json").read_text())["solved"]
                 print(f"control {p} {m}: kinchi2 {x['solved']['kinchi2']:.2f} vs mf {ref['kinchi2']:.2f}; chi2 {x['solved']['chi2']:.2f} vs {ref['chi2']:.2f}")
