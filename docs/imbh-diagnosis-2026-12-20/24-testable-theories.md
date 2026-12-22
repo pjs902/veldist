@@ -87,7 +87,20 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   10830.1 -> 10728.9 (-101.2). Delta changes by -9.3 (limit 10), +147.6 -> +138.3. **But the absolute chi2 of both models drops by ~100 at an equal number of
   orbits (15180 against 15000)**: absolute chi2 is not converged in the start grid, so chi2 values from different start grids must never be mixed, and part of the misfit to the real data is
   the library.
-- **A5 (2026-12-22): KILLED by the IMBH truth (null truth still running).** True potential, independent library, noise-free: kinematic chi2 **130.9** (limit 50), total 388.5; with the
+- **A5, A6, A7 complete (2026-12-22, 18:44 UTC).** Noise-free mocks, own masses, independent-bin errors; Delta = chi2(IMBH) - chi2(null):
+
+  | fit | IMBH true: chi2 of true model | Delta kin / total | null true: chi2 of true model | Delta kin / total |
+  |---|---|---|---|---|
+  | same library | 0.2 | -103.5 / -269.4 | 0.2 | +132.8 / +388.7 |
+  | independent library | **130.9** | -49.4 / -53.2 | **125.4** | +79.4 / +183.1 |
+  | same library, new-density targets | 4427 | -135.8 / -230.8 | 4306 | +109.3 / +510.6 |
+
+  - **A5 KILLED** for both truths (limit 50). Orbit discreteness matters; the kinematic signal falls to 48-60% once truth and fit do not share orbits.
+  - **A6 UNDECIDED.** HST, R < 30", independent library: Delta = -23.0 (IMBH true) and +24.0 (null true), right sign in both, ~2.4 sigma each (limits 16 / 36). The true model misfits by only
+    2.1 and 1.6 there; 90.8 and 86.1 of its misfit lies at 100-300".
+  - **A7 UNDECIDED, no flip.** The preferred model never changes, but total Delta moves by 39 and 122 (prediction < 20). The true model then misfits the kinematics by ~4400, so the density has
+    to be fixed before any fit whose chi2 is to be interpreted.
+- **A5 (first half, IMBH truth): KILLED.** True potential, independent library, noise-free: kinematic chi2 **130.9** (limit 50), total 388.5; with the
   library that made the mock it was 0.17 / 0.24. Delta falls from -103.5 to **-49.4** (kinematic) and from -269 to **-53** (total). The misfit is not central: HST < 30" 2.1,
   30-100" 11.8, 100-300" 90.8, > 300" 10.1. All earlier mock Delta values (same library for truth and fit) are therefore too optimistic.
 - **A6, IMBH truth: right sign, undecided size.** HST at R < 30": 2.1 (IMBH) against 25.1 (null), Delta = -23.0 (limits 16 / 36), independent-bin errors. Null truth still running.
