@@ -132,6 +132,8 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **A8, fourth mock (null true, seed 1): NOT CONVERGED, no verdict yet.** The null-model fit stopped with a gap of 1e8 (the other seven: < 1e-13); its +73.3 at R < 30" is not used. Repeated with smaller solver steps; unconverged fits now stop with an error.
+- **A8, third mock (IMBH true, seed 1):** R < 30" **-26.9**, right sign; total kinematic only -0.6: the field beyond 30" cancels the central signal.
 - **A8, first of four mocks (IMBH true, seed 0):** HST R < 30" **-54.4** (shared library: -50.3), total kinematic -51.0, with mass -52.3. Right sign; verdict only when all four are in.
 - **A8, second mock (null true, seed 0):** HST R < 30" **+67.9** (shared library: +63.1), total kinematic +122.6 (shared: +186.8), with mass +228.4. Right sign. Independent orbits lower the outer-field part, not the central one.
 - **A6b (ii) (2026-12-22): PASSED, narrowly.** Same library, full covariance, noise-free: Delta kin -172.7 (IMBH true) and +217.6 (null true), midpoint m0 = **+22.4** (limit 25). R < 30": -109.2 / +119.4, midpoint +5. So ~22 of the A1 lean
