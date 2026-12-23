@@ -10,6 +10,15 @@ mass) M=asiownH; T=22; GROUPS_=(A_null_prod A_imbh_prod) ;;  # B7
 stray) M=strayownB; T=22; GROUPS_=(G_imbh_s0 G_null_s0 G_imbh_s1 G_null_s1) ;;  # A13
 esac
 FAIL=0
+if [ "$1" = cored ]; then  # B15: run_a8.sh cored TRUTH [TRUTH ...]
+  for g in "${@:2}"; do g=A_${g}_prod; for ms in "c00 c15" "c27 c39" "c55 c75"; do
+    PIDS=()
+    for m in $ms; do bash run_relinked.sh 22 asiownJ $g $m > "logs/a8_cored_${g}_$m.log" 2>&1 & PIDS+=($!); done
+    for q in "${PIDS[@]}"; do wait $q || FAIL=1; done
+  done; done
+  echo "=== A8 cored COMPLETE (fail=$FAIL) ==="
+  exit $FAIL
+fi
 if [ "$1" = off ]; then  # B9, B14: run_a8.sh off TRUTH [TRUTH ...]
   for g in "${@:2}"; do g=A_${g}_prod; for ms in "asiownB:imbh asiownB:null" "asiownH:m15 asiownH:m27" "asiownH:m55 asiownH:m75"; do
     PIDS=()

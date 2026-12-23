@@ -24,6 +24,7 @@ MODE etaownB, then eta2ownB: noisy mocks with sped-up faint stars, eta inside th
 MODE asiownG: asiownB with only the stars at F814W < 18.5 (B1).
 MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central mass widened to 2" or 7.5" (A10).
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
+MODE asiownJ, MODEL c00, c15, c27, c39, c55 or c75: cored remnants plus a black hole (B15, read by enclosed.py cored).
 MODE asiownH, MODEL m15, m27, m55 or m75: black holes of other masses (B7, read by mass_scan.py).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
@@ -291,9 +292,9 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    new_lib = {"B": "a5_lib", "G": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5", "H": "a5_lib8"}.get(mode[-1])
+    new_lib = {"B": "a5_lib", "G": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5", "H": "a5_lib8", "J": "a5_lib9"}.get(mode[-1])
     own = "own" in mode
-    base = mode.removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
+    base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
@@ -408,7 +409,7 @@ def run(mode, pack, model):
             return t
 
         R.load_table = load_new
-        row = ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else 0
+        row = ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
     else:
         dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
         row = dirs.index(asimov.PAIR[model])

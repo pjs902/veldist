@@ -8,6 +8,7 @@ A5B=3 (test A10): the IMBH model with its point mass widened to a Plummer sphere
 A5B=4 (test A12): rival dark clusters that bind the fast stars (faststar_size.py swap), with fewer remnants, tree a5_lib5.
 A5B=5, 6 (test B6): both models with the fine central set of doc 11 added (hst_core), grid and seed of a5_lib / of Grid v3, trees a5_lib6, a5_lib7.
 A5B=7 (test B7): black holes of 1.5, 2.7, 5.5 and 7.5e4 Msun on the straight line through the null and the IMBH model (remnants, shape, M/L), grid and seed of a5_lib, tree a5_lib8.
+A5B=8 (test B15): flat-cored remnants (Plummer, 92") and six black hole masses; stars, shape and M/L of the null model, same dark mass inside 100" as the null model, tree a5_lib9.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
@@ -23,8 +24,8 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses, 8: cored remnants
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8", "a5_lib9")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
@@ -38,6 +39,10 @@ if BIG == 6:
     GRID = {}  # as Grid v3
 M_LINE = (1.5e4, 2.7e4, 5.5e4, 7.5e4) if BIG == 7 else ()
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/") if M_LINE else MODELS
+M_CORED = (165.0, 1.5e4, 2.7e4, 3.86e4, 5.5e4, 7.5e4) if BIG == 8 else ()
+MODELS = ("orblib_026_006/ml02.45/",) if M_CORED else MODELS
+CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
+CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 
 
 def setup(cores=44):
@@ -55,6 +60,14 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
+    if M_CORED:
+        src, inp = Path(c["io_settings"]["input_directory"]), PART / "input"
+        inp.mkdir()
+        for f in src.iterdir():
+            (inp / f.name).symlink_to(f)
+        (inp / CORED).write_bytes((HERE / CORED).read_bytes())
+        c["io_settings"]["input_directory"] = str(inp) + "/"
+        c["system_components"]["sbh"]["mge_pot"] = CORED
     if RIVAL:  # outside the Grid v3 search ranges
         c["system_components"]["bh"]["parameters"]["m"]["par_generator_settings"]["hi"] = 6.0
         c["system_components"]["sbh"]["parameters"]["mscale"]["par_generator_settings"]["lo"] = -0.5
@@ -73,6 +86,12 @@ def setup(cores=44):
     if M_LINE:
         a, b = (rec["params"] for rec in recs)  # imbh, null
         recs = [{"grid_v3_directory": f"line {m:.0f}", "grid_v3_kinchi2": float("nan"), "params": {k: v + (m - b["m-bh"]) / (a["m-bh"] - b["m-bh"]) * (a[k] - v) for k, v in b.items()}} for m in M_LINE]
+    if M_CORED:
+        from enclosed import R, profile
+
+        b, s, _ = profile(G3 / "NGC5139_output/models" / MODELS[0].split("/")[0] / "infil")
+        dark = b + s[list(R).index(100)]
+        recs = [{"grid_v3_directory": f"cored {m:.0f}", "grid_v3_kinchi2": float("nan"), "params": {**recs[0]["params"], "m-bh": m, "mscale-sbh": (dark - m) / CORED_100, "rscale-sbh": 1.0}} for m in M_CORED]
     (PART / "rows.json").write_text(json.dumps(recs, indent=1))
     print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
 
@@ -81,6 +100,15 @@ def check_same_potential(out, part, directory):
     """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines (and the size of the central mass, A5B=3)."""
     t = Table.read(out / "all_models.ecsv")
     i = [str(d).strip() for d in t["directory"]].index(directory.strip())
+    if M_CORED:  # same stars and M/L; black hole and remnants as asked
+        from enclosed import R, profile
+
+        q, q0 = out / "models" / directory.strip().split("/")[0] / "infil", G3 / "NGC5139_output/models" / MODELS[0].split("/")[0] / "infil"
+        x, y = ([ln.split() for ln in (f / "parameters_pot.in").read_text().splitlines()] for f in (q, q0))
+        (b, s, lum), (b0, s0, lum0), k = profile(q), profile(q0), list(R).index(100)
+        assert x[1:15] == y[1:15] and np.allclose(lum, lum0) and np.isclose(b, M_CORED[i]), (b, M_CORED[i])
+        assert abs((b + s[k]) / (b0 + s0[k]) - 1) < 0.03, (b + s[k], b0 + s0[k])
+        return
     if M_LINE:  # same stars; mass, M/L and remnants as asked
         x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
                 for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))

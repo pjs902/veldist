@@ -140,6 +140,14 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B15, new test and its limits (2026-12-23, written before the library is built): how much of the black hole does the CMC remnant profile hide?** (User question 2026-12-23.) The innermost Gaussian of the CMC template (3.4", 5% of its mass) becomes a lump of ~1.6e4 Msun, 5.0" = 0.13 pc wide, at the scale of the fits (x 6.5 in mass, x 1.45 in size). It makes nearly all of the 1.4e4 Msun inside 10" of the null model.
+  So the "no black hole" model is not free of central mass. A cored profile (phaseflow-limepy without black hole, Plummer 92", not final) has ~0.05e4 there.
+  Six models: stars, shape and M/L of the null model, Plummer remnants of 92", black hole 0.02, 1.5, 2.7, 3.86, 5.5, 7.5e4, dark mass inside 100" always that of the null model (`A5B=8`, tree a5_lib9). 12 noise-free fits (mode asiownJ, `run_a8.sh cored`) to the two CMC truths, null and 3.86e4; read with `enclosed.py cored`.
+  *Theory:* the binned stars cannot tell "compact remnants, no black hole" from "cored remnants plus a black hole". *Judged for the null truth*, HST R < 30", F814W < 19.5, both floors, on best cored minus best compact misfit: *passes* if <= 4, *killed* if >= 9 (then the binned stars can test the remnant profile). Else undecided.
+  *Prediction:* passes; the cored family returns a false black hole of 1 to 2.5e4 for the null truth and 4.5 to 5.5e4 for the 3.86e4 truth, with the same total mass inside 20" as the compact family within 15%.
+  - After a pass the paper gives the black hole mass per remnant profile, CMC being the conservative case, and the choice needs outside knowledge (phaseflow-limepy, cluster simulations).
+  - Also written out, informative only: kinematic chi2 of the real data for the six models with the start grid of a5_lib (null model there: 10728.9). M/L and shape are not refitted for the cored family, so a worse value says little.
+  - Open: which CMC run "cmc5e3" is. If it contains a 5e3 Msun black hole, the template must not serve as the case without one. Doc 03 calls it free of a black hole, without a source.
 - **B11 result (2026-12-23, 15:39 UTC): PASSED; at 20" and 30", not closer in.** Total mass inside r (Msun), F814W < 19.5, two floors:
 
   | r | offlo: true, best, Delta < 5 range, rise | offhi: true, best, Delta < 5 range, rise |

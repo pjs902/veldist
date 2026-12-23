@@ -4,14 +4,14 @@
 mass     B11: at which radius do the binned stars return the true enclosed mass, for the two truths of B9 that lie off the line of models?
          Mass inside r = stars x M/L + remnants + black hole, Gaussians taken as spherical.
 survive  B13: relaxation and evaporation times of the dark clusters that bind the seven fast stars (masses of A11), and what the remnant models hold there.
-Usage: run_relinked.sh enclosed mass [TRUTH ...] | survive | pick | cases
+Usage: run_relinked.sh enclosed mass [TRUTH ...] | survive | pick | cases | cored TRUTH ...
 """
 import sys
 
 import numpy as np
 from scipy.special import erf
 
-R = np.array([1.0, 2, 3, 5, 7.5, 10, 15, 20, 30, 50])
+R = np.array([1.0, 2, 3, 5, 7.5, 10, 15, 20, 30, 50, 100])
 PC = 5494 * np.pi / 648000  # pc per arcsec
 AGE = 12e3  # Myr
 
@@ -23,7 +23,7 @@ def profile(infil):
     g, pc, ml = np.array(x[1 : n + 1], float)[:, :3], float(x[n + 1][0]) * 1e6 * np.pi / 648000, float(x[n + 3][0])
     u = R[:, None] / g[:, 1]
     m = 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * ml * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))
-    return float(x[n + 4][0]), m[:, n - 11 :].sum(1), m[:, : n - 11].sum(1)
+    return float(x[n + 4][0]), m[:, 14:].sum(1), m[:, :14].sum(1)  # 14 stellar Gaussians first
 
 
 def mass():
@@ -54,6 +54,32 @@ def mass():
                         rise = y[np.abs(e - tr[i]).argmin()] - y.min()
                         print(f'B11 {k} {what} < {cut} floor {floor} R {r:g}": true {tr[i]:.3g} best {e[y.argmin()]:.3g} range {e[ok].min():.3g} - {e[ok].max():.3g} rise {rise:.1f}'
                               + ("" if mono else " NOT MONOTONIC") + ("" if inside else " OUTSIDE THE LINE"), flush=True)
+
+
+def cored():
+    """B15: truths with compact remnants, fitted with the compact line (CMC) and with cored remnants plus a black hole."""
+    from scipy.interpolate import CubicSpline
+
+    import off_line as O
+    from mass_scan import CUTS, DS, ETA_SD, FLOORS, misfit, models
+
+    fam = {"compact": (("asiownB", "asiownH"), ("a5_lib", "a5_lib8")), "cored": (("asiownJ",), ("a5_lib9",))}
+    prof = {k: sorted((profile(p) for lib in libs for p in (O.t4.HERE / lib / "part0/NGC5139_output/models").glob("*/infil")), key=lambda x: x[0]) for k, (_, libs) in fam.items()}
+    show = [list(R).index(r) for r in (3, 10, 20, 30)]
+    for t in sys.argv[2:]:
+        kl = {k: (h := models(t, modes), misfit(t, h)) for k, (modes, _) in fam.items()}
+        for g, cut in enumerate(CUTS):
+            for c, floor in enumerate(FLOORS):
+                low = {}
+                for k, (h, x) in kl.items():
+                    m, q = np.array(list(h)), (x[c, g] + (DS / ETA_SD) ** 2).min(1)
+                    assert len(m) == 6 and np.allclose(m, [p[0] for p in prof[k]], rtol=1e-3), m
+                    fine = np.linspace(m[0], m[-1], 4000)
+                    y = CubicSpline(m, q)(fine)
+                    b, ok, low[k] = fine[y.argmin()], fine[y - y.min() < 5], y.min()
+                    enc = "  ".join(f'{R[i]:g}": {np.interp(b, m, [p[0] + p[1][i] + p[2][i] for p in prof[k]]):.3g}' for i in show)
+                    print(f"B15 {t} < {cut} floor {floor} {k}: misfit " + "  ".join(f"{v / 1e4:.2f}e4: {z:.1f}" for v, z in zip(m, q, strict=True)) + f"; best {b:.0f}, Delta < 5: {ok[0]:.0f} - {ok[-1]:.0f}, total mass inside {enc}", flush=True)
+                print(f"B15 {t} < {cut} floor {floor}: best cored - best compact {low['cored'] - low['compact']:+.1f}", flush=True)
 
 
 def pick():
@@ -139,4 +165,4 @@ def survive():
 
 
 if __name__ == "__main__":
-    {"cases": cases, "mass": mass, "pick": pick, "survive": survive}[sys.argv[1]]()
+    {"cases": cases, "cored": cored, "mass": mass, "pick": pick, "survive": survive}[sys.argv[1]]()

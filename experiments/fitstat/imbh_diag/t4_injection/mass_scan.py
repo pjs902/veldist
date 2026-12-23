@@ -20,12 +20,12 @@ from linked_bins import blur
 CUTS, FLOORS, DS = (18.5, 19.5), (1e-4, 3e-3), np.linspace(-0.15, 0.15, 7)
 
 
-def models(t):
+def models(t, modes=("asiownB", "asiownH")):
     """{M_BH: histograms} of all fits to truth t."""
     from astropy.table import Table
 
     h = {}
-    for mode in ("asiownB", "asiownH"):
+    for mode in modes:
         for f in (OUT / f"resolve/{mode}_A_{t}_prod").glob("*/hst_h.npy"):
             h[float(Table.read(f.parent / "NGC5139_output/all_models.ecsv")["m-bh"][0])] = np.maximum(np.load(f), 0)
     return dict(sorted(h.items()))
