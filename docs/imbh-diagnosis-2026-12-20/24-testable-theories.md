@@ -135,6 +135,18 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B4 result (2026-12-23, 05:40 UTC): PASSED.** Right model better at HST R < 30" with eta fitted (prior 0.05), range over both eta profiles; sigma = sqrt(gap) / 2:
+
+  | stars | IMBH truth | null truth | expected | no prior on eta |
+  |---|---|---|---|---|
+  | F814W < 18.5 | 26.9-27.8 | 29.9-31.0 | 2.6-2.8 sigma | 15.8-17.3 |
+  | **< 19.5** | **49.8-55.9** | **50.2-55.3** | **3.5-3.7 sigma** | 43.6-48.8 |
+  | < 20 | 60.4-71.3 | 60.7-69.3 | 3.9-4.2 sigma | 56.6-66.6 |
+  | all | 90.9-122.9 | 90.9-115.8 | 4.8-5.5 sigma | 89.9-121.1 |
+
+  The magnitude groups measure eta themselves, so even without the prior 19.5 passes. To mimic the other model, eta must move by ~0.1, two to three times its error, in opposite directions for the two truths.
+  Limits of this result: weights fixed (no refit), M/L fixed, noise-free, one model pair, and the same power law in mass is used for mock and model; doc 20 (T6) found that a single power law does not describe all 611k stars. This speaks for stopping at 19.5-20.
+  Next, B5: noisy mocks with faint stars sped up, refitted with the grouped statistic.
 - **B4, new test and its limits (2026-12-23, written before the run).** *Theory:* fainter stars add usable signal at R < 30" if their extra speed is part of the model. Stars are split by magnitude, each group is compared with the model histogram widened by its own
   factors, and the shift of eta at R < 30" is fitted with a prior of 0.05 (`run_relinked.sh equip eta`). Noise-free, fixed weights, M/L fixed, expected information. *Passes* if at F814W < 19.5 the right model wins by >= 36 for both truths and both eta profiles;
   *killed* if any stays below the bright-star result (27.9 IMBH truth, 38.8 null truth), i.e. eta eats the gain.
