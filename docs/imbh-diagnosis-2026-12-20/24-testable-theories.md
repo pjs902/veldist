@@ -140,6 +140,20 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B10 result (2026-12-23, 12:34 UTC): PASSED.** All 8 fits converged. Exact Delta of the same stars, HST R < 30", F814W < 19.5 (floor 1e-4 / 3e-3):
+
+  | mock | refitted | weights fixed at the truths | shift |
+  |---|---|---|---|
+  | imbh_s0 | -15.9 / -11.1 | -8.8 / -4.8 | -7.1 / -6.3 |
+  | imbh_s1 | -7.7 / +1.6 | -6.9 / +1.7 | -0.7 / -0.2 |
+  | null_s0 | +39.4 / +40.2 | +28.5 / +29.3 | +10.8 / +10.9 |
+  | null_s1 | +45.3 / +45.9 | +45.0 / +45.4 | +0.4 / +0.5 |
+  | **mean** | | | **+0.9 +- 3.7 / +1.2 +- 3.6** (limit 6) |
+
+  Half the separation of the truths grows from 22.3 / 19.4 to 27.1 / 23.9 (at least half had to stay). F814W < 18.5, no limit: mean shift +3.2 +- 2.6 / +3.4 +- 2.5, half separation 12.4 / 9.8 to 15.2 / 12.3.
+  - Refitting lowers -2 ln L by 23-49 for either model (the weights follow the noise), but by about the same amount for both, so Delta stays.
+  - The single shifts scatter by ~7, so a refit adds noise to one data set although it adds no bias. The Delta < 5 range of B8b (fixed weights) may therefore be somewhat too narrow for a real fit; four mocks and two masses cannot measure that.
+  - imbh_s1 at floor 3e-3 prefers no black hole by 1.6, before and after the refit: this star sample is unlucky (B8b).
 - **B9, new test and its limits (2026-12-23, written before any truth is built; replaces B2).** *Theory:* the line of models of B7 returns the right black hole mass even if the remnants of the truth lie far off that line.
   Two solved Grid v3 models serve as truths, chosen by rule: kinematic chi2 within 60 of the best model of their class, and central remnant density (mscale / rscale^3) farthest from the line at the same M_BH (`off_line.py`):
 
