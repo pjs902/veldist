@@ -10,6 +10,7 @@ A5B=5, 6 (test B6): both models with the fine central set of doc 11 added (hst_c
 A5B=7 (test B7): black holes of 1.5, 2.7, 5.5 and 7.5e4 Msun on the straight line through the null and the IMBH model (remnants, shape, M/L), grid and seed of a5_lib, tree a5_lib8.
 A5B=8 (test B15): flat-cored remnants (Plummer, 92") and six black hole masses; stars, shape and M/L of the null model, same dark mass inside 100" as the null model, tree a5_lib9.
 A5B=9, 10 (test B16): the CMC remnants at their own mass with their own black hole / flat cores without one, three M/L each, trees a5_lib10, a5_lib11.
+A5B=12 (test B16): the CMC case at higher M/L, tree a5_lib13.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -26,8 +27,8 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses, 8: cored remnants, 9 to 11: B16
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8", "a5_lib9", "a5_lib10", "a5_lib11", "a5_lib12")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses, 8: cored remnants, 9 to 12: B16
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8", "a5_lib9", "a5_lib10", "a5_lib11", "a5_lib12", "a5_lib13")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
@@ -48,6 +49,7 @@ B16 = {
     9: [(4.9e4, 1.0, 1.0, ml) for ml in (2.2, 2.35, 2.5)],
     10: [(165.0, m, a / 92, ml) for m, a in ((2.7, 92), (4.0, 60)) for ml in (2.2, 2.35, 2.5)],
     11: [(165.0, 2.6, 80 / 92, None)],
+    12: [(4.9e4, 1.0, 1.0, ml) for ml in (2.65, 2.8, 2.95)],
 }.get(BIG, [])
 MODELS = ("orblib_026_006/ml02.45/",) if B16 else MODELS
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
@@ -125,7 +127,7 @@ def check_same_potential(out, part, directory):
         x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
                 for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
         p, n = json.loads((PART / "rows.json").read_text())[i]["params"], int(x[0][0])
-        unit = Table.read(HERE / CORED if BIG > 9 else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
+        unit = Table.read(HERE / CORED if BIG in (10, 11) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
         g, pc = np.array(x[15 : n + 1], float), float(x[n + 1][0]) * 1e6 * np.pi / 648000
         mass = lambda s, sig, q: float(np.sum(2 * np.pi * s * (sig * pc) ** 2 * q))
         got = mass(g[:, 0], g[:, 1], g[:, 2]) * p["ml"] / mass(unit["I"], unit["sigma"], unit["q"])

@@ -17,6 +17,7 @@ import t4
 TRUTHS = {"offlo": "orblib_026_010/ml02.44/", "offhi": "orblib_020_003/ml02.39/",
           "offmid": "orblib_026_000/ml02.46/", "offbig": "orblib_024_005/ml02.52/"}  # last two: B14, confirmation of B11
 G3 = t4.W / "dr4std/grid_v3/NGC5139_output"
+OWN = {"flat": ("a5_lib12", "orblib_000_000/ml02.45/")}  # B16: truths integrated by a5_library.py (flat core, no black hole)
 R_IN = 10.0
 
 
@@ -49,20 +50,26 @@ def build():
     import resolve_linked as L
     import resolve_t3 as R
 
-    t = Table.read(G3 / "all_models.ecsv")
+    k = sys.argv[2]
+    truths, out = TRUTHS, G3
+    if k in OWN:
+        part = t4.HERE / OWN[k][0] / "part0"
+        truths, out = {k: OWN[k][1]}, part / "NGC5139_output"
+        R.G3_OUT, R.G3_CFG, R.PACKS["prod"] = out, part / "config.yaml", part / "input"
+    t = Table.read(out / "all_models.ecsv")
     t["grid_v3_row"] = np.arange(len(t))
     dirs = [str(d).strip() for d in t["directory"]]
     R.load_table = lambda: t
-    asimov.PAIR = {k: d.rstrip("/").replace("/", "_") for k, d in TRUTHS.items()}
-    t4.TRUTH = {k: dirs.index(d) for k, d in TRUTHS.items()}
-    asimov.VARIANTS = [f"A_{k}_prod" for k in TRUTHS]
-    k = sys.argv[2]
+    asimov.PAIR = {k: d.rstrip("/").replace("/", "_") for k, d in truths.items()}
+    t4.TRUTH = {k: dirs.index(d) for k, d in truths.items()}
     c = t4.truth(k)
     assert abs(c["kinchi2_from_h"] - c["grid_kinchi2"]) < 0.05, c
     print(f"B9 check {k}: kinchi2 of the captured histograms {c['kinchi2_from_h']:.2f}, Grid v3 {c['grid_kinchi2']:.2f}", flush=True)
     L.true_masses(k)
     asimov.VARIANTS = [f"A_{k}_prod"]
     asimov.build()
+    f = "mge_plummer_a92_unit1e5.ecsv"  # the cored libraries read it from the pack
+    (asimov.OUT / f"packs/A_{k}_prod" / f).write_bytes((t4.HERE / f).read_bytes())
 
 
 def read():

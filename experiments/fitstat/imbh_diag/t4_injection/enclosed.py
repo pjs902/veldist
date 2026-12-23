@@ -68,18 +68,26 @@ def cored():
     show = [list(R).index(r) for r in (3, 10, 20, 30)]
     for t in sys.argv[2:]:
         kl = {k: (h := models(t, modes), misfit(t, h)) for k, (modes, _) in fam.items()}
+        true = profile(O.t4.HERE / O.OWN[t][0] / "part0/NGC5139_output/models" / O.OWN[t][1].split("/")[0] / "infil") if t in O.OWN else None
+        i20 = list(R).index(20)
         for g, cut in enumerate(CUTS):
             for c, floor in enumerate(FLOORS):
-                low = {}
+                low, at = {}, {}
                 for k, (h, x) in kl.items():
                     m, q = np.array(list(h)), (x[c, g] + (DS / ETA_SD) ** 2).min(1)
                     assert len(m) == 6 and np.allclose(m, [p[0] for p in prof[k]], rtol=1e-3), m
                     fine = np.linspace(m[0], m[-1], 4000)
                     y = CubicSpline(m, q)(fine)
                     b, ok, low[k] = fine[y.argmin()], fine[y - y.min() < 5], y.min()
+                    if true:  # B16: misfit of the family at the true mass inside 20 arcsec
+                        e, m20 = np.interp(fine, m, [p[0] + p[1][i20] + p[2][i20] for p in prof[k]]), true[0] + true[1][i20] + true[2][i20]
+                        at[k] = y[np.abs(e - m20).argmin()]
+                        print(f'B16 {t} < {cut} floor {floor} {k}: true mass inside 20" {m20:.3g}, misfit there {at[k]:.1f}, Delta < 5: {e[y - y.min() < 5].min():.3g} - {e[y - y.min() < 5].max():.3g}' + ("" if e.min() <= m20 <= e.max() else " OUTSIDE THE LINE"), flush=True)
                     enc = "  ".join(f'{R[i]:g}": {np.interp(b, m, [p[0] + p[1][i] + p[2][i] for p in prof[k]]):.3g}' for i in show)
                     print(f"B15 {t} < {cut} floor {floor} {k}: misfit " + "  ".join(f"{v / 1e4:.2f}e4: {z:.1f}" for v, z in zip(m, q, strict=True)) + f"; best {b:.0f}, Delta < 5: {ok[0]:.0f} - {ok[-1]:.0f}, total mass inside {enc}", flush=True)
                 print(f"B15 {t} < {cut} floor {floor}: best cored - best compact {low['cored'] - low['compact']:+.1f}", flush=True)
+                if true:
+                    print(f"B16 {t} < {cut} floor {floor}: rise at the true mass (cored family against the lowest of all) {at['cored'] - min(low.values()):.1f}", flush=True)
 
 
 def pick():
