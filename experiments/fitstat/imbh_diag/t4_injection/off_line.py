@@ -14,7 +14,8 @@ from scipy.special import erf
 import asimov
 import t4
 
-TRUTHS = {"offlo": "orblib_026_010/ml02.44/", "offhi": "orblib_020_003/ml02.39/"}
+TRUTHS = {"offlo": "orblib_026_010/ml02.44/", "offhi": "orblib_020_003/ml02.39/",
+          "offmid": "orblib_026_000/ml02.46/", "offbig": "orblib_024_005/ml02.52/"}  # last two: B14, confirmation of B11
 G3 = t4.W / "dr4std/grid_v3/NGC5139_output"
 R_IN = 10.0
 
@@ -70,7 +71,8 @@ def read():
     from mass_scan import CUTS, DS, ETA_SD, FLOORS, misfit, models
 
     truth, line = dark()
-    for t, (mt, st) in truth.items():
+    for t in sys.argv[2:] or ("offlo", "offhi"):
+        mt, st = truth[t]
         h = models(t)
         m, fine = np.array(list(h)), np.linspace(165, 7.5e4, 2000)
         assert len(m) == 6, m

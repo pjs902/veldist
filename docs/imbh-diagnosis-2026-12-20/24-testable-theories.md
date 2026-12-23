@@ -140,6 +140,35 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B11 result (2026-12-23, 15:39 UTC): PASSED; at 20" and 30", not closer in.** Total mass inside r (Msun), F814W < 19.5, two floors:
+
+  | r | offlo: true, best, Delta < 5 range, rise | offhi: true, best, Delta < 5 range, rise |
+  |---|---|---|
+  | 3" (0.08 pc) | 0.26e4, 1.5-1.6e4, 0.1 to 3.8e4, **3.1-3.2** | 2.0e4, 1.6e4, 0.1 to 3.3e4, 0.3 |
+  | 5" (0.13 pc) | 0.77e4, 1.8-1.9e4, 0.4 to 4.0e4, 2.0-2.1 | 2.1e4, 1.8e4, 0.4 to 3.5e4, 0.2 |
+  | 10" (0.27 pc) | 1.9e4, 2.7-2.8e4, 1.4 to 4.7e4, 1.4-1.6 | 2.8e4, 2.7e4, 1.4 to 4.3e4, 0.0 |
+  | 15" (0.40 pc) | 2.7e4, 3.4-3.5e4, 2.2 to 5.2e4, 1.1-1.3 | 3.6e4, 3.4e4, 2.2 to 4.8e4, 0.1 |
+  | **20" (0.53 pc)** | 3.7e4, 4.0-4.1e4, 2.9 to 5.7e4, **0.2-0.4** | 4.3e4, 4.0e4, 2.9 to 5.3e4, **0.3** |
+  | 30" (0.80 pc) | 5.6e4, 5.4-5.5e4, 4.5 to 6.9e4, 0.1-0.2 | 5.5e4, 5.4e4, 4.5 to 6.6e4, 0.0 |
+
+  - The binned stars measure the mass inside ~20", to about -30 / +40% (2 sigma). The prediction (10-20") holds at its outer edge.
+  - Inside 3" they give **only an upper limit**, 3.3-3.8e4; the lower ends are the end of the line of models, so no lower limit exists.
+  - Both truths have nearly the same mass at 20-30" and return the same best value. This is therefore not yet a test that the method follows the mass: B14.
+- **B13 result (2026-12-23, 15:38 UTC): PASSED for 1" and 2", UNDECIDED for 7.5".** Dark clusters that bind all seven fast stars, lifetime = 300 half-mass relaxation times:
+
+  | Plummer radius | total mass | central density (Msun/pc3) | 1.0 Msun objects | 1.4 Msun | 10 Msun | 20 Msun |
+  |---|---|---|---|---|---|---|
+  | 1" (0.027 pc) | 3.3-4.2e4 | 4-5e8 | 88-97 Myr | 66-72 | 12-13 | 7-8 |
+  | 2" (0.053 pc) | 6.2-7.0e4 | 1e8 | 318-334 Myr | 236-248 | 43-45 | 24-25 |
+  | 7.5" (0.20 pc) | 2.3-2.4e5 | 7e6 | **3.9-4.0 Gyr** | 2.9 Gyr | 0.50-0.51 Gyr | 0.28 Gyr |
+
+  - The 7.5" cluster is undecided only for white dwarfs and neutron stars. It needs 1.2e5 Msun inside 10", far above the top of the range the binned mocks allow (4.7e4), so it is not a way out.
+  - The Grid v3 models hold 300 to 2200 Msun of remnants inside 3" (0.08 pc), at most ~100 inside 1". A cluster that replaces the black hole needs 2.8-4.0e4 inside 3" (1" and 2" clusters): **13 to 130 times more**. This compares with one assumed remnant template, not with independent theory.
+  - Formula for an isolated cluster; literature check under way.
+- **B14, new test and its limits (2026-12-23, written before any truth is built): confirmation of B11 with other masses.** Two further Grid v3 truths, by rule: kinematic chi2 within 60 of the best of their M_BH class, and M_BH farthest from the line at equal mass inside 20" (among the three lowest and three highest listed per class by `enclosed.py pick`):
+  offmid = orblib_026_000/ml02.46 (M_BH 1.04e4, 4.57e4 inside 20"; the line has this at 2.25e4) and offbig = orblib_024_005/ml02.52 (3.5e4, 5.79e4; line 3.87e4). 12 noise-free fits as B9.
+  *Theory:* the mass inside 20" is returned right and follows the truth. *Passes* if the rise at the true total mass inside 20" is <= 1 for both truths and floors (F814W < 19.5), and the best values keep the order offmid < offbig. *Killed* if a rise is >= 4 or the order is reversed. Else undecided.
+  *Prediction:* right within 10%; the best M_BH of offmid is too high by ~1e4.
 - **B9 result (2026-12-23, 15:35 UTC): UNDECIDED, at the edge of a kill.** All 12 fits converged; histogram check passed. F814W < 19.5, floor 1e-4 / 3e-3:
 
   | truth | true M_BH | best M_BH | rise at the true mass (pass <= 1, kill >= 4) | Delta < 5 range | dark mass inside 10": true, best, range |

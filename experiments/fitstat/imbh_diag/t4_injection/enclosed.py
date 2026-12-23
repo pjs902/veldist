@@ -4,7 +4,7 @@
 mass     B11: at which radius do the binned stars return the true enclosed mass, for the two truths of B9 that lie off the line of models?
          Mass inside r = stars x M/L + remnants + black hole, Gaussians taken as spherical.
 survive  B13: relaxation and evaporation times of the dark clusters that bind the seven fast stars (masses of A11), and what the remnant models hold there.
-Usage: run_relinked.sh enclosed mass | survive
+Usage: run_relinked.sh enclosed mass [TRUTH ...] | survive | pick
 """
 import sys
 
@@ -38,7 +38,8 @@ def mass():
     old, new = O.dark()[0], {k: v[0] + v[1][list(R).index(O.R_IN)] for k, v in truth.items()}
     assert all(abs(sum(old[k]) - new[k]) < 1 for k in new), (old, new)
     fine = np.linspace(bh[0], bh[-1], 4000)
-    for k, (mt, st, lum) in truth.items():
+    for k in sys.argv[2:] or ("offlo", "offhi"):
+        mt, st, lum = truth[k]
         h = models(k)
         kl = misfit(k, h)
         for what, tr, ln in (("dark", mt + st, [x[0] + x[1] for x in line]), ("total", mt + st + lum, [x[0] + x[1] + x[2] for x in line])):
@@ -53,6 +54,26 @@ def mass():
                         rise = y[np.abs(e - tr[i]).argmin()] - y.min()
                         print(f'B11 {k} {what} < {cut} floor {floor} R {r:g}": true {tr[i]:.3g} best {e[y.argmin()]:.3g} range {e[ok].min():.3g} - {e[ok].max():.3g} rise {rise:.1f}'
                               + ("" if mono else " NOT MONOTONIC") + ("" if inside else " OUTSIDE THE LINE"), flush=True)
+
+
+def pick():
+    """Candidates for the confirmation of B11: mass inside 20 arcsec of all Grid v3 models with kinchi2 within 60 of the best of their class."""
+    import off_line as O
+    from astropy.table import Table
+
+    t = Table.read(O.G3 / "all_models.ecsv")
+    bh, chi = np.array(t["m-bh"], float), np.array(t["kinchi2"], float)
+    i20, line = list(R).index(20), [profile(p) for lib in ("a5_lib", "a5_lib8") for p in (O.t4.HERE / lib / "part0/NGC5139_output/models").glob("*/infil")]
+    print("B14 line inside 20 arcsec: " + "  ".join(f"{b:.0f}: {b + s[i20] + m[i20]:.3g}" for b, s, m in sorted(line, key=lambda x: x[0])), flush=True)
+    for lo, hi in ((0, 1e3), (1e3, 1e4), (1e4, 2e4), (2e4, 3e4), (3e4, 6e4)):
+        k = np.flatnonzero((bh >= lo) & (bh < hi) & np.isfinite(chi))
+        out = []
+        for j in k[chi[k] < chi[k].min() + 60] if len(k) else []:
+            d = str(t["directory"][j]).strip()
+            b, s, m = profile(O.G3 / "models" / d.split("/")[0] / "infil")
+            out.append((b + s[i20] + m[i20], d, b, s[i20], chi[j]))
+        for x in sorted(out)[:3] + sorted(out)[-3:]:
+            print(f"B14 class {lo:g}-{hi:g} ({len(out)}): inside 20 arcsec {x[0]:.3g}, {x[1]}, M_BH {x[2]:.0f}, remnants {x[3]:.3g}, kinchi2 {x[4]:.1f}", flush=True)
 
 
 def t_relax(m, a, obj):
@@ -83,4 +104,4 @@ def survive():
 
 
 if __name__ == "__main__":
-    {"mass": mass, "survive": survive}[sys.argv[1]]()
+    {"mass": mass, "pick": pick, "survive": survive}[sys.argv[1]]()
