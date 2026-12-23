@@ -5,7 +5,12 @@ The noise-free truth histograms are widened star by star, v -> v (m/m_ref)^-eta(
 the solved asiownB fits (weights fixed). Printed: change of HST Delta(IMBH - null) at R < 30" against the unwidened data.
 scale "raw": as is; "ml": divided by the mean factor of the sample at R < 300", which a free M/L would absorb.
 Usage: run_relinked.sh equip
+
+Test B4 (run_relinked.sh equip eta): eta is part of the model instead. Stars are split into magnitude groups, each compared with the model
+histogram widened by its own factors, and the shift of eta at R < 30" is fitted together with the model (Gaussian prior ETA_SD).
 """
+import sys
+
 import numpy as np
 import measure_equipartition as ME
 from astropy.table import Table
@@ -16,6 +21,7 @@ from resolve_linked import K, OUT, asimov_terms
 
 ETAS = {"linear fit (0.091, -0.059)": (0.091, -0.059), "flat 0.035 (measured inside 20 arcsec)": (0.035, 0.0)}
 CUTS = (18.5, 19.5, 20.0, np.inf)
+ETA_SD = 0.05  # error of eta measured at R < 20" (doc 20)
 
 
 def stretch(e, f):
@@ -32,6 +38,40 @@ def widen(h, e, f):
         s = stretch(e, g.mean())
         out += len(g) * s @ x @ s.T
     return (out / out.sum()).ravel()
+
+
+def fit_eta(resid, slope, sd):
+    """min over s of |resid + s slope|^2 + (s / sd)^2: (minimum, s)."""
+    a, b = slope @ slope + 1 / sd**2, resid @ slope
+    return resid @ resid - b * b / a, -b / a
+
+
+def eta_model(t, z, st, members, mag, r, lnm, h, truth, core, e):
+    """B4: HST Delta at R < 30" with eta fitted, adding one magnitude group after the other."""
+    edges = (-np.inf, *CUTS)
+    for name, (e0, e1) in ETAS.items():
+        parts = {m: ([], []) for m in h}
+        for lo, hi in zip(edges[:-1], edges[1:], strict=True):
+            # NaN magnitudes enter with the last group; apertures outside the core only need any star
+            sel = [i[(mag[i] >= lo) & (mag[i] < hi) | (np.isnan(mag[i]) & (hi == np.inf))] for i in members]
+            kept = [s if len(s) else i[:1] for s, i in zip(sel, members, strict=True)]
+            Lt, _, x = asimov_terms(z, st, kept, truth)
+            eta = ME.eta_of_r(r, e0, e1)
+            for a in core:
+                if not len(sel[a]):
+                    continue
+                f = [np.exp(-(eta[kept[a]] + d) * lnm[kept[a]]) for d in (0.0, -0.02, 0.02)]
+                data = widen(np.maximum(x[a], 0), e, f[0])
+                for m, (res, slope) in parts.items():
+                    y = np.maximum(h[m][a], 0)
+                    w = [y.sum() * widen(y, e, g) for g in f]
+                    res.append(Lt[a] @ (w[0] - data))
+                    slope.append(Lt[a] @ (w[2] - w[1]) / 0.04)
+            for label, sd in (("eta fixed", 1e-6), ("prior 0.05", ETA_SD), ("eta free", 1e3)):
+                q = {m: fit_eta(np.concatenate(v[0]), np.concatenate(v[1]), sd) for m, v in parts.items()}
+                gap = (q["imbh"][0] - q["null"][0]) * (1 if t == "null" else -1)
+                wrong = "imbh" if t == "null" else "null"
+                print(f"B4 truth {t} F814W < {hi} {name} {label}: right model better by {gap:.1f}, eta shift of the wrong model {q[wrong][1]:+.3f}", flush=True)
 
 
 def main():
@@ -54,6 +94,9 @@ def main():
         e = np.linspace(-float(z["vxrange"]), float(z["vxrange"]), K + 1)
         core = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < 30)
         truth = np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"]
+        if "eta" in sys.argv[1:]:
+            eta_model(t, z, st, members, mag, r, lnm, h, truth, core, e)
+            continue
         for cut in CUTS:
             kept = [i[mag[i] < cut] if np.isfinite(cut) else i for i in members]
             Lt, _, x = asimov_terms(z, st, kept, truth)
@@ -76,4 +119,5 @@ def main():
 if __name__ == "__main__":
     e = np.linspace(-1, 1, K + 1)
     assert np.allclose(stretch(e, 1.0), np.eye(K)) and np.allclose(stretch(e, 0.9).sum(0), 1)
+    assert np.isclose(fit_eta(np.array([1.0, 2.0]), np.array([0.0, 1.0]), 1e6)[0], 1)
     main()

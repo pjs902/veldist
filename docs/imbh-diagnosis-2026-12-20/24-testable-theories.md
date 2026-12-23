@@ -135,6 +135,10 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B4, new test and its limits (2026-12-23, written before the run).** *Theory:* fainter stars add usable signal at R < 30" if their extra speed is part of the model. Stars are split by magnitude, each group is compared with the model histogram widened by its own
+  factors, and the shift of eta at R < 30" is fitted with a prior of 0.05 (`run_relinked.sh equip eta`). Noise-free, fixed weights, M/L fixed, expected information. *Passes* if at F814W < 19.5 the right model wins by >= 36 for both truths and both eta profiles;
+  *killed* if any stays below the bright-star result (27.9 IMBH truth, 38.8 null truth), i.e. eta eats the gain.
+- **B1 (2026-12-23, 05:25 UTC): UNDECIDED, close to passing.** F814W < 18.5, refitted, HST R < 30": right model better by **27.9** (IMBH truth) and **38.8** (null truth), sum 66.7 (72 passes, < 32 kills): 2.6 and 3.1 sigma expected. All data, kinematic: 36.1 and 59.5. All four converged.
 - **B3 result (2026-12-23, 05:01 UTC): PASSED for F814W < 18.5, UNDECIDED for 19.5 and 20, KILLED for all stars.** Shift of HST Delta at R < 30" (mean factor divided out; IMBH truth / null truth), always towards a black hole except for the flat profile with all stars:
 
   | stars | eta linear fit | eta flat 0.035 | without dividing out the mean (linear fit) |

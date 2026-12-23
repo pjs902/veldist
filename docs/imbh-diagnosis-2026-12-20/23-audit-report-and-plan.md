@@ -92,6 +92,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A9 | do stray stars destroy the central signal? | no, if they are modelled |
 | A8 | noisy mocks with independent libraries | **passed: right model 4/4 inside 30" (mean 41 and 74)**; all data fail to separate the models in one of two IMBH mocks (-0.6) |
 | A11 | can a 0.2 pc dark cluster bind the fast stars? | no: ~1.2e5 Msun needed; rests on stars A and C |
+| B1 | can F814W < 18.5 stars alone separate 3.9e4 from 0? | undecided, 2.6 and 3.1 sigma expected (sum 66.7, limit 72) |
 | B3 | do the hotter faint stars bias the black hole test inside 30"? | F814W < 18.5: no (shift <= 3); 19.5-20: up to 18-33; all stars: **up to 68, towards a black hole** |
 | C1 | is the bright-star preference for a black hole a preference for low M/L? | **passed**: null model 4829 at M/L 2.26, best old model 4904 (black hole 2.5e4) |
 | C2 | new stellar density (+26% inside 100") | undecided: 40-80 worse in chi2, limit 90; does not stand in for central dark mass (shift 3) |
