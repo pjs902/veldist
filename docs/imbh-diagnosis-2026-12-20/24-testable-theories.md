@@ -135,6 +135,20 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B6 result (2026-12-23, 07:12 UTC): KILLED.** Finer pixels and the full velocity range add 2-13% to the signal of the 7 central apertures (limit: 1.2 kills, 1.5 passes). Expected gap for the right model, exact likelihood, stray stars included, no extra speed of faint stars:
+
+  | truth | stars | 7 apertures, 5" pixels, +-83 km/s | fine bins, +-83 | fine bins, +-148 | factor | R < 30" with the fine core |
+  |---|---|---|---|---|---|---|
+  | IMBH | < 18.5 | 12.9 | 13.7 | 13.9 | 1.08 | 16.8 |
+  | IMBH | < 19.5 | 27.0 | 29.5 | 30.0 | 1.11 | 36.0 |
+  | IMBH | all | 50.3 | 55.6 | 56.9 | 1.13 | 68.5 |
+  | null | < 18.5 | 8.1 | 8.2 | 8.3 | 1.02 | 12.4 |
+  | null | < 19.5 | 16.9 | 17.5 | 17.7 | 1.05 | 26.3 |
+  | null | all | 31.3 | 32.5 | 33.0 | 1.05 | 49.4 |
+
+  Check passed (shared apertures identical to 4 decimals); misfit of the right model by orbit noise <= 0.8 (null truth). The first readout crashed (the audit code did not know the fine set); the libraries were not affected.
+  The tail (+-83 to +-148 km/s) adds only 0.1-1.3: these fits put very few stars there, because the weights are set by the slow stars. So the fast stars are not an extension of the binned test. They constrain the potential through the escape speed (A11), and how many are expected depends on how the innermost orbits are filled.
+  **Conclusion: 5" apertures are good enough, and binned HST stars stay at 2-3 sigma for 3.9e4 against 0.** The search for more signal in the binned stars stops here.
 - **B6, new test and its limits (2026-12-23, written before any library is built).** *Theory:* the 5" pixels and the +-83 km/s velocity range hide much of the black hole signal. The A8 pair is integrated again with the fine central set of doc 11 (0.5" pixels, 23 bins inside ~16", +-148 km/s), on the start grid of the fits
   and on that of Grid v3 (`a5_library.py` A5B=5, 6: 4 libraries). The already fitted weights are put on it (`core_scan.py`), so truth and fit are the same as before and only the resolution changes. Exact likelihood, field stars and bad measurements included, same stars in both versions.
   *Passes* if the fine set raises the expected gap of the 7 central apertures by a factor >= 1.5 for both truths **and** F814W < 19.5 then reaches >= 36 at R < 30". *Killed* if the factor is < 1.2 for both. Else undecided.
