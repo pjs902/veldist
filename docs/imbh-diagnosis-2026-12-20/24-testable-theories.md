@@ -140,6 +140,16 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B14 result (2026-12-23, 20:31 UTC): PASSED. The binned stars follow the total mass inside 20".** Two new truths, 12 fits, all converged, build checks exact. HST R < 30", F814W < 19.5, two floors:
+
+  | truth | true mass inside 20" | best | Delta < 5 range | rise at the truth (pass <= 1) | true M_BH | best M_BH | rise at the true M_BH |
+  |---|---|---|---|---|---|---|---|
+  | offmid | 4.57e4 | 5.0e4 (+9 to +11%) | 3.6 to 6.6-6.7e4 | **0.4-0.5** | 1.04e4 | 2.8-2.9e4 | **4.8** |
+  | offbig | 5.79e4 | 5.9e4 (+1%) | 4.4-4.5 to 7.4-7.5e4 | **0.0** | 3.5e4 | 4.0e4 | 0.3 |
+
+  - The order is kept, so the method follows the mass; at F814W < 18.5 the rises are 0.6-0.7 and 0.1. The prediction (within 10%) holds.
+  - The black hole mass of offmid comes out 1.8e4 too high (predicted ~1e4), and its true value is rejected by 4.8. This is above the kill limit of 4 used in B9 for other truths. **From the binned stars, quote the mass inside 20" and not M_BH.**
+  - Limits of the test: all truths of B11 and B14 use the CMC remnant shape at other masses and sizes. A cored shape moves the 20" mass by another ~17% (B15).
 - **Origin of the "cmc5e3" template (user, 2026-12-23; paper read through a fetch agent): the CMC run HAS a black hole of ~5e4 Msun.** The user names the omega Cen paper of González Prieto, Rodriguez & Cabrera (arXiv:2507.06316) and a 47,000 Msun black hole. The paper has two best-fit runs: seed 500 Msun, final ~4.7e4; seed 5000 Msun, final ~5.1e4. The file name (5e3) points to the second, so the final mass may be 5.1e4 instead of 4.7e4; to be confirmed. The file itself holds only the remnants (total 4.68e4, by chance a similar number).
   - The paper fits a black-hole cusp of slope ~2 inside 1 pc around the central black hole, and has no run without one. Doc 03 ("IMBH-free") was wrong.
   - *Consequence:* our "null model" takes the remnant cusp that formed around a ~5e4 black hole, removes that black hole, and multiplies the remnants by 6.5 (3.0e5 Msun, in the paper's run 4.7e4). It is a mathematical worst case for hiding a black hole, **not a physical model without one**.
