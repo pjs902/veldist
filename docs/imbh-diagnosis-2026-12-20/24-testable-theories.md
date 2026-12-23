@@ -135,6 +135,17 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B3 result (2026-12-23, 05:01 UTC): PASSED for F814W < 18.5, UNDECIDED for 19.5 and 20, KILLED for all stars.** Shift of HST Delta at R < 30" (mean factor divided out; IMBH truth / null truth), always towards a black hole except for the flat profile with all stars:
+
+  | stars | eta linear fit | eta flat 0.035 | without dividing out the mean (linear fit) |
+  |---|---|---|---|
+  | F814W < 18.5 | -2.8 / -2.6 | -0.2 / -0.3 | -5.2 / -4.8 |
+  | < 19.5 | -18.4 / -17.3 | -1.2 / -1.4 | -36.7 / -34.1 |
+  | < 20 | -33.0 / -31.0 | -2.1 / -2.5 | -66.6 / -62.1 |
+  | all | -68.1 / -66.7 | +7.9 / +4.1 | -204 / -192 |
+
+  With all stars the hotter faint stars can fake about two thirds of a 3.9e4 black hole signal. A deeper cut is usable only if eta(R) is part of the model: at 19.5 the answer depends on eta inside 30", known to +-0.03-0.05.
+  This is the direct justification of the 18.5 cut for the black hole test. A8 and A13 used all magnitudes with mocks that have no equipartition, so their power (108 + 121) is not available on real data as it stands.
 - **B3, new test and its limits (2026-12-23, written before the run).** *Theory:* the hotter faint stars (sigma ~ m^-eta, doc 20) do not decide the black hole at R < 30", so a deeper cut is safe there. Noise-free truths widened star by star with eta(R),
   solved models with fixed weights (`equip_scan.py`); two eta profiles: the linear fit (0.14 at 16") and the flat 0.035 measured inside ~20". Judged after dividing out the mean factor of the sample (a free M/L absorbs it).
   *Passes for a cut* if the HST Delta at R < 30" shifts by < 10 for both truths and both profiles; *killed* if > 36 for any. Fixed weights: a refit can only absorb more.
