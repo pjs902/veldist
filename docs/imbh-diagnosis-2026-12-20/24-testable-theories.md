@@ -140,6 +140,26 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B10, new test and its limits (2026-12-23, written before the run; replaces B5).** *Theory:* refitting the orbit weights to noisy data does not move Delta systematically. The 8 fits planned for B5 (`run_a8.sh eta imbh|null`: four old noisy mocks, faint stars sped up, F814W < 18.5 everywhere and 18.5-19.5 at R < 30", independent libraries, 0 and 3.86e4).
+  The exact Delta after the refit is compared with the exact Delta at fixed weights **for the same stars** (`mock_scan.py refit`), so most star noise and the unlucky draw cancel.
+  *Judged at F814W < 19.5, R < 30", both floors.* *Passes* if the mean shift of the four is within 6 and the refit keeps at least half of the separation of the truths (fixed: +-22). *Killed* if the mean shift is >= 12, or the mean Delta of either truth has the wrong sign. Else undecided: then the other four masses are fitted too.
+  Expected 0 +- 3 to 5 (scaled from A8, where the four shifts were +6, +20, -2, -19 with all stars). Only converged fits count.
+  - After a pass, the B8b ranges are used as they are. After a kill, the ranges must be calibrated with refitted mocks.
+- **B8b result (2026-12-23, 10:35 UTC): UNDECIDED, for a small and measured reason; the offset itself is explained.** 1000 new samples per truth, R < 30", weights fixed, both floors:
+
+  | | F814W < 18.5 | < 19.5 | limit |
+  |---|---|---|---|
+  | midpoint minus noise-free value | +0.6, +0.7 | +1.4, +1.6 | pass <= 2 |
+  | Delta < 4 covers 3.86e4 | 93% | **91%** | pass >= 92, kill <= 88 |
+  | Delta < 4 covers no black hole | 98-99% | 99% | pass >= 92 |
+  | Delta that covers 95.4% (IMBH truth) | 4.7-5.1 | 5.0-5.1 | 4 in theory |
+  | best mass for a true 3.86e4 (median, 68%) | 3.5 (2.3-4.7)e4 | 3.3-3.4 (2.5-4.2)e4 | |
+  | IMBH truth: no black hole rejected at Delta > 4 / > 9 | 92-95% / 68-78% | 99% / 91-95% | |
+  | null truth: 2.7e4 rejected at Delta > 4 / > 9 | 81-84% / 38-44% | 97-98% / 81-87% | |
+
+  - **The +14.5 offset of the four old mocks is bad luck, not a fault:** `t4.draw` with the old seed gives the old stars exactly, 200 further samples drawn that way agree with the new ones (largest difference 2.7 errors), and the mean midpoint is +0.4 to +2.8. The old four lie 2.5 sigma from that; null_s1 is beyond 99% of all samples. A1b, A8 and A13 share these stars.
+  - Coverage is a little low and the best mass 12% low because the libraries are independent of the truth (orbit noise). As fixed before the run, the intervals are widened: **use Delta < 5 for 2 sigma** at 3.86e4 (Delta < 11.6 for 3 sigma, poorly measured with 1000 samples).
+  - Checks passed (old samples repeat within 0.1). Weights are fixed: what refitting does is B10.
 - **B8b (2026-12-23, written before the run).** Same theory and limits as B8 (midpoint within 2 and coverage >= 92% for both truths and both floors pass; > 5 or <= 88% kill), with these changes: stray stars drawn at the assumed rate, faint stars sped up only at R < 30", 1000 samples per truth.
   - Checks: the four old samples repeat within 0.1; `t4.draw` with the old seed gives the old stars exactly; 200 samples drawn with the old procedure agree in mean Delta with the new ones within 3 errors (else the old mocks have a fault).
   - Coverage may stay a little below 95% because the libraries are independent of the truth (orbit noise). If it lands between 88 and 92% with 1000 samples, it stays undecided and the intervals are widened to reach 95%.
@@ -161,7 +181,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   Checks passed: D rises away from the true mass on both sides in all 8 cases; 0 against 3.86e4 repeats the B1/B4 correction (19.6-25.4 and 22.0-23.5).
   - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). **Corrected 10:25 UTC:** this holds for the AvdM10 centre only. With the HB26 centre all seven stars need just 1.2-1.3e4 (A11 table; first written here as "without one star", wrong), which lies at the 2 sigma limit and is not testable this way. Without star C the minimum is 0.5-1.2e4.
   - With a 3.86e4 black hole the binned stars give a mass good to about a factor 2 (2 sigma), and cannot tell 2.7e4 from 3.9e4.
-  - Star noise only, one line of models. A tilt from model error like the +17 midpoint offset of A8/A13 (measured with all stars) would shift these ranges; its size at < 19.5 is not known. This is the open question now.
+  - Star noise only, one line of models. The +17 midpoint offset of A8/A13 is mostly bad luck of four star samples (B8b).
 - **B7, new test and its limits (2026-12-23, written before any library is built).** *Theory:* without a black hole, the binned stars would exclude the point mass that all seven fast stars need (2.6-2.8e4, A11). So the two kinds of evidence can contradict each other, and agreement would mean something.
   Four more models, 1.5, 2.7, 5.5 and 7.5e4 Msun, on the straight line through the null and the IMBH model (remnants, shape and M/L move with the mass, so the remnants partly make up for the black hole), each fitted noise-free to both truths (`a5_library.py` A5B=7, mode asiownH, `mass_scan.py`).
   D(M) = expected rise of -2 ln L (exact likelihood, HST R < 30", eta fitted, floor 1e-4 and 3e-3); D = 4 and 9 are the expected 2 and 3 sigma limits.
