@@ -135,6 +135,18 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B1, how it is done (2026-12-23, written before the run).** Noise-free mocks, own masses, full covariance, independent libraries as in A6b/A8, but the expected information uses only the stars at F814W < 18.5 (`asiownG`, `run_a8.sh bright`).
+  Judged at HST R < 30" (the accepted region) with the committed limits: sum of the two gaps (right model better, both truths) >= 72 passes, < 32 kills. All stars give 108 + 121 = 229 there (A6b fits). `brightscan` repeats the count for other cuts with the weights fixed.
+- **C2 density, final (2026-12-23, 03:47 UTC): UNDECIDED.** With M/L 2.10-2.50 every minimum is inside the range. Best kinematic chi2 (total chi2):
+
+  | density | IMBH model | null model |
+  |---|---|---|
+  | current | 4854.0 (5095.1) at M/L 2.33 | 4828.9 (5007.3) at 2.26 |
+  | new | 4934.5 (5272.1) at 2.26 | 4869.3 (5052.6) at 2.20 |
+  | new - current | +80.5 | +40.4 |
+
+  Prediction (<= -90 for both) failed; +90 for both not reached. The new density is never better and is slightly worse at R < 30" (null 58 against 52). **The current density stays the baseline, the new one is carried as a systematic.**
+  Shape and remnants were held at values tuned to the current density, which favours it. IMBH minus null at the best M/L: +25 (current), +65 (new), kinematic: no preference for a black hole with either density.
 - **C2 and C1, first run (2026-12-23, 03:07 UTC).** Best kinematic chi2 over M/L 2.30-2.50, real bright-star data:
 
   | density | IMBH model | null model |

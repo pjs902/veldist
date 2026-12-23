@@ -20,6 +20,7 @@ MODE controlownC: the same with twice the orbits (A5b, A4c).
 MODE wseqpownB: noisy mocks with the independent libraries (A8).
 MODE strayownB, ignorownB: as wseqpownB with field stars and bad measurements added to the mocks at R < 30", modelled / ignored (A13).
 MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
+MODE asiownG: asiownB with only the stars at F814W < 18.5 (B1).
 MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central mass widened to 2" or 7.5" (A10).
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
@@ -29,7 +30,7 @@ converged weights maximise the Poisson likelihood itself. "poisson" in the json 
 of the rows: kinchi2 - const + P is the kinematic -2 ln L of this pass, up to terms equal for both models.
 Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model (needed once by the *own modes)
        resolve_linked.py MODE PACK MODEL    PACK e.g. G_imbh_s0, MODEL in {imbh, null}
-       resolve_linked.py read | straycheck
+       resolve_linked.py read | straycheck | brightscan
 """
 import json
 import os
@@ -146,6 +147,28 @@ def stray_check():
             q = np.array([[((L @ x) ** 2).sum() + 2 * gg @ x for L, gg, x in zip(Lt, g, y - h0, strict=True)] for y in h])
             d = q[0] - q[1]
             print(f"{pack} {tag}: Delta <10 {d[rad < 10].sum():+.1f}  10-30 {d[(rad >= 10) & (rad < 30)].sum():+.1f}  R<30 {d[rad < 30].sum():+.1f}", flush=True)
+
+
+def bright_scan():
+    """B1 forecast: HST chi2 of the wrong and the right model of the asiownB fits (weights fixed) for brighter star samples."""
+    from astropy.table import Table
+
+    for t in asimov.PAIR:
+        h = {}
+        for d in (OUT / f"resolve/asiownB_A_{t}_prod").iterdir():
+            if (d / "hst_h.npy").exists():
+                m = float(Table.read(d / "NGC5139_output/all_models.ecsv")["m-bh"][0])
+                h["imbh" if m > 1e4 else "null"] = np.load(d / "hst_h.npy")
+        assert len(h) == 2, h.keys()
+        with np.load(asimov.OUT / f"packs/A_{t}_prod/hst_veldist_pm_2dhist.npz") as z:
+            z = {k: z[k] for k in ("xbin", "ybin", "vxrange")}
+        rad = np.hypot(z["xbin"], z["ybin"])
+        for sel in ("cut18.0", "cut18.5", "cut19.0", "cut19.5", "cut20.0", "prod"):
+            st, members = t4.hst_stars(sel)
+            Lt, _, x = asimov_terms(z, st, members, np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"])
+            q = {k: np.array([((L @ e) ** 2).sum() for L, e in zip(Lt, v - x, strict=True)]) for k, v in h.items()}
+            gap = (q["imbh"] - q["null"]) * (1 if t == "null" else -1)
+            print(f"truth {t} {sel}: stars {sum(map(len, members))}, R<30 {sum(len(i) for i, r in zip(members, rad) if r < 30)}; right model better by <10 {gap[rad < 10].sum():.1f}  R<30 {gap[rad < 30].sum():.1f}  all {gap.sum():.1f}", flush=True)
 
 
 def asimov_terms(z, st, members, h, floor=1e-3):
@@ -266,9 +289,9 @@ def true_masses(name):
 
 
 def run(mode, pack, model):
-    new_lib = {"B": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5"}.get(mode[-1])
+    new_lib = {"B": "a5_lib", "G": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5"}.get(mode[-1])
     own = "own" in mode
-    base = mode.removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
+    base = mode.removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
@@ -291,7 +314,7 @@ def run(mode, pack, model):
             terms = star_counts({"vxrange": z["vxrange"], "obs": s["hst_obs"]}, *t4.hst_stars())
     elif base == "asi":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "truth" / f"truth_{pack.split('_')[1]}.npz") as t:
-            terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars(), t["h_hst_pm"])
+            terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars("cut18.5" if mode.endswith("G") else "prod"), t["h_hst_pm"])
     elif base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             z, hs = {k: z[k] for k in z.files}, t4.hst_stars()
@@ -352,7 +375,7 @@ def run(mode, pack, model):
         dyn.weight_solvers.NNLS.get_observed_mass_constraints = own_masses
     if own or mode == "wseqp":
         (OUT / "gram").mkdir(parents=True, exist_ok=True)
-        WorkingSet.keep = OUT / "gram" / (f"own_{base}_{pack}_{model}" if own else f"{pack}_{model}")
+        WorkingSet.keep = OUT / "gram" / (f"own_{base}{'G' if mode.endswith('G') else ''}_{pack}_{model}" if own else f"{pack}_{model}")
         WorkingSet.save_gram = not own
         dyn.weight_solvers.AdmmNonNegSolver = WorkingSet
     write = R.write_config
@@ -400,7 +423,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "wseqpown", "wseqpownB", "strayownB", "ignorownB", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "asiownG", "wseqpown", "wseqpownB", "strayownB", "ignorownB", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith(("controlown", "asiown")) else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
@@ -429,6 +452,8 @@ if __name__ == "__main__":
         read()
     elif sys.argv[1] == "straycheck":
         stray_check()
+    elif sys.argv[1] == "brightscan":
+        bright_scan()
     elif sys.argv[1] == "masses":
         true_masses(sys.argv[2])
     else:

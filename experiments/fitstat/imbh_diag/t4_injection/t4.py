@@ -102,11 +102,11 @@ def _draw_cells(rng, p: np.ndarray, n: int, edges: list[np.ndarray]) -> np.ndarr
     return np.stack([e[i] + rng.uniform(size=n) * (e[i + 1] - e[i]) for e, i in zip(edges, c, strict=True)], axis=1)
 
 
-def hst_stars() -> tuple[dict, list[np.ndarray]]:
-    """Production HST stars and, per aperture, the indices of its stars (stars_to_bins with the index as pm1)."""
+def hst_stars(sel: str = "prod") -> tuple[dict, list[np.ndarray]]:
+    """HST stars of a build_t3_pack selection and, per aperture, the indices of its stars (stars_to_bins with the index as pm1)."""
     import build_t3_pack as B
 
-    st = B.load_hst_stars(B.selection_mask("prod"))
+    st = B.load_hst_stars(B.selection_mask(sel))
     n = len(st["x"])
     bins, _ = B.stars_to_bins(st["x"], st["y"], np.arange(n, dtype=np.float64), np.zeros(n), st["cov"])
     return st, [b["pm1"].astype(np.int64) for b in bins]
