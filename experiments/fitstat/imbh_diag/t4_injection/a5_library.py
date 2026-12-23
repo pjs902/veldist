@@ -7,6 +7,7 @@ the real data, so kinchi2 against Grid v3 measures library noise directly.
 A5B=3 (test A10): the IMBH model with its point mass widened to a Plummer sphere of 2" and 7.5" (same total mass), grid and seed of a5_lib, tree a5_lib4.
 A5B=4 (test A12): rival dark clusters that bind the fast stars (faststar_size.py swap), with fewer remnants, tree a5_lib5.
 A5B=5, 6 (test B6): both models with the fine central set of doc 11 added (hst_core), grid and seed of a5_lib / of Grid v3, trees a5_lib6, a5_lib7.
+A5B=7 (test B7): black holes of 1.5, 2.7, 5.5 and 7.5e4 Msun on the straight line through the null and the IMBH model (remnants, shape, M/L), grid and seed of a5_lib, tree a5_lib8.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
@@ -22,8 +23,8 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
@@ -35,6 +36,8 @@ if BIG in (5, 6):
     MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")
 if BIG == 6:
     GRID = {}  # as Grid v3
+M_LINE = (1.5e4, 2.7e4, 5.5e4, 7.5e4) if BIG == 7 else ()
+MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/") if M_LINE else MODELS
 
 
 def setup(cores=44):
@@ -67,6 +70,9 @@ def setup(cores=44):
         rec["params"]["a-bh"] = a
     for rec, (m, s) in zip(recs, RIVAL):
         rec["params"].update({"m-bh": m, "mscale-sbh": s})
+    if M_LINE:
+        a, b = (rec["params"] for rec in recs)  # imbh, null
+        recs = [{"grid_v3_directory": f"line {m:.0f}", "grid_v3_kinchi2": float("nan"), "params": {k: v + (m - b["m-bh"]) / (a["m-bh"] - b["m-bh"]) * (a[k] - v) for k, v in b.items()}} for m in M_LINE]
     (PART / "rows.json").write_text(json.dumps(recs, indent=1))
     print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
 
@@ -75,6 +81,14 @@ def check_same_potential(out, part, directory):
     """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines (and the size of the central mass, A5B=3)."""
     t = Table.read(out / "all_models.ecsv")
     i = [str(d).strip() for d in t["directory"]].index(directory.strip())
+    if M_LINE:  # same stars; mass, M/L and remnants as asked
+        x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
+                for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
+        p, p0 = (r["params"] for r in (json.loads((PART / "rows.json").read_text())[i], json.loads((HERE / "a5_lib/part0/rows.json").read_text())[0]))
+        assert x[1:15] == y[1:15] and np.isclose(float(x[29][0]), p["m-bh"]) and np.isclose(float(x[28][0]), p["ml"]), x[28:30]
+        s, s0 = (sum(float(v[0]) * float(v[1]) ** 2 for v in g[15:26]) for g in (x, y))  # mass of the remnants
+        assert abs(s / s0 / (p["mscale-sbh"] / p0["mscale-sbh"]) - 1) < 1e-3, (s, s0)
+        return
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
             for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[i])))
     diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]

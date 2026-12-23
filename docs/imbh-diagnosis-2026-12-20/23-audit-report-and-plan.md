@@ -93,6 +93,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A8 | noisy mocks with independent libraries | **passed: right model 4/4 inside 30" (mean 41 and 74)**; all data fail to separate the models in one of two IMBH mocks (-0.6) |
 | A11 | can a 0.2 pc dark cluster bind the fast stars? | no: ~1.2e5 Msun needed; rests on stars A and C |
 | B6 | do finer central pixels and the fast tail add signal to the binned stars? | **no**: +2 to +13% |
+| | *sigma values below are sqrt(gap) / 2, the chance of a wrong sign; the expected rejection of the wrong model is twice that (star noise only, doc 24)* | |
 | B4, B5 | do fainter stars help if their extra speed is part of the model? | some: F814W < 19.5 gives 2.2-2.5 sigma, all stars 2.9-3.3 (exact likelihood; the first B4 numbers were twice too large) |
 | B1 | can F814W < 18.5 stars alone separate 3.9e4 from 0? | **no**: 1.7-2.1 sigma expected (exact likelihood; first estimate 2.6-3.1) |
 | B3 | do the hotter faint stars bias the black hole test inside 30"? | F814W < 18.5: no (shift <= 3); 19.5-20: up to 18-33; all stars: **up to 68, towards a black hole** |
