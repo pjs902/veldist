@@ -95,6 +95,7 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | B6 | do finer central pixels and the fast tail add signal to the binned stars? | **no**: +2 to +13% |
 | B7 | which black hole mass can the binned stars exclude? | **passed**: without a black hole, 3 sigma upper limit 2.1-2.2e4 (F814W < 19.5), 3.0-3.1e4 (< 18.5); with 3.9e4, 2 sigma range 1.8-5.8e4 (< 19.5). Star noise only |
 | B8, B8b | is the lean of the four noisy mocks away from a black hole a fault? | **no, bad luck** (1000 new samples per truth: midpoint within 1.6 of the expected value). Coverage of the 2 sigma range 91% instead of 95%, so Delta < 5 is used; formally undecided |
+| B9 | is the black hole mass right if the remnants differ from the model? | **undecided, close to a kill**: concentrated remnants without a black hole look like ~1.5e4 (rise 3.9, kill at 4); spread-out remnants are fine (0.4). The binned mass carries -1.5e4 / +0.5e4 from this |
 | B10 | does refitting the orbits to noisy data shift the answer? | **passed: no** (mean shift +1 +- 4, limit 6; the separation of the truths does not shrink) |
 | | *sigma values below are sqrt(gap) / 2, the chance of a wrong sign; the expected rejection of the wrong model is twice that (star noise only, doc 24)* | |
 | B4, B5 | do fainter stars help if their extra speed is part of the model? | some: F814W < 19.5 gives 2.2-2.5 sigma, all stars 2.9-3.3 (exact likelihood; the first B4 numbers were twice too large) |

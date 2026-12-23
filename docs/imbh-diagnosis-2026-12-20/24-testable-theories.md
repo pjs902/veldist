@@ -140,6 +140,26 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B9 result (2026-12-23, 15:35 UTC): UNDECIDED, at the edge of a kill.** All 12 fits converged; histogram check passed. F814W < 19.5, floor 1e-4 / 3e-3:
+
+  | truth | true M_BH | best M_BH | rise at the true mass (pass <= 1, kill >= 4) | Delta < 5 range | dark mass inside 10": true, best, range |
+  |---|---|---|---|---|---|
+  | offlo | 418 | 1.45e4 / 1.56e4 | **3.9 / 3.9** | 0 to 3.5e4 / 3.7e4 | 1.90e4, 2.7-2.8e4, 1.4 to 4.5-4.7e4 |
+  | offhi | 2.0e4 | 1.50e4 / 1.47e4 | 0.4 / 0.4 | 0 to 3.2e4 | 2.74e4, 2.7e4, 1.4 to 4.2e4 |
+
+  F814W < 18.5: best 1.9-2.0e4 / 1.4-1.5e4, rise 3.5 / 0.3.
+  - **Concentrated remnants look like a black hole of ~1.5e4** when the model does not allow for them: nearly 2 sigma, three times the predicted bias (+1.4 to +1.5e4, predicted +0.5e4). For offhi the prediction holds (-0.5e4).
+  - The dark mass inside 10" is not simply what the line returns either: right for offhi, 40-46% too high for offlo (inside its range). Which radius is measured best is B11.
+  - The lower ends of the ranges are the end of the line of models (M_BH 165), not a measured lower limit.
+  - As fixed before the run, the shift goes into the error: a black hole mass from the binned stars alone carries -1.5e4 / +0.5e4 from the unknown remnants. Best misfit 2-4 for both truths, so the fit quality does not reveal the wrong remnants.
+- **User decision (2026-12-23):** Paper 1 may say that the binned stars alone cannot tell a black hole from a dense cluster of remnants. It must then give (1) the mass enclosed in a very small central region, (2) what both cases look like, (3) how realistic such a tight cluster of remnants is. B11 to B13 are for this.
+- **B11, new test and its limits (2026-12-23, written before the run; the B9 numbers above are known).** *Theory:* there is one radius at which the binned stars return the true enclosed mass, whatever the split between black hole and remnants. No new fits: the 12 B9 fits, read as mass inside r (stars + remnants + black hole, and dark only), r = 1 to 50" (`enclosed.py mass`).
+  *Passes* if one r <= 30" has a rise <= 1 at the true mass for both truths, both floors, F814W < 19.5, in total mass. *Killed* if at every r <= 30" one of the truths has >= 4. Else undecided. A radius counts only if the mass inside it grows steadily along the line and contains the truth.
+  *Prediction:* it lies at 10-20", so "very small" cannot come from the binned stars. Two truths choose the radius, so a pass must be confirmed with two further truths before it is used on real data.
+- **B12, both cases side by side (2026-12-23; a description, no limit).** Enclosed mass and escape velocity against radius for (a) a black hole plus ordinary remnants and (b) no black hole and a dark cluster, each at the lowest mass that binds the fast stars (A11), against the B11 mass of the binned stars.
+- **B13, new test and its limits (2026-12-23, written before the run).** *Theory:* a dark cluster small and heavy enough to bind all seven fast stars cannot survive. Clusters of A11 (Plummer 1", 2", 7.5" with their minimum masses), half-mass relaxation time of Spitzer, evaporation after 300 relaxation times (the slow end of the usual range), one object mass, age 12 Gyr (`enclosed.py survive`).
+  *Passes* for a size if the lifetime is < 1.2 Gyr (a tenth of the age) for stellar black holes (10 and 20 Msun) and for neutron stars and heavy white dwarfs (1.0 and 1.4 Msun). *Killed* for a size if it is > 12 Gyr for any of them. Hand estimate: 1" about 20 Myr (10 Msun) and 130 Myr (1 Msun), so a pass is expected there; 7.5" with white dwarfs about 3 Gyr, undecided.
+  - Limits of the argument: the formula is for an isolated cluster. Inside omega Cen objects that leave stay in the core, and stars exchange energy with it; the published work on black hole subsystems must be checked before the paper uses this. Also reported: how much remnant mass the models hold inside the same radii.
 - **B10 result (2026-12-23, 12:34 UTC): PASSED.** All 8 fits converged. Exact Delta of the same stars, HST R < 30", F814W < 19.5 (floor 1e-4 / 3e-3):
 
   | mock | refitted | weights fixed at the truths | shift |
