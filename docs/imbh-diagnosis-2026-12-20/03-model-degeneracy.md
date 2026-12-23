@@ -60,7 +60,7 @@ Reading:
 
 ## (d) Physical consistency
 
-- Our sBH template is an IMBH-free CMC remnant profile, rescaled by about 6×. Every IMBH-free fit puts omega Cen's central dark mass into sBHs: Baumgardt+19 at 4.6%, Zocchi+19 at F2 = 4.5% with mild radial anisotropy, Dickson at 8.3% (limepy cannot host a point mass), and ours at 9.3% (all from the context notes).
+- Our sBH template is a CMC remnant profile, rescaled by about 6×. (Corrected 2026-12-23: the CMC run is NOT IMBH-free; it holds a ~5e4 Msun black hole, arXiv:2507.06316, see doc 24.) Every IMBH-free fit puts omega Cen's central dark mass into sBHs: Baumgardt+19 at 4.6%, Zocchi+19 at F2 = 4.5% with mild radial anisotropy, Dickson at 8.3% (limepy cannot host a point mass), and ours at 9.3% (all from the context notes).
 - Dickson's own phaseflow-limepy MAP has an IMBH of 19.5k *together with* f_sBH = 12% (context note; a point estimate at a bound).
 - Theory expectation (FROM MEMORY, NOT VERIFIED against papers in `context/`, which has no N-body IMBH–sBH paper): a ~4.5e4 IMBH ejects and heats the central sBH sub-cluster through IMBH–BH binary encounters. The inner few arcsec should then be IMBH-dominated, with a flatter, more extended remnant distribution and fewer sBHs in total. Literature to pull: Leigh+14; Lützgendorf+13; Aros+20/21; Arca Sedda+19; Gieles+ BH-depletion work.
 - Grid v3 therefore tests "IMBH on top of a full, unscoured, CMC-shaped sBH cluster". The cleaner physical alternative is "IMBH plus an sBH distribution with a central hole or a larger core" (rscale > 1 with lower inner mass). The iter-29/30 ladders (rscale up to 2.7) went that way and still cost +89 to +150 at 25–28k. But those runs had q, p, u and ml frozen and only one template shape.
