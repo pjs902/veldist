@@ -140,6 +140,20 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B9, new test and its limits (2026-12-23, written before any truth is built; replaces B2).** *Theory:* the line of models of B7 returns the right black hole mass even if the remnants of the truth lie far off that line.
+  Two solved Grid v3 models serve as truths, chosen by rule: kinematic chi2 within 60 of the best model of their class, and central remnant density (mscale / rscale^3) farthest from the line at the same M_BH (`off_line.py`):
+
+  | truth | model | M_BH | central remnant density against the line | remnants inside 10" | total dark inside 10" | the line has this total at M_BH |
+  |---|---|---|---|---|---|---|
+  | offlo | orblib_026_010/ml02.44 | 418 | 2.7 x | 1.85e4 | 1.90e4 | 0.57e4 |
+  | offhi | orblib_020_003/ml02.39 | 2.0e4 | 0.36 x | 0.74e4 | 2.74e4 | 1.52e4 |
+
+  Noise-free, own masses, the six existing independent libraries of the line, 12 fits (`run_a8.sh off`), exact likelihood, HST R < 30", eta fitted. The fit reads D(M) along the line; Delta < 5 is the 2 sigma range of B8b.
+  *Prediction:* the line returns the total dark mass inside ~10", so the best mass is wrong by about +0.5e4 (offlo) and -0.5e4 (offhi), well inside the error (+-0.9e4).
+  *Judged at F814W < 19.5, both floors.* *Passes* if the rise at the true mass is <= 1 for both truths (bias under 1 sigma). *Killed* if it is >= 4 for either (2 sigma). Else undecided: the shift is added to the error bar. Reported without a limit: < 18.5, and the dark mass inside 10".
+  - Check first: the captured histograms must repeat the Grid v3 kinchi2 within 0.05.
+  - After a kill, remnants and M/L must be free in the fit, or only the dark mass inside 10" is reported.
+  - Covers remnants, shape and M/L inside the range of Grid v3 (inner scale 1.0 to 2.25), not a wrong density or a dark cluster (A10).
 - **B10, new test and its limits (2026-12-23, written before the run; replaces B5).** *Theory:* refitting the orbit weights to noisy data does not move Delta systematically. The 8 fits planned for B5 (`run_a8.sh eta imbh|null`: four old noisy mocks, faint stars sped up, F814W < 18.5 everywhere and 18.5-19.5 at R < 30", independent libraries, 0 and 3.86e4).
   The exact Delta after the refit is compared with the exact Delta at fixed weights **for the same stars** (`mock_scan.py refit`), so most star noise and the unlucky draw cancel.
   *Judged at F814W < 19.5, R < 30", both floors.* *Passes* if the mean shift of the four is within 6 and the refit keeps at least half of the separation of the truths (fixed: +-22). *Killed* if the mean shift is >= 12, or the mean Delta of either truth has the wrong sign. Else undecided: then the other four masses are fitted too.

@@ -10,6 +10,15 @@ mass) M=asiownH; T=22; GROUPS_=(A_null_prod A_imbh_prod) ;;  # B7
 stray) M=strayownB; T=22; GROUPS_=(G_imbh_s0 G_null_s0 G_imbh_s1 G_null_s1) ;;  # A13
 esac
 FAIL=0
+if [ "$1" = off ]; then  # B9: run_a8.sh off
+  for g in A_offlo_prod A_offhi_prod; do for ms in "asiownB:imbh asiownB:null" "asiownH:m15 asiownH:m27" "asiownH:m55 asiownH:m75"; do
+    PIDS=()
+    for x in $ms; do bash run_relinked.sh 22 "${x%:*}" $g "${x#*:}" > "logs/a8_off_${g}_${x#*:}.log" 2>&1 & PIDS+=($!); done
+    for q in "${PIDS[@]}"; do wait $q || FAIL=1; done
+  done; done
+  echo "=== A8 off COMPLETE (fail=$FAIL) ==="
+  exit $FAIL
+fi
 PAIRS=("imbh null"); [ "$1" = mass ] && PAIRS=("m15 m27" "m55 m75")
 for g in "${GROUPS_[@]}"; do for ms in "${PAIRS[@]}"; do
   PIDS=()
