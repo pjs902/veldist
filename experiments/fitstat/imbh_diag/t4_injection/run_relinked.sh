@@ -13,6 +13,7 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = read ] && exec "$PY" -W ignore resolve_linked.py read
 [ "$1" = straycheck ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore resolve_linked.py straycheck; }
 [ "$1" = brightscan ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore resolve_linked.py brightscan; }
+[ "$1" = equip ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8 PYTHONPATH="$PYTHONPATH:$W/dr4std/imbh_diag/equipartition:$W/dr4std/imbh_diag/hybrid"; exec "$PY" -u -W ignore equip_scan.py; }
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
 [ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }
 [ "$1" = floor ] && { shift; export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore floor_scan.py "$@"; }

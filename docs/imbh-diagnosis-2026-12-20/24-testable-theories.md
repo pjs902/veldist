@@ -135,6 +135,9 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B3, new test and its limits (2026-12-23, written before the run).** *Theory:* the hotter faint stars (sigma ~ m^-eta, doc 20) do not decide the black hole at R < 30", so a deeper cut is safe there. Noise-free truths widened star by star with eta(R),
+  solved models with fixed weights (`equip_scan.py`); two eta profiles: the linear fit (0.14 at 16") and the flat 0.035 measured inside ~20". Judged after dividing out the mean factor of the sample (a free M/L absorbs it).
+  *Passes for a cut* if the HST Delta at R < 30" shifts by < 10 for both truths and both profiles; *killed* if > 36 for any. Fixed weights: a refit can only absorb more.
 - **B1, how it is done (2026-12-23, written before the run).** Noise-free mocks, own masses, full covariance, independent libraries as in A6b/A8, but the expected information uses only the stars at F814W < 18.5 (`asiownG`, `run_a8.sh bright`).
   Judged at HST R < 30" (the accepted region) with the committed limits: sum of the two gaps (right model better, both truths) >= 72 passes, < 32 kills. All stars give 108 + 121 = 229 there (A6b fits). `brightscan` repeats the count for other cuts with the weights fixed.
 - **C2 density, final (2026-12-23, 03:47 UTC): UNDECIDED.** With M/L 2.10-2.50 every minimum is inside the range. Best kinematic chi2 (total chi2):
