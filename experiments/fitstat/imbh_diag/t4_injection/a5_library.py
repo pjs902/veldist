@@ -86,7 +86,7 @@ def check_same_potential(out, part, directory):
                 for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
         p, p0 = (r["params"] for r in (json.loads((PART / "rows.json").read_text())[i], json.loads((HERE / "a5_lib/part0/rows.json").read_text())[0]))
         assert x[1:15] == y[1:15] and np.isclose(float(x[29][0]), p["m-bh"]) and np.isclose(float(x[28][0]), p["ml"]), x[28:30]
-        s, s0 = (sum(float(v[0]) * float(v[1]) ** 2 for v in g[15:26]) for g in (x, y))  # mass of the remnants
+        s, s0 = (float(g[28][0]) * sum(float(v[0]) * float(v[1]) ** 2 for v in g[15:26]) for g in (x, y))  # mass of the remnants (the file holds it divided by M/L)
         assert abs(s / s0 / (p["mscale-sbh"] / p0["mscale-sbh"]) - 1) < 1e-3, (s, s0)
         return
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
