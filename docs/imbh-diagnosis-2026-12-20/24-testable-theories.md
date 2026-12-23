@@ -135,6 +135,12 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B5, new test and its limits (2026-12-23, written before the run).** *Theory:* with real noise, sped-up faint stars and refitted orbits, the R < 30" test still picks the right model. The four noisy A8 mocks are reused; every star's true velocity is multiplied by (m/m_ref)^-eta
+  before the errors are added. The model assumes the linear eta(R) of doc 20, while the mocks have eta lower by 0.05 at R < 30" (one prior sigma), so the fit must find that shift. Stars: F814W < 18.5 everywhere, 18.5-19.5 added at R < 30" (`eta_groups.py`).
+  Independent libraries, own masses; weights are solved, eta is refitted, weights are solved again (`etaownB`, `eta2ownB`).
+  - *Check first, weights fixed at the truths:* right sign in 4/4 and the right model's fitted shift within 0.1 of -0.05. The fits run only if this holds.
+  - *Passes* if the right model wins at R < 30" (eta fitted, prior included) in 4/4 and by >= 36 on average for each truth. *Killed* if the sign is wrong in 2 or more, or either mean is < 16.
+  - Limits: the expansion point h0 still comes from the all-magnitude veldist fits of the unchanged mocks; mass law identical in mock and model; no stray stars; M/L fixed.
 - **B4 result (2026-12-23, 05:40 UTC): PASSED.** Right model better at HST R < 30" with eta fitted (prior 0.05), range over both eta profiles; sigma = sqrt(gap) / 2:
 
   | stars | IMBH truth | null truth | expected | no prior on eta |

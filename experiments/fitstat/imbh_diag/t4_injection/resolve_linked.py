@@ -20,6 +20,7 @@ MODE controlownC: the same with twice the orbits (A5b, A4c).
 MODE wseqpownB: noisy mocks with the independent libraries (A8).
 MODE strayownB, ignorownB: as wseqpownB with field stars and bad measurements added to the mocks at R < 30", modelled / ignored (A13).
 MODE asiown, asiownB: noise-free full-covariance statistic, same / independent library (A6b).
+MODE etaownB, then eta2ownB: noisy mocks with sped-up faint stars, eta inside the model (B5, eta_groups.py).
 MODE asiownG: asiownB with only the stars at F814W < 18.5 (B1).
 MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central mass widened to 2" or 7.5" (A10).
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
@@ -315,6 +316,12 @@ def run(mode, pack, model):
     elif base == "asi":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "truth" / f"truth_{pack.split('_')[1]}.npz") as t:
             terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars("cut18.5" if mode.endswith("G") else "prod"), t["h_hst_pm"])
+    elif base in ("eta", "eta2"):
+        import eta_groups
+
+        eta = eta_groups.Terms(pack)
+        shift = json.loads((OUT / f"etaownB_{pack}_{model}.json").read_text())["decomp"]["d"] if base == "eta2" else 0.0
+        terms = eta.solver_terms(shift)
     elif base != "control":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             z, hs = {k: z[k] for k in z.files}, t4.hst_stars()
@@ -407,12 +414,16 @@ def run(mode, pack, model):
     cfg = R.solve(row, tag, dyn)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
-    if base in ("asi", "wseqp", "stray", "ignor") and own:
+    if base in ("asi", "wseqp", "stray", "ignor", "eta", "eta2") and own:
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])
         dec = {"hst_q": {k: float(q[(r >= a) & (r < b)].sum()) for k, a, b in (("<10", 0, 10), ("10-30", 10, 30), ("30-100", 30, 100), ("100-300", 100, 300), (">300", 300, 1e9))}}
         print("HST Q by radius", dec["hst_q"], "sum", q.sum(), flush=True)
+    if base in ("eta", "eta2"):
+        d, q30 = eta.fit_d(np.load(cfg.parent / "hst_h.npy"))
+        dec.update(d=d, q30=q30, d_used=shift)
+        print(f"eta shift used {shift:+.4f}, refitted {d:+.4f}, Q(R<30) + prior {q30:.2f}", flush=True)
     OUT.mkdir(exist_ok=True)
     ok = s["meta"]["admm_converged"]
     (f if ok else f.with_suffix(".unconverged")).write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
@@ -423,7 +434,7 @@ def run(mode, pack, model):
 
 
 def read():
-    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "asiownG", "wseqpown", "wseqpownB", "strayownB", "ignorownB", "pois1own", "pois2own", "pois3own"):
+    for mode in ("control", "linked", "wseqp", "controlown", "controlownB", "controlownC", "controlownD", "asiown", "asiownB", "asiownG", "wseqpown", "wseqpownB", "strayownB", "ignorownB", "etaownB", "eta2ownB", "pois1own", "pois2own", "pois3own"):
         for p in ("A_imbh_prod", "A_null_prod") if mode.startswith(("controlown", "asiown")) else ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1"):
             f = {m: OUT / f"{mode}_{p}_{m}.json" for m in asimov.PAIR}
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
@@ -439,6 +450,9 @@ def read():
                 q = {m: x["solved"]["kinchi2"] - x["poisson"]["const"] + x["poisson"]["P"] for m, x in r.items()}
                 step = {m: x["solved"]["kinchi2"] - x["poisson"]["const"] for m, x in r.items()}
                 print(f"{mode} {p}: IMBH-null kinematic {q['imbh'] - q['null']:+.1f}  at expansion {r['imbh']['poisson']['P'] - r['null']['poisson']['P']:+.1f} (HST only)  step {step}")
+            elif len(r) == 2 and mode.startswith("eta"):
+                x = [r[m]["decomp"] for m in ("imbh", "null")]
+                print(f"{mode} {p}: R<30 IMBH-null with eta fitted {x[0]['q30'] - x[1]['q30']:+.1f}; eta shift imbh {x[0]['d_used']:+.3f} -> {x[0]['d']:+.3f}, null {x[1]['d_used']:+.3f} -> {x[1]['d']:+.3f}")
             elif len(r) == 2:
                 q = [(r[m].get("decomp") or {}).get("hst_q") for m in ("imbh", "null")]
                 if all(q):
