@@ -135,6 +135,19 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B7 result (2026-12-23, 10:15 UTC): PASSED.** All 8 fits converged. Null truth, F814W < 19.5: 3 sigma upper limit **2.1-2.2e4** (limit for a pass: 2.6e4). Expected D(M), HST R < 30", eta fitted, range over the two floors:
+
+  | truth | stars | 0.02e4 | 1.5e4 | 2.7e4 | 3.86e4 | 5.5e4 | 7.5e4 | 2 sigma range | 3 sigma range |
+  |---|---|---|---|---|---|---|---|---|---|
+  | null | < 18.5 | 0 | 3.1-3.3 | 7.1-7.7 | 12.6-13.5 | 20.2-21.6 | 30.1-32.2 | < 1.7-1.8e4 | < 3.0-3.1e4 |
+  | null | < 19.5 | 0 | 5.4-5.8 | 12.6-13.5 | 22.0-23.5 | 36.1-38.6 | 55.3-58.9 | < 1.25-1.3e4 | < 2.1-2.2e4 |
+  | IMBH | < 18.5 | 13.3-16.6 | 4.0-4.8 | 0.6-0.7 | 0 | 1.8-2.0 | 6.6-7.2 | 1.5-1.7 to 6.4-6.6e4 | 0.6-0.9e4 to > 7.5e4 |
+  | IMBH | < 19.5 | 19.6-25.4 | 5.6-7.1 | 0.3-0.5 | 0 | 3.0-3.3 | 12.3-13.4 | 1.75-1.9 to 5.7-5.8e4 | 1.05-1.3 to 6.8-6.9e4 |
+
+  Checks passed: D rises away from the true mass on both sides in all 8 cases; 0 against 3.86e4 repeats the B1/B4 correction (19.6-25.4 and 22.0-23.5).
+  - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). The minimum without one star (1.2-1.3e4) is not testable this way: it lies at the 2 sigma limit.
+  - With a 3.86e4 black hole the binned stars give a mass good to about a factor 2 (2 sigma), and cannot tell 2.7e4 from 3.9e4.
+  - Star noise only, one line of models. A tilt from model error like the +17 midpoint offset of A8/A13 (measured with all stars) would shift these ranges; its size at < 19.5 is not known. This is the open question now.
 - **B7, new test and its limits (2026-12-23, written before any library is built).** *Theory:* without a black hole, the binned stars would exclude the point mass that all seven fast stars need (2.6-2.8e4, A11). So the two kinds of evidence can contradict each other, and agreement would mean something.
   Four more models, 1.5, 2.7, 5.5 and 7.5e4 Msun, on the straight line through the null and the IMBH model (remnants, shape and M/L move with the mass, so the remnants partly make up for the black hole), each fitted noise-free to both truths (`a5_library.py` A5B=7, mode asiownH, `mass_scan.py`).
   D(M) = expected rise of -2 ln L (exact likelihood, HST R < 30", eta fitted, floor 1e-4 and 3e-3); D = 4 and 9 are the expected 2 and 3 sigma limits.
