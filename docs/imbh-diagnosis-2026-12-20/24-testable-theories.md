@@ -135,6 +135,13 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **C2 and C1, design and limits (2026-12-23, written before any library is built).** C2 is taken off hold in a form that re-optimises M/L: the IMBH and the null model of A8, each at M/L 2.30, 2.40, 2.50, with the
+  new density (SEA refit, G < 19) and the current one, on the same start grid, real data with the bright-star pack (F814W < 18.5): 12 libraries (`bright_tracer/c2_density.py`, `run_c2.sh`). Shape, remnants and black hole stay fixed.
+  Fits use the production statistic, because this pack has no neighbour covariance yet; Delta is therefore informative, not a verdict on the black hole.
+  - **Density.** Best kinematic chi2 over M/L, new minus current. *Prediction:* <= -90 for both models, with HST 100-300" better in both. *Killed:* >= +90 for both. Else undecided, and both densities are carried as a systematic.
+    This replaces the "within 20 / 50" fit limits of C2: an independent library alone left 89 in A5b, so smaller differences mean nothing.
+  - **Delta** (C2, limits kept): HST R < 30", mean over the three M/L, moves towards the null by >= 20; killed if it moves by < 10.
+  - **C1** (limits kept): the null model, current density, at its best M/L comes within 20 of 4904; killed if > 60 worse. Reference for the same models at their Grid v3 M/L (2.52, 2.45): 5184.0 and 5134.5. Total chi2 is reported too.
 - **A13 (2026-12-23, 02:08 UTC): PASSED.** Stray stars in the noisy mocks and in the statistic, refitted, independent libraries, all eight converged. HST R < 30": **-52.0, -26.5** (IMBH true, mean -39.3) and **+62.6, +80.9** (null true, mean +71.8):
   right sign 4/4, both means >= 36; changes against A8 <= 5.3. Midpoint +16. All data, kinematic: -48.7, -0.3, +117.0, +155.0. Rates in mocks and model are equal here; wrong rates were tested only in A9.
 - **A12 (2026-12-23): UNDECIDED for 2", no result for 4".** 2" rival (6.9e4 Msun), repeated and converged: point better by **16.7 +- 7.8** at R < 30" with stray stars at the right rates (limits 16 / 36; 15.0-19.3 for wrong rates; kinematic, all data:
