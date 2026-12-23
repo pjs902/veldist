@@ -2,7 +2,8 @@
 """Doc 24, tests C2 and C1: new stellar density (SEA refit) against the current one on real data, bright-star (cut18.5) pack.
 
 The IMBH and the no-IMBH model of A8, each at three M/L, with both densities: 12 orbit libraries on the Grid v3 start grid. All other
-parameters stay fixed. c2/part0 = new density, c2/part1 = current density; input/mge_refit.ecsv holds the density of that tree
+parameters stay fixed. C2T=c2b adds M/L 2.10 and 2.20 (the first run had its best M/L at the lower edge); read combines both trees.
+<tree>/part0 = new density, <tree>/part1 = current density; input/mge_refit.ecsv holds the density of that tree
 (the fixed name d3_driver.py checks). Usage (run_c2.sh): c2_density.py setup | post K | read
 """
 
@@ -22,7 +23,9 @@ PACK = W / "dr4std/imbh_diag/t3_pack_nomember/cut18.5/pack"
 MGE = (HERE / "mge/mge_refit_sea.ecsv", PACK / "mge.ecsv")
 DENS = ("new", "current")
 MODELS = {"imbh": "orblib_025_011/ml02.52/", "null": "orblib_026_006/ml02.45/"}
-ML = (2.30, 2.40, 2.50)
+TREES = {"c2": (2.30, 2.40, 2.50), "c2b": (2.10, 2.20)}
+TREE = os.environ.get("C2T", "c2")
+ML = TREES[TREE]
 SHELLS = ((0, 30), (30, 100), (100, 300), (300, 1e9))
 
 
@@ -30,7 +33,7 @@ def setup():
     t = Table.read(W / "dr4std/imbh_diag/t3_pack_nomember/grid_v3_selected_rows.ecsv")
     dirs = [str(d).strip() for d in t["directory"]]
     for k in range(2):
-        part = HERE / f"c2/part{k}"
+        part = HERE / f"{TREE}/part{k}"
         inp = part / "input"
         inp.mkdir(parents=True)  # fails if the tree exists
         for f in sorted(PACK.iterdir()):
@@ -60,7 +63,7 @@ def post(k):
     sys.path[:0] = [str(HERE.parent / "t3_pack_nomember"), str(W / "dynamite_analysis-prod"), str(W / "dynamite-prod")]
     import resolve_t3 as RT
 
-    part = HERE / f"c2/part{k}"
+    part = HERE / f"{TREE}/part{k}"
     t = Table.read(part / "NGC5139_output/all_models.ecsv")
     assert len({str(d).split("/")[0] for d in t["directory"]}) == len(t), "two M/L share an orbit library"
     out = []
@@ -74,7 +77,9 @@ def post(k):
 
 
 def vertex(x, y):
-    """Minimum of the parabola through three points; the best point if the minimum is outside the range."""
+    """Minimum of the parabola through the best point and its two nearest; the best point if the minimum is outside their range."""
+    i = min(max(int(np.argmin(y)), 1), len(x) - 2)
+    x, y = x[i - 1 : i + 2], y[i - 1 : i + 2]
     a, b, c = np.polyfit(x, y, 2)
     x0 = -b / (2 * a) if a > 0 else np.inf
     return (x0, c - b * b / (4 * a), "") if min(x) <= x0 <= max(x) else (x[int(np.argmin(y))], min(y), " AT EDGE")
@@ -88,11 +93,12 @@ def hst_shells(d):
 
 def read():
     for k in range(2):
-        f = HERE / f"c2/part{k}/c2.json"
-        if not f.exists():
-            print(DENS[k], "not finished")
-            continue
-        recs, sh = json.loads(f.read_text()), {}
+        recs, sh = [], {}
+        for tree in TREES:
+            f = HERE / f"{tree}/part{k}/c2.json"
+            recs += json.loads(f.read_text()) if f.exists() else []
+        recs.sort(key=lambda r: r["ml"])
+        mls = sorted({r["ml"] for r in recs})
         for m in MODELS:
             rr = [r for r in recs if r["model"] == m]
             for r in rr:
@@ -102,9 +108,9 @@ def read():
                     f"{DENS[k]} {m} ml {r['ml']} kinchi2 {r['kinchi2']:.1f} chi2 {r['chi2']:.1f} {ds} HST {np.round(sh[m, r['ml']], 1)}"
                 )
             for key in ("kinchi2", "chi2"):
-                x, y, e = vertex(ML, [r[key] for r in rr])
+                x, y, e = vertex(mls, [r[key] for r in rr])
                 print(f"{DENS[k]} {m} best {key} {y:.1f} at ml {x:.3f}{e}")
-        for ml in ML:
+        for ml in mls:
             print(
                 f"{DENS[k]} ml {ml} HST imbh - null by shell {SHELLS[:3]}, >300: {np.round(sh['imbh', ml] - sh['null', ml], 1)}"
             )

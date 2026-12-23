@@ -135,6 +135,17 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **C2 and C1, first run (2026-12-23, 03:07 UTC).** Best kinematic chi2 over M/L 2.30-2.50, real bright-star data:
+
+  | density | IMBH model | null model |
+  |---|---|---|
+  | current | 4856.2 at M/L 2.32 | 4846.4 at 2.30 (edge) |
+  | new | 4952.2 at 2.30 (edge) | 4978.0 at 2.30 (edge) |
+
+  - **C1 PASSED.** The null model at M/L 2.30 reaches 4846.4, 58 below the best of the 160 old models (4904, black hole 2.5e4). Total chi2: 5024.2 against 5098.6 for the IMBH model. The bright-star preference for a black hole was a preference for low M/L.
+  - **C2, Delta: KILLED.** HST R < 30", mean over M/L: +2.3 (current) and +5.8 (new), a shift of 3.4 (< 10). The missing stars do not stand in for central dark mass. Note that both are close to zero: with the production statistic
+    and the bright pack, the real centre does not separate the two models at all.
+  - **Density: not judged yet.** Three of four minima lie at the lower M/L edge. M/L 2.10 and 2.20 are added for all four (tree `c2b`), limits unchanged. At equal M/L the new density is worse by 92-377, and by 9-24 at R < 30".
 - **C2 and C1, design and limits (2026-12-23, written before any library is built).** C2 is taken off hold in a form that re-optimises M/L: the IMBH and the null model of A8, each at M/L 2.30, 2.40, 2.50, with the
   new density (SEA refit, G < 19) and the current one, on the same start grid, real data with the bright-star pack (F814W < 18.5): 12 libraries (`bright_tracer/c2_density.py`, `run_c2.sh`). Shape, remnants and black hole stay fixed.
   Fits use the production statistic, because this pack has no neighbour covariance yet; Delta is therefore informative, not a verdict on the black hole.

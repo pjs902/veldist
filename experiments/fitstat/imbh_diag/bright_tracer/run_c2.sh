@@ -6,7 +6,8 @@ H=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/bri
 cd "$H"
 PY=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python
 case $K in setup|read) exec "$PY" c2_density.py "$K" ;; esac
-BTR_D3=c2 bash run_bright_tracer.sh d3 "$K"
+export C2T=${C2T:-c2}  # c2b: M/L 2.10, 2.20
+BTR_D3=$C2T bash run_bright_tracer.sh d3 "$K"
 export PATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin:$PATH
 export DYNAMITE_PM_FLOAT32=1 MKL_ENABLE_INSTRUCTIONS=AVX512_E4 MKL_THREADING_LAYER=GNU
 export GOMP_SPINCOUNT=0 OMP_WAIT_POLICY=PASSIVE OMP_PROC_BIND=false OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=12 MKL_NUM_THREADS=12
