@@ -4,7 +4,7 @@
 mass     B11: at which radius do the binned stars return the true enclosed mass, for the two truths of B9 that lie off the line of models?
          Mass inside r = stars x M/L + remnants + black hole, Gaussians taken as spherical.
 survive  B13: relaxation and evaporation times of the dark clusters that bind the seven fast stars (masses of A11), and what the remnant models hold there.
-Usage: run_relinked.sh enclosed mass [TRUTH ...] | survive | pick
+Usage: run_relinked.sh enclosed mass [TRUTH ...] | survive | pick | cases
 """
 import sys
 
@@ -76,6 +76,41 @@ def pick():
             print(f"B14 class {lo:g}-{hi:g} ({len(out)}): inside 20 arcsec {x[0]:.3g}, {x[1]}, M_BH {x[2]:.0f}, remnants {x[3]:.3g}, kinchi2 {x[4]:.1f}", flush=True)
 
 
+def cases():
+    """B12: enclosed mass, escape velocity and isotropic projected dispersion for a black hole and for dark clusters that bind the fast stars."""
+    import json
+
+    import off_line as O
+
+    p = next(q for q in (O.t4.HERE / "a5_lib/part0/NGC5139_output/models").glob("*/infil") if profile(q)[0] < 1e3)
+    x = [ln.split() for ln in (p / "parameters_pot.in").read_text().splitlines()]
+    n = int(x[0][0])
+    g, ml, G = np.array(x[1 : n + 1], float)[:, :3], float(x[n + 3][0]), 4.301e-3
+    pc = float(x[n + 1][0]) * 1e6 * np.pi / 648000
+    s, m = g[:, 1] * pc, 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * ml
+    r = np.logspace(-3, 2.5, 3000)  # pc
+    u = r[:, None] / s
+    ein = (m * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))).sum(1)
+    phi = G * (m * erf(u / np.sqrt(2)) / r[:, None]).sum(1)
+    lum = slice(0, n - 11)
+    nu = (m[lum] / (2 * np.pi * s[lum] ** 2) ** 1.5 * np.exp(-(u[:, lum] ** 2) / 2)).sum(1)
+    out = {"r_arcsec": (r / pc).tolist(), "cases": {}}
+    # added mass (total) and Plummer radius: midpoints of A11, AvdM10 centre, all seven stars
+    for name, (add, a) in {"none": (0, 1e-9), "point": (2.7e4, 1e-9), "1": (4.06e4, 1.0), "2": (6.8e4, 2.0), "7.5": (2.37e5, 7.5)}.items():
+        a = a * pc
+        mr, ph = ein + add * (r**2 / (r**2 + a**2)) ** 1.5, phi + G * add / np.hypot(r, a)
+        f = nu * G * mr / r**2
+        c = np.concatenate([[0], np.cumsum(0.5 * (f[1:] + f[:-1]) * np.diff(r))])
+        p2 = c[-1] - c  # nu sigma^2
+        big = np.logspace(np.log10(0.25), np.log10(60), 60)
+        th = np.linspace(0, np.arccosh(3000), 4000)
+        sig = [np.sqrt(np.trapz(np.interp(b * np.cosh(th), r, p2, right=0) * np.cosh(th), th) / np.trapz(np.interp(b * np.cosh(th), r, nu, right=0) * np.cosh(th), th)) for b in big * pc]
+        out["cases"][name] = {"m": mr.tolist(), "vesc": np.sqrt(2 * ph).tolist(), "R": big.tolist(), "sigma": np.array(sig).tolist()}
+        q = np.array([1.0, 3, 5, 10, 20])
+        print(f"B12 {name}: " + "  ".join(f'{b:g}": M {np.interp(b * pc, r, mr):.3g} vesc {np.interp(b * pc, r, np.sqrt(2 * ph)):.0f} sigma {np.interp(b, big, sig):.1f}' for b in q), flush=True)
+    (O.t4.HERE / "linked_refit/b12.json").write_text(json.dumps(out))
+
+
 def t_relax(m, a, obj):
     """Half-mass relaxation time in Myr (Spitzer): cluster mass m, Plummer radius a arcsec, one object mass."""
     n, rh = m / obj, 1.305 * a * PC
@@ -104,4 +139,4 @@ def survive():
 
 
 if __name__ == "__main__":
-    {"mass": mass, "pick": pick, "survive": survive}[sys.argv[1]]()
+    {"cases": cases, "mass": mass, "pick": pick, "survive": survive}[sys.argv[1]]()

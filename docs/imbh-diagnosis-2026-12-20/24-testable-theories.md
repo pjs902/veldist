@@ -164,7 +164,26 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
 
   - The 7.5" cluster is undecided only for white dwarfs and neutron stars. It needs 1.2e5 Msun inside 10", far above the top of the range the binned mocks allow (4.7e4), so it is not a way out.
   - The Grid v3 models hold 300 to 2200 Msun of remnants inside 3" (0.08 pc), at most ~100 inside 1". A cluster that replaces the black hole needs 2.8-4.0e4 inside 3" (1" and 2" clusters): **13 to 130 times more**. This compares with one assumed remnant template, not with independent theory.
-  - Formula for an isolated cluster; literature check under way.
+  - Formula for an isolated cluster; see the literature entry below.
+- **B12 result (2026-12-23, 15:43 UTC): both cases side by side** (`figs/b12_two_cases.pdf`, `enclosed.py cases`, `plot_cases.py`). Ordinary remnants of the null model plus the lowest central mass that binds all seven fast stars (AvdM10 centre; HB26 halves the black hole mass, not the cluster masses):
+
+  | centre | added mass | mass inside 1" / 3" / 10" / 20" | escape speed at 1" / 3" (km/s) | isotropic dispersion at 1" / 3" / 10" (km/s) |
+  |---|---|---|---|---|
+  | ordinary remnants only | 0 | 40 / 900 / 1.4e4 / 2.9e4 | 73 / 72 | 19.4 / 19.3 / 19.0 |
+  | black hole | 2.7e4 | 2.7 / 2.8 / 4.1 / 5.6e4 | 118 / 90 | 22.8 / 21.8 / 20.6 |
+  | cluster 0.03 pc | 4.1e4 | 1.4 / 3.6 / 5.4 / 6.9e4 | 121 / 97 | 24.0 / 22.9 / 21.3 |
+  | cluster 0.05 pc | 6.8e4 | 0.6 / 4.0 / 7.8 / 9.6e4 | 123 / 106 | 25.8 / 24.8 / 22.7 |
+  | cluster 0.20 pc | 2.4e5 | 0.06 / 1.3 / 13.5 / 22e4 | 124 / 121 | 31.5 / 31.1 / 28.9 |
+
+  - If all seven stars are bound, the mass inside 3" (0.08 pc) is at least ~2.7e4 (AvdM10) or ~1.3e4 (HB26) for a black hole, 2.8-4.0e4 for a 0.03-0.05 pc cluster, for either centre. Ordinary remnants give ~0.1e4 there.
+  - The wider the cluster, the more mass it needs and the hotter the centre. The 0.03 pc cluster differs from the black hole by only ~1 km/s, so the binned stars cannot separate them.
+  - Spherical, isotropic, remnants not refitted: an illustration, not a fit.
+- **How realistic is a tight remnant cluster? Literature (2026-12-23, by a subagent from arXiv texts; numbers to be checked against the papers before they are cited).**
+  - *Against:* evaporation takes ~300 relaxation times and core collapse ~16 for an isolated cluster (Maoz 1998, astro-ph/9710309), i.e. under 0.35 Gyr for 0.03-0.05 pc (B13). Black holes in a star cluster should form a subsystem of parsec size, set by the host (Breen & Heggie 2013, 1304.3401; rough scaling 1.5-4 pc for omega Cen).
+  - Published fits agree on a wide component: 1.4-1.65e5 Msun in black holes (Zocchi+ 2019, Baumgardt+ 2019); an extended dark component of 2-3e5 Msun with Plummer radius 1.5-2.2 pc (Banares-Hernandez+, 2408.00939). That is 7 to 80 times larger than the clusters needed here (0.03-0.20 pc).
+  - *For:* no paper was found that computes the survival of such a cluster **inside** omega Cen. The host deepens the potential and exchanges energy, so "it evaporates" is too simple: the likely outcome is collapse and re-expansion to parsecs. Black holes may also merge.
+  - A black hole and a remnant population can coexist in some models (Gonzalez Prieto+ 2025, 2507.06316); small N-body runs find that a massive black hole ejects most of them (Leigh+ 2014, 1407.4459).
+  - **Working statement for the paper:** the binned stars alone do not separate the two. If the fast stars are bound, the alternative to a black hole is >= 3e4 Msun of remnants within ~0.05 pc, 13 to 130 times more than our remnant models hold there, on a relaxation time under 2 Myr. Possible in principle, not expected.
 - **B14, new test and its limits (2026-12-23, written before any truth is built): confirmation of B11 with other masses.** Two further Grid v3 truths, by rule: kinematic chi2 within 60 of the best of their M_BH class, and M_BH farthest from the line at equal mass inside 20" (among the three lowest and three highest listed per class by `enclosed.py pick`):
   offmid = orblib_026_000/ml02.46 (M_BH 1.04e4, 4.57e4 inside 20"; the line has this at 2.25e4) and offbig = orblib_024_005/ml02.52 (3.5e4, 5.79e4; line 3.87e4). 12 noise-free fits as B9.
   *Theory:* the mass inside 20" is returned right and follows the truth. *Passes* if the rise at the true total mass inside 20" is <= 1 for both truths and floors (F814W < 19.5), and the best values keep the order offmid < offbig. *Killed* if a rise is >= 4 or the order is reversed. Else undecided.
