@@ -147,6 +147,8 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   *Prediction:* passes; the cored family returns a false black hole of 1 to 2.5e4 for the null truth and 4.5 to 5.5e4 for the 3.86e4 truth, with the same total mass inside 20" as the compact family within 15%.
   - After a pass the paper gives the black hole mass per remnant profile, CMC being the conservative case, and the choice needs outside knowledge (phaseflow-limepy, cluster simulations).
   - Also written out, informative only: kinematic chi2 of the real data for the six models with the start grid of a5_lib (null model there: 10728.9). M/L and shape are not refitted for the cored family, so a worse value says little.
+  - *Real data, informative (library ready 2026-12-23, 17:17 UTC, all six converged):* kinematic chi2 of the cored family for black holes of 0.02 / 1.5 / 2.7 / 3.86 / 5.5 / 7.5e4: 11298.1 / 11079.9 / 10947.4 / 10870.6 / **10858.4** / 11024.8, lowest near 4.8e4 (parabola through the last three).
+    The compact family rises from 10728.9 at 0.02e4 to 10985.0 at 7.5e4. So the preferred black hole on the real data moves from none to ~4.8e4 with the remnant profile alone. The best cored model is worse than the best compact one by 129, but its M/L and shape are not refitted, and this is the old statistic with all magnitudes: no verdict on the profile.
   - Open: which CMC run "cmc5e3" is. If it contains a 5e3 Msun black hole, the template must not serve as the case without one. Doc 03 calls it free of a black hole, without a source.
 - **B11 result (2026-12-23, 15:39 UTC): PASSED; at 20" and 30", not closer in.** Total mass inside r (Msun), F814W < 19.5, two floors:
 
