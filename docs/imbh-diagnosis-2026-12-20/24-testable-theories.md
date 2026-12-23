@@ -135,6 +135,21 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **Correction to B1 and B4 (2026-12-23, 05:56 UTC): their gaps were about twice too large.** They use the noise-free quadratic statistic with the information taken at the truth, and nearly empty cells of the orbit histograms carry huge weight there (the same flaw as in A6b).
+  The exact likelihood (`run_relinked.sh etacheck exact`; same models, weights fixed, HST R < 30", flat floor 1e-4 to 3e-3 added) gives:
+
+  | stars | IMBH truth | null truth | expected |
+  |---|---|---|---|
+  | F814W < 18.5, eta fixed | 14.5-18.2 | 11.7-12.6 | 1.7-2.1 sigma |
+  | < 19.5, eta fitted | 19.6-25.4 | 22.0-23.5 | 2.2-2.5 sigma |
+  | < 20, eta fitted | 23.4-30.3 | 25.2-27.1 | 2.4-2.8 sigma |
+  | all, eta fitted | 33.7-43.5 | 33.8-36.5 | 2.9-3.3 sigma |
+
+  - **B1: KILLED by a small margin** (sum 26-31, limit 32): bright stars alone cannot separate the two models at 2 sigma.
+  - **B4: pass withdrawn, UNDECIDED** (19.5 gives 20-25; limits: 36 passes, the bright-star value kills). Fainter stars add signal, but not enough for 3 sigma.
+  - A10 (dark clusters look like a black hole) only gets stronger. A12 used the exact likelihood already. A8 and A13 are measured on noisy mocks and stand, but for all stars without equipartition. The shifts of B3 use the same quadratic form and are probably too large as well; not rechecked.
+- **B5: check passed, fits NOT run (2026-12-23).** Weights fixed at the truths, eta fitted: Delta at R < 30" -11.8, -10.6 (IMBH truth), +36.8, +57.1 (null truth), right sign 4/4; right model's eta shift -0.042, -0.041, -0.050, -0.044 (injected -0.05), so eta is recovered.
+  But the exact likelihood expects only 20-25 per truth, so a mean of 36 is out of reach for any statistic on these stars. Exact values on the same mocks (floor 1e-4): -8.8, -6.9, +28.4, +45.4.
 - **B5, new test and its limits (2026-12-23, written before the run).** *Theory:* with real noise, sped-up faint stars and refitted orbits, the R < 30" test still picks the right model. The four noisy A8 mocks are reused; every star's true velocity is multiplied by (m/m_ref)^-eta
   before the errors are added. The model assumes the linear eta(R) of doc 20, while the mocks have eta lower by 0.05 at R < 30" (one prior sigma), so the fit must find that shift. Stars: F814W < 18.5 everywhere, 18.5-19.5 added at R < 30" (`eta_groups.py`).
   Independent libraries, own masses; weights are solved, eta is refitted, weights are solved again (`etaownB`, `eta2ownB`).

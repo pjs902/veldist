@@ -156,5 +156,80 @@ def check():
               f"d true {q['imbh'][3] - q['null'][3]:+.1f}; fitted d imbh {q['imbh'][0]:+.3f} null {q['null'][0]:+.3f} (injected {D_TRUE})", flush=True)
 
 
+def exact(floors=(1e-4, 3e-3)):
+    """B4/B5 diagnosis: exact likelihood instead of its quadratic form, HST R < 30", weights fixed (asiownB models), eta shift fitted with the prior.
+    Expected (noise-free) for four star samples, and the noisy mocks for F814W < 18.5 and < 19.5. floor: flat fraction added to model and truth."""
+    import sys
+
+    from astropy.table import Table
+    from equip_scan import stretch
+    from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
+
+    st, members, mag, r, eta, lnm = star_table()
+    edges = (-np.inf, 18.5, 19.5, 20.0, np.inf)
+    ds = np.linspace(-0.15, 0.15, 7)
+    cov = st["cov"] * np.array([[1, -1], [-1, 1]])
+    for t in asimov.PAIR:
+        h = {}
+        for d in (OUT / f"resolve/asiownB_A_{t}_prod").iterdir():
+            if (d / "hst_h.npy").exists():
+                h["imbh" if float(Table.read(d / "NGC5139_output/all_models.ecsv")["m-bh"][0]) > 1e4 else "null"] = np.load(d / "hst_h.npy")
+        with np.load(asimov.OUT / f"packs/A_{t}_prod/hst_veldist_pm_2dhist.npz") as z:
+            core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < R_CORE), float(z["vxrange"])
+        e = np.linspace(-half, half, K + 1)
+        grid = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K))
+        truth = np.maximum(np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"], 0)
+        truth /= truth.sum(1, keepdims=True)
+        stars = []
+        for seed in (0, 1):
+            with np.load(t4.vdir(t, seed) / "mock_stars.npz") as s:
+                f = factors(eta, lnm, np.where(r < R_CORE, D_TRUE, 0.0))
+                stars.append((s["hst_true"] * f[:, None] + s["hst_obs"] - s["hst_true"]) * [1, -1])
+        kl = np.zeros((len(floors), len(edges) - 1, 2, len(ds)))  # floor, group, model, d
+        ll = np.zeros((len(floors), 2, 2, 2, len(ds)))  # floor, seed, group, model, d
+        for a in core:
+            for g in range(len(edges) - 1):
+                i = members[a][(mag[members[a]] >= edges[g]) & (mag[members[a]] < edges[g + 1])]
+                if not len(i):
+                    continue
+
+                def W(d, i=i):
+                    f = np.sort(factors(eta[i], lnm[i], d))
+                    return sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
+
+                def mix(x, c):
+                    x = np.maximum(x, 0)
+                    return (1 - c) * x / x.sum() + c / K**2
+
+                x0 = W(D_TRUE) @ truth[a]
+                xs = [[W(d) @ np.maximum(h[m][a], 0) for d in ds] for m in ("imbh", "null")]
+                sg = np.sqrt(np.diagonal(cov[i], axis1=1, axis2=2))
+                bl = [(len(q), np.kron(blur(e, sg[q, 0].mean()), blur(e, sg[q, 1].mean()))) for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i)))]
+                rows = [precompute_design_matrix_2d(*s[i].T, cov[i], grid).astype(float) for s in stars] if g < 2 else []
+                for k, c in enumerate(floors):
+                    for j in range(2):
+                        for l, x in enumerate(xs[j]):
+                            y = mix(x, c)
+                            for n, b in bl:
+                                p, q = b @ mix(x0, c), b @ y
+                                kl[k, g, j, l] += 2 * n * (p @ np.log(p / q) - p.sum() + q.sum())
+                            for s, m in enumerate(rows):
+                                ll[k, s, g, j, l] -= 2 * np.log(np.maximum(m @ y, 1e-300)).sum()
+        pen = (ds / ETA_SD) ** 2
+        for k, c in enumerate(floors):
+            for g in range(len(edges) - 1):
+                q = (kl[k, : g + 1].sum(0) + pen).min(1)
+                f = kl[k, : g + 1].sum(0)[:, 2]  # d = -0.05, the injected value
+                print(f"exact, truth {t}, floor {c}, F814W < {edges[g + 1]}: expected Delta R<30 eta fixed {f[0] - f[1]:+.1f}, fitted {q[0] - q[1]:+.1f}", flush=True)
+            for s in range(2):
+                for g in range(2):
+                    q = ll[k, s, : g + 1].sum(0) + pen
+                    print(f"exact, mock {t}_s{s}, floor {c}, F814W < {edges[g + 1]}: Delta R<30 eta fixed {q[0, 2] - q[1, 2]:+.1f}, fitted {q[0].min() - q[1].min():+.1f}, "
+                          f"best d {ds[q[0].argmin()]:+.2f} {ds[q[1].argmin()]:+.2f}", flush=True)
+    sys.stdout.flush()
+
+
 if __name__ == "__main__":
-    check()
+    import sys
+
+    exact() if "exact" in sys.argv[1:] else check()
