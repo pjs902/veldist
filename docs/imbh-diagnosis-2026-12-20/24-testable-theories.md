@@ -135,6 +135,11 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B6, new test and its limits (2026-12-23, written before any library is built).** *Theory:* the 5" pixels and the +-83 km/s velocity range hide much of the black hole signal. The A8 pair is integrated again with the fine central set of doc 11 (0.5" pixels, 23 bins inside ~16", +-148 km/s), on the start grid of the fits
+  and on that of Grid v3 (`a5_library.py` A5B=5, 6: 4 libraries). The already fitted weights are put on it (`core_scan.py`), so truth and fit are the same as before and only the resolution changes. Exact likelihood, field stars and bad measurements included, same stars in both versions.
+  *Passes* if the fine set raises the expected gap of the 7 central apertures by a factor >= 1.5 for both truths **and** F814W < 19.5 then reaches >= 36 at R < 30". *Killed* if the factor is < 1.2 for both. Else undecided.
+  - Check first: on the 1399 shared apertures the new libraries must give the old histograms (largest cell difference < 0.03).
+  - Fixed weights: a refit can absorb part of the gain, so a pass must be confirmed with refits. No extra speed of faint stars (costs ~1/3 at 19.5, see the correction below).
 - **Correction to B1 and B4 (2026-12-23, 05:56 UTC): their gaps were about twice too large.** They use the noise-free quadratic statistic with the information taken at the truth, and nearly empty cells of the orbit histograms carry huge weight there (the same flaw as in A6b).
   The exact likelihood (`run_relinked.sh etacheck exact`; same models, weights fixed, HST R < 30", flat floor 1e-4 to 3e-3 added) gives:
 

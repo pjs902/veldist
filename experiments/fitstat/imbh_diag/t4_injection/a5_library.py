@@ -6,6 +6,7 @@ points) and every angle moves; mass grid, prior definition and all other Grid v3
 the real data, so kinchi2 against Grid v3 measures library noise directly.
 A5B=3 (test A10): the IMBH model with its point mass widened to a Plummer sphere of 2" and 7.5" (same total mass), grid and seed of a5_lib, tree a5_lib4.
 A5B=4 (test A12): rival dark clusters that bind the fast stars (faststar_size.py swap), with fewer remnants, tree a5_lib5.
+A5B=5, 6 (test B6): both models with the fine central set of doc 11 added (hst_core), grid and seed of a5_lib / of Grid v3, trees a5_lib6, a5_lib7.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
 """
@@ -21,14 +22,19 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
 A_BH = {3: (2.0, 7.5), 4: (2.0, 4.0)}.get(BIG, ())  # arcsec; 1 arcsec = 0.027 pc
 RIVAL = ((6.9e4, 2.5), (1.44e5, 0.5)) if BIG == 4 else ()  # total mass, remnant scale (4.06 in the IMBH model)
 MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
+CORE = W / "dr4std/imbh_diag/core_tail"  # doc 11
+if BIG in (5, 6):
+    MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")
+if BIG == 6:
+    GRID = {}  # as Grid v3
 
 
 def setup(cores=44):
@@ -42,6 +48,10 @@ def setup(cores=44):
     mp = c["multiprocessing_settings"]
     mp["total_cores"] = mp["orblib_workers"] = cores
     mp["ncpus"], mp["ncpus_weights"] = 2, 2
+    if BIG in (5, 6):
+        kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
+        c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
+        c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
     if RIVAL:  # outside the Grid v3 search ranges
         c["system_components"]["bh"]["parameters"]["m"]["par_generator_settings"]["hi"] = 6.0
         c["system_components"]["sbh"]["parameters"]["mscale"]["par_generator_settings"]["lo"] = -0.5
@@ -68,7 +78,7 @@ def check_same_potential(out, part, directory):
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
             for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[i])))
     diff = [(x.split(), y.split()) for x, y in zip(a, b, strict=True) if x.split() != y.split()]
-    want = [(str(GRID[k]), str(v)) for k, v in (("nE", 30), ("nI2", 25), ("nI3", 20)) if GRID[k] != v]
+    want = [(str(GRID[k]), str(v)) for k, v in (("nE", 30), ("nI2", 25), ("nI3", 20)) if GRID.get(k, v) != v]
     want = [(str(A_BH[i]), "0.01"), *want] if A_BH else want
     if RIVAL:  # the remnant Gaussians (4 columns) may differ only by the mass scale
         m, s = RIVAL[i]
