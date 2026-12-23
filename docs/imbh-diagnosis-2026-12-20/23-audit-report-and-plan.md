@@ -92,13 +92,15 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | A9 | do stray stars destroy the central signal? | no, if they are modelled |
 | A8 | noisy mocks with independent libraries | **passed: right model 4/4 inside 30" (mean 41 and 74)**; all data fail to separate the models in one of two IMBH mocks (-0.6) |
 | A11 | can a 0.2 pc dark cluster bind the fast stars? | no: ~1.2e5 Msun needed; rests on stars A and C |
+| A12 | do the binned stars reject clusters that bind the fast stars? | 2" (0.05 pc): undecided, 16.7 +- 7.8, ~2 sigma; 4": fit did not converge |
+| A13 | A8 with stray stars in mocks and statistic | **passed: 4/4 (mean 39 and 72)** |
 | A10 | black hole against a dark cluster of 0.05 or 0.20 pc, same mass | **cannot be told apart** (-0.3 +- 2.1, -9.5 +- 7.6): the binned fit measures central dark mass only |
 
 ## Tests still to do, in order
 
-1. A8 passed: M_BH is judged on HST inside 30" with the full covariance. Next: put field stars and bad measurements into that statistic and repeat A8 with them in the mocks.
+1. A8 passed: M_BH is judged on HST inside 30" with the full covariance. Field stars and bad measurements are in that statistic (A13 passed).
 2. Density: decide which one is right, then refit (C2).
-3. Upper limit on the central dark mass from the binned stars, for a point and for 1-2" clusters, to set against the fast-star minimum (A11 done).
+3. Combine binned and fast stars for clusters of 1-4": A12 gives only ~2 sigma against 0.05 pc. A 4" fit that converges is still missing.
 4. Mass recovery with truths outside the grid (B2); bright stars only (B1); M/L 2.30-2.40 at low M_BH (C1).
 5. Real data with the accepted statistic (C3, C4).
 

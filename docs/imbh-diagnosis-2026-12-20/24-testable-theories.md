@@ -135,6 +135,11 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **A13 (2026-12-23, 02:08 UTC): PASSED.** Stray stars in the noisy mocks and in the statistic, refitted, independent libraries, all eight converged. HST R < 30": **-52.0, -26.5** (IMBH true, mean -39.3) and **+62.6, +80.9** (null true, mean +71.8):
+  right sign 4/4, both means >= 36; changes against A8 <= 5.3. Midpoint +16. All data, kinematic: -48.7, -0.3, +117.0, +155.0. Rates in mocks and model are equal here; wrong rates were tested only in A9.
+- **A12 (2026-12-23): UNDECIDED for 2", no result for 4".** 2" rival (6.9e4 Msun), repeated and converged: point better by **16.7 +- 7.8** at R < 30" with stray stars at the right rates (limits 16 / 36; 15.0-19.3 for wrong rates; kinematic, all data:
+  267.9 against 86.7, mostly beyond 30" and therefore not used). So 1.5 times the dark mass inside 10" costs only ~2 sigma: the orbits adapt. **Expected exclusion of a 0.05 pc cluster that binds the fast stars: ~2 sigma, not enough for a claim.**
+  4" rival (1.44e5 Msun): not converged with any of four step sizes, no number used; the Gram matrix is kept (`gram/own_asi_A_imbh_prod_riv4.P.npy`, 17 GB).
 - **A13, check at fixed weights (2026-12-22): PASSED.** 24-29 stray stars per mock inside the grid (4-6 field, 19-24 bad); rebuilt rows equal the pack. HST Delta at R < 30", clean / modelled / ignored: -60.3 / -58.5 / -63.6, -46.9 / -45.9 / -51.8,
   +69.8 / +63.7 / +60.4, +98.5 / +99.0 / +96.5. Modelling moves Delta by <= 6. **Ignoring them shifts the veldist-based statistic by only -2 to -9 (mean -5) towards the IMBH**, not by the ~27 of the pure Poisson form (A9): the pooled veldist
   reference has no empty cells, so single stray stars weigh little. The eight fits are started.
