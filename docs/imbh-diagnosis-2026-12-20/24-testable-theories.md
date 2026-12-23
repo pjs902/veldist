@@ -140,6 +140,19 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - Floor 1e-4 shows no lean of the midpoint: +0.5, not +14.5. So most of the offset is not a property of the statistic with fixed weights.
   - Floor 3e-3 was judged unfairly: the likelihood assumes 0.3% stray stars, the new samples had none. That pulls the answer away from a black hole.
   - Check: 3 of 4 old samples repeat within 0.1, the fourth gives 28.5 instead of 28.4 (marked FAILED). Probable reason: I sped up the faint stars of whole apertures, the old code only those at R < 30".
+- **B16, new test and its limits (2026-12-23, written before any library or real-data fit; after an independent Opus review): which physical case supplies the mass the stars need inside 20"?**
+  Expected total mass inside 20" (stars ~0.2e4 in all): (i) CMC remnants at their own mass with their own ~4.9e4 black hole **5.5-5.9e4**; (ii-a) flat core without a black hole, Plummer 92", 2.7e5: **~0.5e4**; (ii-b) tighter core, 60", 4e5: ~1.5e4; the present null 2.9e4.
+  *Models:* the six compact and six cored ones that exist, plus nine new ones: (i), (ii-a), (ii-b), each at M/L 2.2, 2.35, 2.5; then a second start grid for the best M/L of each (3). Shape of the null model. The remnant mass of (i) is NOT free: at x4-6.5 it would be the old family again.
+  *Statistic:* as B9-B15 (exact likelihood, HST R < 30", F814W < 19.5, eta fitted, stray stars modelled, both floors); F814W < 18.5 as a check. R > 30" is reported, not judged.
+  *Mock first:* truth = cored, no black hole, other start grid, fitted with the twelve existing models. All truths so far hold >= 2.9e4 inside 20", so recovery of a small mass is untested. *Passes* if the misfit at the true 20" mass rises by <= 1, *killed* at >= 4. The real data are not read with this statistic before the mock is judged. If the true mass lies outside the line of models, add the models needed to bracket it before judging.
+  *Real data:* D = misfit minus the lowest of all models, best M/L, worst of both floors and both start grids. A case is **kept at D <= 5, killed at D >= 16**, else undecided; also undecided if the two start grids differ by more than 5. If both (i) and (ii) are killed, the assumed remnant profiles are wrong.
+  *Prediction:* (ii-a) killed, (ii-b) killed or undecided, (i) kept or undecided; best mass inside 20" 3.5-5.5e4.
+  *What it can show:* that central dark mass is needed beyond a flat remnant core, **not** that it is a black hole. The present null may survive. "Unphysical" is too strong for it: a remnant subsystem without a black hole can be steep outside a small core. Call it "not self-consistent". To settle it: simulations without a black hole and >= 1e5 Msun of stellar black holes; the null needs 4.5% of the remnant mass inside 0.27 pc and 9% inside 0.53 pc.
+- **Corrections to B11, B14 and B15 (2026-12-23, found by the review):**
+  - The lower error of the 20" mass (-30%) is **not measured**: 2.9e4 is the end of the line of models. From B11 only the upper side (+40%) counts.
+  - With cored remnants the Delta < 5 range for the null truth is ~1.0 to 3.9e4 inside 20" (true 2.9e4), **-60 / +35%**. The "17%" is only the shift of the best value.
+  - B14 shows that the method follows the mass between 4.6e4 and 5.8e4, for CMC-shaped truths only.
+  - The gaps of +129 and +147 against cored remnants are not evidence yet: the dark mass is matched at 100" only and differs by ~30% at 300".
 - **B14 result (2026-12-23, 20:31 UTC): PASSED. The binned stars follow the total mass inside 20".** Two new truths, 12 fits, all converged, build checks exact. HST R < 30", F814W < 19.5, two floors:
 
   | truth | true mass inside 20" | best | Delta < 5 range | rise at the truth (pass <= 1) | true M_BH | best M_BH | rise at the true M_BH |
@@ -182,7 +195,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   | **20" (0.53 pc)** | 3.7e4, 4.0-4.1e4, 2.9 to 5.7e4, **0.2-0.4** | 4.3e4, 4.0e4, 2.9 to 5.3e4, **0.3** |
   | 30" (0.80 pc) | 5.6e4, 5.4-5.5e4, 4.5 to 6.9e4, 0.1-0.2 | 5.5e4, 5.4e4, 4.5 to 6.6e4, 0.0 |
 
-  - The binned stars measure the mass inside ~20", to about -30 / +40% (2 sigma). The prediction (10-20") holds at its outer edge.
+  - The binned stars measure the mass inside ~20", to about -30 / +40% (2 sigma; corrected 2026-12-23: the -30% is the end of the line of models, not a measured limit). The prediction (10-20") holds at its outer edge.
   - Inside 3" they give **only an upper limit**, 3.3-3.8e4; the lower ends are the end of the line of models, so no lower limit exists.
   - Both truths have nearly the same mass at 20-30" and return the same best value. This is therefore not yet a test that the method follows the mass: B14.
 - **B13 result (2026-12-23, 15:38 UTC): PASSED for 1" and 2", UNDECIDED for 7.5".** Dark clusters that bind all seven fast stars, lifetime = 300 half-mass relaxation times:
