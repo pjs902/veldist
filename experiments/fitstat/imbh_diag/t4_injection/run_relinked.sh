@@ -17,6 +17,7 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = etacheck ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore eta_groups.py "${@:2}"; }
 [ "$1" = core ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore core_scan.py; }
 [ "$1" = massscan ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore mass_scan.py; }
+[ "$1" = mockscan ] && { export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2; p=(); for b in 0 1 2 3 4 5 6 7; do "$PY" -u -W ignore mock_scan.py $b & p+=($!); done; for x in "${p[@]}"; do wait "$x"; done; exec "$PY" -u -W ignore mock_scan.py read; }
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
 [ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }
 [ "$1" = floor ] && { shift; export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore floor_scan.py "$@"; }

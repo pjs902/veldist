@@ -135,6 +135,12 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   search went to 1e7 Msun, where the line-of-sight integral is too coarse); fixed before any mass was printed.
 - **A10, real-data side product (informative, nothing re-optimised, current HST statistic, all radii):** kinematic chi2 with the same start grid: point 10867.2, 2" 10848.9, 7.5" 10800.9, null model 10728.9. The less
   concentrated the central mass, the better the fit; the same lean as in all real-data fits so far, with a wrong density and unmodelled stray stars.
+- **B8, new test and its limits (2026-12-23, written before the run; after a fresh Opus review of B7).** The offset is already there with the weights fixed at the truths: the four noisy mocks give -8.8, -6.9, +28.4, +45.4 (F814W < 19.5, exact), midpoint +14.5 against a noise-free -1, about 3 sigma (+-5). A1b, A8 and A13 use the same four star samples, so they are one piece of evidence, not three.
+  *Theory:* the offset is an accident of these four samples. 200 new samples per truth, R < 30", faint stars sped up as in B5, scored with the exact likelihood of the six masses of B7, weights fixed, no fits (`mock_scan.py`, `run_relinked.sh mockscan`).
+  *Judged at F814W < 19.5, both floors.* *Passes* if the midpoint is within 2 of the noise-free value (expected +-0.5) and Delta < 4 covers the true mass in >= 92% of the samples for both truths (expected 95 +- 1.5%). *Killed* if the midpoint is off by > 5 or either coverage is <= 88%. Else undecided: 800 more samples. Reported without a limit: F814W < 18.5.
+  - Check first: the four old samples must repeat the values above within 0.1.
+  - After a pass, the mass ranges of B7 hold for fixed weights and star noise. After a kill, the mocks or the statistic have a fault, and no further fits run until it is found.
+  - Next in either case but not yet built: B9 = truths off the line of models (replaces B2), B10 = does refitting noisy data shift Delta for the same stars (replaces B5).
 - **B7 result (2026-12-23, 10:15 UTC): PASSED.** All 8 fits converged. Null truth, F814W < 19.5: 3 sigma upper limit **2.1-2.2e4** (limit for a pass: 2.6e4). Expected D(M), HST R < 30", eta fitted, range over the two floors:
 
   | truth | stars | 0.02e4 | 1.5e4 | 2.7e4 | 3.86e4 | 5.5e4 | 7.5e4 | 2 sigma range | 3 sigma range |
@@ -145,7 +151,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   | IMBH | < 19.5 | 19.6-25.4 | 5.6-7.1 | 0.3-0.5 | 0 | 3.0-3.3 | 12.3-13.4 | 1.75-1.9 to 5.7-5.8e4 | 1.05-1.3 to 6.8-6.9e4 |
 
   Checks passed: D rises away from the true mass on both sides in all 8 cases; 0 against 3.86e4 repeats the B1/B4 correction (19.6-25.4 and 22.0-23.5).
-  - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). The minimum without one star (1.2-1.3e4) is not testable this way: it lies at the 2 sigma limit.
+  - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). **Corrected 10:25 UTC:** this holds for the AvdM10 centre only. With the HB26 centre all seven stars need just 1.2-1.3e4 (A11 table; first written here as "without one star", wrong), which lies at the 2 sigma limit and is not testable this way. Without star C the minimum is 0.5-1.2e4.
   - With a 3.86e4 black hole the binned stars give a mass good to about a factor 2 (2 sigma), and cannot tell 2.7e4 from 3.9e4.
   - Star noise only, one line of models. A tilt from model error like the +17 midpoint offset of A8/A13 (measured with all stars) would shift these ranges; its size at < 19.5 is not known. This is the open question now.
 - **B7, new test and its limits (2026-12-23, written before any library is built).** *Theory:* without a black hole, the binned stars would exclude the point mass that all seven fast stars need (2.6-2.8e4, A11). So the two kinds of evidence can contradict each other, and agreement would mean something.

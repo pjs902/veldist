@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Doc 24, test B8: is the midpoint offset of the four noisy mocks star noise, and do the B7 mass ranges cover the truth?
+
+New star samples at HST R < 30" (velocities drawn from the truth histograms, faint stars sped up as in eta_groups, errors added), scored with the exact
+likelihood of the six masses of B7, weights fixed. No fits. The four old samples are scored as well and must repeat eta_groups.exact.
+Usage: run_relinked.sh mockscan   all blocks, then the readout
+       mock_scan.py BLOCK | read
+"""
+import sys
+
+import numpy as np
+
+import asimov
+import t4
+from equip_scan import ETA_SD, stretch
+from eta_groups import D_TRUE, K, OUT, R_CORE, factors, star_table
+from mass_scan import CUTS, DS, FLOORS, models
+
+BLOCKS, PER = 8, 25  # samples per truth = BLOCKS * PER
+OLD = {"imbh": (-8.8, -6.9), "null": (28.4, 45.4)}  # eta_groups.exact, F814W < 19.5, floor 1e-4
+
+
+def score(t, block):
+    """-2 ln L [floor, sample, cut (cumulative), model, d] and the masses; block 0 starts with the two old samples."""
+    from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
+
+    st, members, mag, _, eta, lnm = star_table()
+    cov = st["cov"] * np.array([[1, -1], [-1, 1]])
+    with np.load(asimov.OUT / f"packs/A_{t}_prod/hst_veldist_pm_2dhist.npz") as z:
+        core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < R_CORE), float(z["vxrange"])
+    grid, e = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K)), np.linspace(-half, half, K + 1)
+    truth, h = np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"], models(t)
+    old = []
+    for s in (0, 1) if block == 0 else ():
+        with np.load(t4.vdir(t, s) / "mock_stars.npz") as z:
+            old.append((z["hst_true"], z["hst_obs"] - z["hst_true"]))
+    ll = np.zeros((len(FLOORS), len(old) + PER, len(CUTS), len(h), len(DS)))
+    lo = (-np.inf, *CUTS[:-1])
+    for a in core:
+        for g, cut in enumerate(CUTS):
+            i = members[a][(mag[members[a]] >= lo[g]) & (mag[members[a]] < cut)]
+            n = len(i)
+            if not n:
+                continue
+            f = factors(eta[i], lnm[i], D_TRUE)[:, None]
+            rng = np.random.default_rng([8, len(t), t == "imbh", block, a, g])
+            obs = [(v[i] * f + u[i]) * [1, -1] for v, u in old]
+            chol = np.linalg.cholesky(cov[i])
+            for _ in range(PER):
+                obs.append(t4._draw_cells(rng, truth[a].reshape(K, K), n, [e, e]) * f + np.einsum("nij,nj->ni", chol, rng.standard_normal((n, 2))))
+            m = precompute_design_matrix_2d(*np.concatenate(obs).T, np.tile(cov[i], (len(obs), 1, 1)), grid).astype(float)
+            for l, d in enumerate(DS):
+                fs = np.sort(factors(eta[i], lnm[i], d))
+                w = sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(fs, min(8, n))) / n
+                x = np.stack([w @ y[a] for y in h.values()])
+                x /= x.sum(1, keepdims=True)
+                for k, c in enumerate(FLOORS):
+                    p = m @ ((1 - c) * x + c / K**2).T
+                    ll[k, :, g, :, l] -= 2 * np.log(np.maximum(p, 1e-300)).reshape(len(obs), n, -1).sum(1)
+    return np.cumsum(ll, 2), np.array(list(h))
+
+
+def profile(ll):
+    """Minimum over d with the prior, parabola through the three lowest points."""
+    q = ll + (DS / ETA_SD) ** 2
+    i = np.clip(q.argmin(-1), 1, len(DS) - 2)[..., None]
+    a, b, c = (np.take_along_axis(q, i + s, -1)[..., 0] for s in (-1, 0, 1))
+    u = np.clip((a - c) / (2 * (a - 2 * b + c)), -1, 1)
+    return b + u * (c - a) / 2 + u**2 * (a - 2 * b + c) / 2
+
+
+def readout():
+    import json
+
+    from scipy.interpolate import CubicSpline
+
+    b7, mean = json.loads((OUT / "b7.json").read_text()), {}
+    for t in asimov.PAIR:
+        z = [np.load(OUT / f"mockscan_{t}_{b}.npz") for b in range(BLOCKS)]
+        ll, m = np.concatenate([x["ll"] for x in z], 1), z[0]["m"]
+        j0, j1 = int(np.argmin(np.abs(m - 165.0))), int(np.argmin(np.abs(m - 38649.4)))
+        true, fine = j1 if t == "imbh" else j0, np.linspace(m[0], m[-1], 400)
+        raw = (ll[0, :2, 1] + (DS / ETA_SD) ** 2).min(-1)
+        got = raw[:, j1] - raw[:, j0]
+        print(f"B8 check {t}: old samples {got.round(1)}, must be {OLD[t]}: {'ok' if np.allclose(got, OLD[t], atol=0.1) else 'FAILED'}", flush=True)
+        for k, c in enumerate(FLOORS):
+            for g, cut in enumerate(CUTS):
+                q = profile(ll[k, :, g])
+                delta, exp = q[:, j1] - q[:, j0], b7[f"{t} {cut} {c}"]["D"]
+                y = CubicSpline(m, q, axis=1)(fine)
+                rise, best = q[:, true] - np.minimum(y.min(1), q.min(1)), fine[y.argmin(1)]
+                new = slice(2, None)
+                mean[t, cut, c] = (delta[new].mean(), delta[new].std() / np.sqrt(len(delta) - 2), exp[j1] - exp[j0])
+                print(f"B8 {t} F814W < {cut} floor {c}: Delta mean {mean[t, cut, c][0]:+.1f} +- {mean[t, cut, c][1]:.1f}, expected {mean[t, cut, c][2]:+.1f}, scatter {delta[new].std():.1f}; "
+                      f"truth inside Delta < 4: {np.mean(rise[new] < 4):.3f}, < 9: {np.mean(rise[new] < 9):.3f}; best mass 16/50/84% {np.percentile(best[new], [16, 50, 84]).round(-2)}; "
+                      f"old samples Delta {delta[:2].round(1)}, best {best[:2].round(-2)}, share of new below {[round(float(np.mean(delta[new] < x)), 3) for x in delta[:2]]}", flush=True)
+    for cut in CUTS:
+        for c in FLOORS:
+            i, n = mean["imbh", cut, c], mean["null", cut, c]
+            print(f"B8 midpoint F814W < {cut} floor {c}: {(i[0] + n[0]) / 2:+.2f} +- {np.hypot(i[1], n[1]) / 2:.2f}, noise-free {(i[2] + n[2]) / 2:+.2f}", flush=True)
+
+
+if __name__ == "__main__":
+    x = np.linspace(-0.15, 0.15, 7)
+    assert np.isclose(profile(3 * (x - 0.02) ** 2 / 0.05**2 - (x / ETA_SD) ** 2), 0)
+    if sys.argv[1] == "read":
+        readout()
+    else:
+        for t in asimov.PAIR:
+            ll, m = score(t, int(sys.argv[1]))
+            np.savez(OUT / f"mockscan_{t}_{sys.argv[1]}.npz", ll=ll, m=m)
+            print(f"block {sys.argv[1]} {t} done", flush=True)
