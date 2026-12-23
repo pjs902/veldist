@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Doc 24, test B8: is the midpoint offset of the four noisy mocks star noise, and do the B7 mass ranges cover the truth?
 
-New star samples at HST R < 30" (velocities drawn from the truth histograms, faint stars sped up as in eta_groups, errors added), scored with the exact
-likelihood of the six masses of B7, weights fixed. No fits. The four old samples are scored as well and must repeat eta_groups.exact.
+New star samples at HST R < 30" (velocities drawn from the truth histograms, faint stars sped up as in eta_groups, a fraction = floor of the stars
+replaced by flat stray stars as the likelihood assumes, errors added), scored with the exact likelihood of the six masses of B7, weights fixed. No fits. The four old samples are scored as well and must repeat eta_groups.exact.
 Usage: run_relinked.sh mockscan   all blocks, then the readout
        mock_scan.py BLOCK | read
 """
@@ -16,15 +16,26 @@ from equip_scan import ETA_SD, stretch
 from eta_groups import D_TRUE, K, OUT, R_CORE, factors, star_table
 from mass_scan import CUTS, DS, FLOORS, models
 
-BLOCKS, PER = 8, 25  # samples per truth = BLOCKS * PER
+BLOCKS, PATH, PER = 8, 25, 125  # per truth: BLOCKS * PATH samples drawn as in t4.draw, BLOCKS * PER drawn here
 OLD = {"imbh": (-8.8, -6.9), "null": (28.4, 45.4)}  # eta_groups.exact, F814W < 19.5, floor 1e-4
 
 
+def draw_as_t4(t, seed, st, members, e):
+    """True velocities and errors of all stars as in t4.draw (x-West frame)."""
+    rng = np.random.default_rng([seed, t4.TRUTH[t]])
+    h = np.load(t4.HERE / f"truth/truth_{t}.npz")["h_hst_pm"].reshape(-1, K, K)[:, :, ::-1]
+    true = np.full((len(st["x"]), 2), np.nan)
+    for a, idx in enumerate(members):
+        if len(idx):
+            true[idx] = t4._draw_cells(rng, h[a], len(idx), [e, e])
+    return true, np.einsum("nij,nj->ni", np.linalg.cholesky(st["cov"]), rng.standard_normal(true.shape))
+
+
 def score(t, block):
-    """-2 ln L [floor, sample, cut (cumulative), model, d] and the masses; block 0 starts with the two old samples."""
+    """-2 ln L [floor, sample, cut (cumulative), model, d] and the masses; samples: two old ones (block 0), PATH, PER."""
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
-    st, members, mag, _, eta, lnm = star_table()
+    st, members, mag, r, eta, lnm = star_table()
     cov = st["cov"] * np.array([[1, -1], [-1, 1]])
     with np.load(asimov.OUT / f"packs/A_{t}_prod/hst_veldist_pm_2dhist.npz") as z:
         core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < R_CORE), float(z["vxrange"])
@@ -34,6 +45,11 @@ def score(t, block):
     for s in (0, 1) if block == 0 else ():
         with np.load(t4.vdir(t, s) / "mock_stars.npz") as z:
             old.append((z["hst_true"], z["hst_obs"] - z["hst_true"]))
+    n_old = len(old)
+    if n_old:
+        v, u = draw_as_t4(t, 0, st, members, e)
+        print(f"B8 check {t}: t4.draw repeats old sample 0: {np.array_equal(v, old[0][0])}, errors {np.allclose(u, old[0][1])}", flush=True)
+    old += [draw_as_t4(t, 1000 + PATH * block + s, st, members, e) for s in range(PATH)]
     ll = np.zeros((len(FLOORS), len(old) + PER, len(CUTS), len(h), len(DS)))
     lo = (-np.inf, *CUTS[:-1])
     for a in core:
@@ -42,21 +58,24 @@ def score(t, block):
             n = len(i)
             if not n:
                 continue
-            f = factors(eta[i], lnm[i], D_TRUE)[:, None]
+            f = factors(eta[i], lnm[i], np.where(r[i] < R_CORE, D_TRUE, 0.0))[:, None]
             rng = np.random.default_rng([8, len(t), t == "imbh", block, a, g])
-            obs = [(v[i] * f + u[i]) * [1, -1] for v, u in old]
+            new = [(v[i] * f * [1, -1], u[i] * [1, -1]) for v, u in old]
             chol = np.linalg.cholesky(cov[i])
             for _ in range(PER):
-                obs.append(t4._draw_cells(rng, truth[a].reshape(K, K), n, [e, e]) * f + np.einsum("nij,nj->ni", chol, rng.standard_normal((n, 2))))
-            m = precompute_design_matrix_2d(*np.concatenate(obs).T, np.tile(cov[i], (len(obs), 1, 1)), grid).astype(float)
+                new.append((t4._draw_cells(rng, truth[a].reshape(K, K), n, [e, e]) * f, np.einsum("nij,nj->ni", chol, rng.standard_normal((n, 2)))))
+            v, u = (np.stack(x) for x in zip(*new, strict=True))  # sample, star, component
+            pick, flat = rng.uniform(size=v.shape[:2]), rng.uniform(-half, half, v.shape)
+            pick[:n_old] = 1.0
+            ms = [precompute_design_matrix_2d(*(np.where(pick[..., None] < c, flat, v) + u).reshape(-1, 2).T, np.tile(cov[i], (len(v), 1, 1)), grid) for c in FLOORS]
             for l, d in enumerate(DS):
                 fs = np.sort(factors(eta[i], lnm[i], d))
                 w = sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(fs, min(8, n))) / n
                 x = np.stack([w @ y[a] for y in h.values()])
                 x /= x.sum(1, keepdims=True)
                 for k, c in enumerate(FLOORS):
-                    p = m @ ((1 - c) * x + c / K**2).T
-                    ll[k, :, g, :, l] -= 2 * np.log(np.maximum(p, 1e-300)).reshape(len(obs), n, -1).sum(1)
+                    p = ms[k] @ ((1 - c) * x + c / K**2).T
+                    ll[k, :, g, :, l] -= 2 * np.log(np.maximum(p, 1e-300)).reshape(len(v), n, -1).sum(1)
     return np.cumsum(ll, 2), np.array(list(h))
 
 
@@ -77,7 +96,8 @@ def readout():
     b7, mean = json.loads((OUT / "b7.json").read_text()), {}
     for t in asimov.PAIR:
         z = [np.load(OUT / f"mockscan_{t}_{b}.npz") for b in range(BLOCKS)]
-        ll, m = np.concatenate([x["ll"] for x in z], 1), z[0]["m"]
+        ll = np.concatenate([z[0]["ll"][:, :2], *(x["ll"][:, -PER:] for x in z)], 1)
+        path, m = np.concatenate([x["ll"][:, -PER - PATH : -PER] for x in z], 1), z[0]["m"]
         j0, j1 = int(np.argmin(np.abs(m - 165.0))), int(np.argmin(np.abs(m - 38649.4)))
         true, fine = j1 if t == "imbh" else j0, np.linspace(m[0], m[-1], 400)
         raw = (ll[0, :2, 1] + (DS / ETA_SD) ** 2).min(-1)
@@ -90,6 +110,9 @@ def readout():
                 y = CubicSpline(m, q, axis=1)(fine)
                 rise, best = q[:, true] - np.minimum(y.min(1), q.min(1)), fine[y.argmin(1)]
                 new = slice(2, None)
+                p = profile(path[k, :, g])
+                p = p[:, j1] - p[:, j0]
+                print(f"B8 path {t} F814W < {cut} floor {c}: Delta drawn as in t4 {p.mean():+.1f} +- {p.std() / np.sqrt(len(p)):.1f}, scatter {p.std():.1f}", flush=True)
                 mean[t, cut, c] = (delta[new].mean(), delta[new].std() / np.sqrt(len(delta) - 2), exp[j1] - exp[j0])
                 print(f"B8 {t} F814W < {cut} floor {c}: Delta mean {mean[t, cut, c][0]:+.1f} +- {mean[t, cut, c][1]:.1f}, expected {mean[t, cut, c][2]:+.1f}, scatter {delta[new].std():.1f}; "
                       f"truth inside Delta < 4: {np.mean(rise[new] < 4):.3f}, < 9: {np.mean(rise[new] < 9):.3f}; best mass 16/50/84% {np.percentile(best[new], [16, 50, 84]).round(-2)}; "
