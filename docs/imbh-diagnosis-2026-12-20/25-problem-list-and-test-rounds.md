@@ -234,6 +234,21 @@ Black-hole mass at one M/L each (these can be "undecided" at most), D for centre
 Eight refits (mode fullreal), first start grid: 40" core without black hole at M/L 2.4 / 2.5 / 2.6 (a5_lib17:0-2), with 2e4 and 3e4 at 2.5 (a5_lib21:1-2), CMC remnants without black hole at 2.30 / 2.35 / 2.40 (a5_lib26:0, a5_lib22:0, a5_lib18:0). Compared with the same refits with independent cells for the three sets.
 *Theory:* the wrong weights of Gaia, MUSE and RVS do not change what we say about the centre. *Pass:* every D (R < 30", worst floor, relative to the 40" core at 2.5) changes by <= 4 and the M/L of the lowest total chi2 moves by <= 0.03 in both families. *Killed:* any D changes by >= 10 or an M/L moves by >= 0.06. Also reported: total chi2 per set and its differences.
 
+**R1-9, first result (08:49 UTC, `logs/r1_9_read.log`): UNDECIDED by the M/L rule, but large.** On the line at the usual M/L (2.45-2.59) the wrong density lowers the dark mass inside 20" by 15,900 / 20,700 (floor 1e-4 / 3e-3, F814W < 18.5) and 9,900 / 13,200 (F814W < 19.5); best black hole 0.9-1.5e4 instead of 3.65e4 (truth 3.86e4), true masses at D 5.5-6.5 instead of 0. But all data now prefer an M/L below 2.42 (extrapolated 2.33, truth 2.52; chi2 falls by 1,800 from 2.52 to 2.42), and the misfit of the right masses in the core falls with it (21 at 2.52, 13 at 2.42). So the density error first shows up as a wrong M/L.
+**Repeat, fixed 08:55 UTC before the library exists:** the line 165 / 1.5e4 / 2.7e4 / 3.86e4 / 5.5e4 at M/L 2.30 and the true masses at 2.20 (A5B=31, a5_lib32) plus the existing library at 2.37. Limits as before (>= 5e3 lower: pass; |change| < 2e3: killed). Valid if the M/L of all data is within 0.05 of 2.30.
+
+**R2-4 result (08:50 UTC, `logs/r4_read_real.log`): KILLED. Twice the orbits do not reduce the orbit noise of D enough.** D(M) - D(0) of the 40" core, worst floor, prior centre 0 / -0.075, and total chi2 of M minus that of 0:
+
+| start grid | 2e4: D | 3e4: D | 2e4: all data | 3e4: all data |
+|---|---|---|---|---|
+| usual size, 1 to 4 | 4.5, 5.8, 3.8, 5.0 / 1.1, 2.6, 0.0, 1.6 | 16.1, 24.1, 15.7, 15.5 / 11.3, 19.4, 10.9, 10.8 | 47, 38, 36, 51 | 66, 83, 69, 82 |
+| twice the orbits, 1 to 3 | 6.4, 4.8, 8.7 / 3.5, 1.7, 5.7 | 20.4, 14.8, 17.4 / 16.0, 10.3, 12.8 | 56, 54, 64 | 76, 82, 93 |
+| range, usual / doubled | 2.0 / 4.1 | 8.6 / 5.7 | 15 / 11 | 18 / 18 |
+
+- Limits: ranges >= 4 in D kill; doubled libraries have 4.1 and 5.7. The total chi2 differences (range 11 and 18) are in between.
+- **The mean over start grids is what can be used.** Mean of all 7: 2e4 is worse than no black hole by 5.6 +- 0.6 / 2.3 +- 0.7, 3e4 by 17.7 +- 1.3 / 13.1 +- 1.3. One start grid has a scatter of ~2 (2e4) to ~3.5 (3e4).
+- **The usual library is not converged in absolute terms:** twice the orbits lower D by 10-15 in the core and the total chi2 by ~340, for every black hole mass alike. D may only be compared between libraries of the same size; this holds for all earlier verdicts (one size).
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

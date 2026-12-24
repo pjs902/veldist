@@ -18,6 +18,7 @@ A5B=17, 18 (doc 25, R1-2): the null and the IMBH model at other M/L, trees a5_li
 A5B=20 (doc 25, R2-2): the 40" core with a black hole, same mass inside 100", tree a5_lib21. A5B=21, 22: M/L scans of the null and the IMBH model extended down, trees a5_lib22, a5_lib23.
 A5B=23, 24 (R2-3): the 40" core with 0 to 3e4 of black hole and the null, start grid and seed of Grid v3, trees a5_lib24, a5_lib25. A5B=25: null at M/L 2.3, tree a5_lib26.
 A5B=26 to 30 (R2-4): the 40" core with 0, 2e4 and 3e4 of black hole on five more start grids, three of them with twice the orbits, trees a5_lib27 to a5_lib31.
+A5B=31 (R1-9): the black hole line of A5B=7 at M/L 2.3, and the true masses at 2.2, tree a5_lib32.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -50,7 +51,8 @@ if BIG in (5, 6):
     MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")
 if BIG in (6, 11, 23, 24):
     GRID = {}  # as Grid v3
-M_LINE = (1.5e4, 2.7e4, 5.5e4, 7.5e4) if BIG == 7 else ()
+M_LINE = {7: (1.5e4, 2.7e4, 5.5e4, 7.5e4), 31: (165.0, 1.5e4, 2.7e4, 38649.4278, 5.5e4, 38649.4278)}.get(BIG, ())
+M_LINE_ML = (2.3,) * 5 + (2.2,) if BIG == 31 else ()  # R1-9: the line at the M/L that all data prefer with the wrong density
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/") if M_LINE else MODELS
 M_CORED = (165.0, 1.5e4, 2.7e4, 3.86e4, 5.5e4, 7.5e4) if BIG == 8 else ()
 MODELS = ("orblib_026_006/ml02.45/",) if M_CORED else MODELS
@@ -125,6 +127,9 @@ def setup(cores=44):
     if M_LINE:
         a, b = (rec["params"] for rec in recs)  # imbh, null
         recs = [{"grid_v3_directory": f"line {m:.0f}", "grid_v3_kinchi2": float("nan"), "params": {k: v + (m - b["m-bh"]) / (a["m-bh"] - b["m-bh"]) * (a[k] - v) for k, v in b.items()}} for m in M_LINE]
+        for rec, ml in zip(recs, M_LINE_ML):
+            rec["params"]["ml"] = ml
+            rec["grid_v3_directory"] += f" {ml}"
     if M_CORED:
         from enclosed import R, profile
 
