@@ -1,0 +1,59 @@
+# 25. Problem list and test rounds (started 2026-12-24)
+
+User, 2026-12-24: take stock of all problems, let a group of agents turn each into testable hypotheses, then repeat rounds of
+**test about ten things -> fix what the tests reveal (also side problems) -> consolidate and simplify**.
+Rules of doc 24 stay: prediction and limits are committed before a result is read. Only the main session starts node jobs. No large grid without approval.
+
+## A round
+
+1. *Pick* about ten tests from the list: first those that could overturn a conclusion, then cheap ones, then those that speed up later rounds.
+2. *Test*: limits in this file, then the run, then one line of verdict here (details in doc 24 only if needed).
+3. *Fix*: every fault found gets a fix at its source and a check that fails without it. Conclusions that used the faulty part are marked and repeated.
+4. *Simplify*: remove code paths, modes, files and claims no longer needed; one method per question. Nothing new is added in this step.
+5. Report to the user; next round.
+
+## Open problems
+
+| # | problem | what is known |
+|---|---|---|
+| **A. HST statistic** | | |
+| A1 | Weights are fitted with a quadratic form around pooled veldist histograms, but judged with the exact likelihood | B10: no mean shift from refitting (+1 +- 4) for one pair |
+| A2 | Lean of +53 against a black hole over all radii with noisy data | only +17 +- 8 of it inside 30"; the rest unexplained |
+| A3 | 2 sigma ranges cover 91%, so Delta < 5 is used by hand | B8b |
+| A4 | Stray stars: flat share in the tests, field + bad-measurement Gaussians elsewhere | A9, A13 |
+| A5 | F814W < 18.5 has little power on the centre; 18.5-19.5 needs the speed-mass relation in the model | B1, B4; user decision open |
+| **B. Orbit models** | | |
+| B1 | Chi2 is not converged: -360 to -390 at twice the orbits, ~100 between start grids | A4 |
+| B2 | The TRUE model misfits its own mock by 85-130, mostly at 100-300" | A5 |
+| B3 | Chi2 changes by hundreds to a thousand for 0.1 in M/L, on a total of ~10,700 | B16 libraries; tension between data sets not examined |
+| B4 | One refit takes an hour, 55 minutes of it building matrices | B16 logs, 2026-12-24 |
+| **C. Stars** | | |
+| C1 | Stellar density: two versions differ by 26% inside 100"; the wrong one costs ~4400 | A7, C2, doc 21 |
+| C2 | Bright stars are more concentrated than the density in the model | doc 21 |
+| C3 | One M/L at all radii, although heavy dark stars and white dwarfs segregate | not tested against the central mass |
+| **D. Dark remnants** | | |
+| D1 | The compact template comes from a run WITH a ~5e4 black hole; the present "null" is not self-consistent | arXiv:2507.06316 |
+| D2 | No published run without a black hole that keeps >= 1e5 Msun of stellar black holes is known to us | open |
+| D3 | A flat 60" core of 2.0e5 without a black hole beats the null by 71 (old statistic) | B16, verdict pending |
+| D4 | Remnant mass, its radius, M/L and black hole trade off; ranges so far run along lines through that space | B9, B14, B15 |
+| **E. Fast stars** | | |
+| E1 | The compact-mass limit rests on stars A and C | A11 |
+| E2 | Minimum mass 2.7e4 or 1.2e4 depending on the assumed centre | AvdM10 against HB26 |
+| E3 | Limits quoted in doc 23 use old potentials; not combined with the binned stars | plan, run 5 |
+| **F. Data** | | |
+| F1 | Gaia error factor 5.2 adopted, 3.3 measured at 200-300" | doc 22 B |
+| F2 | HST and Gaia share stars where they overlap | TASKS |
+| F3 | MUSE, Gaia, RVS still use independent cells | only HST has the full covariance |
+| **G. Geometry and inference** | | |
+| G1 | Triaxial shape sits at the sampling edge (u = p); axisymmetric twins were never tuned | doc 22, doc 23 |
+| G2 | Nearly all mock results use one model pair and one shape | doc 23 |
+| G3 | No tested error bar for the final numbers; smallest sufficient grid not defined | doc 23 plan |
+| **H. Code and documents** | | |
+| H1 | `resolve_linked.py` has ~20 modes told apart by single letters | |
+| H2 | The full covariance exists only in the test driver, not in veldist or DYNAMITE | TASKS |
+| H3 | TASKS.md is 164 kB, doc 24 is 80 kB; outdated claims remain in docs 04, 12, 20, 21 | |
+| H4 | Literature numbers not checked before citing | |
+
+## Round 1
+
+Hypotheses from the agents and the ten chosen tests follow here.
