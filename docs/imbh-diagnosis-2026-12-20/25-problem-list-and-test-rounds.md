@@ -289,6 +289,26 @@ Second question, same fits: is the new density better? *Yes* if the lowest total
 *Theory:* the centre is worse with the new density only because the core mass was tuned with the old one. *Pass:* a heavier core lowers D(0) by >= 8 against the 1.5e5 core at 2.4, for both centres. *Killed:* by <= 3. Else undecided. If killed, the new density or the core shape is wrong inside 30".
 Second question: does the black hole limit hold at the better core? D(M) - D(0) at the core mass and M/L of the lowest D(0): 3e4 is excluded if >= 16 for both centres, 2e4 is allowed if <= 5 for both. A core at the edge of the tested masses (2.1e5) leaves this undecided.
 
+**R2-7 result (12:39 UTC, `logs/r2_7_read.log`): KILLED. A heavier core does not repair the centre.** D without black hole, F814W < 19.5, worst floor (0 = best of all models read together):
+
+| new density, 40" core | M/L | D, prior centre 0 / -0.075 | all data |
+|---|---|---|---|
+| 1.0e5 | 2.5 | 43.6 / 50.5 | +126 |
+| 1.5e5 | 2.4 | 11.5 / 11.0 | 0 |
+| 1.8e5 | 2.3 | 13.7 / 10.7 | +113 |
+| 1.8e5 | 2.4 | 30.5 / 26.4 | +141 |
+| 2.1e5 | 2.2 | 39.5 / 35.1 | +338 |
+
+- Change against the 1.5e5 core at 2.4: +2 / -0.3 (limit for a pass -8, for a kill -3). The 1.5e5 core stays the best, also for all data.
+- **Black hole limit, second question:** at the core with the lowest D(0), 3e4 is worse by 24 (centre 0, 1.5e5 core) and 44 (centre -0.075, 1.8e5 core): **excluded**. 2e4 is worse by 7 and 23: above the limit of 5 for "allowed", so not allowed at the 1.8e5 core and undecided at the 1.5e5 core. The new density makes the limit tighter, not looser. One start grid.
+- So the centre misfit of ~10 comes from the density itself or from the shape of the core. Tested next.
+
+**R2-8, which part of the new density spoils the centre; limits written before the libraries exist (12:50 UTC).** First start grid, no black hole, mode fullreal, D at R < 30", F814W < 19.5, worst floor, both prior centres. Reference: 40" core 1.5e5, new/new at M/L 2.4 (D 11.5 / 11.0), old/old at 2.5 (0.8 / 2.8).
+(a) *Theory: it is the tracer* (`mge_refit_seg_sea` has an extra 11" Gaussian of bright stars). New potential with the old tracer at 2.4 (a5_lib36). *Pass:* D falls by >= 8 for both centres. *Killed:* by <= 3.
+(b) *Theory: it is the potential.* Old potential with the new tracer at 2.5 (a5_lib37). *Pass:* D stays within 3 of old/old. *Killed:* it rises by >= 8. (a) and (b) both killed or both passed: the parts do not add up, no verdict.
+(c) *Theory: it is the shape of the dark core.* The CMC remnants without black hole (mass and size of the null model) with the new density at M/L 2.2 / 2.3 / 2.4 (a5_lib35). *Pass:* the lowest D is >= 8 below the 40" core for both centres. *Killed:* <= 3 below.
+If (a) passes, the bright-star counts inside ~15" that make this Gaussian must be checked before Paper 1 uses the density.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Doc 25, test R2-6: the observed stars with the density refitted to the HST counts (a5_lib33) against the old density, both with full covariance.
 
-D as in real_scan. Usage: run_relinked.sh densityread [heavy]     heavy: R2-7, cores of 1.8e5 and 2.1e5 (a5_lib34) added
+D as in real_scan. Usage: run_relinked.sh densityread [heavy [parts]]     heavy: R2-7, cores of 1.8e5 and 2.1e5 (a5_lib34) added;
+parts: R2-8, CMC remnants (a5_lib35), new potential with old tracer (a5_lib36), old potential with new tracer (a5_lib37) added
 """
 import json
 import sys
@@ -16,6 +17,7 @@ from real_scan import OUT, best, score
 
 HEAVY = "heavy" in sys.argv[1:]
 NEW = [("a5_lib33", i) for i in range(9)] + [("a5_lib34", i) for i in range(8) if HEAVY]
+NEW += [("a5_lib35", 0), ("a5_lib35", 1), ("a5_lib35", 2), ("a5_lib36", 0), ("a5_lib37", 0)] if "parts" in sys.argv[1:] else []
 OLD = [("a5_lib17", 0), ("a5_lib17", 1), ("a5_lib17", 2), ("a5_lib21", 1), ("a5_lib21", 2), ("a5_lib26", 0), ("a5_lib22", 0), ("a5_lib18", 0)]
 
 

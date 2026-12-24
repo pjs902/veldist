@@ -21,6 +21,7 @@ A5B=26 to 30 (R2-4): the 40" core with 0, 2e4 and 3e4 of black hole on five more
 A5B=31 (R1-9): the black hole line of A5B=7 at M/L 2.3, and the true masses at 2.2, tree a5_lib32.
 A5B=32 (R2-6): stars with the density refitted to the HST counts, tracer of the stars at F814W < 18.5, tree a5_lib33.
 A5B=33 (R2-7): the same with heavier cores, tree a5_lib34.
+A5B=34 to 36 (R2-8): CMC remnants with the new density / new potential, old tracer / old potential, new tracer, trees a5_lib35 to a5_lib37.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -82,9 +83,14 @@ B16 = {
     22: [(38649.4278, None, None, ml) for ml in (2.37, 2.42)],
     32: [*((165.0, s, 40 / 92, ml) for s in (1.5, 1.0) for ml in (2.3, 2.4, 2.5)), *((m, round(1.5 - m / 0.8004e5, 4), 40 / 92, 2.4) for m in (2e4, 3e4)), (2e4, 0.7501, 40 / 92, 2.4)],
     33: [*((165.0, s, 40 / 92, ml) for s, ml in ((1.8, 2.3), (1.8, 2.4), (2.1, 2.2), (2.1, 2.3))), *((m, round(1.8 - m / 0.8004e5, 4), 40 / 92, ml) for m in (2e4, 3e4) for ml in (2.3, 2.4))],
+    34: [(165.0, None, None, ml) for ml in (2.2, 2.3, 2.4)],
+    35: [(165.0, 1.5, 40 / 92, 2.4)],
+    36: [(165.0, 1.5, 40 / 92, 2.5)],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
-REFIT = ("mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv") if BIG in (32, 33) else ()  # potential, tracer: density refitted to the HST counts (doc 21, D3)
+NEW_POT, NEW_TRACER = "mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv"  # density refitted to the HST counts (doc 21, D3)
+REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER)}.get(BIG, ())
+FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36)  # flat remnant cores instead of the CMC profile
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 
@@ -104,20 +110,22 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
-    if BIG in (16, 20, 23, *range(26, 31), 32, 33):
+    if BIG in (16, 20, 23, *range(26, 31), 32, 33, 35, 36):
         c["system_components"]["sbh"]["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
     if BIG == 13:
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5
-    if M_CORED or BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33):
+    if M_CORED or FLAT or REFIT:
         src, inp = Path(c["io_settings"]["input_directory"]), PART / "input"
         inp.mkdir()
         for f in src.iterdir():
             (inp / f.name).symlink_to(f)
-        (inp / CORED).write_bytes((HERE / CORED).read_bytes())
         c["io_settings"]["input_directory"] = str(inp) + "/"
-        c["system_components"]["sbh"]["mge_pot"] = CORED
+        if M_CORED or FLAT:
+            (inp / CORED).write_bytes((HERE / CORED).read_bytes())
+            c["system_components"]["sbh"]["mge_pot"] = CORED
         for f, use in zip(REFIT, ("mge_pot", "mge_lum")):
-            (inp / f).write_bytes((HERE.parent / "bright_tracer/mge" / f).read_bytes())
+            if f != "mge.ecsv":
+                (inp / f).write_bytes((HERE.parent / "bright_tracer/mge" / f).read_bytes())
             c["system_components"]["stars"][use] = f
     if RIVAL:  # outside the Grid v3 search ranges
         c["system_components"]["bh"]["parameters"]["m"]["par_generator_settings"]["hi"] = 6.0
@@ -166,7 +174,7 @@ def check_same_potential(out, part, directory):
         return
     if B16:  # same stars; black hole, M/L, remnant mass and sizes as asked
         p = json.loads((PART / "rows.json").read_text())[i]["params"]
-        unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
+        unit = Table.read(HERE / CORED if FLAT else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
         got = masses(new.remnants, new).sum() / float(np.sum(2 * np.pi * unit["I"] * (unit["sigma"] * new.pc) ** 2 * unit["q"]))
         if REFIT:
             ref = Table.read(PART / "input" / REFIT[0], format="ascii.ecsv")
