@@ -25,6 +25,7 @@ A5B=34 to 36 (R2-8): CMC remnants with the new density / new potential, old trac
 A5B=37 (R2-9): black holes in the CMC remnants and in a 1.5 times wider profile, new density, tree a5_lib38. A5B=38, 39: the CMC case and the 40" core on a second start grid, trees a5_lib39, a5_lib40.
 A5B=40 (R3-1): black holes in flat cores with the reference mass inside 20 and 100 arcsec, tree a5_lib41. A5B=41: the innermost Gaussian of the CMC profile replaced by a black hole, tree a5_lib42.
 A5B=42 (R3-1): finer M/L of A5B=40, tree a5_lib43. A5B=43, 44 / 45, 46, 47: flat cores, CMC with a black hole as centre (and the CMC case) on two more start grids, trees a5_lib44 to a5_lib48.
+A5B=48 (R3-2d): the CMC case with other remnant masses, tree a5_lib49.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -100,10 +101,11 @@ B16 = {
     **dict.fromkeys((43, 45), [(1.63e4, 1.3754, 42 / 92, 2.4), (2e4, 1.4724, 51 / 92, 2.4), (3e4, 1.9761, 80 / 92, 2.3)]),
     **dict.fromkeys((44, 46), [(1.63e4, None, None, 2.3)]),
     47: [(165.0, None, None, 2.3)],
+    48: [(165.0, round(6.5231 * x, 4), None, ml) for x, ml in ((0.85, 2.35), (0.7, 2.35), (0.7, 2.4), (0.5, 2.4), (0.5, 2.45), (1.15, 2.25))],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 NEW_POT, NEW_TRACER = "mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv"  # density refitted to the HST counts (doc 21, D3)
-REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys(range(37, 48), (NEW_POT, NEW_TRACER))}.get(BIG, ())
+REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys(range(37, 49), (NEW_POT, NEW_TRACER))}.get(BIG, ())
 FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40, 42, 43, 45)  # flat remnant cores instead of the CMC profile
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 HOLLOW = "mge_cmc_no_centre.ecsv" if BIG in (41, 44, 46) else ""  # CMC profile without its innermost Gaussian
