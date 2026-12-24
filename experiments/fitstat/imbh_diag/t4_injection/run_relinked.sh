@@ -21,6 +21,7 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = mockread ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore mock_scan.py "$2"; }
 [ "$1" = enclosed ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore enclosed.py "${@:2}"; }
 [ "$1" = realscan ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore real_scan.py "${@:2}"; }
+[ "$1" = rowtest ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore row_test.py; }
 [ "$1" = off ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore off_line.py "${@:2}"; }
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }
 [ "$1" = stray ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore contamination_scan.py "${@:2}"; }

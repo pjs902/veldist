@@ -56,4 +56,12 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
 
 ## Round 1
 
-Hypotheses from the agents and the ten chosen tests follow here.
+Nine agents reported on 2026-12-24 (all read-only). Faults they found in the code of B16, **before any reading**; the refits were stopped and will be repeated:
+- The prior on the extra speed of faint stars was added twice in `real_scan.py` (up to ~5 in D). Fixed, with a check.
+- The slope correction of the star rows (observed stars only) was cut off at zero: ~+17 in Delta against a black hole for the pair 3.9e4 / none, as large as the kill limit. Same cut in the solver terms. To be fixed after R1-1.
+- The "HB26 centre" of our fast-star numbers is the centre that Goold+26 chose to MINIMISE the mass. At the real HB26 centre a point mass needs 1.8-1.9e4, not 1.2-1.3e4 (agent's numbers, to be repeated).
+
+**R1-1, limits written before the run (2026-12-24).** *Theory:* unclipped rows are unbiased, and the widening for faint stars (`stretch`, which treats cells as flat) makes the models too hot. `row_test.py`: observed errors and speed factors, Gaussian velocities, 20 samples, against the exact likelihood; Delta between dispersions 20.3 and 19.5.
+- Rows: unclipped *passes* at |Delta error| <= 3 without extra speed, *killed* at >= 8. Prediction: unclipped < 3, clipped 10-20 off.
+- Widening: `stretch` is *kept* if its Delta error with unclipped rows is <= 3, *replaced* by the spline regrid if it is >= 5 and the regrid is <= 3. Prediction: stretch is off by 5 or more, towards a colder cluster (against a black hole).
+- The scorer and the solver terms use whatever passes; if nothing does, smaller velocity cells.

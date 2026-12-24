@@ -56,7 +56,9 @@ def check():
     for t in asimov.PAIR:
         h = {m: x for m, x in models(t).items() if m < 1e3 or abs(m - 38649.4) < 1}
         for s in (0, 1):
-            q = (score(E.mock_obs(f"G_{t}_s{s}", r, eta, lnm), None, list(h.values()))[0, 1] + (DS / ETA_SD) ** 2).min(-1)
+            ll = score(E.mock_obs(f"G_{t}_s{s}", r, eta, lnm), None, list(h.values()))[0, 1]
+            q = (ll + (DS / ETA_SD) ** 2).min(-1)
+            assert np.all((best(ll)[0] <= q + 1e-9) & (best(ll)[0] > q - 1)), "best() must add the prior once"
             print(f"check G_{t}_s{s}: Delta {q[1] - q[0]:+.2f}, must be {OLD[t][s]}", flush=True)
             assert abs(q[1] - q[0] - OLD[t][s]) < 0.1
     obs = E.real_stars(st)[0]
@@ -73,29 +75,58 @@ def check():
     print("=== REAL CHECK COMPLETE ===")
 
 
+def best(ll):
+    """(-2 ln L + prior, d) at the best eta shift d; the prior is added here and nowhere else."""
+    from mock_scan import profile
+
+    return profile(ll), DS[(ll + (DS / ETA_SD) ** 2).argmin(-1)]
+
+
+# models of B16 (library, row); the lines hold one M/L per black hole mass, the cases several M/L of one potential
+LINES = {"compact": [("a5_lib", 0), ("a5_lib", 1), *(("a5_lib8", i) for i in range(4))], "cored": [("a5_lib9", i) for i in range(6)]}
+CASES = {"(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
+         "(ii-b) 60 arcsec, 4e5": [("a5_lib11", 3), ("a5_lib14", 1), ("a5_lib14", 2)], "(ii-c) 60 arcsec, 1.97e5": [("a5_lib14", 4), ("a5_lib14", 5), ("a5_lib15", 0), ("a5_lib15", 1)],
+         "(ii-d) 40 arcsec, 1.5e5": [("a5_lib17", i) for i in range(3)]}
+
+
+def chosen(ml, total):
+    """Index of the lowest misfit to all data, and whether it lies inside the M/L range."""
+    o = np.argsort(ml)
+    k = int(np.argmin(np.asarray(total)[o]))
+    return int(o[k]), 0 < k < len(o) - 1
+
+
 def read():
     from enclosed import R, profile
 
-    rows = []
-    for f in sorted((OUT / "resolve").glob("real_a5_lib*/*/hst_h.npy")):
-        lib, i = f.parts[-3].removeprefix("real_"), int(f.parts[-2].split("_")[2])
-        out = json.loads((OUT / f"real_{lib}_{i}.json").read_text())  # only converged fits have one
+    i20, rows, hs = list(R).index(20), {}, []
+    for lib, i in (m for x in (*LINES.values(), *CASES.values()) for m in x):  # stops if a fit is missing or not converged
+        out = json.loads((OUT / f"real_{lib}_{i}.json").read_text())
+        (f,) = (OUT / f"resolve/real_{lib}").glob(f"orblib_000_{i:03d}_*/hst_h.npy")
         b, s, lum = profile(next((t4.HERE / lib / "part0/NGC5139_output/models").glob(f"orblib_000_{i:03d}/infil")))
-        i20 = list(R).index(20)
-        rows.append({"lib": lib, "row": i, "ml": float(f.parts[-2].split("_ml")[1]), "m_bh": b, "m20": b + s[i20] + lum[i20], "m100": b + s[-1] + lum[-1],
-                     "all": out["solved"]["kinchi2"], "chi2": out["solved"]["chi2"], "hst_q": out["decomp"]["hst_q"], "h": np.load(f)})
-    ll = score(*E.real_stars(E.star_table()[0])[:2], [x.pop("h") for x in rows]) + (DS / ETA_SD) ** 2
-    from mock_scan import profile as lowest
-
-    q, d = lowest(ll), DS[ll.argmin(-1)]
-    for j, x in enumerate(rows):
-        x["q"], x["d"] = q[:, :, j].tolist(), d[:, :, j].tolist()
-    (OUT / "b16.json").write_text(json.dumps(rows, indent=1))
-    low, best = q.min(-1), min(x["all"] for x in rows)
-    for j, x in sorted(enumerate(rows), key=lambda y: (y[1]["lib"], y[1]["ml"], y[1]["m_bh"])):
-        print(f"B16 real {x['lib']}:{x['row']} M_BH {x['m_bh']:.0f} M/L {x['ml']:.2f} inside 20 arcsec {x['m20']:.3g}, 100 {x['m100']:.4g}; all data {x['all'] - best:+.1f}; D "
-              + "  ".join(f"<{cut} floor {c}: {q[k, g, j] - low[k, g]:.1f} (eta {d[k, g, j]:+.2f})" for g, cut in enumerate(CUTS) for k, c in enumerate(FLOORS)), flush=True)
+        rows[lib, i] = {"model": f"{lib}:{i}", "ml": float(f.parts[-2].split("_ml")[1]), "m_bh": b, "m20": b + s[i20] + lum[i20], "m100": b + s[-1] + lum[-1],
+                        "all": out["solved"]["kinchi2"], "chi2": out["solved"]["chi2"], "hst_q": out["decomp"]["hst_q"]}
+        hs.append(np.load(f))
+    q, d = best(score(*E.real_stars(E.star_table()[0])[:2], hs))
+    for j, x in enumerate(rows.values()):
+        x["q"], x["d"] = q[:, :, j], d[:, :, j]
+    pick = {n: chosen([rows[m]["ml"] for m in c], [rows[m]["all"] for m in c]) for n, c in CASES.items()}
+    # reference: both lines and every case at its M/L; models at an M/L that all data exclude do not count
+    low = np.min([rows[m]["q"] for x in LINES.values() for m in x] + [rows[c[pick[n][0]]]["q"] for n, c in CASES.items()], 0)
+    top = min(x["all"] for x in rows.values())
+    for n, c in {**LINES, **CASES}.items():
+        for k, m in enumerate(c):
+            x = rows[m]
+            mark = f" <- M/L of all data, bracketed {pick[n][1]}" if n in pick and k == pick[n][0] else ""
+            print(f"B16 {n} {x['model']} M_BH {x['m_bh']:.0f} M/L {x['ml']:.2f} inside 20 arcsec {x['m20']:.3g}, 100 {x['m100']:.4g}; all data {x['all'] - top:+.1f}; D "
+                  + "  ".join(f"<{cut} floor {fl}: {x['q'][a, g] - low[a, g]:.1f} (eta {x['d'][a, g]:+.2f})" for g, cut in enumerate(CUTS) for a, fl in enumerate(FLOORS)) + mark, flush=True)
+        if n in CASES:
+            D = [float((rows[m]["q"][:, 1] - low[:, 1]).max()) for m in c]
+            print(f"B16 VERDICT {n}: D (< 19.5, worst floor) {D[pick[n][0]]:.1f} at the M/L of all data, {min(D):.1f} at the M/L of the core", flush=True)
+    print(f"B16 reference against the lowest of all models: {(low - q.min(-1)).round(1).tolist()}", flush=True)
+    (OUT / "b16.json").write_text(json.dumps([{k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in x.items()} for x in rows.values()], indent=1))
 
 
 if __name__ == "__main__":
+    assert chosen([2.6, 2.4, 2.5], [5, 4, 1]) == (2, True) and chosen([2.4, 2.5], [1, 2]) == (0, False)
     {"check": check, "terms": lambda: E.build("real"), "read": read}[sys.argv[1]]()
