@@ -62,7 +62,7 @@ B16 = {
     18: [(38649.4278, None, None, ml) for ml in (2.47, 2.57)],
     19: [(m, round(1.97 - m / 0.6305e5, 4), 60 / 92, ml) for m, ml in ((1.5e4, 2.52), (3e4, 2.54), (4.5e4, 2.56))],
 }.get(BIG, [])
-MODELS = MODELS[:1] if BIG == 18 else ("orblib_026_006/ml02.45/",) if B16 else MODELS
+MODELS = ("orblib_025_011/ml02.52/",) if BIG == 18 else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 

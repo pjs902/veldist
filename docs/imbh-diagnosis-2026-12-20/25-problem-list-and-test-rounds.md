@@ -101,6 +101,8 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
+**R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
+
 **Fast-star centres.** `faststar_size.py` now holds three centres: AvdM10, HB26 (0.05", 0.44"), and the position of lowest mass of Goold+26, which was labelled HB26 until now. Repeated on node 11 (`logs/r1_fast.log`), smallest point mass that binds the stars, range of the two background potentials:
 
 | centre | all seven | without C | without A and C |
