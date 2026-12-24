@@ -437,7 +437,7 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-4, do the chosen errors of the mass terms decide; limits written before the run (19:55 UTC).** All four mass errors (cells 1%, floor 2%, shells 0.4%, projected 2%) x 2 and x 0.5 (modes e2fullreal, e05fullreal), first start grid: a5_lib35:1 (no black hole), 41:6 (3e4, 80" core, M/L 2.3), 38:2 (3e4 in the CMC shape). *Theory: the verdict does not hang on these errors.* *Pass:* D of both 3e4 models changes by < 4 both ways, all four readings. *Killed:* a change >= 8 in any reading. The kinematics of all data and the mass terms are reported beside it.
 
-**R3-1 result, three start grids (20:15 UTC): undecided; no black hole mass up to 3e4 is excluded, none is wanted.** All 26 fits certified. Mean D over three grids +- its standard error, prior centre 0 / -0.075; star noise on each D is 3-5 (< 18.5) and 4-7 (< 19.5) and is common to the grids:
+**R3-1 result, three start grids (20:15 UTC): undecided; no black hole mass up to 3e4 is excluded, none is wanted.** All 24 fits certified. Mean D over three grids +- its standard error, prior centre 0 / -0.075; star noise on each D is 3-5 (< 18.5) and 4-7 (< 19.5) and is common to the grids:
 
 | black hole, remnants (M/L) | D < 18.5 | D < 19.5 | all data, kinematics | with mass terms |
 |---|---|---|---|---|
