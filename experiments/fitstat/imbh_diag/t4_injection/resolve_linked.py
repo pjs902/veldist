@@ -29,6 +29,7 @@ MODE asiownH, MODEL m15, m27, m55 or m75: black holes of other masses (B7, read 
 MODE asiown, MODEL LIB:ROW: noise-free pack fitted with row ROW of any library (doc 25, R1-6).
 MODE asi: the same with the mass targets of the pack instead of the true ones (doc 25, R1-9).
 MODE real, PACK LIB, MODEL ROW (B16): the observed data and the real masses, HST terms of eta_groups.build("real"), model ROW of library LIB, e.g. real a5_lib10 2.
+MODE fullreal: as real, with the full covariance of the Gaia, MUSE and RVS stars too (full_terms.py; doc 25, R2-5).
 MODE controlreal: the same with the pack's own errors; must repeat the kinchi2 of the library run.
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
@@ -305,7 +306,12 @@ def run(mode, pack, model):
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
-    base = "control" if mode == "controlreal" else base
+    base = {"controlreal": "control", "fullreal": "real"}.get(mode, base)
+    full = {}  # {set: (Lt, target)} with unit mass per aperture
+    if mode == "fullreal":
+        for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
+            with np.load(OUT / f"full_terms_{name}.npz") as z:
+                full[kin] = z["Lt"], z["target"]
     f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
@@ -355,6 +361,13 @@ def run(mode, pack, model):
         """HST rows -> Lt h / mass against Lt h0 - Lt^-T g, unit errors: |row w - target|^2 = Q(h) + const (same for all models)."""
         nonlocal terms
         obs, err, orb = prepare(self, kins, orb_veldist, tmp, prj, ap0)
+        if kins.name in full:
+            L, target = full[kins.name]
+            n_a = orb.shape[1]
+            out = np.empty_like(orb)
+            for a in range(n_a):
+                out[:, a] = (orb[:, a].reshape(len(orb), -1) @ (L[ap0 + a].T / prj[a])).reshape(out[:, a].shape)
+            return target[ap0 : ap0 + n_a].ravel(), np.ones(target[ap0 : ap0 + n_a].size), out
         if kins.name != "hst_pm":
             return obs, err, orb
         if terms is None:  # control
@@ -379,7 +392,8 @@ def run(mode, pack, model):
     dyn.weight_solvers.NNLS._prepare_kinematic_block = prepare_linked
     mf = not pois and base != "wseqp"  # matrix-free solver, ~10x faster (doc 25, R1-4); pois needs the weights of the last step in the old path
     if mf and terms is not None:
-        dyn.weight_solvers.NNLS.pm_linear_terms = {"hst_pm": (terms[0], np.stack([L @ h - np.linalg.solve(L.T, g) for L, g, h in zip(*terms, strict=True)]))}
+        dyn.weight_solvers.NNLS.pm_linear_terms = {"hst_pm": (terms[0], np.stack([L @ h - np.linalg.solve(L.T, g) for L, g, h in zip(*terms, strict=True)])),
+                                                   **{k: v for k, v in full.items() if k == "gaia_pm"}}
     if own:
         name = pack.split("_")[1]
         z, m = np.load(t4.HERE / f"truth/truth_{name}.npz"), np.load(OUT / f"masses_{name}.npz")
@@ -439,7 +453,7 @@ def run(mode, pack, model):
     if mode == "controlreal":
         want = float(R.load_table()["kinchi2"][row])
         assert abs(s["kinchi2"] - want) < 1, (s["kinchi2"], want)
-    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode == "real":
+    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode in ("real", "fullreal"):
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])
