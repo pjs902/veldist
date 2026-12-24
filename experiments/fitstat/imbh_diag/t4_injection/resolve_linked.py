@@ -306,7 +306,7 @@ def run(mode, pack, model):
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
-    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real"}.get(mode, base)
+    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
     full = {}  # {set: (Lt, target)} with unit mass per aperture
     if mode.endswith("fullreal"):
         for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
@@ -429,6 +429,8 @@ def run(mode, pack, model):
         c = write(out, run_dir, p)
         y = yaml.safe_load(c.read_text())
         y["weight_solver_settings"].update({"nnls_solver": "mf_wseqp", "mf_wseqp_max_rounds": 100} if mf else {"nnls_solver": "admm", "admm_polish_gap": 1e-6})
+        for k in ("lum_intr_rel_err", "sb_proj_rel_err", "intrinsic_shell_rel_err", "intrinsic_polar_floor_rel"):  # doc 25, R3-4
+            y["weight_solver_settings"][k] *= {"e2fullreal": 2.0, "e05fullreal": 0.5}.get(mode, 1.0)
         c.write_text(yaml.safe_dump(y, sort_keys=False))
         return c
 

@@ -435,6 +435,8 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-2d, wrong amount of dark remnants; limits written before the library exists (18:55 UTC).** With the refitted star density the total mass of the remnants was never varied, only M/L and the shape. Less mass in remnants and a higher M/L moves mass outwards. a5_lib49 (A5B=48), first start grid, CMC shape without a black hole, remnant mass x 0.85 at M/L 2.35, x 0.7 at 2.35 and 2.4, x 0.5 at 2.4 and 2.45, x 1.15 at 2.25. *Theory: the trend comes from too much remnant mass.* *Pass:* one of them has a step s(100-200") - s(30-60") <= 1.2% and a total misfit to all data at least 25 below a5_lib35:1. *Killed:* the step stays >= 2% in all six. Read with D of the centre.
 
+**R3-4, do the chosen errors of the mass terms decide; limits written before the run (19:55 UTC).** All four mass errors (cells 1%, floor 2%, shells 0.4%, projected 2%) x 2 and x 0.5 (modes e2fullreal, e05fullreal), first start grid: a5_lib35:1 (no black hole), 41:6 (3e4, 80" core, M/L 2.3), 38:2 (3e4 in the CMC shape). *Theory: the verdict does not hang on these errors.* *Pass:* D of both 3e4 models changes by < 4 both ways, all four readings. *Killed:* a change >= 8 in any reading. The kinematics of all data and the mass terms are reported beside it.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
