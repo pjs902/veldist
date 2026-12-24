@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""D of refitted models (mode fullreal) for the observed HST stars at R < 30": extra -2 ln L against a reference model, with star noise.
+
+Replaces real_scan.score / density_read for new results (doc 26, faults 3 to 7):
+- raw proper motions (the local correction adds noise shared by neighbours; at R < 30" the raw means show no trend);
+- model density smooth inside the velocity cells (spline through the cumulative histogram), kept within a factor 2 of the flat cell;
+- a faster faint star is scored by dividing its velocity by its factor, so no histogram is stretched;
+- each star is scored alone: D does not depend on the other models of the list.
+Weights stay fixed at the refit; the refits use the corrected motions.
+
+Usage: run_relinked.sh score LIB:ROW ... [/ LIB:ROW ...]     one group per start grid, first model = reference, same models in the same order
+                                                             LIB:ROW@MODE for another refit mode than fullreal
+       run_relinked.sh score check
+"""
+import json
+import sys
+
+import numpy as np
+from scipy.interpolate import CubicSpline
+from scipy.special import erf
+
+import eta_groups as E
+import t4
+from enclosed import R, profile as mass_profile
+from equip_scan import ETA_SD
+
+CUTS, CENTRES, FLOOR = (18.5, 19.5), (0.0, -0.075), E.STRAY
+DS = np.linspace(-0.30, 0.15, 19)
+K = E.K
+
+
+def smooth_rows(v, cov, f, e):
+    """Density at each star per unit cell mass, as two factors per quadrature node: [(weight, bx, by)], and the same for flat cells."""
+    half, u = e[-1], v / f[:, None]
+    basis = CubicSpline(e, np.vstack([np.zeros(K), np.tril(np.ones((K, K)))]), bc_type="clamped").derivative()
+    L = np.linalg.cholesky(cov) / f[:, None, None]
+    x, w = np.polynomial.hermite_e.hermegauss(3)
+    nodes = []
+    for a, wa in zip(x, w / w.sum()):
+        for b, wb in zip(x, w / w.sum()):
+            p = u + L @ np.array([a, b])
+            bx, by = (basis(np.clip(q, -half, half)) * (np.abs(q) < half)[:, None] for q in p.T)
+            nodes.append((wa * wb, bx, by))
+    s = np.sqrt(cov[:, [0, 1], [0, 1]]) / f[:, None]
+    flat = [np.diff(0.5 * erf((e - u[:, [j]]) / (s[:, [j]] * 2**0.5)), axis=1) / (e[1] - e[0]) for j in (0, 1)]
+    return nodes, flat
+
+
+def log_density(v, cov, f, h, e, floor=FLOOR):
+    """ln p [star, model] for the histograms h [model, K, K] (mass per cell, sum 1)."""
+    nodes, flat = smooth_rows(v, cov, f, e)
+    mean = lambda bx, by: np.einsum("si,mij,sj->sm", bx, h, by, optimize=True)
+    p0 = np.maximum(mean(*flat), 1e-300)
+    p = np.clip(sum(w * mean(bx, by) for w, bx, by in nodes), 0.5 * p0, 2 * p0) / f[:, None] ** 2
+    return np.log((1 - floor) * p + floor / (2 * e[-1]) ** 2)
+
+
+def core_stars(raw=True):
+    """Stars at R < 30", F814W < 19.5: velocity (x-East), covariance, aperture, magnitude, eta_0, ln mass ratio."""
+    import build_t3_pack as B
+    from astropy.table import Table
+    from veldist.calibration2d import KMS_PER_MASYR
+
+    st, members, mag, _, eta, lnm = E.star_table()
+    v, cov = np.stack([st["pm1"], st["pm2"]], 1), st["cov"].copy()
+    if raw:
+        t, rows, pa = Table.read(B.ASTRO, memmap=True), np.flatnonzero(B.selection_mask("prod")), np.radians(B.R0.PA_KIN)
+        J = np.array([[-np.sin(pa), np.cos(pa)], [-np.cos(pa), -np.sin(pa)]]) * KMS_PER_MASYR
+        get = lambda *names: np.stack([np.asarray(t[c], float)[rows] for c in names], 1)
+        v = (get("pmra", "pmdec") * [-1, 1]) @ J.T
+        cov = np.einsum("ij,sj,kj->sik", J, get("pmra_err", "pmdec_err") ** 2, J)
+    with np.load(t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
+        core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < E.R_CORE), float(z["vxrange"])
+    i = np.concatenate([members[a][mag[members[a]] < CUTS[-1]] for a in core])
+    ap = np.repeat(core, [(mag[members[a]] < CUTS[-1]).sum() for a in core])
+    return v[i] * [1, -1], cov[i] * [[1, -1], [-1, 1]], ap, mag[i], eta[i], lnm[i], np.linspace(-half, half, K + 1)
+
+
+def star_lnl(stars, hs, floor=FLOOR):
+    """ln p [star, model, d]."""
+    v, cov, ap, _, eta, lnm, e = stars
+    out = np.zeros((len(v), len(hs), len(DS)))
+    for a in np.unique(ap):
+        s = ap == a
+        h = np.stack([np.maximum(x[a], 0).reshape(K, K) for x in hs])
+        h /= h.sum((1, 2), keepdims=True)
+        for k, d in enumerate(DS):
+            out[s, :, k] = log_density(v[s], cov[s], E.factors(eta[s], lnm[s], d), h, e, floor)
+    return out
+
+
+def profile_d(ll, centre):
+    """min over the eta shift of ll + prior (parabola through the three lowest points), and the shift."""
+    q = ll + ((DS - centre) / ETA_SD) ** 2
+    i = np.clip(q.argmin(-1), 1, len(DS) - 2)[..., None]
+    a, b, c = (np.take_along_axis(q, i + s, -1)[..., 0] for s in (-1, 0, 1))
+    u = np.clip((a - c) / np.maximum(2 * (a - 2 * b + c), 1e-9), -1, 1)
+    return b + u * (c - a) / 2 + u**2 * (a - 2 * b + c) / 2, DS[i[..., 0]] + u * (DS[1] - DS[0])
+
+
+def d_table(lnl, use, centre, n_boot=400):
+    """D against model 0 [model], its bootstrap error over the stars, eta shift."""
+    x = -2 * lnl[use]
+    q, d = profile_d(x.sum(0), centre)
+    w = np.random.default_rng(1).multinomial(len(x), np.full(len(x), 1 / len(x)), n_boot).astype(float)
+    b = profile_d(np.einsum("bs,smd->bmd", w, x, optimize=True), centre)[0]
+    return q - q[0], (b - b[:, :1]).std(0), d
+
+
+def load(name):
+    """HST histograms, and M/L, black hole, dark mass inside 20", kinematic and total misfit to all data."""
+    name, _, mode = name.partition("@")
+    (lib, i), mode = name.split(":"), mode or "fullreal"
+    (f,) = (E.OUT / f"resolve/{mode}_{lib}").glob(f"orblib_000_{int(i):03d}_*/hst_h.npy")
+    b, s, _ = mass_profile(next((t4.HERE / lib / "part0/NGC5139_output/models").glob(f"orblib_000_{int(i):03d}/infil")))
+    r = json.loads((E.OUT / f"{mode}_{lib}_{i}.json").read_text())["solved"]
+    return np.load(f), (float(f.parts[-2].split("_ml")[1]), b, b + s[list(R).index(20)], r["kinchi2"], r["chi2"])
+
+
+def main():
+    groups = [g.split() for g in " ".join(sys.argv[1:]).split("/")]
+    assert len({len(g) for g in groups}) == 1 and len(groups[0]) > 1, __doc__
+    stars, res = core_stars(), []
+    for names in groups:
+        hs, info = zip(*map(load, names))
+        assert len(groups) == 1 or not res or [y[:2] for y in info] == [y[:2] for y in res[0][1]], "groups hold different models"
+        res.append((names, info, star_lnl(stars, hs)))
+    print("stars", [int((stars[3] < c).sum()) for c in CUTS])
+    for cut in CUTS:
+        for centre in CENTRES:
+            all_d = []
+            print(f"F814W < {cut}, prior centre {centre}: model, M/L, M_BH, dark < 20 arcsec, kinematics, total, D +- star noise, eta shift")
+            for names, info, lnl in res:
+                D, err, d = d_table(lnl, stars[3] < cut, centre)
+                all_d.append(D)
+                for n, y, a, b, c in zip(names, info, D, err, d):
+                    print(f"  {n:12s} {y[0]:.2f} {y[1]:6.0f} {y[2]:7.0f} {y[3] - info[0][3]:+8.1f} {y[4] - info[0][4]:+8.1f} {a:+7.1f} +- {b:4.1f} {c:+.3f}", flush=True)
+            if len(res) > 1:
+                m, s = np.mean(all_d, 0), np.std(all_d, 0, ddof=1) / len(res) ** 0.5
+                print("  mean over start grids: " + ", ".join(f"{n.split(':')[1]}: {a:+.1f} +- {b:.1f}" for n, a, b in zip(res[0][0], m, s)), flush=True)
+
+
+def check():
+    """Gaussian models: ln p must equal the exact convolution with error and speed factor, for errors far below and near a cell."""
+    from scipy.special import ndtr
+
+    e = np.linspace(-82.8, 82.8, K + 1)
+    rng = np.random.default_rng(0)
+    c = [np.diff(ndtr(e / s)) for s in (16.0, 19.0)]
+    h = np.stack([np.outer(x, x) for x in c])
+    for err in (0.2, 2.0, 5.0):
+        v, f = rng.normal(0, 17, (4000, 2)), rng.uniform(1, 1.1, 4000)
+        cov = np.tile(np.eye(2) * err**2, (4000, 1, 1))
+        got = log_density(v, cov, f, h / h.sum((1, 2), keepdims=True), e, 0.0)
+        var = np.stack([(f * s) ** 2 + err**2 for s in (16.0, 19.0)], 1)
+        want = -((v**2).sum(1)[:, None]) / (2 * var) - np.log(2 * np.pi * var)
+        diff = -2 * ((got - want)[:, 1] - (got - want)[:, 0]).sum()
+        print(f"check error {err}: D wrong by {diff:+.2f} for 4000 stars, true D {-2 * (want[:, 1] - want[:, 0]).sum():+.1f}")
+        assert abs(diff) < 1.0
+
+
+if __name__ == "__main__":
+    check() if sys.argv[1:] == ["check"] else main()

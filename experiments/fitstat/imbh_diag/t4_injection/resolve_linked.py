@@ -306,9 +306,9 @@ def run(mode, pack, model):
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
-    base = {"controlreal": "control", "fullreal": "real"}.get(mode, base)
+    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real"}.get(mode, base)
     full = {}  # {set: (Lt, target)} with unit mass per aperture
-    if mode == "fullreal":
+    if mode.endswith("fullreal"):
         for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
             with np.load(OUT / f"full_terms_{name}.npz") as z:
                 full[kin] = z["Lt"], z["target"]
@@ -340,7 +340,7 @@ def run(mode, pack, model):
     elif base == "real":
         import eta_groups
 
-        terms = eta_groups.Terms("real").solver_terms(0.0)
+        terms = eta_groups.Terms("real").solver_terms(-0.10 if mode == "etafullreal" else 0.0)  # doc 25, R3-3
     elif base in ("eta", "eta2"):
         import eta_groups
 
@@ -453,7 +453,7 @@ def run(mode, pack, model):
     if mode == "controlreal":
         want = float(R.load_table()["kinchi2"][row])
         assert abs(s["kinchi2"] - want) < 1, (s["kinchi2"], want)
-    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode in ("real", "fullreal"):
+    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode in ("real", "fullreal", "etafullreal"):
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])

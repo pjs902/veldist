@@ -380,6 +380,30 @@ A cluster of 1" needs 3.3-4.2e4 for every centre. All numbers called "HB26 centr
 
 **Libraries for R1-2 and R1-3.** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
 
+## Round 3 (after the independent audit, `26-fresh-audit/00-summary.md`)
+
+**Scorer fixed (17:00 UTC): `score.py`** replaces `real_scan.score` and `density_read` for all new results: raw proper motions at R < 30", density smooth inside the velocity cells, speed factor applied to the star instead of the histogram, every star scored alone, star noise by bootstrap, one stray share (1e-3). Self-check on Gaussian models: D wrong by <= 0.2 of 350-490 for 4000 stars. R2-9 read with both (best shape for each mass, against the CMC shape without a black hole, prior centre 0 / -0.075; the first grid only for the best shape):
+
+| black hole | old, < 18.5 | new, < 18.5 | old, < 19.5 | new, < 19.5 |
+|---|---|---|---|---|
+| 1e4 | +2.5 / +1.5 | +0.6 / -0.5 (+-4.7) | +6.1 / +4.0 | +5.9 / +5.2 (+-7) |
+| 2e4 | +4.8 / +3.9 | +2.4 / +1.3 (+-5.4) | +15.9 / +14.1 | +13.9 / +13.2 (+-8) |
+| 3e4 | +19.1 / +17.9 | +16.3 / +14.9 (+-7) | +32.5 / +29.8 | +32.3 / +31.3 (+-10) |
+| none, 40" core | +6.5 / +6.8 | +6.6 / +7.0 (+-5.6) | +9.6 / +11.1 | +16.7 / +18.1 (+-7.5) |
+
+This repeats the second-round check (check-B). The 40" core without a black hole is now worse at < 19.5 than before (mean of two start grids 20 +- 3, star noise 8). The refits still use the corrected motions.
+
+**R3-1, a black hole in place of the central remnants; limits written before the libraries exist (17:05 UTC).** New density, mode fullreal, first start grid. The reference has 2.72e4 Msun of dark mass inside 20" and 1.241e5 inside 100".
+- a5_lib41 (A5B=40), flat (Plummer) remnants: 1.63e4 with a 42" core, 2e4 with 51", both with the same mass inside 20" and 100" as the reference; 3e4 with 80" (same inside 100"; 3.3e4 inside 20", the least that is possible). M/L 2.3 / 2.4 / 2.5 each.
+- a5_lib42 (A5B=41), the CMC profile with its innermost Gaussian (1.63e4, 5") replaced by a black hole of 1.63e4: M/L 2.2 / 2.3 / 2.4.
+*Reading:* `score.py`, reference a5_lib35:1. M/L of each case = lowest total misfit of its scan; if that is at an end of the scan, the scan is extended before a verdict. Both cuts, both prior centres.
+(a) *Theory: the central lump can be a black hole.* *Pass:* one of the two 1.63e4 cases has D <= 5 in all four readings. *Killed:* both >= 16 in all four.
+(b) *Theory: 3e4 is excluded whatever the remnants do.* *Pass:* D >= 16 in all four. *Killed:* D <= 5 in the two readings at < 18.5. The same for 2e4 with the same limits.
+(c) *Theory: the binned stars measure the mass inside 20", not the black hole.* *Pass:* the 1.63e4 and 2e4 cases differ from the reference by <= 7 (noise of one start grid) in all four readings.
+One start grid decides nothing alone: a case that passes or is killed is repeated on two more grids, and the verdict is the mean with 2 standard errors on one side of the limit.
+
+**R3-3, weights fitted with the wrong speed-up; limits written before the refits (17:05 UTC).** Weights so far are fitted at eta shift 0, the scorer finds about -0.1. Four refits at -0.10 (mode etafullreal): CMC shape without a black hole (a5_lib35:1) and with 2e4 (a5_lib38:1), 40" core with 2e4 and 3e4 (a5_lib33:6, 33:7). *Theory:* the mismatch counts against black holes. *Pass:* D(2e4) and D(3e4) of the 40" core fall by >= 5 at < 19.5, both centres. *Killed:* all changes <= 2.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
