@@ -407,7 +407,7 @@ def run(mode, pack, model):
     def write_config(out, run_dir, p):
         c = write(out, run_dir, p)
         y = yaml.safe_load(c.read_text())
-        y["weight_solver_settings"].update({"nnls_solver": "mf_wseqp"} if mf else {"nnls_solver": "admm", "admm_polish_gap": 1e-6})
+        y["weight_solver_settings"].update({"nnls_solver": "mf_wseqp", "mf_wseqp_max_rounds": 100} if mf else {"nnls_solver": "admm", "admm_polish_gap": 1e-6})
         c.write_text(yaml.safe_dump(y, sort_keys=False))
         return c
 

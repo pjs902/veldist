@@ -81,7 +81,7 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 **R1-4, limits written before the run.** *Theory:* a refit is slow (~55 min) only because it builds the full matrix; DYNAMITE's matrix-free solver plus one 529 x 529 matrix per aperture gives the same answer in <= 10 min. Three finished noise-free refits are repeated into `linked_refit_mf` (`dynamite-lin` = `dynamite-prod` + patch).
 - *Pass*, all three: certified, kinchi2 and chi2 within 0.01, each radius bin of the HST misfit within 0.05, <= 10 min. *Killed:* a chi2 change > 0.1, not certified, or > 20 min.
 
-**R1-4 result (03:18 UTC): same answer, 9-14 min.** kinchi2 changes by <= 1e-5, chi2 by <= 4e-5, no radius bin changes, all certified. Wall time 820, 525, 593 s with two at a time on a node at load ~150: the first misses the 600 s limit, so accuracy *passes* and speed is *undecided* (limit for killed 1200 s). Used for all refits from now on; before, 55-65 min. Patch: `t4_injection/dynamite_lin.patch` against dynamite 95bff4e.
+**R1-4 result (03:18 UTC): same answer, 9-14 min.** kinchi2 changes by <= 1e-5, chi2 by <= 4e-5, no radius bin changes, all certified. Wall time 820, 525, 593 s with two at a time on a node at load ~150: the first misses the 600 s limit, so accuracy *passes* and speed is *undecided* (limit for killed 1200 s). Used for all refits from now on; before, 55-65 min. Patch: `t4_injection/dynamite_lin.patch` against dynamite 95bff4e. The observed data are harder than the noise-free mocks: two of the first 13 refits (a5_lib14 rows 4 and 5) stopped at the cap of 40 rounds without a certificate; cap raised to 100, both repeated.
 
 **Rest of round 1 (limits now, none has been run).**
 
