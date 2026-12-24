@@ -270,6 +270,25 @@ Second question, same fits: is the new density better? *Yes* if the lowest total
 - Rule from here: no central mass is quoted from models at one fixed M/L.
 - One truth, noise-free, one start grid; orbit noise of D (+-2 to 3.5) applies.
 
+**R2-6 result (11:17 UTC, `logs/r2_6_read.log`).** Valid: M/L of all data 2.417 (1.5e5 core), inside 2.3-2.5.
+
+| D(M) - D(0), worst floor | prior centre | 2e4, old -> new density | 3e4, old -> new |
+|---|---|---|---|
+| F814W < 19.5 | 0 | +4.2 -> +7.2 | +16.4 -> +24.2 |
+| F814W < 19.5 | -0.075 | +0.6 -> +4.0 | +11.5 -> +20.3 |
+| F814W < 18.5 | 0 | +0.8 -> -1.3 | +10.2 -> +13.1 |
+| F814W < 18.5 | -0.075 | -0.3 -> -2.5 | +8.6 -> +11.6 |
+
+- **First theory KILLED: the old density does not hide a black hole.** 3e4 gets worse with the matching density, not better, in all four cases.
+- **Second question YES: the new density fits better** by 135 (kinematic chi2) and 161 (with mass terms), limit 60; mass targets differ between the two, so the kinematic number counts.
+- **But the centre fits worse:** without a black hole D is 11.0-11.5 above the best model, 0.5-2.8 with the old density at its best M/L. That is more than orbit noise (2 to 3.5).
+- The 1.0e5 core is far worse in the centre (D 47-74 at M/L 2.4), so the best core mass for this density may lie above 1.5e5, which was tuned with the old one. Tested next.
+- One start grid. The library table with its old-statistic chi2 was partly visible to me before the read; the limits were committed before.
+
+**R2-7, a heavier core with the new density; limits written before the library exists (11:25 UTC).** Library a5_lib34 (A5B=33), same start grid, new density: 40" core without black hole of 1.8e5 at M/L 2.3 / 2.4 and of 2.1e5 at 2.2 / 2.3; black holes 2e4 and 3e4 at 2.3 and 2.4 with the mass inside 100" of the 1.8e5 core. Mode fullreal, D at R < 30", F814W < 19.5, both prior centres, worst floor.
+*Theory:* the centre is worse with the new density only because the core mass was tuned with the old one. *Pass:* a heavier core lowers D(0) by >= 8 against the 1.5e5 core at 2.4, for both centres. *Killed:* by <= 3. Else undecided. If killed, the new density or the core shape is wrong inside 30".
+Second question: does the black hole limit hold at the better core? D(M) - D(0) at the core mass and M/L of the lowest D(0): 3e4 is excluded if >= 16 for both centres, 2e4 is allowed if <= 5 for both. A core at the edge of the tested masses (2.1e5) leaves this undecided.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

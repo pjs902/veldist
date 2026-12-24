@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Doc 25, test R2-6: the observed stars with the density refitted to the HST counts (a5_lib33) against the old density, both with full covariance.
 
-D as in real_scan. Usage: run_relinked.sh densityread
+D as in real_scan. Usage: run_relinked.sh densityread [heavy]     heavy: R2-7, cores of 1.8e5 and 2.1e5 (a5_lib34) added
 """
 import json
+import sys
 
 import numpy as np
 
@@ -13,7 +14,8 @@ from enclosed import R, profile
 from mass_scan import CUTS
 from real_scan import OUT, best, score
 
-NEW = [("a5_lib33", i) for i in range(9)]
+HEAVY = "heavy" in sys.argv[1:]
+NEW = [("a5_lib33", i) for i in range(9)] + [("a5_lib34", i) for i in range(8) if HEAVY]
 OLD = [("a5_lib17", 0), ("a5_lib17", 1), ("a5_lib17", 2), ("a5_lib21", 1), ("a5_lib21", 2), ("a5_lib26", 0), ("a5_lib22", 0), ("a5_lib18", 0)]
 
 
@@ -41,7 +43,7 @@ def main():
             for j, y in enumerate(x):
                 print(f"R2-6 centre {centre} F814W < {cut} {'new' if j < n else 'old'} {y[0]} M/L {y[1]:.2f} M_BH {y[2]:.0f} inside 20 arcsec dark {y[3]:.3g} stars {y[4]:.3g}; all data {y[5] - chi.min():+.1f}; "
                       f"D {v[0, j]:.1f} / {v[1, j]:.1f} (eta {d[0, g, j]:+.2f})", flush=True)
-            for name, base, m in (("new", 1, (6, 7)), ("old", n + 1, (n + 3, n + 4))):
+            for name, base, m in (("new", 1, (6, 7)), ("old", n + 1, (n + 3, n + 4)), *((("1.8e5 at 2.3", 9, (13, 15)), ("1.8e5 at 2.4", 10, (14, 16))) if HEAVY else ())):
                 print(f"R2-6 centre {centre} F814W < {cut} {name}: D(2e4) - D(0) and D(3e4) - D(0): " + ", ".join(f"{v[0, j] - v[0, base]:+.1f} / {v[1, j] - v[1, base]:+.1f}" for j in m), flush=True)
 
 

@@ -20,6 +20,7 @@ A5B=23, 24 (R2-3): the 40" core with 0 to 3e4 of black hole and the null, start 
 A5B=26 to 30 (R2-4): the 40" core with 0, 2e4 and 3e4 of black hole on five more start grids, three of them with twice the orbits, trees a5_lib27 to a5_lib31.
 A5B=31 (R1-9): the black hole line of A5B=7 at M/L 2.3, and the true masses at 2.2, tree a5_lib32.
 A5B=32 (R2-6): stars with the density refitted to the HST counts, tracer of the stars at F814W < 18.5, tree a5_lib33.
+A5B=33 (R2-7): the same with heavier cores, tree a5_lib34.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -78,9 +79,10 @@ B16 = {
     25: [(165.0, None, None, 2.3)],
     22: [(38649.4278, None, None, ml) for ml in (2.37, 2.42)],
     32: [*((165.0, s, 40 / 92, ml) for s in (1.5, 1.0) for ml in (2.3, 2.4, 2.5)), *((m, round(1.5 - m / 0.8004e5, 4), 40 / 92, 2.4) for m in (2e4, 3e4)), (2e4, 0.7501, 40 / 92, 2.4)],
+    33: [*((165.0, s, 40 / 92, ml) for s, ml in ((1.8, 2.3), (1.8, 2.4), (2.1, 2.2), (2.1, 2.3))), *((m, round(1.8 - m / 0.8004e5, 4), 40 / 92, ml) for m in (2e4, 3e4) for ml in (2.3, 2.4))],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
-REFIT = ("mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv") if BIG == 32 else ()  # potential, tracer: density refitted to the HST counts (doc 21, D3)
+REFIT = ("mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv") if BIG in (32, 33) else ()  # potential, tracer: density refitted to the HST counts (doc 21, D3)
 N_STARS = 10 if REFIT else 14  # stellar Gaussians
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
@@ -101,11 +103,11 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
-    if BIG in (16, 20, 23, *range(26, 31), 32):
+    if BIG in (16, 20, 23, *range(26, 31), 32, 33):
         c["system_components"]["sbh"]["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
     if BIG == 13:
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5
-    if M_CORED or BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32):
+    if M_CORED or BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33):
         src, inp = Path(c["io_settings"]["input_directory"]), PART / "input"
         inp.mkdir()
         for f in src.iterdir():
@@ -167,7 +169,7 @@ def check_same_potential(out, part, directory):
         x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
                 for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
         p, n = json.loads((PART / "rows.json").read_text())[i]["params"], int(x[0][0])
-        unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
+        unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
         g, pc = np.array(x[N_STARS + 1 : n + 1], float), float(x[n + 1][0]) * 1e6 * np.pi / 648000
         mass = lambda s, sig, q: float(np.sum(2 * np.pi * s * (sig * pc) ** 2 * q))
         got = mass(g[:, 0], g[:, 1], g[:, 2]) * p["ml"] / mass(unit["I"], unit["sigma"], unit["q"])
