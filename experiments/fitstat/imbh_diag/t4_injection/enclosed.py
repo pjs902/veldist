@@ -23,7 +23,9 @@ def profile(infil):
     g, pc, ml = np.array(x[1 : n + 1], float)[:, :3], float(x[n + 1][0]) * 1e6 * np.pi / 648000, float(x[n + 3][0])
     u = R[:, None] / g[:, 1]
     m = 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * ml * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))
-    return float(x[n + 4][0]), m[:, 14:].sum(1), m[:, :14].sum(1)  # 14 stellar Gaussians first
+    k = int(g[:, 1].argmax()) + 1  # stars first, in order of size; their last Gaussian (1773") is the largest of all
+    assert k in (10, 14), k
+    return float(x[n + 4][0]), m[:, k:].sum(1), m[:, :k].sum(1)
 
 
 def mass():
