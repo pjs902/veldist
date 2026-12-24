@@ -437,6 +437,17 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-4, do the chosen errors of the mass terms decide; limits written before the run (19:55 UTC).** All four mass errors (cells 1%, floor 2%, shells 0.4%, projected 2%) x 2 and x 0.5 (modes e2fullreal, e05fullreal), first start grid: a5_lib35:1 (no black hole), 41:6 (3e4, 80" core, M/L 2.3), 38:2 (3e4 in the CMC shape). *Theory: the verdict does not hang on these errors.* *Pass:* D of both 3e4 models changes by < 4 both ways, all four readings. *Killed:* a change >= 8 in any reading. The kinematics of all data and the mass terms are reported beside it.
 
+**R3-1 result, three start grids (20:15 UTC): undecided; no black hole mass up to 3e4 is excluded, none is wanted.** All 26 fits certified. Mean D over three grids +- its standard error, prior centre 0 / -0.075; star noise on each D is 3-5 (< 18.5) and 4-7 (< 19.5) and is common to the grids:
+
+| black hole, remnants (M/L) | D < 18.5 | D < 19.5 | all data, kinematics | with mass terms |
+|---|---|---|---|---|
+| 1.63e4 in place of the CMC lump (2.3) | +1.7 / +1.4 (+-1.8) | +7.4 / +6.7 (+-0.3) | +22 to +27 | +74 to +85 |
+| 1.63e4, 42" core (2.4) | +5.2 / +4.5 (+-1.3) | +15.1 / +13.5 (+-1.2) | +58 to +60 | +107 to +113 |
+| 2e4, 51" core (2.4) | +5.0 / +4.4 (+-0.9) | +15.7 / +14.4 (+-1.1) | +46 to +52 | +88 to +126 |
+| 3e4, 80" core (2.3) | +9.2 / +8.9 (+-1.2) | +15.9 / +15.7 (+-1.9) | -6 to +27 | +63 to +88 |
+
+(a) undecided: allowed at < 18.5, 7 at < 19.5. (b) undecided for 2e4 and 3e4: below 16 at < 18.5, on the limit at < 19.5. (c) killed for the flat cores at < 19.5 (up to 15, limit 7), holds for the CMC case: replacing the 5" lump by a black hole of the same mass costs 1 to 7. The finer M/L scan puts the best values at 2.31 (3e4), 2.385 (2e4) and 2.40 (1.63e4); at those D moves by <= 1.5. So: the statement "3e4 is excluded" is withdrawn; "a 1.6e4 lump of dark remnants and a 1.6e4 black hole fit the binned stars alike" stands within the noise. The 1.6e4 to 3e4 range that the fast stars ask for is open.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
