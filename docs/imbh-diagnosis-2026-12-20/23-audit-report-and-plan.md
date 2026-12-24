@@ -4,7 +4,7 @@
 
 ## Answer (updated 2026-12-24 10:30 UTC; tests in doc 24, rounds in doc 25)
 
-**Real data, HST R < 30", exact likelihood, faint-star extra speed fitted. Provisional until R2-6 (matching star density) is read.**
+**Real data, HST R < 30", exact likelihood, faint-star extra speed fitted. All numbers use the old star density unless stated.**
 - **No black hole is detected in the binned stars.** In the model with a flat 40" remnant core, a black hole of 2e4 Msun fits worse than none by 5.6 +- 0.6 or 2.3 +- 0.7 (two assumed values of the faint-star speed-up), 3e4 by 17.7 +- 1.3 or 13.1 +- 1.3 (mean of seven start grids, R2-4). About 2e4 is therefore the most this model allows; 3e4 is excluded or nearly so.
 - **Excluded (D 36-43):** 3.9e4 with compact remnants, and the CMC remnants with their 4.9e4 black hole. Wide cores without a black hole (60" with 4e5, 92" with 2.7e5) are excluded too.
 - **The fast stars need more than nothing:** 1.2-1.3e4 (Goold+26 centre), 1.8-1.9e4 (HB26), 2.6-2.8e4 (AvdM10). They agree with the binned stars at the first centre, only just at the second, and are in tension at the third. That last value rests on one star: without star C it is 5.5e3, and one of the seven is a chance star with ~50% probability. Their likelihood still needs a background term (R1-10).
@@ -12,6 +12,7 @@
 
 **What limits the answer**
 - *M/L:* the data sets disagree (HST 2.37, Gaia 2.19, MUSE 2.09), also with full covariance in every set (R2-5). A wrong star density makes M/L about 8% too low but leaves the central dark mass right within 4e3 if M/L is free (R1-9). No central mass is quoted at one fixed M/L.
+- *Star density:* the density refitted to the HST star counts does not bring a black hole back; 3e4 fits worse still (D +20 to +24 against +12 to +16, one start grid, R2-6). It fits all kinematics better by 135 but the centre worse by ~10, possibly because the core mass was tuned with the old density (R2-7, running).
 - *Orbit noise:* D scatters by ~2 (2e4) to ~3.5 (3e4) between start grids; twice the orbits do not cure it (R2-4). Average over start grids.
 - *Outer field:* only R < 30" is used for the black hole question (R1-5).
 
