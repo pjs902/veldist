@@ -1,7 +1,7 @@
 # 26. Independent audit of the night of 2026-12-23/24: summary
 
 Thirteen fresh agents (01-13) and two Gemini reviews attacked the work; four more agents (check-A to check-D) tried to refute the serious findings with their own code.
-Status words: *confirmed* = reproduced by the main session or a second-round check; *claimed* = one report only, or reasoned. **04-solver-noise is still running; its result is not in here.**
+Status words: *confirmed* = reproduced by the main session or a second-round check; *claimed* = one report only, or reasoned. 04-solver-noise came in last; its points are marked (04).
 D = extra misfit (-2 ln L) of the HST stars at R < 30" against the best model without a black hole. All rescoring used fixed orbit weights: no refit was made in the audit.
 
 ## Answer
@@ -37,6 +37,13 @@ Best present reading (check-B: raw motions, density smooth inside the velocity c
 
 **Confirmed, cause unknown:** all models miss the HST widths in a smooth radial trend (~1% too fast at 30-60", 1.3-2.2% too slow at 100-300"; one scorer only). HST, Gaia, MUSE and RVS ask for different velocity scales (chi2 26-38 for 3); worst for MUSE beyond 200". D differences below ~10 should not be used until this is understood.
 
+**From 04 (run by that auditor, not repeated):**
+- The weight fits are the true optimum (four rebuilt without our solver, chi2 to 0.001). Unequal overfitting shifts D by at most 2-4.
+- One start grid is not enough for a verdict: over 7 grids D(3e4) scatters by 3.4 and D(2e4) by 1.6; the 5/16 rule calls 3e4 "excluded" on 2 of 7. Rule from now on: mean of at least 3 start grids, limit passed by 2 standard errors.
+- "All data" left out the mass terms. With them CMC + 3e4 is worse by 237, not 133; a contrast counts only if both agree. Smallest real differences: D ~7 on one grid (plus star noise), all data ~25 on the same grid, ~65 between grids.
+- The gain of the new density (-135) stands, but comes from Gaia, MUSE, RVS and HST beyond 100"; HST at R < 30" gets worse by 11 (40" core).
+- Null against the 60" core: 12 better in kinematics, 51 worse with the mass terms. Neither is preferred.
+
 ## Refuted or harmless
 
 - Real fast stars lost by the quality cut: at most ~4 of 37 rejected look real; D changes by ~0 (few test stars at R < 30").
@@ -59,7 +66,7 @@ Weights are fitted at eta shift 0 but scored near -0.1 (raised by six reports). 
 1. **R3-1, equal mass:** the lump replaced by a 1.63e4 black hole; wider cores with 1.5, 2, 3e4 and the same mass inside 20" and 100"; M/L scanned.
 2. **R3-2, radial trend** of models against plain HST dispersions; then an M/L gradient inside 100" (+10%, +20%).
 3. **R3-3, eta:** four refits with the weights fitted at shift -0.10.
-4. **R3-4, light errors** x2 and x0.5 for 0 and 3e4.
+4. **R3-4, light and mass errors** x2 and x0.5 for 0 and 3e4 (12 and 04).
 5. **R3-5, tracer** without the 11" Gaussian.
 6. **R3-6, calibration:** refitted mocks (20 or more), judged with the same reading rule.
 7. **R3-7, shape:** tuned axisymmetric twins of the key models.
