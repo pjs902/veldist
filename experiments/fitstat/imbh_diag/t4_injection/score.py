@@ -64,11 +64,11 @@ def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1]):
     st, members, mag, _, eta, lnm = E.star_table()
     v, cov = np.stack([st["pm1"], st["pm2"]], 1), st["cov"].copy()
     if raw:
-        t, rows, pa = Table.read(B.ASTRO, memmap=True), np.flatnonzero(B.selection_mask("prod")), np.radians(B.R0.PA_KIN)
+        t, rot, rows, pa = Table.read(B.ASTRO, memmap=True), Table.read(B.ADDBACK, memmap=True), np.flatnonzero(B.selection_mask("prod")), np.radians(B.R0.PA_KIN)
         J = np.array([[-np.sin(pa), np.cos(pa)], [-np.cos(pa), -np.sin(pa)]]) * KMS_PER_MASYR
-        get = lambda *names: np.stack([np.asarray(t[c], float)[rows] for c in names], 1)
-        v = (get("pmra", "pmdec") * [-1, 1]) @ J.T
-        cov = np.einsum("ij,sj,kj->sik", J, get("pmra_err", "pmdec_err") ** 2, J)
+        get = lambda tab, *names: np.stack([np.asarray(tab[c], float)[rows] for c in names], 1)
+        v = (get(t, "pmra", "pmdec") * [-1, 1] + get(rot, "d_pmx_west", "d_pmy_north")) @ J.T  # the rotation of the cluster is added as in the packs
+        cov = np.einsum("ij,sj,kj->sik", J, get(t, "pmra_err", "pmdec_err") ** 2, J)
     with np.load(t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
         r, half = np.hypot(z["xbin"], z["ybin"]), float(z["vxrange"])
     core = np.flatnonzero((r >= r0) & (r < r1))

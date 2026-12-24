@@ -4,13 +4,16 @@
 plain       s^2 = sum(v^2 - error^2) / sum(f^2 m2): m2 = second moment about 0 of the model histogram. Cells hold mass, so sum(mass c^2) is
             too large by h^2 / 12 for a smooth density (Sheppard) and this is taken off. Printed also without that correction.
 likelihood  s of the largest smooth-density likelihood of score.py.
-Usage: run_relinked.sh trend LIB:ROW ... | trend check
+statistic   s at the minimum of the quadratic form the fits use (eta_groups.Terms), and the exact likelihood of the same corrected stars.
+Usage: run_relinked.sh trend LIB:ROW ... | trend check | trend statistic LIB:ROW ...
 """
 import sys
 
 import numpy as np
+from scipy.interpolate import CubicSpline
 
 import eta_groups as E
+import t4
 from score import K, load, log_density, ring_stars
 
 RINGS = (0, 10, 30, 60, 100, 150, 200, 400)
@@ -53,6 +56,36 @@ def show(names):
                 print(f"  {n:12s} {y[0]:.2f} {y[1]:6.0f}: plain {100 * (a[0] - 1):+.2f} +- {100 * a[1]:.2f} %, no cell correction {100 * (a[2] - 1):+.2f}, likelihood {100 * (b[0] - 1):+.2f} +- {100 * b[1]:.2f}", flush=True)
 
 
+def stretch(e, s):
+    """[j, i]: share of cell i in cell j when velocities are multiplied by s (spline through the cumulative histogram)."""
+    basis = CubicSpline(e, np.vstack([np.zeros(K), np.tril(np.ones((K, K)))]), bc_type="clamped")
+    return np.diff(basis(np.clip(e / s, e[0], e[-1])), axis=0)
+
+
+def statistic(names):
+    T = E.Terms("real")
+    with np.load(t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
+        r = np.hypot(z["xbin"], z["ybin"])
+    w = [np.kron(x, x) for x in (stretch(T.e, s) for s in S)]
+    for n in names:
+        h = np.maximum(load(n)[0], 0).reshape(len(r), -1)
+        h /= np.maximum(h.sum(1, keepdims=True), 1e-300)
+        for r0, r1 in zip(RINGS, RINGS[1:]):
+            q = np.zeros(len(S))
+            for a in np.flatnonzero((r >= r0) & (r < r1)):
+                if 0 in T.groups(a):  # F814W < 18.5
+                    t, m = T.g[0], T.matrix(0, a, 0.0)
+                    for k, x in enumerate(w):
+                        y = m @ (x @ h[a]) - t["y"][a]
+                        q[k] += y @ t["F"][a] @ y + 2 * t["g"][a] @ y
+            a, b, _ = np.polyfit(S - 1, q, 2)
+            v, cov, ap, _, eta, lnm, e = ring_stars(False, r0, r1, 18.5)
+            ok = (np.abs(v) < e[-1]).all(1)
+            v, cov, ap, eta, lnm = (x[ok] for x in (v, cov, ap, eta, lnm))
+            c = by_likelihood(v, cov, E.factors(eta, lnm, 0.0), ap, h.reshape(-1, K, K), e)
+            print(f"{n:12s} {r0}-{r1}: statistic of the fits {-50 * b / a:+.2f} %, exact likelihood {100 * (c[0] - 1):+.2f} +- {100 * c[1]:.2f} %", flush=True)
+
+
 def check():
     """Gaussian stars 2% wider than the model must give s = 1.02."""
     from scipy.special import ndtr
@@ -68,4 +101,4 @@ def check():
 
 
 if __name__ == "__main__":
-    check() if sys.argv[1:] == ["check"] else show(sys.argv[1:])
+    check() if sys.argv[1:] == ["check"] else statistic(sys.argv[2:]) if sys.argv[1] == "statistic" else show(sys.argv[1:])
