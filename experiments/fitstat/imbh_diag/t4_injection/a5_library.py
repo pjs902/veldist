@@ -24,6 +24,7 @@ A5B=33 (R2-7): the same with heavier cores, tree a5_lib34.
 A5B=34 to 36 (R2-8): CMC remnants with the new density / new potential, old tracer / old potential, new tracer, trees a5_lib35 to a5_lib37.
 A5B=37 (R2-9): black holes in the CMC remnants and in a 1.5 times wider profile, new density, tree a5_lib38. A5B=38, 39: the CMC case and the 40" core on a second start grid, trees a5_lib39, a5_lib40.
 A5B=40 (R3-1): black holes in flat cores with the reference mass inside 20 and 100 arcsec, tree a5_lib41. A5B=41: the innermost Gaussian of the CMC profile replaced by a black hole, tree a5_lib42.
+A5B=42 (R3-1): finer M/L of A5B=40, tree a5_lib43. A5B=43, 44 / 45, 46, 47: flat cores, CMC with a black hole as centre (and the CMC case) on two more start grids, trees a5_lib44 to a5_lib48.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -49,7 +50,7 @@ GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) el
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
 GRID = {26: {"nE": 31, "nI2": 24, "nI3": 21, "random_seed": 4245}, 27: {"nE": 34, "nI2": 22, "nI3": 20, "random_seed": 4246},
         28: {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4247}, 29: {"nE": 40, "nI2": 33, "nI3": 24, "random_seed": 4248},
-        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(26 if BIG in (38, 39) else BIG, GRID)  # R2-4: library size
+        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(26 if BIG in (38, 39, 43, 44) else 27 if BIG in (45, 46, 47) else BIG, GRID)  # R2-4: library size
 A_BH = {3: (2.0, 7.5), 4: (2.0, 4.0)}.get(BIG, ())  # arcsec; 1 arcsec = 0.027 pc
 RIVAL = ((6.9e4, 2.5), (1.44e5, 0.5)) if BIG == 4 else ()  # total mass, remnant scale (4.06 in the IMBH model)
 MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
@@ -95,13 +96,17 @@ B16 = {
     39: [(165.0, 1.5, 40 / 92, 2.4)],
     40: [(m, s, a / 92, ml) for m, s, a in ((1.63e4, 1.3754, 42), (2e4, 1.4724, 51), (3e4, 1.9761, 80)) for ml in (2.3, 2.4, 2.5)],
     41: [(1.63e4, None, None, ml) for ml in (2.2, 2.3, 2.4)],
+    42: [(3e4, 1.9761, 80 / 92, 2.2), (1.63e4, 1.3754, 42 / 92, 2.35), (2e4, 1.4724, 51 / 92, 2.35)],
+    **dict.fromkeys((43, 45), [(1.63e4, 1.3754, 42 / 92, 2.4), (2e4, 1.4724, 51 / 92, 2.4), (3e4, 1.9761, 80 / 92, 2.3)]),
+    **dict.fromkeys((44, 46), [(1.63e4, None, None, 2.3)]),
+    47: [(165.0, None, None, 2.3)],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 NEW_POT, NEW_TRACER = "mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv"  # density refitted to the HST counts (doc 21, D3)
-REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys((37, 38, 39, 40, 41), (NEW_POT, NEW_TRACER))}.get(BIG, ())
-FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40)  # flat remnant cores instead of the CMC profile
+REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys(range(37, 48), (NEW_POT, NEW_TRACER))}.get(BIG, ())
+FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40, 42, 43, 45)  # flat remnant cores instead of the CMC profile
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
-HOLLOW = "mge_cmc_no_centre.ecsv" if BIG == 41 else ""  # CMC profile without its innermost Gaussian
+HOLLOW = "mge_cmc_no_centre.ecsv" if BIG in (41, 44, 46) else ""  # CMC profile without its innermost Gaussian
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 
 
@@ -120,7 +125,7 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
-    if BIG in (16, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40):
+    if FLAT and BIG not in (10, 11, 13, 14, 19):
         c["system_components"]["sbh"]["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
     if BIG == 13:
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5

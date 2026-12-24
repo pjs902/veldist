@@ -419,6 +419,18 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-2c, who holds the models off the HST widths; limits written before the run (18:10 UTC).** Refits with the HST stars and the mass terms alone (mode hstreal), a5_lib35 rows 0 to 2 (CMC shape, M/L 2.2 / 2.3 / 2.4), read at the M/L with the lowest total. *Theory: Gaia, MUSE or RVS pull the models away from HST.* *Pass:* the step s(100-200") - s(30-60") (likelihood, corrected motions) falls from 2.3% to <= 1%. *Killed:* it stays >= 2%: then the mass profile or the library cannot follow HST. If it passes, the data sets are put back one at a time.
 
+**R3-1, first start grid (18:20 UTC): no verdict yet, but the exclusion of 3e4 does not survive.** All 12 fits certified. D against the CMC shape without a black hole (a5_lib35:1), prior centre 0 / -0.075; "all data" = kinematics / with the mass terms:
+
+| black hole, remnants | M/L (lowest total) | D < 18.5 | D < 19.5 | all data |
+|---|---|---|---|---|
+| 1.63e4 in place of the CMC lump | 2.3 | -1.6 / -1.8 | +6.8 / +6.2 | +22 / +76 |
+| 1.63e4, 42" core | 2.4 | +2.8 / +2.1 | +13.1 / +11.2 | +60 / +109 |
+| 2e4, 51" core | 2.4 | +5.7 / +5.3 | +16.8 / +15.0 | +49 / +111 |
+| 3e4, 80" core | 2.3 (end of the scan) | +7.0 / +6.8 | +12.8 / +12.4 | -6 / +63 |
+
+(a) undecided (6.8 and 6.2, limit 5). (b) 3e4: neither passed nor killed; with the wide remnants it is far below the limit of 16 in all four readings and fits the kinematics of all data as well as the model without a black hole. It was excluded before because every 3e4 model also carried 40-50e3 Msun inside 20". 2e4 undecided. (c) fails its limit at < 19.5 for the flat cores (up to 16.8, limit 7), holds for the CMC case. D depends on M/L: +8 to +12 per 0.1 at < 19.5, so a verdict needs M/L to a few hundredths. The mass terms still cost every black hole model 50 to 70 (R3-4).
+*Next, written before the libraries exist (18:25 UTC):* a5_lib43 (first grid): 3e4 / 80" at M/L 2.2, 1.63e4 / 42" and 2e4 / 51" at 2.35. Two more start grids at the M/L of the table: a5_lib44, 45 (grid of A5B=26, reference a5_lib39:0) and a5_lib46, 47, 48 (grid of A5B=27, reference a5_lib48:0). Verdict = mean over three grids against the limits above, passed by 2 standard errors.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
