@@ -139,6 +139,35 @@ The limit was 93% everywhere; one case has 92.8%. With the old centre a shift of
 
 **Reading stopped by its own check (05:23 UTC), nothing read.** All 37 refits are certified. One star has a slightly negative probability (-2e-5) in one model: the slope correction of the rows is a second-order expansion and fails where a model of discrete orbits is lumpy. Rule fixed before any D was seen: a star whose corrected probability is below half of the uncorrected one in *any* model gets the uncorrected row in *all* models, so no model is favoured. The reading stops if this concerns more than 1% of the stars.
 
+**R1-3 = B16 result, observed stars (05:25 UTC, `logs/r1_read_real2.log`, `linked_refit/b16.json`).** 5363 stars at R < 30", F814W < 19.5, exact likelihood, 37 certified refits; scorer check repeated exactly (-8.81 / -6.92 / +28.41 / +45.37); uncorrected row for 20 stars (0.4%). D at the M/L of all data, worst floor:
+
+| model | mass inside 20" | D, prior centre 0 | centre -0.075 | verdict by the rules |
+|---|---|---|---|---|
+| no black hole, CMC remnants | 2.9e4 | 0.0 | 0.0 | **kept** (M/L 2.40 is the end of its scan) |
+| no black hole, 40" core of 1.5e5 (ii-d) | 1.5e4 | 0.2 | 2.1 | **kept**; also the best model of all data |
+| no black hole, 60" core of 1.97e5 (ii-c) | 0.8e4 | 13.8 | 17.9 | undecided |
+| no black hole, 92" core of 2.7e5 (ii-a) | 0.4e4 | 52.6 (29.1 at the M/L of the core) | 61.9 (34.0) | **killed** |
+| no black hole, 60" core of 4e5 (ii-b) | 1.4e4 | 71.3 | 66.0 | **killed** |
+| CMC remnants + 4.9e4 (i) | 5.7e4 | 39.0 | 40.3 | undecided by rule (M/L 2.65 is the end of its scan) |
+| compact line, 3.9e4 | 5.8e4 | 40.3 | 35.6 | undecided by rule (M/L 2.47 is the end of its scan) |
+
+Black-hole mass at one M/L each (these can be "undecided" at most), D for centre 0 / -0.075:
+
+| M_BH | in CMC-like remnants | in the 60" core, equal mass inside 100" | in the 92" core |
+|---|---|---|---|
+| 0 | 2.2 / 1.0 | 11.2 / 14.0 | 23.0 / 25.6 |
+| 1.5e4 | 16.2 / 12.7 | **4.5 / 4.1** | 11.0 / 11.2 |
+| 2.7-3.0e4 | 31.0 / 26.5 | 17.6 / 14.2 | 17.1 / 15.4 |
+| 3.9e4 | 48.3 / 43.2 | | 25.9 / 22.4 |
+| 4.5-5.5e4 | 73.2 / 67.9 | 43.8 / 38.8 | 47.8 / 43.0 |
+
+- **The stars at R < 30" measure the mass inside 20": models with 1.5-2.9e4 have D < 5; <= 0.8e4 gives >= 11, >= 3.6e4 gives >= 14.** They do not say what the mass is made of. No black hole is needed, and one of 1.5e4 in a flat remnant core is allowed (Delta < 5).
+- Black hole against a denser remnant core: the best model with a black hole is 4.5 (4.8) above the best without one. Limits were 4 and 9: **undecided**.
+- >= 3.9e4 is disfavoured by D >= 22 in every remnant profile. Formally not "killed" because the M/L scans end too early.
+- The bound fast stars need 1.2-1.3e4 (Goold+26 centre), 1.8-1.9e4 (HB26), 2.6-2.8e4 (AvdM10) as a point mass. The first fits with the stars, the last is in tension (D 14-31).
+- Not yet done: second start grid per case; the shift grid ends at -0.15, where the heavy models sit, so their D is slightly too high. Statistic: all-magnitude HST pack and old density, not the Paper 1 baseline.
+- "All data" (R > 30" included) prefers the 40" core by 56 over the null. Not used: that part leans by ~27 in mocks (R1-5) and hides wrong cores (R1-6).
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
