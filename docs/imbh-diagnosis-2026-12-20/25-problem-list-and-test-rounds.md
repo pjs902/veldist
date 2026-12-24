@@ -78,4 +78,7 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 - Widening: `stretch` is **kept**, exactly at its limit (3.0 +- 0.1). The prediction (off by 5 or more) was wrong. It leaves about +3 against the hotter model in every D.
 - Changed at the same time, before any reading: stray share in the solver terms 3e-3 -> 1e-3 (no star faster than 62 km/s among the 5363 at R < 30", F814W < 19.5); stars outside the velocity grid no longer enter the terms; `read` uses a fixed model list, one M/L per case, and stops if a fit is missing.
 
+**R1-4, limits written before the run.** *Theory:* a refit is slow (~55 min) only because it builds the full matrix; DYNAMITE's matrix-free solver plus one 529 x 529 matrix per aperture gives the same answer in <= 10 min. Three finished noise-free refits are repeated into `linked_refit_mf` (`dynamite-lin` = `dynamite-prod` + patch).
+- *Pass*, all three: certified, kinchi2 and chi2 within 0.01, each radius bin of the HST misfit within 0.05, <= 10 min. *Killed:* a chi2 change > 0.1, not certified, or > 20 min.
+
 **R1-2, R1-3 libraries (building, no limits yet; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).

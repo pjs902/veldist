@@ -41,6 +41,7 @@ import json
 import os
 import sys
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -49,7 +50,7 @@ import t4
 from linked_bins import blur
 
 K = t4.K_HST
-OUT = t4.HERE / "linked_refit"
+OUT = Path(os.environ.get("RL_OUT", t4.HERE / "linked_refit"))  # RL_OUT: another output folder (tests of the solver)
 
 
 def stray_stars(pack, z, st, members, model=True):
@@ -303,7 +304,7 @@ def run(mode, pack, model):
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
-    sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-prod")]
+    sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-lin")]  # dynamite-prod + a matrix per aperture in the matrix-free solver
     import dynamite as dyn
     import resolve_t3 as R
     import yaml
@@ -371,6 +372,9 @@ def run(mode, pack, model):
         return tgt.ravel(), np.ones(tgt.size), out
 
     dyn.weight_solvers.NNLS._prepare_kinematic_block = prepare_linked
+    mf = not pois and base != "wseqp"  # matrix-free solver, ~10x faster (doc 25, R1-4); pois needs the weights of the last step in the old path
+    if mf and terms is not None:
+        dyn.weight_solvers.NNLS.pm_linear_terms = {"hst_pm": (terms[0], np.stack([L @ h - np.linalg.solve(L.T, g) for L, g, h in zip(*terms, strict=True)]))}
     if own:
         name = pack.split("_")[1]
         z, m = np.load(t4.HERE / f"truth/truth_{name}.npz"), np.load(OUT / f"masses_{name}.npz")
@@ -403,7 +407,7 @@ def run(mode, pack, model):
     def write_config(out, run_dir, p):
         c = write(out, run_dir, p)
         y = yaml.safe_load(c.read_text())
-        y["weight_solver_settings"].update(nnls_solver="admm", admm_polish_gap=1e-6)
+        y["weight_solver_settings"].update({"nnls_solver": "mf_wseqp"} if mf else {"nnls_solver": "admm", "admm_polish_gap": 1e-6})
         c.write_text(yaml.safe_dump(y, sort_keys=False))
         return c
 
@@ -441,7 +445,7 @@ def run(mode, pack, model):
         dec.update(d=d, q30=q30, d_used=shift)
         print(f"eta shift used {shift:+.4f}, refitted {d:+.4f}, Q(R<30) + prior {q30:.2f}", flush=True)
     OUT.mkdir(exist_ok=True)
-    ok = s["meta"]["admm_converged"]
+    ok = s["meta"]["certified"] if mf else s["meta"]["admm_converged"]
     (f if ok else f.with_suffix(".unconverged")).write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
                              "wall_s": time.perf_counter() - t0}, indent=1))
     print(mode, pack, model, "kinchi2", s["kinchi2"], "chi2", s["chi2"], s["meta"], f"{time.perf_counter() - t0:.0f}s", flush=True)
@@ -456,7 +460,7 @@ def read():
             r = {m: json.loads(x.read_text()) for m, x in f.items() if x.exists()}
             for m, x in r.items() if mode != "control" else ():
                 i = x["solved"]["meta"]
-                print(f"{mode} {p} {m}: kinchi2 {x['solved']['kinchi2']:.4f} chi2 {x['solved']['chi2']:.4f} converged={i['admm_converged']} gap={i['admm_polish_gap']}")
+                print(f"{mode} {p} {m}: kinchi2 {x['solved']['kinchi2']:.4f} chi2 {x['solved']['chi2']:.4f} converged={i.get('certified', i.get('admm_converged'))} gap={i.get('admm_polish_gap')}")
             if mode == "wseqp" and "imbh" not in r and (OUT / f"linked_{p}_imbh.json").exists():  # certified by ADMM already
                 r["imbh"] = json.loads((OUT / f"linked_{p}_imbh.json").read_text())
             for m, x in r.items() if mode == "control" else ():
