@@ -27,6 +27,7 @@ MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the
 MODE asiownJ, MODEL c00, c15, c27, c39, c55 or c75: cored remnants plus a black hole (B15, read by enclosed.py cored).
 MODE asiownH, MODEL m15, m27, m55 or m75: black holes of other masses (B7, read by mass_scan.py).
 MODE asiown, MODEL LIB:ROW: noise-free pack fitted with row ROW of any library (doc 25, R1-6).
+MODE asi: the same with the mass targets of the pack instead of the true ones (doc 25, R1-9).
 MODE real, PACK LIB, MODEL ROW (B16): the observed data and the real masses, HST terms of eta_groups.build("real"), model ROW of library LIB, e.g. real a5_lib10 2.
 MODE controlreal: the same with the pack's own errors; must repeat the kinchi2 of the library run.
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
@@ -300,7 +301,7 @@ def run(mode, pack, model):
     own, real = "own" in mode, mode.endswith("real")
     if real:
         new_lib = pack
-    any_lib = own and ":" in model  # MODEL LIB:ROW, doc 25 R1-6
+    any_lib = ":" in model  # MODEL LIB:ROW, doc 25 R1-6
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
@@ -438,7 +439,7 @@ def run(mode, pack, model):
     if mode == "controlreal":
         want = float(R.load_table()["kinchi2"][row])
         assert abs(s["kinchi2"] - want) < 1, (s["kinchi2"], want)
-    if base in ("asi", "wseqp", "stray", "ignor", "eta", "eta2") and own or mode == "real":
+    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode == "real":
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])

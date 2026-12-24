@@ -6,6 +6,7 @@ density (mscale / rscale^3) farthest from the line at the same M_BH. offlo: conc
 Usage (run_relinked.sh off STEP): masses (dark mass inside 10 arcsec) | build (truth histograms, own masses, noise-free packs) | read
 """
 import sys
+from pathlib import Path
 
 import numpy as np
 from astropy.table import Table
@@ -17,7 +18,9 @@ import t4
 TRUTHS = {"offlo": "orblib_026_010/ml02.44/", "offhi": "orblib_020_003/ml02.39/",
           "offmid": "orblib_026_000/ml02.46/", "offbig": "orblib_024_005/ml02.52/"}  # last two: B14, confirmation of B11
 G3 = t4.W / "dr4std/grid_v3/NGC5139_output"
-OWN = {"flat": ("a5_lib12", "orblib_000_000/ml02.45/")}  # B16: truths integrated by a5_library.py (flat core, no black hole)
+BTR = t4.HERE.parent / "bright_tracer/resolve/cut18.5_btr"
+OWN = {"flat": (t4.HERE / "a5_lib12/part0", "orblib_000_000/ml02.45/"),  # B16: truth integrated by a5_library.py (flat core, no black hole)
+       "brimbh": (BTR / "orblib_025_011_ml02.52", "orblib_025_011/ml02.52/")}  # doc 25, R1-9: the imbh model with the density of the stars at F814W < 18.5
 R_IN = 10.0
 
 
@@ -53,9 +56,15 @@ def build():
     k = sys.argv[2]
     truths, out = TRUTHS, G3
     if k in OWN:
-        part = t4.HERE / OWN[k][0] / "part0"
+        import yaml
+
+        part = OWN[k][0]
         truths, out = {k: OWN[k][1]}, part / "NGC5139_output"
-        R.G3_OUT, R.G3_CFG, R.PACKS["prod"] = out, part / "config.yaml", part / "input"
+        R.G3_OUT, R.G3_CFG = out, part / "config.yaml"
+        R.PACKS["prod"] = Path(yaml.safe_load(R.G3_CFG.read_text())["io_settings"]["input_directory"])
+        for d in ("gaia", "hst"):  # the velocity grid must be that of the pack the histograms are written into
+            a, b = (np.load(p / f"{d}_veldist_pm_2dhist.npz") for p in (R.PACKS["prod"], asimov.SRC["prod"]))
+            assert a["PM_2dhist"].shape == b["PM_2dhist"].shape and np.isclose(a["vxrange"], b["vxrange"]) and np.allclose(a["xbin"], b["xbin"]), d
     t = Table.read(out / "all_models.ecsv")
     t["grid_v3_row"] = np.arange(len(t))
     dirs = [str(d).strip() for d in t["directory"]]
