@@ -10,10 +10,10 @@ from pathlib import Path
 
 import numpy as np
 from astropy.table import Table
-from scipy.special import erf
 
 import asimov
 import t4
+from potfile import inside, read_pot
 
 TRUTHS = {"offlo": "orblib_026_010/ml02.44/", "offhi": "orblib_020_003/ml02.39/",
           "offmid": "orblib_026_000/ml02.46/", "offbig": "orblib_024_005/ml02.52/"}  # last two: B14, confirmation of B11
@@ -25,11 +25,9 @@ R_IN = 10.0
 
 
 def remnants(infil, r=R_IN):
-    """Remnant mass inside r arcsec: Gaussians 15-25 of parameters_pot.in (surface density / M/L, sigma, q), taken as spherical."""
-    x = [ln.split() for ln in (infil / "parameters_pot.in").read_text().splitlines()]
-    g, pc = np.array(x[15:26], float), float(x[26][0]) * 1e6 * np.pi / 648000
-    m, u = 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * float(x[28][0]), r / g[:, 1]
-    return float((m * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))).sum()), float(x[29][0])
+    """Remnant mass inside r arcsec, M_BH."""
+    p = read_pot(infil)
+    return float(inside(p.remnants, p, r)[0]), p.bh
 
 
 def dark():

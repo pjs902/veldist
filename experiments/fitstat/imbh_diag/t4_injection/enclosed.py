@@ -11,6 +11,8 @@ import sys
 import numpy as np
 from scipy.special import erf
 
+from potfile import inside, masses, read_pot
+
 R = np.array([1.0, 2, 3, 5, 7.5, 10, 15, 20, 30, 50, 100])
 PC = 5494 * np.pi / 648000  # pc per arcsec
 AGE = 12e3  # Myr
@@ -18,14 +20,8 @@ AGE = 12e3  # Myr
 
 def profile(infil):
     """M_BH, remnants(<R), stars(<R) in Msun from parameters_pot.in (surface density / M/L, sigma arcsec, q)."""
-    x = [ln.split() for ln in (infil / "parameters_pot.in").read_text().splitlines()]
-    n = int(x[0][0])
-    g, pc, ml = np.array(x[1 : n + 1], float)[:, :3], float(x[n + 1][0]) * 1e6 * np.pi / 648000, float(x[n + 3][0])
-    u = R[:, None] / g[:, 1]
-    m = 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * ml * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))
-    k = int(g[:, 1].argmax()) + 1  # stars first, in order of size; their last Gaussian (1773") is the largest of all
-    assert k in (10, 14), k
-    return float(x[n + 4][0]), m[:, k:].sum(1), m[:, :k].sum(1)
+    p = read_pot(infil)
+    return p.bh, inside(p.remnants, p, R), inside(p.stars, p, R)
 
 
 def mass():
@@ -119,16 +115,14 @@ def cases():
     import off_line as O
 
     p = next(q for q in (O.t4.HERE / "a5_lib/part0/NGC5139_output/models").glob("*/infil") if profile(q)[0] < 1e3)
-    x = [ln.split() for ln in (p / "parameters_pot.in").read_text().splitlines()]
-    n = int(x[0][0])
-    g, ml, G = np.array(x[1 : n + 1], float)[:, :3], float(x[n + 3][0]), 4.301e-3
-    pc = float(x[n + 1][0]) * 1e6 * np.pi / 648000
-    s, m = g[:, 1] * pc, 2 * np.pi * g[:, 0] * (g[:, 1] * pc) ** 2 * g[:, 2] * ml
+    pot, G = read_pot(p), 4.301e-3
+    g, pc = np.vstack([pot.stars, pot.remnants]), pot.pc
+    s, m = g[:, 1] * pc, masses(g, pot)
     r = np.logspace(-3, 2.5, 3000)  # pc
     u = r[:, None] / s
-    ein = (m * (erf(u / np.sqrt(2)) - np.sqrt(2 / np.pi) * u * np.exp(-(u**2) / 2))).sum(1)
+    ein = inside(g, pot, r / pc)
     phi = G * (m * erf(u / np.sqrt(2)) / r[:, None]).sum(1)
-    lum = slice(0, n - 11)
+    lum = slice(0, len(pot.stars))
     nu = (m[lum] / (2 * np.pi * s[lum] ** 2) ** 1.5 * np.exp(-(u[:, lum] ** 2) / 2)).sum(1)
     out = {"r_arcsec": (r / pc).tolist(), "cases": {}}
     # added mass (total) and Plummer radius: midpoints of A11, AvdM10 centre, all seven stars

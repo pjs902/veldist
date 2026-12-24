@@ -34,6 +34,8 @@ import numpy as np
 import yaml
 from astropy.table import Table
 
+from potfile import inside, masses, read_pot
+
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
@@ -83,7 +85,6 @@ B16 = {
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 REFIT = ("mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv") if BIG in (32, 33) else ()  # potential, tracer: density refitted to the HST counts (doc 21, D3)
-N_STARS = 10 if REFIT else 14  # stellar Gaussians
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 
@@ -156,35 +157,27 @@ def check_same_potential(out, part, directory):
     """parameters_pot.in must equal the Grid v3 file of the same model except in the start-grid lines (and the size of the central mass, A5B=3)."""
     t = Table.read(out / "all_models.ecsv")
     i = [str(d).strip() for d in t["directory"]].index(directory.strip())
+    if M_CORED or B16 or M_LINE:
+        new, old = (read_pot(root / "models" / d.split("/")[0] / "infil") for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
+        assert REFIT or np.array_equal(new.stars, old.stars)
     if M_CORED:  # same stars and M/L; black hole and remnants as asked
-        from enclosed import R, profile
-
-        q, q0 = out / "models" / directory.strip().split("/")[0] / "infil", G3 / "NGC5139_output/models" / MODELS[0].split("/")[0] / "infil"
-        x, y = ([ln.split() for ln in (f / "parameters_pot.in").read_text().splitlines()] for f in (q, q0))
-        (b, s, lum), (b0, s0, lum0), k = profile(q), profile(q0), list(R).index(100)
-        assert x[1:15] == y[1:15] and np.allclose(lum, lum0) and np.isclose(b, M_CORED[i]), (b, M_CORED[i])
-        assert abs((b + s[k]) / (b0 + s0[k]) - 1) < 0.03, (b + s[k], b0 + s0[k])
+        m, m0 = (p.bh + inside(p.remnants, p, 100)[0] for p in (new, old))
+        assert new.ml == old.ml and np.isclose(new.bh, M_CORED[i]) and abs(m / m0 - 1) < 0.03, (new.bh, M_CORED[i], m, m0)
         return
     if B16:  # same stars; black hole, M/L, remnant mass and sizes as asked
-        x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
-                for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
-        p, n = json.loads((PART / "rows.json").read_text())[i]["params"], int(x[0][0])
+        p = json.loads((PART / "rows.json").read_text())[i]["params"]
         unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
-        g, pc = np.array(x[N_STARS + 1 : n + 1], float), float(x[n + 1][0]) * 1e6 * np.pi / 648000
-        mass = lambda s, sig, q: float(np.sum(2 * np.pi * s * (sig * pc) ** 2 * q))
-        got = mass(g[:, 0], g[:, 1], g[:, 2]) * p["ml"] / mass(unit["I"], unit["sigma"], unit["q"])
+        got = masses(new.remnants, new).sum() / float(np.sum(2 * np.pi * unit["I"] * (unit["sigma"] * new.pc) ** 2 * unit["q"]))
         if REFIT:
-            s, ref = np.array(x[1 : N_STARS + 1], float), Table.read(PART / "input" / REFIT[0], format="ascii.ecsv")
-            assert len(ref) == N_STARS and np.allclose(s[:, 0], ref["I"], atol=0.006) and np.allclose(s[:, 1], ref["sigma"], atol=1e-4)
-        assert (REFIT or x[1:15] == y[1:15]) and np.isclose(float(x[n + 4][0]), p["m-bh"]) and np.isclose(float(x[n + 3][0]), p["ml"]), x[n + 3 : n + 5]
-        assert np.allclose(np.sort(g[:, 1]), np.sort(unit["sigma"]) * p["rscale-sbh"], rtol=1e-3) and abs(got / p["mscale-sbh"] - 1) < 2e-3, (got, p)
+            ref = Table.read(PART / "input" / REFIT[0], format="ascii.ecsv")
+            assert len(ref) == len(new.stars) and np.allclose(new.stars[:, 0], ref["I"], atol=0.006) and np.allclose(new.stars[:, 1], ref["sigma"], atol=1e-4)
+        assert np.isclose(new.bh, p["m-bh"]) and np.isclose(new.ml, p["ml"]), new
+        assert np.allclose(np.sort(new.remnants[:, 1]), np.sort(unit["sigma"]) * p["rscale-sbh"], rtol=1e-3) and abs(got / p["mscale-sbh"] - 1) < 2e-3, (got, p)
         return
     if M_LINE:  # same stars; mass, M/L and remnants as asked
-        x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
-                for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
         p, p0 = (r["params"] for r in (json.loads((PART / "rows.json").read_text())[i], json.loads((HERE / "a5_lib/part0/rows.json").read_text())[0]))
-        assert x[1:15] == y[1:15] and np.isclose(float(x[29][0]), p["m-bh"]) and np.isclose(float(x[28][0]), p["ml"]), x[28:30]
-        s, s0 = (float(g[28][0]) * sum(float(v[0]) * float(v[1]) ** 2 for v in g[15:26]) for g in (x, y))  # mass of the remnants (the file holds it divided by M/L)
+        assert np.isclose(new.bh, p["m-bh"]) and np.isclose(new.ml, p["ml"]), new
+        s, s0 = (masses(g.remnants, g).sum() for g in (new, old))
         assert abs(s / s0 / (p["mscale-sbh"] / p0["mscale-sbh"]) - 1) < 1e-3, (s, s0)
         return
     a, b = ((root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()
