@@ -26,6 +26,8 @@ MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central ma
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
 MODE asiownJ, MODEL c00, c15, c27, c39, c55 or c75: cored remnants plus a black hole (B15, read by enclosed.py cored).
 MODE asiownH, MODEL m15, m27, m55 or m75: black holes of other masses (B7, read by mass_scan.py).
+MODE real, PACK LIB, MODEL ROW (B16): the observed data and the real masses, HST terms of eta_groups.build("real"), model ROW of library LIB, e.g. real a5_lib10 2.
+MODE controlreal: the same with the pack's own errors; must repeat the kinchi2 of the library run.
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
 MODE pois<k>own, k = 1, 2, ...: HST by the Poisson likelihood of the binned stars, model blurred by the measurement errors plus EPS flat
 background; no veldist. Each pass expands it to second order at the model of the previous pass (pass 1: the wseqpown weights), so the
@@ -293,8 +295,11 @@ def true_masses(name):
 
 def run(mode, pack, model):
     new_lib = {"B": "a5_lib", "G": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5", "H": "a5_lib8", "J": "a5_lib9"}.get(mode[-1])
-    own = "own" in mode
+    own, real = "own" in mode, mode.endswith("real")
+    if real:
+        new_lib = pack
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
+    base = "control" if mode == "controlreal" else base
     f = OUT / f"{mode}_{pack}_{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
@@ -305,6 +310,8 @@ def run(mode, pack, model):
 
     t0 = time.perf_counter()
     pdir = asimov.OUT / "packs" / pack
+    if real:  # the cored libraries have the production pack plus their remnant profile
+        pdir = p if (p := t4.HERE / new_lib / "part0/input").exists() else t4.PROD_PACK
     pois, w0, info = base.startswith("pois"), None, {"P": 0.0, "const": 0.0}
     if pois:
         from astropy.table import Table
@@ -318,6 +325,10 @@ def run(mode, pack, model):
     elif base == "asi":
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "truth" / f"truth_{pack.split('_')[1]}.npz") as t:
             terms = asimov_terms({k: z[k] for k in ("xbin", "ybin", "vxrange")}, *t4.hst_stars("cut18.5" if mode.endswith("G") else "prod"), t["h_hst_pm"])
+    elif base == "real":
+        import eta_groups
+
+        terms = eta_groups.Terms("real").solver_terms(0.0)
     elif base in ("eta", "eta2"):
         import eta_groups
 
@@ -382,10 +393,10 @@ def run(mode, pack, model):
             self.logger.info(f"own masses: projected ratio {ratio.min():.4f}-{ratio.max():.4f}")
 
         dyn.weight_solvers.NNLS.get_observed_mass_constraints = own_masses
-    if own or mode == "wseqp":
+    if own or real or mode == "wseqp":
         (OUT / "gram").mkdir(parents=True, exist_ok=True)
         WorkingSet.keep = OUT / "gram" / (f"own_{base}{'G' if mode.endswith('G') else ''}_{pack}_{model}" if own else f"{pack}_{model}")
-        WorkingSet.save_gram = not own
+        WorkingSet.save_gram = not (own or real)
         dyn.weight_solvers.AdmmNonNegSolver = WorkingSet
     write = R.write_config
 
@@ -409,14 +420,17 @@ def run(mode, pack, model):
             return t
 
         R.load_table = load_new
-        row = ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
+        row = next(i for i, d in enumerate(R.load_table()["directory"]) if str(d).strip().startswith(f"orblib_000_{int(model):03d}/")) if real else ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
     else:
         dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
         row = dirs.index(asimov.PAIR[model])
     cfg = R.solve(row, tag, dyn)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
-    if base in ("asi", "wseqp", "stray", "ignor", "eta", "eta2") and own:
+    if mode == "controlreal":
+        want = float(R.load_table()["kinchi2"][row])
+        assert abs(s["kinchi2"] - want) < 1, (s["kinchi2"], want)
+    if base in ("asi", "wseqp", "stray", "ignor", "eta", "eta2") and own or mode == "real":
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])

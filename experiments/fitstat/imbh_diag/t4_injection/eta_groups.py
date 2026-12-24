@@ -8,6 +8,7 @@ eta_0 is the linear fit of doc 20; its shift d at R < 30" is fitted with a Gauss
 weights are solved at d = 0 (mode etaownB), d is refitted, and the weights are solved again (mode eta2ownB).
 Mocks: the noisy A8 stars with true velocities multiplied by (m/m_ref)^-(eta_0 + D_TRUE) before the errors are added.
 h0 is still the pooled veldist fit of the all-magnitude mock without this effect (a limit of the test).
+Pack "real" (B16): the observed stars; rows sharpened as in the production pack, a flat share STRAY of stray stars in the model.
 Usage: run_relinked.sh etacheck   builds the terms of the four packs and tests them with fixed weights
 """
 import numpy as np
@@ -24,6 +25,7 @@ GROUPS = ((-np.inf, 18.5), (18.5, 19.5))
 R_CORE = 30.0
 PACKS = ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1")
 OUT = t4.HERE / "linked_refit"
+STRAY = 3e-3  # upper FLOORS value of mass_scan.py
 
 
 def star_table():
@@ -45,24 +47,36 @@ def factors(eta, lnm, d):
     return np.exp(-np.maximum(eta + d, 0) * lnm)
 
 
+def mock_obs(pack, r, eta, lnm):
+    """Observed velocities (x-East) of a noisy mock, faint stars sped up by eta_0 + D_TRUE at R < 30"."""
+    name, seed = pack[2:].split("_s")
+    with np.load(t4.vdir(name, int(seed)) / "mock_stars.npz") as s:
+        true, noise = s["hst_true"], s["hst_obs"] - s["hst_true"]
+    return (true * factors(eta, lnm, np.where(r < R_CORE, D_TRUE, 0.0))[:, None] + noise) * [1, -1]
+
+
+def real_stars(st):
+    """Observed velocities (x-East), matrix that corrects the rows for the slope inside cells, stray share."""
+    from veldist.fitstat import sharpen_matrix
+
+    return np.stack([st["pm1"], st["pm2"]], 1) * [1, -1], sharpen_matrix(K), STRAY
+
+
 def build(pack):
     """Terms per group: F, g, y [ap, ...], and the star indices; cached in linked_refit/eta_terms_<pack>_<g>.npz."""
     from scipy.spatial import cKDTree
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
     st, members, mag, r, eta, lnm = star_table()
-    with np.load(asimov.OUT / "packs" / pack / "hst_veldist_pm_2dhist.npz") as z:
+    real = pack == "real"
+    with np.load((t4.PROD_PACK if real else asimov.OUT / "packs" / pack) / "hst_veldist_pm_2dhist.npz") as z:
         xy, w, half = np.stack([z["xbin"], z["ybin"]], 1), np.asarray(z["nstarbin"], float), float(z["vxrange"])
         v = z["PM_lap_h0"].reshape(-1, K * K)
     v = v / v.sum(1, keepdims=True)
     h0 = np.stack([w[j] @ v[j] / w[j].sum() for j in cKDTree(xy).query(xy, 31)[1][:, 1:]])
     core = np.hypot(*xy.T) < R_CORE
     grid, e = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K)), np.linspace(-half, half, K + 1)
-    name, seed = pack[2:].split("_s")
-    with np.load(t4.vdir(name, int(seed)) / "mock_stars.npz") as s:
-        true, noise = s["hst_true"], s["hst_obs"] - s["hst_true"]
-    f = factors(eta, lnm, np.where(r < R_CORE, D_TRUE, 0.0))
-    obs = (true * f[:, None] + noise) * [1, -1]
+    obs, sharp, c = real_stars(st) if real else (mock_obs(pack, r, eta, lnm), None, 0.0)
     cov = st["cov"] * np.array([[1, -1], [-1, 1]])
     out = []
     for g, (lo, hi) in enumerate(GROUPS):
@@ -73,12 +87,14 @@ def build(pack):
                 continue
             y[a] = widen(h0[a], e, factors(eta[i], lnm[i], 0.0))
             m = precompute_design_matrix_2d(*obs[i].T, cov[i], grid).astype(float)
-            s[a] = len(i) - m.T @ (1 / np.maximum(m @ y[a], 1e-12))
+            m = m if sharp is None else np.maximum(m @ sharp, 0)
+            yc = (1 - c) * y[a] + c / K**2
+            s[a] = (1 - c) * (len(i) - m.T @ (1 / np.maximum(m @ yc, 1e-12)))
             sg = np.sqrt(np.diagonal(cov[i], axis1=1, axis2=2))
             F[a] = 1e-3 * len(i) * np.eye(K * K)
             for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i))):
                 b = np.kron(blur(e, sg[q, 0].mean()), blur(e, sg[q, 1].mean()))
-                F[a] += len(q) * (b.T / (b @ y[a])) @ b
+                F[a] += len(q) * (1 - c) ** 2 * (b.T / (b @ yc)) @ b
         np.savez(OUT / f"eta_terms_{pack}_{g}.npz", F=F, g=s, y=y, h0=h0, core=core, e=e)
         out.append((F, s, y))
         print(f"{pack} group {g}: terms built", flush=True)
