@@ -26,6 +26,7 @@ MODE asiownE, MODEL ext2 or ext7: as asiownB, the IMBH model with its central ma
 MODE asiownF, MODEL riv2 or riv4: rival dark clusters of 2" and 4" that bind the fast stars (A12).
 MODE asiownJ, MODEL c00, c15, c27, c39, c55 or c75: cored remnants plus a black hole (B15, read by enclosed.py cored).
 MODE asiownH, MODEL m15, m27, m55 or m75: black holes of other masses (B7, read by mass_scan.py).
+MODE asiown, MODEL LIB:ROW: noise-free pack fitted with row ROW of any library (doc 25, R1-6).
 MODE real, PACK LIB, MODEL ROW (B16): the observed data and the real masses, HST terms of eta_groups.build("real"), model ROW of library LIB, e.g. real a5_lib10 2.
 MODE controlreal: the same with the pack's own errors; must repeat the kinchi2 of the library run.
 MODE controlownD: controlown with mass targets multiplied by new/old density (mass_shift.py; doc 24, A7).
@@ -299,9 +300,12 @@ def run(mode, pack, model):
     own, real = "own" in mode, mode.endswith("real")
     if real:
         new_lib = pack
+    any_lib = own and ":" in model  # MODEL LIB:ROW, doc 25 R1-6
+    if any_lib:
+        new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     base = "control" if mode == "controlreal" else base
-    f = OUT / f"{mode}_{pack}_{model}.json"
+    f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model}.json"
     if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
         return
     sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-lin")]  # dynamite-prod + a matrix per aperture in the matrix-free solver
@@ -399,7 +403,7 @@ def run(mode, pack, model):
         dyn.weight_solvers.NNLS.get_observed_mass_constraints = own_masses
     if own or real or mode == "wseqp":
         (OUT / "gram").mkdir(parents=True, exist_ok=True)
-        WorkingSet.keep = OUT / "gram" / (f"own_{base}{'G' if mode.endswith('G') else ''}_{pack}_{model}" if own else f"{pack}_{model}")
+        WorkingSet.keep = OUT / "gram" / (f"own_{base}{'G' if mode.endswith('G') else ''}_{pack}_{new_lib + '_' if any_lib else ''}{model}" if own else f"{pack}_{model}")
         WorkingSet.save_gram = not (own or real)
         dyn.weight_solvers.AdmmNonNegSolver = WorkingSet
     write = R.write_config
@@ -413,7 +417,7 @@ def run(mode, pack, model):
 
     R.write_config = write_config
     R.HERE = OUT
-    tag = f"{mode}_{pack}"
+    tag = f"{mode}_{pack}{'_' + new_lib if any_lib else ''}"
     R.PACKS = {tag: pdir}
     if new_lib:  # doc 24 test A5: same potentials, independent orbit libraries (a5_library.py)
         R.G3_CFG, R.G3_OUT = t4.HERE / new_lib / "part0/config.yaml", t4.HERE / new_lib / "part0/NGC5139_output"
@@ -424,7 +428,7 @@ def run(mode, pack, model):
             return t
 
         R.load_table = load_new
-        row = next(i for i, d in enumerate(R.load_table()["directory"]) if str(d).strip().startswith(f"orblib_000_{int(model):03d}/")) if real else ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
+        row = next(i for i, d in enumerate(R.load_table()["directory"]) if str(d).strip().startswith(f"orblib_000_{int(model):03d}/")) if real or any_lib else ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
     else:
         dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
         row = dirs.index(asimov.PAIR[model])
