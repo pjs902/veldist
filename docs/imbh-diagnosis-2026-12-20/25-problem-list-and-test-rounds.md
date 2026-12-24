@@ -466,6 +466,25 @@ Fewer remnants remove the trend, as predicted, and x 0.85 costs nothing (differe
 
 **R3-6, what D do known truths give after refits; limits written before any mock (21:40 UTC).** `mock_refit.py`: HST stars at the observed positions, magnitudes and errors, drawn from refitted models of the second start grid: n = a5_lib39:0 (no black hole), b = a5_lib44:2 (3e4, 80" core). Refitted with HST and the mass terms alone (R3-2c: this leaves D unchanged) with a5_lib35:1 and a5_lib41:6 of the first grid, scored as the sky. 10 mocks per truth. Observed D of this pair: +7.0 / +6.8 (< 18.5), +12.8 / +12.4 (< 19.5). *Theory: the observed stars reject 3e4 with an 80" core.* *Pass:* the observed D lies >= 2 scatters above the mean of the b mocks in all four readings. *Killed:* within 1 scatter in the two readings at < 18.5. The no-black-hole model must pass the same test (observed within 2 scatters of the n mean), else neither describes the stars. Limits of the mocks: no orbit noise beyond one change of grid, no shared noise of neighbours, expansion point of the real data.
 
+**R3-6 result (23:22 UTC): undecided, and the limits 5 and 16 are wrong.** All 40 refits certified. D(3e4, 80" core) of 10 mocks per truth, readings < 18.5 centre 0 / -0.075, < 19.5 centre 0 / -0.075:
+
+| | < 18.5 | < 19.5 |
+|---|---|---|
+| truth without a black hole | +11.0 / +11.2, scatter 4.8 / 4.5 | +20.5 / +20.5, scatter 3.7 / 3.6 |
+| truth 3e4 | +1.9 / +1.9, scatter 4.5 / 4.5 | +2.3 / +1.8, scatter 8.3 / 8.2 |
+| **observed** | **+7.0 / +6.8** | **+12.8 / +12.4** |
+| observed minus 3e4 truth, in scatters | +1.1 / +1.1 | +1.3 / +1.3 |
+| observed minus truth without, in scatters | -0.8 / -1.0 | -2.1 / -2.2 |
+
+Neither passed (>= 2 scatters above the 3e4 truth) nor killed (within 1 at < 18.5). The model without a black hole misses its own check at < 19.5 by a little (2.1 and 2.2, limit 2). The observed stars lie half way between the two truths: **the binned stars at R < 30" do not tell no black hole from 3e4 with an 80" core.** Two lessons: (1) refits shift D upwards, a true 3e4 gives +2 and not a negative value, so D = 0 is not the neutral point; for this pair it is about +6 (< 18.5) and +11 (< 19.5). (2) "allowed <= 5, excluded >= 16" was calibrated with fixed weights and must not be used again; every pair needs its own refitted mocks. All verdicts above that rest on 5 / 16 for D between 5 and 20 are void; those with D > 25 stand for the shapes tried. Mean and scatter come from 10 mocks and are uncertain by a third of a scatter.
+
+**R3-2e result (23:26 UTC): not passed.** Kinematic misfit to all data against a5_lib35:1 (49:0 has +11): 3e4 with remnants x 0.8: +148 / +40 at M/L 2.3 / 2.35 (still falling, a parabola gives about +10 near 2.39), x 0.6 +140 at 2.4; 2e4 x 0.8: +89 / +46 at 2.4 / 2.45 (at its minimum), x 0.6 +206; 1.63e4 in the CMC centre x 0.8: +68 at 2.35, x 0.6 +226 at 2.4. No black hole model beats the models without one, so freeing the remnant mass does not produce a detection; the kill needs the end of the 3e4 scan. D stays in the undecided range (3e4: +6 to +7 / +13 to +15, 2e4: 0 / +6 to +7). The radial trend shrinks to 1.4-1.8% for the good fits, as without a black hole, so the shape of the dark mass is not its cause.
+
+**Next set, limits written before the libraries exist (23:35 UTC), first start grid.**
+- *R3-7, cluster shape* (q, p, u of the stars; now 0.448, 0.975, 0.975): A nearly axisymmetric 0.448, 0.998, 0.999; B flatter 0.38, 0.975, 0.975; C other viewing angle 0.448, 0.975, 0.988. Each with the CMC shape without a black hole and with 3e4 / 80" at M/L 2.3. *Theory: D does not hang on the cluster shape.* *Pass:* D(3e4) minus D(none) moves by <= 5 for all shapes that fit all data within 100 of the present one. *Killed:* >= 8 for one of them. Also read: does the step of the radial trend fall to <= 1.2%?
+- *R3-5, tracer* without the 11" Gaussian (tracer = potential density), both models. *Theory: the tracer detail decides.* *Pass:* the difference moves by >= 5. *Killed:* <= 2.5.
+- *R3-8a, upper end:* 4e4 and 5e4 with a 100" core and the reference mass inside 100", M/L 2.2 and 2.3; and 3e4 / 80" x 0.8 at 2.4 (end of the scan of R3-2e). *Theory: 5e4 is excluded even with the widest remnants.* *Pass:* at its best M/L D >= 11 (< 18.5) and >= 19 (< 19.5), two scatters above what a true black hole gives in R3-6, in all four readings, and all-data kinematics worse by >= 25. *Killed:* D below +7 / +13, the observed values for 3e4. A pass needs its own mocks before it is quoted.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
