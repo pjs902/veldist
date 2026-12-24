@@ -1,5 +1,7 @@
 # 24. Testable theories, predictions and limits
 
+**From 2026-12-24 the tests, limits and results are in doc 25 (rounds of test, fix, simplify); the short answer is at the top of doc 23.**
+
 Rule: a test runs only if its result can kill a theory. The prediction and the limit are committed before the result is read. Limits are not
 moved afterwards. A result between the limits counts as "undecided" and names the next test.
 

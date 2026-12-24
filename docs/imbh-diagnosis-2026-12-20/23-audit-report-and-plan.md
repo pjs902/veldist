@@ -2,16 +2,18 @@
 
 **Status: proposal. No grid starts before the user approves it.** Evidence: audits `22-audit-2026-12-21-{A..G}`, and the tests below.
 
-## Answer (updated 2026-12-22 evening; tests and limits in doc 24)
+## Answer (updated 2026-12-24 10:30 UTC; tests in doc 24, rounds in doc 25)
 
-- **No black hole claim or exclusion is possible yet.** All results below are for mocks.
-- **The centre (R < 30") can be trusted, the outer field cannot.** With independent orbit libraries the true model misfits by < 2 inside 30" but by ~85-130 in total, mostly at 100-300". Twice the orbits lower 131 to 89. Outer-field differences below ~100 mean nothing.
-- **Expected central signal between a 3.9e4 Msun black hole and none: 3-4 sigma** (Poisson Delta -62 +- 18 and +48 +- 13, noise-free fits, stray stars modelled). Field stars and bad measurements belong in the model, but ignoring them shifts the veldist-based statistic by only ~5 towards the black hole (pure Poisson form: ~27).
-- **The stellar density must be settled first**: using the wrong one only for the target masses costs ~4400 in kinematic chi2 (40-80 if it is changed everywhere).
-- **The binned stars cannot tell a black hole from a dark cluster of up to 0.2 pc with the same mass (A10).** They measure central dark mass; compactness can only come from the fast stars.
-- **The fast stars supply it, if A or C is a bound member (A11):** a 0.2 pc cluster would need ~1.2e5 Msun inside 10". Dark mass of <= 4.5e4 Msun must be smaller than ~0.04 pc. Without both A and C a wide cluster is allowed. The missing number is the largest central mass the binned stars accept.
-- The fast stars require compact mass: a lower limit on M_BH, not a measurement.
-- HST statistic: veldist with the full covariance keeps the injected signal; independent cells lose about two thirds of it.
+**Real data, HST R < 30", exact likelihood, faint-star extra speed fitted. Provisional until R2-6 (matching star density) is read.**
+- **No black hole is detected in the binned stars.** In the model with a flat 40" remnant core, a black hole of 2e4 Msun fits worse than none by 5.6 +- 0.6 or 2.3 +- 0.7 (two assumed values of the faint-star speed-up), 3e4 by 17.7 +- 1.3 or 13.1 +- 1.3 (mean of seven start grids, R2-4). About 2e4 is therefore the most this model allows; 3e4 is excluded or nearly so.
+- **Excluded (D 36-43):** 3.9e4 with compact remnants, and the CMC remnants with their 4.9e4 black hole. Wide cores without a black hole (60" with 4e5, 92" with 2.7e5) are excluded too.
+- **The fast stars need more than nothing:** 1.2-1.3e4 (Goold+26 centre), 1.8-1.9e4 (HB26), 2.6-2.8e4 (AvdM10). They agree with the binned stars at the first centre, only just at the second, and are in tension at the third. That last value rests on one star: without star C it is 5.5e3, and one of the seven is a chance star with ~50% probability. Their likelihood still needs a background term (R1-10).
+- **Binned stars measure the total mass inside ~20", not its nature** (B11, A10): a black hole and a dark cluster of up to 0.2 pc look the same. Compactness comes from the fast stars (A11, B13).
+
+**What limits the answer**
+- *M/L:* the data sets disagree (HST 2.37, Gaia 2.19, MUSE 2.09), also with full covariance in every set (R2-5). A wrong star density makes M/L about 8% too low but leaves the central dark mass right within 4e3 if M/L is free (R1-9). No central mass is quoted at one fixed M/L.
+- *Orbit noise:* D scatters by ~2 (2e4) to ~3.5 (3e4) between start grids; twice the orbits do not cure it (R2-4). Average over start grids.
+- *Outer field:* only R < 30" is used for the black hole question (R1-5).
 
 ## Tests finished 2026-12-21 and early 2026-12-22
 
@@ -101,7 +103,10 @@ Delta = kinchi2(M_BH = 3.9e4 model) - kinchi2(165 Msun model), weights refit, on
 | B13 | can a dark cluster that binds the fast stars survive? | **passed for 0.03 and 0.05 pc**: it evaporates in 7-330 Myr (isolated-cluster formula); 0.2 pc undecided for white dwarfs, but it needs more mass than the binned stars allow |
 | B12 | what do a black hole and a dark cluster look like? | figure `figs/b12_two_cases.pdf`: either needs 1.3-4.0e4 Msun inside 3" (0.08 pc) if all seven fast stars are bound; ordinary remnants give ~0.1e4. A 0.03 pc cluster differs by ~1 km/s in dispersion |
 | B15 | can the binned stars tell compact remnants from cored remnants plus a black hole? | **passed: they cannot** (misfit differs by 1.7-1.9): with no black hole, cored models return a false 2.0e4 and reject zero by ~3.4 sigma. The compact template comes from a CMC run with a ~5e4 black hole, so it is not a physical case without one. The mass must be given per remnant profile; outer stars may tell the profiles apart (B16) |
-| B16 | which physical case supplies the mass inside 20"? | **mock passed** (2026-12-24): a flat core without a black hole is recovered (0.53e4 inside 20" true, misfit there +0.4, limit 1; range up to 1.3e4), and the present null is worse by 18 for that truth. Old statistic on the real data: a 60" core of 2e5 without a black hole beats the null by 71 (10658 against 10729). Refits to the real data running; no verdict yet |
+| B16 | which physical case supplies the mass inside 20"? | **mock passed** (2026-12-24): a flat core without a black hole is recovered (0.53e4 inside 20" true, misfit there +0.4, limit 1; range up to 1.3e4), and the present null is worse by 18 for that truth. Old statistic on the real data: a 60" core of 2e5 without a black hole beats the null by 71 (10658 against 10729). Real data, accepted statistic: see the answer at the top; numbers in doc 25 |
+| R1-9 | does the wrong star density hide a black hole? | **undecided, small**: dark mass inside 20" 3-4e3 too low (F814W < 18.5), nothing for < 19.5, if M/L is free; M/L 8% too low |
+| R2-3, R2-4 | how large is orbit noise, and do more orbits remove it? | +-4 in D (undecided by 0.1); **twice the orbits: killed**, average over start grids instead |
+| R2-5 | do the independent-cell weights of Gaia, MUSE and RVS matter? | **passed: no** (D changes by <= 1.1, M/L by < 0.02); full covariance is kept as standard |
 | B10 | does refitting the orbits to noisy data shift the answer? | **passed: no** (mean shift +1 +- 4, limit 6; the separation of the truths does not shrink) |
 | | *sigma values below are sqrt(gap) / 2, the chance of a wrong sign; the expected rejection of the wrong model is twice that (star noise only, doc 24)* | |
 | B4, B5 | do fainter stars help if their extra speed is part of the model? | some: F814W < 19.5 gives 2.2-2.5 sigma, all stars 2.9-3.3 (exact likelihood; the first B4 numbers were twice too large) |
