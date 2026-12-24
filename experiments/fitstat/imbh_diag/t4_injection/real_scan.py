@@ -37,14 +37,16 @@ def score(obs, sharp, hs):
                 continue
             n[g] += len(i)
             m = precompute_design_matrix_2d(*obs[i].T, cov[i], grid).astype(float)
-            m = m if sharp is None else np.maximum(m @ sharp, 0)
+            m = m if sharp is None else m @ sharp  # negative entries belong to the correction (row_test.py)
             for l, d in enumerate(DS):
                 f = np.sort(E.factors(eta[i], lnm[i], d))
                 w = sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
                 x = np.stack([w @ np.maximum(h[a], 0) for h in hs])
                 x /= x.sum(1, keepdims=True)
                 for k, c in enumerate(FLOORS):
-                    ll[k, g, :, l] -= 2 * np.log(np.maximum(m @ ((1 - c) * x + c / K**2).T, 1e-300)).sum(0)
+                    p = m @ ((1 - c) * x + c / K**2).T
+                    assert sharp is None or p.min() > 0, ("star with negative probability", a, g, l, c, p.min())
+                    ll[k, g, :, l] -= 2 * np.log(np.maximum(p, 1e-300)).sum(0)
     print("stars per cut", np.cumsum(n), flush=True)
     return np.cumsum(ll, 1)
 

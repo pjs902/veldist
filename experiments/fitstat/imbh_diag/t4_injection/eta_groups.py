@@ -25,7 +25,7 @@ GROUPS = ((-np.inf, 18.5), (18.5, 19.5))
 R_CORE = 30.0
 PACKS = ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1")
 OUT = t4.HERE / "linked_refit"
-STRAY = 3e-3  # upper FLOORS value of mass_scan.py
+STRAY = 1e-3  # flat share of stray stars; no star faster than 62 km/s among 5363 at R < 30" (F814W < 19.5) excludes 3e-3
 
 
 def star_table():
@@ -83,17 +83,22 @@ def build(pack):
         F, s, y = np.zeros((len(h0), K * K, K * K)), np.zeros_like(h0), np.zeros_like(h0)
         for a, idx in enumerate(members):
             i = idx[(mag[idx] >= lo) & (mag[idx] < hi)]
+            i = i[(np.abs(obs[i]) < half).all(1)] if real else i  # a star outside the grid has no row
             if not len(i) or (g and not core[a]):
                 continue
             y[a] = widen(h0[a], e, factors(eta[i], lnm[i], 0.0))
             m = precompute_design_matrix_2d(*obs[i].T, cov[i], grid).astype(float)
-            m = m if sharp is None else np.maximum(m @ sharp, 0)
+            m = m if sharp is None else m @ sharp  # negative entries belong to the correction (row_test.py)
             yc = (1 - c) * y[a] + c / K**2
-            s[a] = (1 - c) * (len(i) - m.T @ (1 / np.maximum(m @ yc, 1e-12)))
+            p0 = m @ yc
+            assert sharp is None or p0.min() > 0, ("star with negative probability", a, g, p0.min())
+            s[a] = (1 - c) * (len(i) - m.T @ (1 / np.maximum(p0, 1e-12)))
             sg = np.sqrt(np.diagonal(cov[i], axis1=1, axis2=2))
             F[a] = 1e-3 * len(i) * np.eye(K * K)
             for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i))):
                 b = np.kron(blur(e, sg[q, 0].mean()), blur(e, sg[q, 1].mean()))
+                b = b if sharp is None else b @ sharp
+                assert (b @ yc).min() > 0 or sharp is None, (a, g)
                 F[a] += len(q) * (1 - c) ** 2 * (b.T / (b @ yc)) @ b
         np.savez(OUT / f"eta_terms_{pack}_{g}.npz", F=F, g=s, y=y, h0=h0, core=core, e=e)
         out.append((F, s, y))

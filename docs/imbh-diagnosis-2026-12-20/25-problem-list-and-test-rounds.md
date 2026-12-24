@@ -65,3 +65,17 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 - Rows: unclipped *passes* at |Delta error| <= 3 without extra speed, *killed* at >= 8. Prediction: unclipped < 3, clipped 10-20 off.
 - Widening: `stretch` is *kept* if its Delta error with unclipped rows is <= 3, *replaced* by the spline regrid if it is >= 5 and the regrid is <= 3. Prediction: stretch is off by 5 or more, towards a colder cluster (against a black hole).
 - The scorer and the solver terms use whatever passes; if nothing does, smaller velocity cells.
+
+**R1-1 result (2026-12-24, `logs/r1_rows.log`, 5792 stars, 20 samples).** Delta error (dispersion 20.3 against 19.5; positive = against the hotter model):
+
+| rows | no extra speed | extra speed, `stretch` | extra speed, spline regrid |
+|---|---|---|---|
+| plain | +15.9 | +20.0 | +15.4 |
+| clipped (used until now) | +12.6 | +16.9 | +12.2 |
+| unclipped | -1.9 | +3.0 | -2.1 |
+
+- Rows: unclipped **passes** (1.9 <= 3); the clipped rows were 12.6 off. Scorer and solver terms now use unclipped rows and stop if a star gets a probability <= 0.
+- Widening: `stretch` is **kept**, exactly at its limit (3.0 +- 0.1). The prediction (off by 5 or more) was wrong. It leaves about +3 against the hotter model in every D.
+- Changed at the same time, before any reading: stray share in the solver terms 3e-3 -> 1e-3 (no star faster than 62 km/s among the 5363 at R < 30", F814W < 19.5); stars outside the velocity grid no longer enter the terms; `read` uses a fixed model list, one M/L per case, and stops if a fit is missing.
+
+**R1-2, R1-3 libraries (building, no limits yet; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
