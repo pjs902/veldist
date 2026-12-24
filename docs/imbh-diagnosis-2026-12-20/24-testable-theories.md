@@ -168,6 +168,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - *M/L of a case* is the one with the lowest misfit to ALL data (kinchi2 of the refit), because 30" of core stars must not choose an M/L that the rest excludes. D at the M/L preferred by the core alone is reported too; if the two verdicts differ, the case is undecided.
   - Models: 6 compact, 6 cored, (i) at 2.65-2.95 (4), (ii-a) at 2.35, 2.43, 2.5, (ii-b) at 1.9, 2.05, 2.2, (ii-c) at 2.45, 2.5, 2.55, 2.65. Limits as before: kept D <= 5, killed D >= 16. The second start grid follows for each case at its best M/L.
   - *Prediction for (ii-c):* undecided or killed (0.8e4 inside 20").
+  - **Scope, written before any reading (review of 2026-12-24):** every model here uses the old stellar density, and the same density for the mass and for the observed stars. Bright stars are more concentrated (~14% in projection at the centre). A rough isotropic estimate says that ignoring this makes the central mass too LOW by ~0.5-1e4, as much as the cases differ. So a verdict of B16 holds for this density only until that is tested (doc 25, round 1).
 - **Corrections to B11, B14 and B15 (2026-12-23, found by the review):**
   - The lower error of the 20" mass (-30%) is **not measured**: 2.9e4 is the end of the line of models. From B11 only the upper side (+40%) counts.
   - With cored remnants the Delta < 5 range for the null truth is ~1.0 to 3.9e4 inside 20" (true 2.9e4), **-60 / +35%**. The "17%" is only the shift of the best value.
