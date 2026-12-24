@@ -1,8 +1,9 @@
 """Optional per-star CSR + Laplace expansion point in a sidecar npz (1D, star_data=)."""
 
 import numpy as np
+import pytest
 
-from veldist.fitstat import sharpen_matrix
+from veldist.fitstat import expected_terms, pack_terms, sharpen_matrix
 from veldist.veldist import precompute_design_matrix, write_dynamite_kinematics
 
 from tests.test_pipeline import _voronoi_metadata, fake_solver
@@ -49,6 +50,8 @@ def test_export_roundtrip(tmp_path):
     for a, orig in ((0, 0), (1, 2)):
         ref = _ref(stars[orig], solvers[orig].grid)
         np.testing.assert_allclose(dense[ap == a], ref, atol=1e-6 * ref.max())
+    err = np.concatenate([stars[i]["err"][1:] for i in (0, 2)])  # the first star is off the grid
+    np.testing.assert_allclose(z["LOS_star_err"], err, rtol=1e-6)
     h0 = z["LOS_lap_h0"]
     assert h0.shape == (2, K) and h0.dtype == np.float64
     np.testing.assert_allclose(h0.sum(axis=1), 1.0, rtol=1e-12)
@@ -74,6 +77,23 @@ def test_export_sharpen(tmp_path):
     assert (ref < 0).any()  # the negative side lobes must survive the sparse cut
     assert np.allclose(_dense(z), ref, atol=1e-6 * np.abs(ref).max())
     assert bool(z["LOS_star_sharpened"])
+
+
+def test_pack_terms_equal_the_terms_of_the_stars(tmp_path):
+    solvers, stars = [_solver(i, 30) for i in range(3)], [_stars(i, 30) for i in range(3)]
+    meta = _voronoi_metadata(3)
+    write_dynamite_kinematics(solvers, tmp_path, meta, star_data=stars)
+    pack = dict(np.load(tmp_path / "bayes_losvd_kins_stars.npz"), nstarbin=[29] * 3,
+                xbin=[b["xbin"] for b in meta["bins"]], ybin=[b["ybin"] for b in meta["bins"]])
+    edges = np.linspace(-45, 45, K + 1)
+    got = list(pack_terms(pack, "LOS", edges, k=2))
+    assert len(got) == 3
+    for (F, g, h0), st in zip(got, stars):
+        want = expected_terms(_ref(st, solvers[0].grid), h0, st["err"][1:], edges, sharpen=sharpen_matrix(K, ndim=1))
+        np.testing.assert_allclose(F, want[0], rtol=1e-4, atol=1e-4 * np.abs(F).max())
+        np.testing.assert_allclose(g, want[1], atol=1e-3 * np.abs(g).max())
+    with pytest.raises(ValueError, match="sharpened already"):
+        next(pack_terms({**pack, "LOS_star_sharpened": True}, "LOS", edges, k=2))
 
 
 def test_write_dynamite_kinematics_normalize_rows(tmp_path):

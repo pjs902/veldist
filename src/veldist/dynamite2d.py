@@ -15,8 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .fitstat import sharpen_matrix
-from .veldist import _cell_mass_correction, _write_aperture_and_bins_files, apply_multinomial_floor
+from .veldist import _laplace_export, _write_aperture_and_bins_files, apply_multinomial_floor
 from .veldist2d import precompute_design_matrix_2d
 
 __all__ = ["write_dynamite_kinematics_2d"]
@@ -97,6 +96,7 @@ def write_dynamite_kinematics_2d(
           ``PM_star_mass`` (float32): each star's closed-grid cell masses in
           CSR format, retaining entries above ``1e-6`` of the row maximum.
           Stars with ``< 1e-3`` of their error kernel on the grid are dropped.
+        - ``PM_star_err`` (float32, ``(n_stars, 2)``): 1-sigma errors in vx, vy.
         - ``PM_star_aperture`` (int32): 0-based output aperture per star.
         - ``PM_lap_h0`` (float64, ``(n_apertures, K, K)``): Laplace expansion
           point, ``0.99 * mean + 0.01 * uniform`` of the cell-mass-corrected
@@ -263,7 +263,7 @@ def write_dynamite_kinematics_2d(
     # Write the .npz archive
     # ------------------------------------------------------------------
     npz_path = output_dir / npz_filename
-    extra = {} if star_data is None else _laplace_export(solvers, solved_indices, star_data, k, sharpen)
+    extra = {} if star_data is None else _laplace_export("PM", solvers, solved_indices, star_data, _design_2d, sharpen)
     np.savez(
         npz_path,
         **extra,
@@ -286,34 +286,6 @@ def write_dynamite_kinematics_2d(
     )
 
 
-def _laplace_export(solvers, solved_indices, star_data, k, sharpen=False):
-    """npz arrays for the Laplace statistic (see ``star_data`` above)."""
-    S = sharpen_matrix(k) if sharpen else None
-    indptr, cells, masses, apert, h0 = [0], [], [], [], []
-    for out_i, orig_i in enumerate(solved_indices):
-        solver, st = solvers[orig_i], star_data[orig_i]
-        M = np.asarray(precompute_design_matrix_2d(st["pm1"], st["pm2"], st["cov"], solver.grid),
-                       dtype=np.float64)
-        M = M[M.sum(axis=1) >= 1e-3]
-        if S is not None:
-            M = M @ S
-        for row in M:
-            a = np.abs(row)
-            nz = np.nonzero(a >= 1e-6 * a.max())[0]
-            cells.append(nz.astype(np.int32))
-            masses.append(row[nz].astype(np.float32))
-            indptr.append(indptr[-1] + len(nz))
-        apert.append(np.full(len(M), out_i, dtype=np.int32))
-        draws = _cell_mass_correction(np.asarray(solver.samples["intrinsic_pdf"], dtype=np.float64),
-                                      solver.grid["shape"])
-        mean = draws.mean(axis=0)
-        mix = 0.99 * mean / mean.sum() + 0.01 / (k * k)
-        h0.append((mix / mix.sum()).reshape(k, k, order="C"))
-    return {
-        "PM_star_indptr": np.asarray(indptr, dtype=np.int64),
-        "PM_star_cell": np.concatenate(cells),
-        "PM_star_mass": np.concatenate(masses),
-        "PM_star_aperture": np.concatenate(apert),
-        "PM_lap_h0": np.asarray(h0, dtype=np.float64),
-        "PM_star_sharpened": np.asarray(bool(sharpen)),
-    }
+def _design_2d(st, grid):
+    cov = np.asarray(st["cov"])
+    return precompute_design_matrix_2d(st["pm1"], st["pm2"], cov, grid), np.sqrt(np.diagonal(cov, axis1=1, axis2=2))

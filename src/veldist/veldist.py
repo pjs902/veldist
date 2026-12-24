@@ -1679,6 +1679,7 @@ def write_dynamite_kinematics(
         per-star rows of the Laplace fit statistic (``veldist.fitstat``):
         ``LOS_star_indptr`` (int64), ``LOS_star_cell`` (int32),
         ``LOS_star_mass`` (float32; cell MASS of the star's error kernel),
+        ``LOS_star_err`` (float32; 1-sigma velocity error),
         ``LOS_star_aperture`` (int32, 0-based output aperture),
         ``LOS_lap_h0`` (float64, ``(n_apertures, nvbins)``, rows sum to 1) and
         ``LOS_star_sharpened`` (bool). Cells are in ECSV ``losvd_j`` order.
@@ -1842,7 +1843,7 @@ def write_dynamite_kinematics(
 
     if star_data is not None:
         stars_path = kin_path.with_name(kin_path.stem + "_stars.npz")
-        np.savez(stars_path, **_laplace_export_1d(solvers, solved_indices, star_data, sharpen))
+        np.savez(stars_path, **_laplace_export("LOS", solvers, solved_indices, star_data, _design_1d, sharpen))
         print(f"Written per-star Laplace rows: {stars_path}")
 
     _write_aperture_and_bins_files(
@@ -1850,38 +1851,44 @@ def write_dynamite_kinematics(
     )
 
 
-def _laplace_export_1d(solvers, solved_indices, star_data, sharpen=False):
-    """Per-star CSR rows and Laplace expansion point (see ``star_data`` above)."""
+def _design_1d(st, grid):
+    return precompute_design_matrix(st["vel"], st["err"], grid["centers"], bin_width=grid["width"]), st["err"]
+
+
+def _laplace_export(prefix, solvers, solved_indices, star_data, design, sharpen=False):
+    """Per-star CSR rows, errors and Laplace expansion point of a 1D (``LOS``) or 2D (``PM``) set (see ``star_data`` of the writers).
+
+    ``design(stars, grid)`` returns the design matrix and the 1-sigma errors, (stars,) or (stars, 2).
+    """
     from .fitstat import sharpen_matrix
 
-    k = int(solvers[solved_indices[0]].grid["n_bins"])
-    S = sharpen_matrix(k, ndim=1) if sharpen else None
-    indptr, cells, masses, apert, h0 = [0], [], [], [], []
+    indptr, cells, masses, errors, apert, h0 = [0], [], [], [], [], []
     for out_i, orig_i in enumerate(solved_indices):
-        solver, st = solvers[orig_i], star_data[orig_i]
-        M = np.asarray(
-            precompute_design_matrix(st["vel"], st["err"], solver.grid["centers"], bin_width=solver.grid["width"]),
-            dtype=np.float64,
-        )
-        M = M[M.sum(axis=1) >= 1e-3]
-        if S is not None:
-            M = M @ S
+        solver = solvers[orig_i]
+        M, err = design(star_data[orig_i], solver.grid)
+        M = np.asarray(M, dtype=np.float64)
+        on = M.sum(axis=1) >= 1e-3
+        M = M[on]
+        shape = solver.grid.get("shape", (M.shape[1],))
+        if sharpen:
+            M = M @ sharpen_matrix(shape[0], ndim=len(shape))
         for row in M:
             a = np.abs(row)
             nz = np.nonzero(a >= 1e-6 * a.max())[0]
             cells.append(nz.astype(np.int32))
             masses.append(row[nz].astype(np.float32))
             indptr.append(indptr[-1] + len(nz))
+        errors.append(np.asarray(err, dtype=np.float32)[on])
         apert.append(np.full(len(M), out_i, dtype=np.int32))
-        draws = _cell_mass_correction(np.asarray(solver.samples["intrinsic_pdf"], dtype=np.float64), (k,))
-        mean = draws.mean(axis=0)
-        mix = 0.99 * mean / mean.sum() + 0.01 / k
-        h0.append(mix / mix.sum())
+        mean = _cell_mass_correction(np.asarray(solver.samples["intrinsic_pdf"], dtype=np.float64), shape).mean(axis=0)
+        mix = 0.99 * mean / mean.sum() + 0.01 / mean.size
+        h0.append((mix / mix.sum()).reshape(shape))
     return {
-        "LOS_star_indptr": np.asarray(indptr, dtype=np.int64),
-        "LOS_star_cell": np.concatenate(cells),
-        "LOS_star_mass": np.concatenate(masses),
-        "LOS_star_aperture": np.concatenate(apert),
-        "LOS_lap_h0": np.asarray(h0, dtype=np.float64),
-        "LOS_star_sharpened": np.asarray(bool(sharpen)),
+        f"{prefix}_star_indptr": np.asarray(indptr, dtype=np.int64),
+        f"{prefix}_star_cell": np.concatenate(cells),
+        f"{prefix}_star_mass": np.concatenate(masses),
+        f"{prefix}_star_err": np.concatenate(errors),
+        f"{prefix}_star_aperture": np.concatenate(apert),
+        f"{prefix}_lap_h0": np.asarray(h0, dtype=np.float64),
+        f"{prefix}_star_sharpened": np.asarray(bool(sharpen)),
     }

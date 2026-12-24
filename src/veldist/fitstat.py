@@ -10,7 +10,8 @@ Provides reference implementations of histogram and per-star fit statistics:
   least-squares rows for Gram / ADMM solvers.
 - ``expected_terms``: the same expansion with the expected instead of the
   observed curvature, so that it does not follow the noise of single stars;
-  1D and 2D sets. ``pooled_h0``, ``error_blur``, ``stretch_matrix``: its inputs.
+  1D and 2D sets. ``pooled_h0``, ``error_blur``, ``stretch_matrix``: its inputs;
+  ``pack_terms``: all apertures of a written set.
 - ``shift_matrix`` / ``shift_hist`` / ``profile_shift``: relative-mode
   per-aperture velocity shift helpers.
 
@@ -28,6 +29,7 @@ __all__ = [
     "laplace_terms",
     "laplace_rows",
     "expected_terms",
+    "pack_terms",
     "sharpened_rows",
     "pooled_h0",
     "error_blur",
@@ -125,6 +127,28 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
             raise ValueError(f"expected_terms: cell with probability {p.min():.3g} at h0")
         F += len(i) * (1 - background) ** 2 * (B.T / p) @ B
     return F, g
+
+
+def pack_terms(pack, prefix, edges, k=30, background=0.0):
+    """Yield ``(F, g, h0)`` of ``expected_terms`` for every aperture of a set written with ``star_data``, 1D or 2D.
+
+    ``pack`` holds the star arrays of the writers (``prefix`` "LOS" or "PM") plus ``nstarbin``, ``xbin`` and ``ybin``; in 1D the last
+    three are in the ECSV, not in the star file. ``h0`` is pooled over the ``k`` nearest apertures (``pooled_h0``).
+    """
+    if f"{prefix}_star_err" not in pack:
+        raise ValueError(f"pack_terms: no {prefix}_star_err in the pack; write it again with star_data")
+    if pack[f"{prefix}_star_sharpened"]:
+        raise ValueError("pack_terms: the rows are sharpened already; write the pack with sharpen=False")
+    h = np.asarray(pack[f"{prefix}_lap_h0"])
+    sharp, n_cells = sharpen_matrix(h.shape[1], ndim=h.ndim - 1), h[0].size
+    ap, ptr, cell, val, err = (np.asarray(pack[f"{prefix}_star_{x}"]) for x in ("aperture", "indptr", "cell", "mass", "err"))
+    h0 = pooled_h0(h.reshape(len(h), -1), pack["nstarbin"], np.stack([pack["xbin"], pack["ybin"]], 1), k)
+    row = np.repeat(np.arange(len(ap)), np.diff(ptr))
+    for a, y in enumerate(h0):
+        stars = np.flatnonzero(ap == a)
+        M, i = np.zeros((len(stars), n_cells)), np.flatnonzero(ap[row] == a)
+        M[np.searchsorted(stars, row[i]), cell[i]] = val[i]
+        yield *expected_terms(M, y, err[stars], edges, background, sharp), y
 
 
 def laplace_rows(F, g, h0, delta=None, n_stars=None, mass=1.0):
