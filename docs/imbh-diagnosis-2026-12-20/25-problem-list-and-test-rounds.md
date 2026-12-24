@@ -17,6 +17,8 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
    - Not while jobs that load the scripts are running.
 5. Report to the user; next round.
 
+**Independent audit (user, 2026-12-24 15:00 UTC):** 13 fresh agents attack the statistic, covariance, libraries, solver, test logic, physics, star data, fast stars, code and DYNAMITE changes; two re-derive the result without our code; one acts as referee. Reports in `26-fresh-audit/`. Their findings are claims until reproduced; no new tests before they are in.
+
 ## Open problems
 
 | # | problem | what is known |
