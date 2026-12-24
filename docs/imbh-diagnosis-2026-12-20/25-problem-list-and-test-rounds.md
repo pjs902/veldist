@@ -168,6 +168,11 @@ Black-hole mass at one M/L each (these can be "undecided" at most), D for centre
 - Not yet done: second start grid per case; the shift grid ends at -0.15, where the heavy models sit, so their D is slightly too high. Statistic: all-magnitude HST pack and old density, not the Paper 1 baseline.
 - "All data" (R > 30" included) prefers the 40" core by 56 over the null. Not used: that part leans by ~27 in mocks (R1-5) and hides wrong cores (R1-6).
 
+**R2-2, follow-up of B16; limits written before the libraries exist (05:35 UTC).** Seven refits of the observed data, three small libraries (`a5_library.py` A5B 20-22) and one existing row.
+- *Black hole in the 40" core* (the best model of all data): 1, 2 and 3e4 at equal mass inside 100", M/L 2.50. *Theory:* the binned stars cannot separate a black hole from a somewhat denser remnant core. *Pass:* 2e4 has D <= 5. *Killed:* 1e4 already has D >= 16 (a black hole is then excluded in this core). 3e4 is excluded if it has D >= 16. In between undecided. Expected from the mass inside 20" (1.5e4 without a black hole, upper end ~3e4): 1e4 passes, 2e4 is at the edge.
+- *Scans that ended too early:* null at M/L 2.35; 3.9e4 at 2.37 and 2.42; CMC + 4.9e4 at 2.50 (a5_lib10 row 2). Verdicts as in R1-3: killed at D >= 16 with a bracketed M/L.
+- The shift grid of the scorer goes to -0.30 (it ended at -0.15, reached by the heavy models), prior unchanged. Verdicts of R1-3 are repeated with it.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

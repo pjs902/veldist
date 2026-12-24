@@ -81,10 +81,10 @@ def score(t, block, h=None):
     return np.cumsum(ll, 2), np.array(list(h))
 
 
-def profile(ll):
+def profile(ll, ds=DS):
     """Minimum over d with the prior, parabola through the three lowest points."""
-    q = ll + (DS / ETA_SD) ** 2
-    i = np.clip(q.argmin(-1), 1, len(DS) - 2)[..., None]
+    q = ll + (ds / ETA_SD) ** 2
+    i = np.clip(q.argmin(-1), 1, len(ds) - 2)[..., None]
     a, b, c = (np.take_along_axis(q, i + s, -1)[..., 0] for s in (-1, 0, 1))
     u = np.clip((a - c) / (2 * (a - 2 * b + c)), -1, 1)
     return b + u * (c - a) / 2 + u**2 * (a - 2 * b + c) / 2

@@ -15,9 +15,10 @@ import asimov
 import eta_groups as E
 import t4
 from equip_scan import ETA_SD, stretch
-from mass_scan import CUTS, DS, FLOORS, models
+from mass_scan import CUTS, FLOORS, models
 
 K, OUT = E.K, E.OUT
+DS = np.linspace(-0.30, 0.15, 10)  # step of mass_scan.DS, wider: heavy models of the observed stars reached -0.15
 
 
 def score(obs, sharp, hs):
@@ -85,14 +86,15 @@ def best(ll, centre=0.0):
     from mock_scan import profile
 
     ll = ll + ((DS - centre) ** 2 - DS**2) / ETA_SD**2  # profile adds the prior centred on 0
-    return profile(ll), DS[(ll + (DS / ETA_SD) ** 2).argmin(-1)]
+    return profile(ll, DS), DS[(ll + (DS / ETA_SD) ** 2).argmin(-1)]
 
 
 # models of B16 (library, row); the lines hold one M/L per black hole mass, the cases several M/L of one potential
 LINES = {"compact": [("a5_lib", 0), ("a5_lib", 1), *(("a5_lib8", i) for i in range(4))], "cored": [("a5_lib9", i) for i in range(6)],
-         "60 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib15", 0), *(("a5_lib20", i) for i in range(3))]}
-CASES = {"null": [("a5_lib", 1), *(("a5_lib18", i) for i in range(3))], "compact, 3.9e4": [("a5_lib", 0), *(("a5_lib19", i) for i in range(2))],
-         "(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
+         "60 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib15", 0), *(("a5_lib20", i) for i in range(3))],
+         "40 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib17", 1), *(("a5_lib21", i) for i in range(3))]}
+CASES = {"null": [("a5_lib", 1), *(("a5_lib18", i) for i in range(3)), ("a5_lib22", 0)], "compact, 3.9e4": [("a5_lib", 0), *(("a5_lib19", i) for i in range(2)), *(("a5_lib23", i) for i in range(2))],
+         "(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0), ("a5_lib10", 2)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
          "(ii-b) 60 arcsec, 4e5": [("a5_lib11", 3), ("a5_lib14", 1), ("a5_lib14", 2)], "(ii-c) 60 arcsec, 1.97e5": [("a5_lib14", 4), ("a5_lib14", 5), ("a5_lib15", 0), ("a5_lib15", 1)],
          "(ii-d) 40 arcsec, 1.5e5": [("a5_lib17", i) for i in range(3)]}
 
