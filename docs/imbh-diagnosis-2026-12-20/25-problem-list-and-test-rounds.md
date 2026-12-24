@@ -333,6 +333,26 @@ First start grid (a5_lib38, A5B=37), CMC shape: 1e4, 2e4, 3e4 at M/L 2.3; 1e4 an
 (b) *Theory: R2-8 (c) is not orbit noise.* On the second start grid the CMC shape at 2.3 has a lower D than the 40" core at 2.4. *Pass:* by >= 5 for both centres. *Killed:* <= 2.
 (c) D(2e4) - D(0) and D(3e4) - D(0) of the CMC shape on the second grid are averaged with the first; a verdict of (a) that the mean contradicts becomes undecided.
 
+**R2-9 result (14:55 UTC, `logs/r2_9_read1.log`, `logs/r2_9_read2.log`): 3e4 EXCLUDED; 2e4 and 1e4 UNDECIDED; (b) PASSED.** All 12 fits certified. F814W < 19.5, second floor, prior centre 0 / -0.075; D counted from the CMC shape without black hole at M/L 2.3 on the same start grid:
+
+| new density | M/L | first grid | all data | second grid | all data |
+|---|---|---|---|---|---|
+| CMC shape, no black hole | 2.3 | 0 / 0 | 0 | 0 / 0 | 0 |
+| CMC + 1e4 | 2.3 | +8.8 / +7.4 | +35 | | |
+| CMC + 2e4 | 2.3 | +25.0 / +22.5 | +90 | +20.1 / +17.2 | +102 |
+| CMC + 3e4 | 2.3 | +38.8 / +36.0 | +133 | +35.6 / +32.3 | +138 |
+| 1.5 times wider, no black hole | 2.3 | +3.9 / +3.0 | +90 | | |
+| wider + 1e4 | 2.3 | +6.1 / +4.0 | +78 | | |
+| wider + 2e4 | 2.3 | +26.7 / +24.0 | +98 | | |
+| 40" core, no black hole | 2.4 | +9.6 / +11.1 | -8 | +7.1 / +8.3 | +7 |
+| 40" core + 2e4 | 2.4 | +15.9 / +14.1 | +72 | | |
+| 40" core + 3e4 | 2.4 | +32.5 / +29.8 | +117 | | |
+
+- (a) Best shape for each mass: 1e4 +6.1 / +4.0 (limit for allowed 5: undecided); 2e4 +15.9 / +14.1 (limit for excluded 16: undecided, close to excluded); 3e4 +32.5 / +29.8: excluded. The M/L 2.2 models do not change a verdict.
+- (b) On the second start grid the CMC shape is better than the 40" core by 7.1 / 8.3 (limit 5): R2-8 (c) is not orbit noise.
+- (c) Mean of both grids, CMC shape: 2e4 +22.5 / +19.9, 3e4 +37.2 / +34.2. The best shape for 2e4 (40" core) has one start grid only.
+- Held fixed in all of this: the shape of the cluster, the halo and the rotation of the null model. D changes by ~1 with the list of models read together (mean model of the star rows).
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
