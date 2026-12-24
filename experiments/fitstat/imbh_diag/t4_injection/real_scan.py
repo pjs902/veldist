@@ -30,6 +30,7 @@ def score(obs, sharp, hs):
         core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < E.R_CORE), float(z["vxrange"])
     grid, e = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K)), np.linspace(-half, half, K + 1)
     ll, n = np.zeros((len(FLOORS), len(CUTS), len(hs), len(DS))), np.zeros(len(CUTS), int)
+    n_bad = np.zeros(len(CUTS), int)
     for a in core:
         for g, (lo, cut) in enumerate(zip((-np.inf, *CUTS[:-1]), CUTS, strict=True)):
             i = members[a][(mag[members[a]] >= lo) & (mag[members[a]] < cut)]
@@ -37,17 +38,19 @@ def score(obs, sharp, hs):
                 continue
             n[g] += len(i)
             m = precompute_design_matrix_2d(*obs[i].T, cov[i], grid).astype(float)
-            m = m if sharp is None else m @ sharp  # negative entries belong to the correction (row_test.py)
-            for l, d in enumerate(DS):
+            ms, p = m if sharp is None else m @ sharp, []  # negative entries belong to the correction (row_test.py)
+            for d in DS:
                 f = np.sort(E.factors(eta[i], lnm[i], d))
                 w = sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
                 x = np.stack([w @ np.maximum(h[a], 0) for h in hs])
                 x /= x.sum(1, keepdims=True)
-                for k, c in enumerate(FLOORS):
-                    p = m @ ((1 - c) * x + c / K**2).T
-                    assert sharp is None or p.min() > 0, ("star with negative probability", a, g, l, c, p.min())
-                    ll[k, g, :, l] -= 2 * np.log(np.maximum(p, 1e-300)).sum(0)
-    print("stars per cut", np.cumsum(n), flush=True)
+                p.append([[r @ ((1 - c) * x + c / K**2).T for c in FLOORS] for r in (m, ms)])
+            p = np.array(p)  # d, plain or corrected row, floor, star, model
+            bad = (p[:, 1] < 0.5 * p[:, 0]).any((0, 1, 3))  # the second-order correction fails for some model: plain row for this star in all models
+            n_bad[g] += bad.sum()
+            ll[:, g] -= 2 * np.log(np.maximum(np.where(bad[:, None], p[:, 0], p[:, 1]), 1e-300)).sum(2).transpose(1, 2, 0)
+    print("stars per cut", np.cumsum(n), "with the plain row", np.cumsum(n_bad), flush=True)
+    assert n_bad.sum() <= 0.01 * n.sum(), "slope correction fails for more than 1% of the stars"
     return np.cumsum(ll, 1)
 
 

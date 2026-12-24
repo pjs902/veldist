@@ -137,6 +137,8 @@ The limit was 93% everywhere; one case has 92.8%. With the old centre a shift of
 
 **Reading of the real data, fixed before the last refits are in (05:15 UTC).** B16 is judged with the registered prior (centre 0). It is also read with centre -0.075; if a verdict differs, it is "undecided".
 
+**Reading stopped by its own check (05:23 UTC), nothing read.** All 37 refits are certified. One star has a slightly negative probability (-2e-5) in one model: the slope correction of the rows is a second-order expansion and fails where a model of discrete orbits is lumpy. Rule fixed before any D was seen: a star whose corrected probability is below half of the uncorrected one in *any* model gets the uncorrected row in *all* models, so no model is favoured. The reading stops if this concerns more than 1% of the stars.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
