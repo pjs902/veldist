@@ -66,7 +66,7 @@ def cored():
     show = [list(R).index(r) for r in (3, 10, 20, 30)]
     for t in sys.argv[2:]:
         kl = {k: (h := models(t, modes), misfit(t, h)) for k, (modes, _) in fam.items()}
-        true = profile(O.t4.HERE / O.OWN[t][0] / "part0/NGC5139_output/models" / O.OWN[t][1].split("/")[0] / "infil") if t in O.OWN else None
+        true = profile(O.OWN[t][0] / "NGC5139_output/models" / O.OWN[t][1].split("/")[0] / "infil") if t in O.OWN else None
         i20 = list(R).index(20)
         for g, cut in enumerate(CUTS):
             for c, floor in enumerate(FLOORS):

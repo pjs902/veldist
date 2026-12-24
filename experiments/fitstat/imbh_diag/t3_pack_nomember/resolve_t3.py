@@ -101,8 +101,10 @@ def solve(row_i: int, variant: str, dyn) -> Path:
     t = load_table()
     row = t[row_i]
     run_dir = HERE / "resolve" / variant / str(row["directory"]).strip().rstrip("/").replace("/", "_")
-    if (run_dir / "solved.json").exists():
-        return run_dir / "config.yaml"
+    if (done := run_dir / "solved.json").exists():
+        meta = json.loads(done.read_text())["meta"]
+        if meta.get("certified", meta.get("admm_converged", True)):  # an unfinished fit is solved again
+            return run_dir / "config.yaml"
     shutil.rmtree(run_dir, ignore_errors=True)
     run_dir.mkdir(parents=True)
     out = link_library(row, run_dir)
