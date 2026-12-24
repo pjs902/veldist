@@ -306,7 +306,7 @@ def run(mode, pack, model):
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
-    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real"}.get(mode, base)
+    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real"}.get(mode, base)
     full = {}  # {set: (Lt, target)} with unit mass per aperture
     if mode.endswith("fullreal"):
         for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
@@ -361,6 +361,8 @@ def run(mode, pack, model):
         """HST rows -> Lt h / mass against Lt h0 - Lt^-T g, unit errors: |row w - target|^2 = Q(h) + const (same for all models)."""
         nonlocal terms
         obs, err, orb = prepare(self, kins, orb_veldist, tmp, prj, ap0)
+        if mode == "hstreal" and kins.name != "hst_pm":  # doc 25, R3-2c: HST alone (and the mass terms)
+            return np.zeros_like(obs), err, np.zeros_like(orb)
         if kins.name in full:
             L, target = full[kins.name]
             n_a = orb.shape[1]
@@ -453,7 +455,7 @@ def run(mode, pack, model):
     if mode == "controlreal":
         want = float(R.load_table()["kinchi2"][row])
         assert abs(s["kinchi2"] - want) < 1, (s["kinchi2"], want)
-    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or mode in ("real", "fullreal", "etafullreal"):
+    if base in ("wseqp", "stray", "ignor", "eta", "eta2") and own or base == "asi" or base == "real":
         q = hst_q(R, cfg, *terms)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z:
             r = np.hypot(z["xbin"], z["ybin"])

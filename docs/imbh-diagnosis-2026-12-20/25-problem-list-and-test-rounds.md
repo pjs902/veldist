@@ -413,6 +413,12 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-2b, does the statistic of the fits cause the trend; limits written before the run (18:10 UTC).** For a5_lib35:1 and 33:1, per ring: the velocity scale at the minimum of the quadratic form that the refits use, against the scale of the exact likelihood, same stars. *Theory: the quadratic form around the pooled histogram prefers other widths than the stars.* *Pass:* the two scales differ by >= 0.5% in at least two of the rings 30-60", 100-150", 150-200" for both models. *Killed:* <= 0.2% in all three for both. If killed, the fits see the misfit and accept it: then mass profile, anisotropy or a conflict with the other data sets.
 
+**R3-2b result (18:05 UTC): undecided by the limits, but it does not cause the trend.** The quadratic form prefers widths that are lower than those of the exact likelihood by 0.54 / 0.55% at 30-60" (a5_lib35:1 / 33:1), 0.25 / 0.23% at 100-150" and 0.28 / 0.29% at 150-200". That is a nearly uniform offset; the step from 30-60" to 100-200" is 2.5 to 2.9% in the form of the fits and 2.3 to 2.6% in the exact likelihood. The fits see the misfit (about 75 in -2 ln L over the rings) and accept it.
+
+**Rotation added to the raw motions in `score.py`: D changes by up to +2.4.** Best shape for each mass, prior centre 0 / -0.075: 1e4 +1.7 / +1.0 (< 18.5), +7.8 / +5.9 (< 19.5); 2e4 +3.8 / +3.2, +16.1 / +14.2; 3e4 +18.5 / +17.6, +33.8 / +31.4. These replace the table at the top of round 3. That reading already held the finished a5_lib42 (R3-1) while a5_lib41 was still being fitted; its limits had been committed before.
+
+**R3-2c, who holds the models off the HST widths; limits written before the run (18:10 UTC).** Refits with the HST stars and the mass terms alone (mode hstreal), a5_lib35 rows 0 to 2 (CMC shape, M/L 2.2 / 2.3 / 2.4), read at the M/L with the lowest total. *Theory: Gaia, MUSE or RVS pull the models away from HST.* *Pass:* the step s(100-200") - s(30-60") (likelihood, corrected motions) falls from 2.3% to <= 1%. *Killed:* it stays >= 2%: then the mass profile or the library cannot follow HST. If it passes, the data sets are put back one at a time.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
