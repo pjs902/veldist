@@ -10,6 +10,10 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
 2. *Test*: limits in this file, then the run, then one line of verdict here (details in doc 24 only if needed).
 3. *Fix*: every fault found gets a fix at its source and a check that fails without it. Conclusions that used the faulty part are marked and repeated.
 4. *Simplify*: remove code paths, modes, files and claims no longer needed; one method per question. Nothing new is added in this step.
+   Includes an architecture pass over **our own code** (user, 2026-12-24): audit and refactor for simplicity, layout and ease of use.
+   - Scope: `src/veldist`, `experiments/fitstat` and our node scripts. Upstream code (DYNAMITE and other packages) is not refactored; where it must change, the patch stays as small as possible.
+   - Each refactor first fixes reference numbers from the old code, then must reproduce them, then the old path is deleted. No behaviour change in the same commit.
+   - Not while jobs that load the scripts are running.
 5. Report to the user; next round.
 
 ## Open problems
