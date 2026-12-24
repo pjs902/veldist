@@ -99,6 +99,21 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 | R1-9 | Tracer = mass density hides part of the central mass: truth with the more concentrated bright-star tracer, fitted with the old one | mass inside 20" >= 5e3 too low | < 2e3 | ~8 fits |
 | R1-10 | The fast stars are no chance selection (bad measurements, field): `selection_vs_velocity.py` | probability <= 0.03 | >= 0.1 | minutes |
 
+**R1-5 result (04:21 UTC): KILLED.** Exact likelihood, 99,929 stars at R > 30", weights fixed (`outer_lean.py`, `logs/r1_5b_outer.log`). Black hole minus none:
+
+| mock | 30-100" | 100-300" | > 300" | sum, exact | quadratic form of the refit |
+|---|---|---|---|---|---|
+| black hole, s0 / s1 | +0.9 / +1.3 | +6.7 / +6.6 | -3.2 / +2.0 | +4.4 / +9.9 | +9.3 / +11.9 |
+| none, s0 / s1 | +37.9 / +18.6 | +18.9 / +14.3 | -0.5 / +5.0 | +56.3 / +37.9 | +52.3 / +38.7 |
+
+Midpoint +27.1 (floor 3e-3: +29.1), quadratic +28.0. The lean is not made by the quadratic form: the refitted black-hole model describes the outer stars worse whichever model is true. It is in the models (orbit noise of the two libraries, or what the refit gives up outside). Until that is understood, only R < 30" is used for the black-hole question, as now.
+
+**R1-7 result (04:20 UTC): KILLED at 120-240"; the edge apertures alone are undecided.** 24,923 of 24,925 MUSE stars are in the HST sample, all with F814W < 18.5. HST dispersion of the MUSE stars / of all F814W < 18.5 stars in the same apertures (`muse_subset.py`, `logs/r1_7_muse.log`): 0.986 +- 0.004 (120-240"), 0.983 +- 0.017 (six edge apertures), 0.999 +- 0.004 (< 120"), 1.004 +- 0.007 (240" to the edge). A subset colder by 1.4% cannot make the edge apertures 17% colder (11.6 against 14 km/s). Left as causes: the MUSE velocities and their errors, or a real difference between the line of sight and the plane of the sky.
+
+**R1-8 and R1-10, definitions fixed before the runs (04:25 UTC); limits as in the table.**
+- R1-8: 1000 new samples per truth and shift as in B8b (R < 30", weights fixed), judged at F814W < 19.5, both floors. The assumed eta_0(R) is ~0.135 at 10-30", the measured inner values are 0.04-0.08 (doc 20), so the prior is centred at -0.075 with the same width 0.05. The same samples are also read with the old centre 0.
+- R1-10: stars with a measured proper motion that pass the quality cuts of Haeberle+24, speed > 62 km/s, R < 3" of AvdM10. Expected number: the same stars at 10-30", scaled by area or by the number of all stars passing the cuts, whichever is larger. Probability of at least the observed number, with the counting error of the expectation (gamma-Poisson). Also at 1, 2, 4, 5" without a limit. Not covered: bad measurements that grow faster than the star density.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
