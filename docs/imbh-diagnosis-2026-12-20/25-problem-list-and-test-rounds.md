@@ -161,7 +161,7 @@ Black-hole mass at one M/L each (these can be "undecided" at most), D for centre
 | 3.9e4 | 48.3 / 43.2 | | 25.9 / 22.4 |
 | 4.5-5.5e4 | 73.2 / 67.9 | 43.8 / 38.8 | 47.8 / 43.0 |
 
-- **The stars at R < 30" measure the mass inside 20": models with 1.5-2.9e4 have D < 5; <= 0.8e4 gives >= 11, >= 3.6e4 gives >= 14.** They do not say what the mass is made of. No black hole is needed, and one of 1.5e4 in a flat remnant core is allowed (Delta < 5).
+- **The stars at R < 30" mainly measure the mass inside 20": every model with D < 5 has 1.5-2.9e4 there; <= 0.8e4 gives D >= 11, >= 3.1e4 gives D >= 12.** The profile matters too: 1.5e4 of black hole in the 92" core has 1.9e4 inside 20" and D = 11. No black hole is needed, and one of 1.5e4 in the 60" remnant core is allowed (Delta < 5).
 - Black hole against a denser remnant core: the best model with a black hole is 4.5 (4.8) above the best without one. Limits were 4 and 9: **undecided**.
 - >= 3.9e4 is disfavoured by D >= 22 in every remnant profile. Formally not "killed" because the M/L scans end too early.
 - The bound fast stars need 1.2-1.3e4 (Goold+26 centre), 1.8-1.9e4 (HB26), 2.6-2.8e4 (AvdM10) as a point mass. The first fits with the stars, the last is in tension (D 14-31).
