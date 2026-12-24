@@ -83,6 +83,14 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
-**Fast-star centres.** `faststar_size.py` now holds three centres: AvdM10, HB26 (0.05", 0.44"), and the position of lowest mass of Goold+26, which was labelled HB26 until now. Repeated on node 11 (`r1_fast`).
+**Fast-star centres.** `faststar_size.py` now holds three centres: AvdM10, HB26 (0.05", 0.44"), and the position of lowest mass of Goold+26, which was labelled HB26 until now. Repeated on node 11 (`logs/r1_fast.log`), smallest point mass that binds the stars, range of the two background potentials:
+
+| centre | all seven | without C | without A and C |
+|---|---|---|---|
+| AvdM10 | 2.6-2.8e4 | 5.4-5.9e3 | 2.2-3.8e3 |
+| HB26 | 1.8-1.9e4 | 1.2-1.3e4 | 1.1-2.0e3 |
+| Goold+26, lowest mass | 1.2-1.3e4 | 1.1-1.2e4 | 1.6-2.7e3 |
+
+A cluster of 1" needs 3.3-4.2e4 for every centre. All numbers called "HB26 centre" in doc 24 belong to the third row.
 
 **R1-3 libraries (building; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).

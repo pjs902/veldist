@@ -123,7 +123,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   point value, so the verdict is safe. Compactness must come from the seven fast stars, taken one by one.
 - **A11 (2026-12-22): PASSED with all seven stars, and it rests on A and C.** Minimum added dark mass inside 10" (1e4 Msun; -2 sum ln P = 9, z = 0; ranges over the two test potentials):
 
-  | Plummer radius | all 7, AvdM10 centre | all 7, HB26 centre | without C | without A and C |
+  | Plummer radius | all 7, AvdM10 centre | all 7, Goold+26 lowest-mass centre | without C | without A and C |
   |---|---|---|---|---|
   | point | 2.6-2.8 | 1.2-1.3 | 0.5-1.2 | 0.2-0.4 |
   | 1" (0.03 pc) | 3.9-4.1 | 3.2-3.4 | 2.4-2.7 | 0.3-0.6 |
@@ -231,7 +231,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   - The 7.5" cluster is undecided only for white dwarfs and neutron stars. It needs 1.2e5 Msun inside 10", far above the top of the range the binned mocks allow (4.7e4), so it is not a way out.
   - The Grid v3 models hold 300 to 2200 Msun of remnants inside 3" (0.08 pc), at most ~100 inside 1". A cluster that replaces the black hole needs 2.8-4.0e4 inside 3" (1" and 2" clusters): **13 to 130 times more**. This compares with one assumed remnant template, not with independent theory.
   - Formula for an isolated cluster; see the literature entry below.
-- **B12 result (2026-12-23, 15:43 UTC): both cases side by side** (`figs/b12_two_cases.pdf`, `enclosed.py cases`, `plot_cases.py`). Ordinary remnants of the null model plus the lowest central mass that binds all seven fast stars (AvdM10 centre; HB26 halves the black hole mass, not the cluster masses):
+- **B12 result (2026-12-23, 15:43 UTC): both cases side by side** (`figs/b12_two_cases.pdf`, `enclosed.py cases`, `plot_cases.py`). Ordinary remnants of the null model plus the lowest central mass that binds all seven fast stars (AvdM10 centre; the Goold+26 lowest-mass centre halves the black hole mass, not the cluster masses):
 
   | centre | added mass | mass inside 1" / 3" / 10" / 20" | escape speed at 1" / 3" (km/s) | isotropic dispersion at 1" / 3" / 10" (km/s) |
   |---|---|---|---|---|
@@ -241,11 +241,11 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   | cluster 0.05 pc | 6.8e4 | 0.6 / 4.0 / 7.8 / 9.6e4 | 123 / 106 | 25.8 / 24.8 / 22.7 |
   | cluster 0.20 pc | 2.4e5 | 0.06 / 1.3 / 13.5 / 22e4 | 124 / 121 | 31.5 / 31.1 / 28.9 |
 
-  - If all seven stars are bound, the mass inside 3" (0.08 pc) is at least ~2.7e4 (AvdM10) or ~1.3e4 (HB26) for a black hole, 2.8-4.0e4 for a 0.03-0.05 pc cluster, for either centre. Ordinary remnants give ~0.1e4 there.
+  - If all seven stars are bound, the mass inside 3" (0.08 pc) is at least ~2.7e4 (AvdM10) or ~1.3e4 (Goold+26 lowest-mass centre; 1.8e4 at the real HB26 centre, doc 25) for a black hole, 2.8-4.0e4 for a 0.03-0.05 pc cluster, for either centre. Ordinary remnants give ~0.1e4 there.
   - The wider the cluster, the more mass it needs and the hotter the centre. The 0.03 pc cluster differs from the black hole by only ~1 km/s, so the binned stars cannot separate them.
   - Spherical, isotropic, remnants not refitted: an illustration, not a fit.
 - **How realistic is a tight remnant cluster? Literature (2026-12-23, by a subagent from arXiv texts; numbers to be checked against the papers before they are cited).**
-  - *Against:* evaporation takes ~300 relaxation times and core collapse ~16 for an isolated cluster (Maoz 1998, astro-ph/9710309), i.e. under 0.35 Gyr for 0.03-0.05 pc (B13). Black holes in a star cluster should form a subsystem of parsec size, set by the host (Breen & Heggie 2013, 1304.3401; rough scaling 1.5-4 pc for omega Cen).
+  - *Against:* evaporation takes ~300 relaxation times and core collapse ~16 for an isolated cluster (Maoz 1998, astro-ph/9710309), i.e. under 0.35 Gyr for 0.03-0.05 pc (B13). Black holes in a star cluster should form a subsystem of parsec size, set by the host (Breen & Heggie 2013, 1304.3401; rough scaling half-mass radius 1.2-1.9 pc for omega Cen, our scaling).
   - Published fits agree on a wide component: 1.4-1.65e5 Msun in black holes (Zocchi+ 2019, Baumgardt+ 2019); an extended dark component of 2-3e5 Msun with Plummer radius 1.5-2.2 pc (Banares-Hernandez+, 2408.00939). That is 7 to 80 times larger than the clusters needed here (0.03-0.20 pc).
   - *For:* no paper was found that computes the survival of such a cluster **inside** omega Cen. The host deepens the potential and exchanges energy, so "it evaporates" is too simple: the likely outcome is collapse and re-expansion to parsecs. Black holes may also merge.
   - A black hole and a remnant population can coexist in some models (Gonzalez Prieto+ 2025, 2507.06316); small N-body runs find that a massive black hole ejects most of them (Leigh+ 2014, 1407.4459).
@@ -341,7 +341,7 @@ A1 (running) -> A2 -> A3 and B1 -> A4, C1, C2 (new libraries) -> B2 -> C3, C4 on
   | IMBH | < 19.5 | 19.6-25.4 | 5.6-7.1 | 0.3-0.5 | 0 | 3.0-3.3 | 12.3-13.4 | 1.75-1.9 to 5.7-5.8e4 | 1.05-1.3 to 6.8-6.9e4 |
 
   Checks passed: D rises away from the true mass on both sides in all 8 cases; 0 against 3.86e4 repeats the B1/B4 correction (19.6-25.4 and 22.0-23.5).
-  - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). **Corrected 10:25 UTC:** this holds for the AvdM10 centre only. With the HB26 centre all seven stars need just 1.2-1.3e4 (A11 table; first written here as "without one star", wrong), which lies at the 2 sigma limit and is not testable this way. Without star C the minimum is 0.5-1.2e4.
+  - Without a black hole, 2.7e4 Msun (the all-seven fast-star minimum) would be rejected at 3.5-3.7 sigma (< 19.5) but only 2.7-2.8 sigma (< 18.5). **Corrected 10:25 UTC:** this holds for the AvdM10 centre only. With the Goold+26 lowest-mass centre all seven stars need just 1.2-1.3e4 (A11 table; first written here as "without one star", wrong), which lies at the 2 sigma limit and is not testable this way. Without star C the minimum is 0.5-1.2e4.
   - With a 3.86e4 black hole the binned stars give a mass good to about a factor 2 (2 sigma), and cannot tell 2.7e4 from 3.9e4.
   - Star noise only, one line of models. The +17 midpoint offset of A8/A13 is mostly bad luck of four star samples (B8b).
 - **B7, new test and its limits (2026-12-23, written before any library is built).** *Theory:* without a black hole, the binned stars would exclude the point mass that all seven fast stars need (2.6-2.8e4, A11). So the two kinds of evidence can contradict each other, and agreement would mean something.
