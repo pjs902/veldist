@@ -249,6 +249,11 @@ Eight refits (mode fullreal), first start grid: 40" core without black hole at M
 - **The mean over start grids is what can be used.** Mean of all 7: 2e4 is worse than no black hole by 5.6 +- 0.6 / 2.3 +- 0.7, 3e4 by 17.7 +- 1.3 / 13.1 +- 1.3. One start grid has a scatter of ~2 (2e4) to ~3.5 (3e4).
 - **The usual library is not converged in absolute terms:** twice the orbits lower D by 10-15 in the core and the total chi2 by ~340, for every black hole mass alike. D may only be compared between libraries of the same size; this holds for all earlier verdicts (one size).
 
+**R2-5 result (09:25 UTC, `logs/r2_5_read.log`): PASSED.** Largest change of D 1.1 (limit 4); the M/L of the lowest total chi2 moves by +0.012 (40" core, 2.469 -> 2.480) and +0.017 (CMC remnants without black hole, 2.333 -> 2.349), limit 0.03.
+- The wrong weights of Gaia, MUSE and RVS do not affect what we say about the centre. Full covariance stays switched on from here (user rule); older verdicts need no repeat for this reason.
+- It does change the total chi2 between M/L values by up to 40 (40" core at 2.40: +57 -> +96; CMC at 2.30: +18 -> +39), so M/L errors from the old statistic were too large.
+- Not solved by it: Gaia, MUSE and RVS still prefer a lower M/L than HST.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
