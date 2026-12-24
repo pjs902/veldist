@@ -55,8 +55,8 @@ def log_density(v, cov, f, h, e, floor=FLOOR):
     return np.log((1 - floor) * p + floor / (2 * e[-1]) ** 2)
 
 
-def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1]):
-    """Stars of the apertures at r0 <= R < r1 brighter than cut: velocity (x-East), covariance, aperture, magnitude, eta_0, ln mass ratio."""
+def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1], velocity=None):
+    """Stars of the apertures at r0 <= R < r1 brighter than cut: velocity (x-East), covariance, aperture, magnitude, eta_0, ln mass ratio. velocity: x-East velocities of all stars instead of the observed ones."""
     import build_t3_pack as B
     from astropy.table import Table
     from veldist.calibration2d import KMS_PER_MASYR
@@ -69,6 +69,8 @@ def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1]):
         get = lambda tab, *names: np.stack([np.asarray(tab[c], float)[rows] for c in names], 1)
         v = (get(t, "pmra", "pmdec") * [-1, 1] + get(rot, "d_pmx_west", "d_pmy_north")) @ J.T  # the rotation of the cluster is added as in the packs
         cov = np.einsum("ij,sj,kj->sik", J, get(t, "pmra_err", "pmdec_err") ** 2, J)
+    if velocity is not None:
+        v = velocity * [1, -1]
     with np.load(t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
         r, half = np.hypot(z["xbin"], z["ybin"]), float(z["vxrange"])
     core = np.flatnonzero((r >= r0) & (r < r1))

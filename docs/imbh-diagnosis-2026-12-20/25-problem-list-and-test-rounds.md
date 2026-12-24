@@ -448,6 +448,24 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 (a) undecided: allowed at < 18.5, 7 at < 19.5. (b) undecided for 2e4 and 3e4: below 16 at < 18.5, on the limit at < 19.5. (c) killed for the flat cores at < 19.5 (up to 15, limit 7), holds for the CMC case: replacing the 5" lump by a black hole of the same mass costs 1 to 7. The finer M/L scan puts the best values at 2.31 (3e4), 2.385 (2e4) and 2.40 (1.63e4); at those D moves by <= 1.5. So: the statement "3e4 is excluded" is withdrawn; "a 1.6e4 lump of dark remnants and a 1.6e4 black hole fit the binned stars alike" stands within the noise. The 1.6e4 to 3e4 range that the fast stars ask for is open.
 
+**R3-4 result (21:12 UTC): PASSED for the 3e4 model that matters, undecided for the other.** D of 3e4 with the 80" core changes by at most 1.8 when all mass errors are doubled or halved (limit 4). D of 3e4 in the CMC shape changes by up to 6.7 (limits 4 and 8) and stays >= 18 (excluded either way, one grid). The misfit in the mass terms is set by the errors we chose: for the 80" core its extra cost is 17 / 68 / 234 with errors x 2 / x 1 / x 0.5, while its kinematics stay at -6 / -6 / +16. So the mass terms are not evidence against a black hole and are quoted apart from the kinematics. All six fits certified.
+
+**R3-2d result (21:33 UTC): undecided; the remnant mass is the lever, but not alone.** Relative to a5_lib35:1 (step 2.3%), CMC shape without a black hole:
+
+| remnant mass, M/L | step 30-60" to 100-200" | all data, kinematics / with mass terms | D < 18.5 | D < 19.5 |
+|---|---|---|---|---|
+| x 1.15, 2.25 | 3.2% | +56 / +72 | +6.9 / +6.2 | +11.1 / +9.0 |
+| x 0.85, 2.35 | 1.4% | +11 / +5 | -1.7 / -1.1 | +0.6 / +3.6 |
+| x 0.7, 2.35 | 0.7% | +225 / +212 | +20 / +22 | +39 / +47 |
+| x 0.7, 2.4 | 0.6% | +106 / +89 | +15 / +16 | +30 / +36 |
+| x 0.5, 2.4 and 2.45 | -0.3% | +613, +405 | +61 to +79 | +103 to +135 |
+
+Fewer remnants remove the trend, as predicted, and x 0.85 costs nothing (differences below 25 are not real). With fewer still the centre fails: the models then are too slow at R < 30" by 2 to 8%. So the stars want *less* dark mass at 30-60" and the same mass inside 20": more concentrated dark mass than the CMC profile. A black hole in place of part of the remnants does exactly that, and all black hole models so far kept the full mass inside 100". All six fits certified. This is also the first measurement of the remnant mass with the refitted density: 1.05-1.24e5 Msun inside 100" for the CMC shape.
+
+**R3-2e, black holes with less remnant mass; limits written before the libraries exist (21:40 UTC).** First start grid. a5_lib50: 3e4 with the 80" core, remnants x 0.8 at M/L 2.3 and 2.35, x 0.6 at 2.4; 2e4 with the 51" core, x 0.8 at 2.4 and 2.45, x 0.6 at 2.45. a5_lib51: CMC profile with a 1.63e4 black hole as centre, remnants x 0.8 at 2.35, x 0.6 at 2.4. *Theory: with the remnant mass free, a black hole describes all data better than the best model without one* (a5_lib35:1 or 49:0). *Pass:* a black hole model has a kinematic misfit to all data >= 25 below both, and D <= 5 at < 18.5. *Killed:* none comes within 25 of the better one. A pass is repeated on two more start grids before it counts.
+
+**R3-6, what D do known truths give after refits; limits written before any mock (21:40 UTC).** `mock_refit.py`: HST stars at the observed positions, magnitudes and errors, drawn from refitted models of the second start grid: n = a5_lib39:0 (no black hole), b = a5_lib44:2 (3e4, 80" core). Refitted with HST and the mass terms alone (R3-2c: this leaves D unchanged) with a5_lib35:1 and a5_lib41:6 of the first grid, scored as the sky. 10 mocks per truth. Observed D of this pair: +7.0 / +6.8 (< 18.5), +12.8 / +12.4 (< 19.5). *Theory: the observed stars reject 3e4 with an 80" core.* *Pass:* the observed D lies >= 2 scatters above the mean of the b mocks in all four readings. *Killed:* within 1 scatter in the two readings at < 18.5. The no-black-hole model must pass the same test (observed within 2 scatters of the n mean), else neither describes the stars. Limits of the mocks: no orbit noise beyond one change of grid, no shared noise of neighbours, expansion point of the real data.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.

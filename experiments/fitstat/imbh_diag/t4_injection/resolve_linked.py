@@ -42,6 +42,7 @@ Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model
 """
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -306,7 +307,8 @@ def run(mode, pack, model):
     if any_lib:
         new_lib, model = model.split(":")
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
-    base = {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
+    mock = re.fullmatch(r"mock_(\w+)real", mode)  # doc 25, R3-6: HST stars of mock_refit.py and the mass terms
+    base = "real" if mock else {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
     full = {}  # {set: (Lt, target)} with unit mass per aperture
     if mode.endswith("fullreal"):
         for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
@@ -340,7 +342,7 @@ def run(mode, pack, model):
     elif base == "real":
         import eta_groups
 
-        terms = eta_groups.Terms("real").solver_terms(-0.10 if mode == "etafullreal" else 0.0)  # doc 25, R3-3
+        terms = eta_groups.Terms(f"mock_{mock[1]}" if mock else "real").solver_terms(-0.10 if mode == "etafullreal" else 0.0)  # doc 25, R3-3
     elif base in ("eta", "eta2"):
         import eta_groups
 
@@ -361,7 +363,7 @@ def run(mode, pack, model):
         """HST rows -> Lt h / mass against Lt h0 - Lt^-T g, unit errors: |row w - target|^2 = Q(h) + const (same for all models)."""
         nonlocal terms
         obs, err, orb = prepare(self, kins, orb_veldist, tmp, prj, ap0)
-        if mode == "hstreal" and kins.name != "hst_pm":  # doc 25, R3-2c: HST alone (and the mass terms)
+        if (mock or mode == "hstreal") and kins.name != "hst_pm":  # doc 25, R3-2c: HST alone (and the mass terms)
             return np.zeros_like(obs), err, np.zeros_like(orb)
         if kins.name in full:
             L, target = full[kins.name]

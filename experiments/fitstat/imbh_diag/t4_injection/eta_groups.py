@@ -68,7 +68,8 @@ def build(pack):
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
     st, members, mag, r, eta, lnm = star_table()
-    real = pack == "real"
+    mock = pack.startswith("mock_")  # doc 25, R3-6: the observed stars with velocities drawn by mock_refit.py
+    real = pack == "real" or mock
     with np.load((t4.PROD_PACK if real else asimov.OUT / "packs" / pack) / "hst_veldist_pm_2dhist.npz") as z:
         xy, w, half = np.stack([z["xbin"], z["ybin"]], 1), np.asarray(z["nstarbin"], float), float(z["vxrange"])
         v = z["PM_lap_h0"].reshape(-1, K * K)
@@ -78,6 +79,7 @@ def build(pack):
     grid, e = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K)), np.linspace(-half, half, K + 1)
     obs, sharp, c = real_stars(st) if real else (mock_obs(pack, r, eta, lnm), None, 0.0)
     cov = st["cov"] * np.array([[1, -1], [-1, 1]])
+    obs = np.load(OUT / f"{pack}.npz")["fit"] if mock else obs
     out = []
     for g, (lo, hi) in enumerate(GROUPS):
         F, s, y = np.zeros((len(h0), K * K, K * K)), np.zeros_like(h0), np.zeros_like(h0)
