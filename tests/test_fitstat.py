@@ -4,14 +4,18 @@ import numpy as np
 import pytest
 
 from veldist.fitstat import (
+    error_blur,
+    expected_terms,
     laplace_rows,
     laplace_terms,
+    pooled_h0,
     profile_shift,
     shift_hist,
     sharpen_matrix,
     shift_matrix,
     stat_exact,
     stat_laplace,
+    stretch_matrix,
 )
 from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
@@ -192,3 +196,69 @@ def test_sharpened_exact_recovers_sigma_1d():
                                      bounds=(11, 19), method="bounded").x
     assert fit(M) < s0 - 0.15
     assert fit(MS) == pytest.approx(s0, abs=0.08)
+
+
+def test_error_blur_matches_drawn_stars():
+    e, s = np.linspace(-60, 60, 13), 7.0
+    rng = np.random.default_rng(1)
+    B = error_blur(e, s)
+    for j in (0, 6):
+        v = rng.uniform(e[j], e[j + 1], 400000) + rng.normal(0, s, 400000)
+        np.testing.assert_allclose(B[:, j], np.histogram(v, e)[0] / len(v), atol=4e-3)
+    np.testing.assert_allclose(B[:, 6].sum(), 1, atol=1e-10)
+
+
+def test_stretch_matrix_scales_the_dispersion():
+    e = np.linspace(-90, 90, 181)
+    c, h = (e[1:] + e[:-1]) / 2, np.diff(ndtr(e / 15.0))
+    x = stretch_matrix(e, 1.2) @ h
+    np.testing.assert_allclose(x.sum(), h.sum(), rtol=1e-6)
+    assert np.sqrt(x @ c**2 / x.sum()) == pytest.approx(18.0, abs=0.02)
+    np.testing.assert_allclose(stretch_matrix(e, 1.0), np.eye(180), atol=1e-12)
+
+
+def test_pooled_h0_leaves_out_the_aperture_itself():
+    xy = np.arange(5.0)[:, None] * [1, 0]
+    h = np.eye(5) * 3.0
+    p = pooled_h0(h, np.array([1.0, 2, 3, 4, 5]), xy, k=2)
+    np.testing.assert_allclose(p.sum(1), 1)
+    assert np.all(np.diag(p) == 0)
+    np.testing.assert_allclose(p[2, [1, 3]], [2 / 6, 4 / 6])
+    with pytest.raises(ValueError, match="apertures"):
+        pooled_h0(h, np.ones(5), xy, k=5)
+
+
+@pytest.mark.parametrize("ndim", [1, 2])
+def test_expected_terms_match_observed_ones(ndim):
+    """Stars drawn from h0: same gradient as laplace_terms; mean curvature for a change of dispersion up to 7% lower.
+
+    The loss is real: the expected form knows only the cell of a star, not its place inside it (4% for these cells and errors).
+    """
+    from veldist.veldist import precompute_design_matrix
+    K, half, err, n = 15, 75.0, 5.0, 5000
+    e = np.linspace(-half, half, K + 1)
+    mass = lambda s: np.diff(ndtr(e / s)) if ndim == 1 else _gauss_mass(e, s)
+    h0 = mass(18.0) / mass(18.0).sum()
+    d = mass(19.0) / mass(19.0).sum() - h0
+    ratio = []
+    for seed in range(12):
+        rng = np.random.default_rng(seed)
+        cell = np.stack(np.unravel_index(rng.choice(len(h0), n, p=h0), (K,) * ndim), 1)
+        v = e[cell] + rng.uniform(0, e[1] - e[0], (n, ndim)) + rng.normal(0, err, (n, ndim))
+        v = v[(np.abs(v) < half).all(1)]
+        if ndim == 1:
+            M = np.asarray(precompute_design_matrix(v[:, 0], np.full(len(v), err), (e[1:] + e[:-1]) / 2, bin_width=e[1] - e[0]), float)
+        else:
+            grid = setup_grid_2d((0.0, 0.0), (2 * half,) * 2, (K, K))
+            M = precompute_design_matrix_2d(v[:, 0], v[:, 1], np.tile(np.eye(2) * err**2, (len(v), 1, 1)), grid).astype(float)
+        F, g = expected_terms(M, h0, np.full((len(M), ndim), err), e)
+        Fo, go = laplace_terms(M, h0, len(M), 1.0)
+        np.testing.assert_allclose(g, go, rtol=1e-6, atol=1e-6 * len(M))
+        ratio.append((d @ F @ d) / (d @ Fo @ d))
+    assert 0.93 < np.mean(ratio) < 1.01
+
+
+def test_expected_terms_refuses_impossible_stars():
+    e = np.linspace(-10, 10, 5)
+    with pytest.raises(ValueError, match="probability"):
+        expected_terms(np.zeros((3, 4)), np.full(4, 0.25), np.ones(3), e)

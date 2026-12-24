@@ -8,6 +8,9 @@ Provides reference implementations of histogram and per-star fit statistics:
 - ``laplace_terms`` / ``laplace_rows`` / ``stat_laplace``: quadratic Laplace
   expansion of the exact per-star likelihood about ``h0``, written as
   least-squares rows for Gram / ADMM solvers.
+- ``expected_terms``: the same expansion with the expected instead of the
+  observed curvature, so that it does not follow the noise of single stars;
+  1D and 2D sets. ``pooled_h0``, ``error_blur``, ``stretch_matrix``: its inputs.
 - ``shift_matrix`` / ``shift_hist`` / ``profile_shift``: relative-mode
   per-aperture velocity shift helpers.
 
@@ -18,10 +21,16 @@ every ``h`` is a flat row-major histogram of cell **masses** (not densities).
 import numpy as np
 from scipy import optimize
 from scipy.interpolate import CubicSpline
+from scipy.spatial import cKDTree
+from scipy.special import ndtr
 
 __all__ = [
     "laplace_terms",
     "laplace_rows",
+    "expected_terms",
+    "pooled_h0",
+    "error_blur",
+    "stretch_matrix",
     "stat_laplace",
     "sharpen_matrix",
     "stat_exact",
@@ -42,6 +51,68 @@ def laplace_terms(M, h0, n_stars, mass):
     p0 = M @ h0
     F = M.T @ ((1.0 / p0**2)[:, None] * M)
     g = n_stars / mass - M.T @ (1.0 / p0)
+    return F, g
+
+
+def error_blur(edges, sigma):
+    """``B[k, j]`` = P(observed in cell k | true velocity uniform in cell j), Gaussian error ``sigma``.
+
+    ``B @ masses`` are the masses of the observed distribution; what leaves the grid is lost.
+    """
+    d = edges[:, None] - edges[None, :]
+    z = d / sigma
+    area = d * ndtr(z) + sigma * np.exp(-0.5 * z**2) / np.sqrt(2 * np.pi)
+    return np.diff((area[:, :-1] - area[:, 1:]) / (edges[1] - edges[0]), axis=0)
+
+
+def stretch_matrix(edges, factor):
+    """``S[j, i]`` = share of cell i that lands in cell j when velocities are multiplied by ``factor`` (flat cells)."""
+    lo = np.maximum(edges[:-1, None], factor * edges[None, :-1])
+    hi = np.minimum(edges[1:, None], factor * edges[None, 1:])
+    return np.maximum(hi - lo, 0) / (factor * (edges[1] - edges[0]))
+
+
+def pooled_h0(h, n_stars, xy, k=30):
+    """Star-weighted mean histogram of the ``k`` nearest other apertures, each summing to 1.
+
+    The aperture itself is left out, so its own noise does not enter the expansion point. ``h`` is (apertures, cells).
+    """
+    h, n_stars = np.asarray(h, dtype=float), np.asarray(n_stars, dtype=float)
+    if len(h) <= k:
+        raise ValueError(f"pooled_h0: {len(h)} apertures, need more than k={k}")
+    h = h / h.sum(axis=1, keepdims=True)
+    near = cKDTree(xy).query(xy, k + 1)[1][:, 1:]
+    return np.stack([n_stars[j] @ h[j] / n_stars[j].sum() for j in near])
+
+
+def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5):
+    """Expected Fisher matrix F and gradient g of ``-log L`` at ``h0``, for an aperture of unit mass.
+
+    As ``laplace_terms``, but F is averaged over the stars that ``h0`` predicts for the errors at hand:
+    ``F = sum_groups n (B' / B h0) B`` with ``B`` the ``error_blur`` of the group's mean error. Works for
+    1D (``sigma`` of shape (stars,)) and 2D sets ((stars, 2), square grid ``edges`` per axis, row-major cells;
+    the correlation of the errors enters g through M, not F). ``background`` is the flat share of stray stars,
+    ``sharpen`` the matrix of ``sharpen_matrix`` for observed stars. Pass ``(F, g, h0)`` on to ``laplace_rows``.
+    """
+    M, sigma = np.asarray(M, dtype=float), np.asarray(sigma, dtype=float)
+    sigma = sigma.reshape(len(M), -1)
+    y = (1 - background) * h0 + background / len(h0)
+    right = (lambda m: m) if sharpen is None else (lambda m: m @ sharpen)
+    M = right(M)
+    p0 = M @ y
+    if p0.min() <= 0:
+        raise ValueError(f"expected_terms: star with probability {p0.min():.3g} at h0")
+    g = (1 - background) * (len(M) - M.T @ (1 / p0))
+    F = np.zeros((len(h0), len(h0)))
+    for i in np.array_split(np.argsort(sigma.sum(axis=1)), min(n_groups, len(M))):
+        B = np.ones((1, 1))
+        for s in sigma[i].mean(axis=0):
+            B = np.kron(B, error_blur(edges, s))
+        B = right(B)
+        p = B @ y
+        if p.min() <= 0:
+            raise ValueError(f"expected_terms: cell with probability {p.min():.3g} at h0")
+        F += len(i) * (1 - background) ** 2 * (B.T / p) @ B
     return F, g
 
 
