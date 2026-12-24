@@ -93,7 +93,8 @@ def best(ll, centre=0.0):
 LINES = {"compact": [("a5_lib", 0), ("a5_lib", 1), *(("a5_lib8", i) for i in range(4))], "cored": [("a5_lib9", i) for i in range(6)],
          "60 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib15", 0), *(("a5_lib20", i) for i in range(3))],
          "40 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib17", 1), *(("a5_lib21", i) for i in range(3))],
-         "second start grid: 40 arcsec + black hole": [("a5_lib24", i) for i in range(4)], "second start grid: null": [("a5_lib25", 0)]}
+         "second start grid: 40 arcsec + black hole": [("a5_lib24", i) for i in range(4)], "second start grid: null": [("a5_lib25", 0)],
+         **{f"start grid {k}": [(f"a5_lib{k}", i) for i in range(3)] for k in range(27, 32)}}
 CASES = {"null": [("a5_lib", 1), *(("a5_lib18", i) for i in range(3)), ("a5_lib22", 0), ("a5_lib26", 0)], "compact, 3.9e4": [("a5_lib", 0), *(("a5_lib19", i) for i in range(2)), *(("a5_lib23", i) for i in range(2))],
          "(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0), ("a5_lib10", 2)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
          "(ii-b) 60 arcsec, 4e5": [("a5_lib11", 3), ("a5_lib14", 1), ("a5_lib14", 2)], "(ii-c) 60 arcsec, 1.97e5": [("a5_lib14", 4), ("a5_lib14", 5), ("a5_lib15", 0), ("a5_lib15", 1)],
