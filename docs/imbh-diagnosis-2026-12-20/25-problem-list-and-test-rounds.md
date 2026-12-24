@@ -81,6 +81,19 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 **R1-4, limits written before the run.** *Theory:* a refit is slow (~55 min) only because it builds the full matrix; DYNAMITE's matrix-free solver plus one 529 x 529 matrix per aperture gives the same answer in <= 10 min. Three finished noise-free refits are repeated into `linked_refit_mf` (`dynamite-lin` = `dynamite-prod` + patch).
 - *Pass*, all three: certified, kinchi2 and chi2 within 0.01, each radius bin of the HST misfit within 0.05, <= 10 min. *Killed:* a chi2 change > 0.1, not certified, or > 20 min.
 
+**R1-4 result (03:18 UTC): same answer, 9-14 min.** kinchi2 changes by <= 1e-5, chi2 by <= 4e-5, no radius bin changes, all certified. Wall time 820, 525, 593 s with two at a time on a node at load ~150: the first misses the 600 s limit, so accuracy *passes* and speed is *undecided* (limit for killed 1200 s). Used for all refits from now on; before, 55-65 min. Patch: `t4_injection/dynamite_lin.patch` against dynamite 95bff4e.
+
+**Rest of round 1 (limits now, none has been run).**
+
+| test | theory | pass | killed | cost |
+|---|---|---|---|---|
+| R1-5 | The lean of +21 beyond 30" comes from the quadratic form: exact likelihood at R > 30", F814W < 18.5, for the eight `etaownB` fits | midpoint <= +15 | >= +24 | scoring only |
+| R1-6 | Choosing M/L with all data returns the right M/L: noise-free flat-core truth with the 92" core at 3 M/L, null truth with the 60" core at 4 | error <= 0.04 and D changes <= 2 | >= 0.08 or >= 5 | ~10 fits |
+| R1-7 | MUSE is colder than HST because its stars are a colder subset: HST dispersion of the MUSE stars / all F814W < 18.5 stars in the same apertures, for 120-240" and for the six edge apertures separately | <= 0.96 | >= 0.98 | minutes |
+| R1-8 | The prior on the extra speed of faint stars causes the poor coverage: `mock_scan.py` with injected shifts 0, -0.05, -0.10, prior centred on the measured inner values | Delta < 4 covers >= 93% for both truths and all shifts | <= 90% in any | no fits |
+| R1-9 | Tracer = mass density hides part of the central mass: truth with the more concentrated bright-star tracer, fitted with the old one | mass inside 20" >= 5e3 too low | < 2e3 | ~8 fits |
+| R1-10 | The fast stars are no chance selection (bad measurements, field): `selection_vs_velocity.py` | probability <= 0.03 | >= 0.1 | minutes |
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **Fast-star centres.** `faststar_size.py` now holds three centres: AvdM10, HB26 (0.05", 0.44"), and the position of lowest mass of Goold+26, which was labelled HB26 until now. Repeated on node 11 (`logs/r1_fast.log`), smallest point mass that binds the stars, range of the two background potentials:
