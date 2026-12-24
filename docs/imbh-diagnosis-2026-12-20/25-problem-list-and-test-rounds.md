@@ -28,7 +28,7 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
 | B3 | Chi2 changes by hundreds to a thousand for 0.1 in M/L, on a total of ~10,700 | B16 libraries; tension between data sets not examined |
 | B4 | One refit takes an hour, 55 minutes of it building matrices | B16 logs, 2026-12-24 |
 | **C. Stars** | | |
-| C1 | Stellar density: two versions differ by 26% inside 100"; the wrong one costs ~4400 | A7, C2, doc 21 |
+| C1 | Stellar density: two versions differ by 26% inside 100"; a wrong density in the target masses alone costs ~4400, 40-80 if everything is changed consistently | A7, C2, doc 21 |
 | C2 | Bright stars are more concentrated than the density in the model | doc 21 |
 | C3 | One M/L at all radii, although heavy dark stars and white dwarfs segregate | not tested against the central mass |
 | **D. Dark remnants** | | |
@@ -59,7 +59,7 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
 Nine agents reported on 2026-12-24 (all read-only). Faults they found in the code of B16, **before any reading**; the refits were stopped and will be repeated:
 - The prior on the extra speed of faint stars was added twice in `real_scan.py` (up to ~5 in D). Fixed, with a check.
 - The slope correction of the star rows (observed stars only) was cut off at zero: ~+17 in Delta against a black hole for the pair 3.9e4 / none, as large as the kill limit. Same cut in the solver terms. To be fixed after R1-1.
-- The "HB26 centre" of our fast-star numbers is the centre that Goold+26 chose to MINIMISE the mass. At the real HB26 centre a point mass needs 1.8-1.9e4, not 1.2-1.3e4 (agent's numbers, to be repeated).
+- The "HB26 centre" of our fast-star numbers is the centre that Goold+26 chose to MINIMISE the mass. At the real HB26 centre a point mass needs 1.8-1.9e4, not 1.2-1.3e4 (agent's numbers; repeated below).
 
 **R1-1, limits written before the run (2026-12-24).** *Theory:* unclipped rows are unbiased, and the widening for faint stars (`stretch`, which treats cells as flat) makes the models too hot. `row_test.py`: observed errors and speed factors, Gaussian velocities, 20 samples, against the exact likelihood; Delta between dispersions 20.3 and 19.5.
 - Rows: unclipped *passes* at |Delta error| <= 3 without extra speed, *killed* at >= 8. Prediction: unclipped < 3, clipped 10-20 off.
@@ -81,4 +81,8 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 **R1-4, limits written before the run.** *Theory:* a refit is slow (~55 min) only because it builds the full matrix; DYNAMITE's matrix-free solver plus one 529 x 529 matrix per aperture gives the same answer in <= 10 min. Three finished noise-free refits are repeated into `linked_refit_mf` (`dynamite-lin` = `dynamite-prod` + patch).
 - *Pass*, all three: certified, kinchi2 and chi2 within 0.01, each radius bin of the HST misfit within 0.05, <= 10 min. *Killed:* a chi2 change > 0.1, not certified, or > 20 min.
 
-**R1-2, R1-3 libraries (building, no limits yet; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
+**R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
+
+**Fast-star centres.** `faststar_size.py` now holds three centres: AvdM10, HB26 (0.05", 0.44"), and the position of lowest mass of Goold+26, which was labelled HB26 until now. Repeated on node 11 (`r1_fast`).
+
+**R1-3 libraries (building; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).

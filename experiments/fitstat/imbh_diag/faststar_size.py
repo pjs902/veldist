@@ -13,6 +13,8 @@ import fast_star_bounds as B
 import numpy as np
 from scipy.special import erf
 
+# arcsec from AvdM10; Goold+26 chose theirs to give the lowest mass
+CENTRES = {"AvdM10": (0, 0), "HB26": (0.05, 0.44), "Goold+26 lowest mass": B.G26_OFFSET}
 MODELS = {"imbh": (4.0607, 1.3734, 2.5221, 0.4371, 0.9748), "null": (6.5231, 1.4477, 2.4468, 0.4477, 0.9754)}  # mscale rscale ml q p
 
 
@@ -25,7 +27,7 @@ def main(data):
     unit = 2 * np.pi * (b["sbh_I"] * b["sbh_q"] * (b["sbh_sigma"] * B.PC_PER_ARCSEC) ** 2).sum()
     print("stars: v2D", dict(zip(lab[seven], obs[0][seven].round(1))), "R", np.hypot(dx, dy)[seven].round(2), "v_los", obs[2][seven].round(1), "remnant template mass", round(unit), "(CMC template: 4.68e4)")
     for name, (ms, rs, ml, q, p) in MODELS.items():
-        for centre, (cx, cy) in {"AvdM10": (0, 0), "HB26": B.G26_OFFSET}.items():
+        for centre, (cx, cy) in CENTRES.items():
             r = np.hypot(dx - cx, dy - cy)
             v2 = B.eval_vesc_triaxial(r, mge_i=f["mge_I"], mge_sigma=f["mge_sigma"], mge_q=f["mge_q"], sbh_i=b["sbh_I"], sbh_sigma=b["sbh_sigma"],
                                       sbh_q=b["sbh_q"], mbh=0.0, mscale=ms, rscale=rs, ml=ml, q_intr=q, p_intr=p) ** 2
@@ -55,7 +57,7 @@ def swap(data):
     x = rad[:, None] / (np.sqrt(2) * b["sbh_sigma"] * rs)
     enc = (mass * (erf(x) - 2 * x / np.sqrt(np.pi) * np.exp(-(x**2)))).sum(1)
     print("truth: dark mass inside 10, 30, 100 arcsec", (MODELS["imbh"][0] * enc + 38649).round(-2))
-    for centre, (cx, cy) in {"AvdM10": (0, 0), "HB26": B.G26_OFFSET}.items():
+    for centre, (cx, cy) in CENTRES.items():
         r = np.hypot(f["fs_dx_arcsec"] - cx, f["fs_dy_arcsec"] - cy)[k]
         for a in (1.0, 2.0, 4.0, 7.5):
             for ms in (0.0, 0.5, 1.0, 2.0, 3.0, 4.0607):
