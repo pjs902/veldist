@@ -351,6 +351,7 @@ First start grid (a5_lib38, A5B=37), CMC shape: 1e4, 2e4, 3e4 at M/L 2.3; 1e4 an
 | 40" core + 3e4 | 2.4 | +32.5 / +29.8 | +117 | | |
 
 - (a) Best shape for each mass: 1e4 +6.1 / +4.0 (limit for allowed 5: undecided); 2e4 +15.9 / +14.1 (limit for excluded 16: undecided, close to excluded); 3e4 +32.5 / +29.8: excluded. The M/L 2.2 models do not change a verdict.
+- **Correction (15:10 UTC, audit 03, checked in the log):** the first version left out the F814W < 18.5 reading, the Paper 1 baseline. Same recipe: 1e4 +2.5 / +1.5, 2e4 +4.8 / +3.9 (both would be *allowed*), 3e4 +19.1 / +17.9 (excluded by 2-3). The limits were registered for < 19.5, so the verdicts above stand for that cut only; "2e4 close to excluded" depends on the stars of 18.5-19.5 and on their speed model (eta).
 - (b) On the second start grid the CMC shape is better than the 40" core by 7.1 / 8.3 (limit 5): R2-8 (c) is not orbit noise.
 - (c) Mean of both grids, CMC shape: 2e4 +22.5 / +19.9, 3e4 +37.2 / +34.2. The best shape for 2e4 (40" core) has one start grid only.
 - Held fixed in all of this: the shape of the cluster, the halo and the rotation of the null model. D changes by ~1 with the list of models read together (mean model of the star rows).
