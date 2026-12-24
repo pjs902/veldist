@@ -2,18 +2,21 @@
 
 **Status: proposal. No grid starts before the user approves it.** Evidence: audits `22-audit-2026-12-21-{A..G}`, and the tests below.
 
-## Answer (updated 2026-12-24 10:30 UTC; tests in doc 24, rounds in doc 25)
+## Answer (rewritten 2026-12-24 16:30 UTC after the independent audit, doc 26 summary)
 
-**Real data, HST R < 30", exact likelihood, faint-star extra speed fitted. All numbers use the old star density unless stated.**
-- **No black hole is detected in the binned stars.** In the model with a flat 40" remnant core, a black hole of 2e4 Msun fits worse than none by 5.6 +- 0.6 or 2.3 +- 0.7 (two assumed values of the faint-star speed-up), 3e4 by 17.7 +- 1.3 or 13.1 +- 1.3 (mean of seven start grids, R2-4). About 2e4 is therefore the most this model allows; 3e4 is excluded or nearly so.
-- **Excluded (D 36-43):** 3.9e4 with compact remnants, and the CMC remnants with their 4.9e4 black hole. Wide cores without a black hole (60" with 4e5, 92" with 2.7e5) are excluded too.
-- **The fast stars need more than nothing:** 1.2-1.3e4 (Goold+26 centre), 1.8-1.9e4 (HB26), 2.6-2.8e4 (AvdM10). They agree with the binned stars at the first centre, only just at the second, and are in tension at the third. That last value rests on one star: without star C it is 5.5e3, and one of the seven is a chance star with ~50% probability. Their likelihood still needs a background term (R1-10).
-- **Binned stars measure the total mass inside ~20", not its nature** (B11, A10): a black hole and a dark cluster of up to 0.2 pc look the same. Compactness comes from the fast stars (A11, B13).
+**Observed data, HST R < 30", exact star likelihood, faint-star extra speed fitted. D = extra misfit against the best model without a black hole.**
+- **No black hole is detected in the binned stars, and none up to ~2e4 Msun is ruled out.** With the baseline stars F814W < 18.5: 1e4 and 2e4 allowed (D 0-3), 3e4 at the limit (15-17 +- 6). With F814W < 19.5: 2e4 undecided (11-15), 3e4 worse by 28-34 +- 9.
+- **These limits are conditional.** Every black hole model so far also had much more dark mass inside 20" than the model without one, one or few M/L, and one fixed cluster shape. A black hole *in place of* the central remnants was not tested (round 3).
+- **Dark mass inside 20" (0.5 pc): about 1.5-3e4 Msun**; a spherical Jeans model gives 2.3e4 for the same profile. Its nature is open: a black hole and a dark cluster of up to 0.2 pc look the same (B11, A10). The best "no black hole" profile holds a 1.6e4 lump 0.13 pc wide, left by a simulation that had a ~5e4 black hole; it is not a physical remnant cluster we can point to.
+- **Excluded (D 36-43):** 3.9e4 with compact remnants, and the CMC remnants with their 4.9e4 black hole. The wide cores without a black hole (60" with 4e5, 92" with 2.7e5) fit badly, but their M/L scans ended too early to call them excluded.
+- **The fast stars need compact mass:** best 2-3e4, 1e4 worse by ~9, none worse by 38-62 (stray stars, depth and centre free). Minimum 1.6e4 / 2.3e4 / 3.3e4 for the Goold+26 / HB26 / AvdM10 centres; the last rests on one radial velocity of star C. Chance that any of the seven is unrelated: ~14%, for C 1%.
+- Published limits to confront: Haberle+24 > 2.1e4 (99%, with accelerations), HB26 > 3.2e4 (99%, stars bound to the black hole alone), Goold+26 minimum 1.66e4.
 
 **What limits the answer**
-- *M/L:* the data sets disagree (HST 2.37, Gaia 2.19, MUSE 2.09), also with full covariance in every set (R2-5). A wrong star density makes M/L about 8% too low but leaves the central dark mass right within 4e3 if M/L is free (R1-9). No central mass is quoted at one fixed M/L.
-- *Star density:* the density refitted to the HST star counts does not bring a black hole back; 3e4 fits worse still (D +20 to +24 against +12 to +16, one start grid, R2-6). It fits all kinematics better by 135 but the centre worse by ~10. A heavier dark core does not repair that (R2-7), and 3e4 stays excluded (D +24 or more). The cause is the shape of the core (R2-8): with the CMC remnant profile, without a black hole, the new density fits the centre (D 1-4) and all data as well as the best. It has 2.7e4 Msun of dark mass inside 20", spread out. With the best of the shapes tried for each mass (for 2e4 and 3e4 the 40" core; 3e4 was not run in the wider profile), 3e4 fits worse by 30 to 33, 2e4 is close to excluded (+14 to +16) and 1e4 undecided (+4 to +6) with stars F814W < 19.5; with the baseline F814W < 18.5, 2e4 is allowed (+4 to +5) and 3e4 only just excluded (+18 to +19). All at fixed cluster shape and halo (R2-9).
-- *Orbit noise:* D scatters by ~2 (2e4) to ~3.5 (3e4) between start grids; twice the orbits do not cure it (R2-4). Average over start grids.
+- *Star noise:* 5-9 in D; orbit noise 2-3.5 per start grid. The preference for the CMC shape over a 40" core is 1.5 sigma.
+- *M/L and its gradient:* the data sets ask for different velocity scales, and all models miss the HST widths in a smooth radial trend (1-2%). An M/L rising inwards was not tested; in a Jeans model it removes the case against 3e4.
+- *Star density:* the refitted density fits all kinematics better (by 135, one start grid); tracer and potential must be changed together (R2-6 to R2-9).
+- *Calibration:* the limits 5 and 16 were set with fixed weights; refitted mocks are needed.
 - *Outer field:* only R < 30" is used for the black hole question (R1-5).
 
 ## Tests finished 2026-12-21 and early 2026-12-22

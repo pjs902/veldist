@@ -17,7 +17,7 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
    - Not while jobs that load the scripts are running.
 5. Report to the user; next round.
 
-**Independent audit (user, 2026-12-24 15:00 UTC):** 13 fresh agents attack the statistic, covariance, libraries, solver, test logic, physics, star data, fast stars, code and DYNAMITE changes; two re-derive the result without our code; one acts as referee. Reports in `26-fresh-audit/`. Their findings are claims until reproduced; no new tests before they are in.
+**Independent audit (user, 2026-12-24 15:00 UTC):** 13 fresh agents attack the statistic, covariance, libraries, solver, test logic, physics, star data, fast stars, code and DYNAMITE changes; two re-derive the result without our code; one acts as referee. Reports in `26-fresh-audit/`. Their findings are claims until reproduced. **Summary, confirmed faults and round 3: `26-fresh-audit/00-summary.md`.** Corrections to verdicts in this file: "beats the null by 71" (R1-3, B16) is dropped, the data do not separate the two; "killed" for the 92" core and the 60" core of 4e5 becomes "undecided", their M/L scans end too early; "2e4 close to excluded" (R2-9) holds only for F814W < 19.5 and the shapes tried.
 
 ## Open problems
 
