@@ -258,6 +258,18 @@ Eight refits (mode fullreal), first start grid: 40" core without black hole at M
 *Theory:* the old density hides a black hole in the observed stars (R1-9 predicts the sign: the matching density gives more central dark mass). Judged by D(M) - D(0) of the 1.5e5 core at R < 30", F814W < 18.5 and < 19.5, against the same start grid with the old density (2e4: 4.5 / 1.1, 3e4: 16.1 / 11.3 for F814W < 19.5, prior centre 0 / -0.075). *Pass:* D(3e4) - D(0) falls by >= 8 for both prior centres. *Killed:* it changes by <= 4 or rises. Else undecided. If the M/L of all data lies outside 2.3-2.5, the comparison is repeated there first.
 Second question, same fits: is the new density better? *Yes* if the lowest total chi2 is lower than that of the 40" core with the old density by >= 60 (orbit noise between potentials), *no* if it is higher by >= 60.
 
+**R1-9 repeat (09:51 UTC, `logs/r1_9b_read.log`): UNDECIDED, small effect.** Valid: all data prefer M/L 2.323 (bracketed by seven values; truth 2.52), within 0.05 of the line at 2.30. Wrong density minus control, floor 1e-4 / 3e-3:
+
+| stars | change of the dark mass inside 20" | best black hole, wrong density | control | D at the true masses |
+|---|---|---|---|---|
+| F814W < 18.5 | -2,800 / -4,000 | 3.27e4 / 3.12e4 | 3.65e4 / 3.65e4 | 0.2 / 0.3 |
+| F814W < 19.5 | +100 / -600 | 3.40e4 / 3.25e4 | 3.38e4 / 3.32e4 | 0.3 / 0.4 |
+
+- Between the limits (2e3 and 5e3) for F814W < 18.5; nothing for < 19.5. Far below the 2 sigma range of one fit (about +-2e4).
+- **The wrong density is absorbed by M/L: 8% too low. The central dark mass is recovered if M/L is free; it is 1-2e4 too low if M/L is held at the right value.** The first result above was the second case. So the earlier verdicts, taken at the M/L of all data, are not overturned by the density; M/L and stellar masses are biased by it.
+- Rule from here: no central mass is quoted from models at one fixed M/L.
+- One truth, noise-free, one start grid; orbit noise of D (+-2 to 3.5) applies.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
