@@ -28,6 +28,7 @@ __all__ = [
     "laplace_terms",
     "laplace_rows",
     "expected_terms",
+    "sharpened_rows",
     "pooled_h0",
     "error_blur",
     "stretch_matrix",
@@ -85,6 +86,17 @@ def pooled_h0(h, n_stars, xy, k=30):
     return np.stack([n_stars[j] @ h[j] / n_stars[j].sum() for j in near])
 
 
+def sharpened_rows(M, y, sharpen):
+    """``M @ sharpen``, but the plain row where the correction more than halves the probability at ``y``.
+
+    The correction is a second-order expansion; it fails (down to negative probabilities) in far tails and next to empty cells.
+    """
+    if sharpen is None:
+        return M
+    S = M @ sharpen
+    return np.where((S @ y < 0.5 * (M @ y))[:, None], M, S)
+
+
 def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5):
     """Expected Fisher matrix F and gradient g of ``-log L`` at ``h0``, for an aperture of unit mass.
 
@@ -92,13 +104,12 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
     ``F = sum_groups n (B' / B h0) B`` with ``B`` the ``error_blur`` of the group's mean error. Works for
     1D (``sigma`` of shape (stars,)) and 2D sets ((stars, 2), square grid ``edges`` per axis, row-major cells;
     the correlation of the errors enters g through M, not F). ``background`` is the flat share of stray stars,
-    ``sharpen`` the matrix of ``sharpen_matrix`` for observed stars. Pass ``(F, g, h0)`` on to ``laplace_rows``.
+    ``sharpen`` the matrix of ``sharpen_matrix`` for observed stars (see ``sharpened_rows``). Pass ``(F, g, h0)`` on to ``laplace_rows``.
     """
     M, sigma = np.asarray(M, dtype=float), np.asarray(sigma, dtype=float)
     sigma = sigma.reshape(len(M), -1)
     y = (1 - background) * h0 + background / len(h0)
-    right = (lambda m: m) if sharpen is None else (lambda m: m @ sharpen)
-    M = right(M)
+    M = sharpened_rows(M, y, sharpen)
     p0 = M @ y
     if p0.min() <= 0:
         raise ValueError(f"expected_terms: star with probability {p0.min():.3g} at h0")
@@ -108,7 +119,7 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
         B = np.ones((1, 1))
         for s in sigma[i].mean(axis=0):
             B = np.kron(B, error_blur(edges, s))
-        B = right(B)
+        B = sharpened_rows(B, y, sharpen)
         p = B @ y
         if p.min() <= 0:
             raise ValueError(f"expected_terms: cell with probability {p.min():.3g} at h0")

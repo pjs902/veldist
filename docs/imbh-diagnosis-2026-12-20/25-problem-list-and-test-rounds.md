@@ -197,6 +197,31 @@ Black-hole mass at one M/L each (these can be "undecided" at most), D for centre
 **R2-3, second start grid; limits written before the libraries exist (06:05 UTC).** The 40" core with 0 / 1 / 2 / 3e4 and the null at M/L 2.40 with the start grid and seed of Grid v3 (A5B 23, 24); the null at M/L 2.30 with the first grid (A5B 25, end of its scan).
 *Theory:* the differences in D between these models are set by the stars, not by the choice of orbits. *Pass:* D(M) - D(1e4) changes by <= 4 for all of 0, 2e4, 3e4 and the null. *Killed:* any change >= 10; no D below 10 can then be used. In between, the change is added to the error of every D.
 
+**R2-3 result (06:43 UTC, `logs/r3_read_real.log`): UNDECIDED by 0.1 (largest change 4.1, limit 4); orbit noise is +-4 per model.** D (worst floor), prior centre 0 / -0.075, reference = lowest of all models (now the 40" core without a black hole, second grid):
+
+| | 40" core, no black hole | 1e4 | 2e4 | 3e4 | CMC remnants, none, M/L 2.40 |
+|---|---|---|---|---|---|
+| first start grid | 4.1 / 4.8 | 1.7 / 0.5 | 8.7 / 5.7 | 20.3 / 15.9 | 4.1 / 2.9 |
+| second start grid | 0.0 / 0.6 | 1.4 / 0.0 | 5.9 / 2.9 | 24.1 / 19.7 | 1.9 / 0.8 |
+| change of D(M) - D(1e4) | -3.8 / -3.8 | | -2.5 / -2.3 | +4.1 / +4.3 | -1.9 / -1.6 |
+
+- **Whether 1e4 or no black hole is best changes with the orbits. The stars at R < 30" show no black hole and exclude none up to ~2e4; 3e4 is disfavoured (16-24).** 3.9e4 and more in CMC-like remnants (36-41) stays killed: far beyond the orbit noise.
+- From now on +-4 is added to every D. The CMC remnants without a black hole are bracketed now (M/L 2.30: +18, 2.35: +9, 2.40: +56 in all data); D 6.4 / 6.6 there, 1.9-4.1 at M/L 2.40: undecided by the limit of 5, allowed when the orbit noise is counted.
+- **All data together change by 21 to 57 between the two start grids for the same potential** (null 55.9 -> 106.4; 40" core without / with 1e4: +39 / +42, 3e4: +57, 2e4: +30). Differences below ~60 in the total chi2 mean nothing at this library size. This also holds for Grid v3 and for any contour drawn at Delta chi2 of a few. A larger library or averaging over start grids is needed before the next grid.
+
+**R2-1 result (06:43 UTC, `cov_test.py`, `logs/r2_1_cov3.log`): UNDECIDED: the dispersion passes, the claimed information depends on the expansion point.** 20 samples, observed positions and errors, against the exact Gaussian likelihood; expansion at the truth / 3% too hot (HST at 3% still running):
+
+| set (stars) | full: dispersion error | full: information claimed | independent cells: information claimed |
+|---|---|---|---|
+| MUSE (24,925) | -0.13 / -0.24% | 0.97 / 0.87 | 0.50 / 0.45 |
+| RVS (1,525) | +0.13 / -0.04% | 0.97 / 0.88 | 0.59 / 0.54 |
+| Gaia (30,035) | -0.23 / -0.27% | 0.98 / 0.88 | 0.27 / 0.24 |
+| HST (87,521 of 200 apertures) | -0.15% | 0.99 | 0.75 |
+
+- Limits: error <= 0.3% (passed by all), information >= 0.95 (passed at the truth, 0.87-0.88 at 3% off). The loss follows 1.03^-4 = 0.89: it is the curvature at the wrong place, not lost information. Fix: expand a second time at the fitted model, and compare models with the exact likelihood, as B16 does.
+- **Independent cells understate Delta chi2 of the dispersion by a factor 2 (MUSE, RVS) to 4 (Gaia).** The place of the minimum is not biased by them in this test, so old best models are not moved, but Gaia and MUSE had 2-4 times too little weight against HST with full covariance. This test uses the ideal errors, not the veldist errors with their floor.
+- Fix found on the way and moved into veldist (`fitstat.sharpened_rows`, tested): the slope correction gives negative probabilities ~6 sigma out; there the plain row is used.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

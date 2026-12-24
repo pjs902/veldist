@@ -12,6 +12,7 @@ from veldist.fitstat import (
     profile_shift,
     shift_hist,
     sharpen_matrix,
+    sharpened_rows,
     shift_matrix,
     stat_exact,
     stat_laplace,
@@ -256,6 +257,16 @@ def test_expected_terms_match_observed_ones(ndim):
         np.testing.assert_allclose(g, go, rtol=1e-6, atol=1e-6 * len(M))
         ratio.append((d @ F @ d) / (d @ Fo @ d))
     assert 0.93 < np.mean(ratio) < 1.01
+
+
+def test_sharpened_rows_fall_back_in_the_tails():
+    e = np.linspace(-84, 84, 22)
+    h = np.diff(ndtr(e / 14.0))
+    M, S = error_blur(e, 1.0), sharpen_matrix(21, ndim=1)
+    assert (M @ S @ h).min() < 0  # the plain use of the correction fails 6 sigma out
+    R = sharpened_rows(M, h, S)
+    assert (R @ h).min() > 0
+    np.testing.assert_array_equal(R[8:13], (M @ S)[8:13])
 
 
 def test_expected_terms_refuses_impossible_stars():
