@@ -85,8 +85,10 @@ def best(ll):
 
 
 # models of B16 (library, row); the lines hold one M/L per black hole mass, the cases several M/L of one potential
-LINES = {"compact": [("a5_lib", 0), ("a5_lib", 1), *(("a5_lib8", i) for i in range(4))], "cored": [("a5_lib9", i) for i in range(6)]}
-CASES = {"(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
+LINES = {"compact": [("a5_lib", 0), ("a5_lib", 1), *(("a5_lib8", i) for i in range(4))], "cored": [("a5_lib9", i) for i in range(6)],
+         "60 arcsec + black hole, equal mass inside 100 arcsec": [("a5_lib15", 0), *(("a5_lib20", i) for i in range(3))]}
+CASES = {"null": [("a5_lib", 1), *(("a5_lib18", i) for i in range(3))], "compact, 3.9e4": [("a5_lib", 0), *(("a5_lib19", i) for i in range(2))],
+         "(i) CMC + 4.9e4": [*(("a5_lib13", i) for i in range(3)), ("a5_lib16", 0)], "(ii-a) 92 arcsec, 2.7e5": [("a5_lib11", 1), ("a5_lib11", 2), ("a5_lib14", 0)],
          "(ii-b) 60 arcsec, 4e5": [("a5_lib11", 3), ("a5_lib14", 1), ("a5_lib14", 2)], "(ii-c) 60 arcsec, 1.97e5": [("a5_lib14", 4), ("a5_lib14", 5), ("a5_lib15", 0), ("a5_lib15", 1)],
          "(ii-d) 40 arcsec, 1.5e5": [("a5_lib17", i) for i in range(3)]}
 
@@ -102,7 +104,7 @@ def read():
     from enclosed import R, profile
 
     i20, rows, hs = list(R).index(20), {}, []
-    for lib, i in (m for x in (*LINES.values(), *CASES.values()) for m in x):  # stops if a fit is missing or not converged
+    for lib, i in dict.fromkeys(m for x in (*LINES.values(), *CASES.values()) for m in x):  # stops if a fit is missing or not converged
         out = json.loads((OUT / f"real_{lib}_{i}.json").read_text())
         (f,) = (OUT / f"resolve/real_{lib}").glob(f"orblib_000_{i:03d}_*/hst_h.npy")
         b, s, lum = profile(next((t4.HERE / lib / "part0/NGC5139_output/models").glob(f"orblib_000_{i:03d}/infil")))
@@ -110,6 +112,7 @@ def read():
                         "all": out["solved"]["kinchi2"], "chi2": out["solved"]["chi2"], "hst_q": out["decomp"]["hst_q"]}
         hs.append(np.load(f))
     q, d = best(score(*E.real_stars(E.star_table()[0])[:2], hs))
+    assert len(hs) == len(rows)
     for j, x in enumerate(rows.values()):
         x["q"], x["d"] = q[:, :, j], d[:, :, j]
     pick = {n: chosen([rows[m]["ml"] for m in c], [rows[m]["all"] for m in c]) for n, c in CASES.items()}

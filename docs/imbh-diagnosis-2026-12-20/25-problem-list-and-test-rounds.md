@@ -93,4 +93,12 @@ Nine agents reported on 2026-12-24 (all read-only). Faults they found in the cod
 
 A cluster of 1" needs 3.3-4.2e4 for every centre. All numbers called "HB26 centre" in doc 24 belong to the third row.
 
-**R1-3 libraries (building; limits are written before any of their refits is read).** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
+**R1-3 = B16 on the observed data, repeated; limits written before any reading (03:20 UTC).** Rules of doc 24 (D at the M/L chosen by all data, worst of the two floors, F814W < 19.5: kept <= 5, killed >= 16) with these changes, all from the reports and made before a reading:
+- The reference is the lowest of the lines and of every case *at its chosen M/L*; models at an M/L that all data exclude no longer count.
+- The null and the 3.9e4 model now have their own M/L scans. A model without a scan (rest of the compact and cored lines, CMC case (i) if its minimum is at an end) can be "undecided" at most, never "killed".
+- Killing case (i) kills a CMC population with only 4.7e4 of remnants, not a black hole.
+- New question, 60" core with 0/1.5/3/4.5e4 of black hole at equal mass inside 100": *theory:* the stars cannot separate a black hole from a somewhat denser remnant core. Pass: a model with a black hole >= 1.5e4 lies within 4 of the best model without one, either way. Killed: they differ by >= 9. In between undecided.
+- The three data sets prefer different M/L (HST 2.37, Gaia 2.19, MUSE 2.09 with the current density; two agents, same numbers). The verdicts are therefore also given at the M/L preferred by the core. If a verdict differs, it is "undecided".
+- Statistic: all-magnitude HST pack and the old density, as registered. Not the Paper 1 baseline.
+
+**Libraries for R1-2 and R1-3.** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
