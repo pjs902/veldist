@@ -116,6 +116,27 @@ Midpoint +27.1 (floor 3e-3: +29.1), quadratic +28.0. The lean is not made by the
 
 **R1-10 result (04:24 UTC): PASSED.** Seven stars faster than 62 km/s among 228 at R < 3", 52 among 18,182 at 10-30": expected 0.65, probability 9e-6 (`selection/chance_fast.py`; with our own HQ cut 3 stars, 0.18 expected, 1e-3). The group is real. But 0.65 expected also means that at least one of the seven is a chance star with a probability of ~50%, so a mass must not depend on a single one: star C alone moves the AvdM10 limit from 5.5e3 to 2.7e4. The likelihood of the fast stars therefore needs a background term at this rate, not a hard "all are bound".
 
+**R1-6 result (05:10 UTC): UNDECIDED (passed for the flat truth, in between for the null truth).** Noise-free, own masses, true M/L 2.45 (`ml_check.py`, `logs/r1_6_read.log`):
+
+| truth, fitted core | misfit to all data | M/L found, error | D (< 19.5) at that M/L / at the true one |
+|---|---|---|---|
+| flat core, 92" 2.7e5 (right family) | 592 / 0 / 19 at 2.35 / 2.43 / 2.50 | 2.462, +0.012 | 4.3 / 4.9 |
+| null (CMC remnants), 60" 1.97e5 (wrong family) | 1292 / 148 / 0 / 110 at 2.35 / 2.45 / 2.50 / 2.55 | 2.504, +0.057 | 9.8 / 13.4 |
+
+With the right family the M/L comes back. A wrong dark core is compensated by a higher M/L, which hides 3.7 of its D. So D at the M/L of all data is up to ~4 too kind to a wrong core; a verdict that depends on 4 stays undecided.
+
+**R1-8 result (05:09 UTC): UNDECIDED, by a hair; the new centre is better in every case.** Delta < 4 covers the truth (F814W < 19.5, lower of the two floors; error 0.8%):
+
+| injected shift | black hole true: centre 0 / -0.075 | null true: centre 0 / -0.075 |
+|---|---|---|
+| 0 | 94.1 / 94.8% | 98.3 / 94.8% |
+| -0.05 | 90.7 / 94.6% | 99.1 / 96.6% |
+| -0.10 | **85.3** / 92.8% | 99.4 / 98.2% |
+
+The limit was 93% everywhere; one case has 92.8%. With the old centre a shift of -0.10 brings the coverage down to 85%, so the prior is the main cause. Delta < 5 with the new centre covers >= 95.8%. *Used from now on:* centre -0.075, width 0.05, Delta < 5 for 2 sigma.
+
+**Reading of the real data, fixed before the last refits are in (05:15 UTC).** B16 is judged with the registered prior (centre 0). It is also read with centre -0.075; if a verdict differs, it is "undecided".
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

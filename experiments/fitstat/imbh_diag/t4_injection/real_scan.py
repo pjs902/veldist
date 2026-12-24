@@ -77,10 +77,11 @@ def check():
     print("=== REAL CHECK COMPLETE ===")
 
 
-def best(ll):
+def best(ll, centre=0.0):
     """(-2 ln L + prior, d) at the best eta shift d; the prior is added here and nowhere else."""
     from mock_scan import profile
 
+    ll = ll + ((DS - centre) ** 2 - DS**2) / ETA_SD**2  # profile adds the prior centred on 0
     return profile(ll), DS[(ll + (DS / ETA_SD) ** 2).argmin(-1)]
 
 
@@ -111,8 +112,15 @@ def read():
         rows[lib, i] = {"model": f"{lib}:{i}", "ml": float(f.parts[-2].split("_ml")[1]), "m_bh": b, "m20": b + s[i20] + lum[i20], "m100": b + s[-1] + lum[-1],
                         "all": out["solved"]["kinchi2"], "chi2": out["solved"]["chi2"], "hst_q": out["decomp"]["hst_q"]}
         hs.append(np.load(f))
-    q, d = best(score(*E.real_stars(E.star_table()[0])[:2], hs))
+    ll = score(*E.real_stars(E.star_table()[0])[:2], hs)
     assert len(hs) == len(rows)
+    for centre in (0.0, -0.075):  # 0 as registered; -0.075 from the measured inner eta (doc 25, R1-8): a different verdict means undecided
+        print(f"B16 ===== prior on the eta shift centred on {centre} =====", flush=True)
+        verdicts(rows, *best(ll, centre))
+        (OUT / f"b16{'' if centre == 0 else '_centre'}.json").write_text(json.dumps([{k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in x.items()} for x in rows.values()], indent=1))
+
+
+def verdicts(rows, q, d):
     for j, x in enumerate(rows.values()):
         x["q"], x["d"] = q[:, :, j], d[:, :, j]
     pick = {n: chosen([rows[m]["ml"] for m in c], [rows[m]["all"] for m in c]) for n, c in CASES.items()}
@@ -129,7 +137,6 @@ def read():
             D = [float((rows[m]["q"][:, 1] - low[:, 1]).max()) for m in c]
             print(f"B16 VERDICT {n}: D (< 19.5, worst floor) {D[pick[n][0]]:.1f} at the M/L of all data, {min(D):.1f} at the M/L of the core", flush=True)
     print(f"B16 reference against the lowest of all models: {(low - q.min(-1)).round(1).tolist()}", flush=True)
-    (OUT / "b16.json").write_text(json.dumps([{k: v.tolist() if isinstance(v, np.ndarray) else v for k, v in x.items()} for x in rows.values()], indent=1))
 
 
 if __name__ == "__main__":
