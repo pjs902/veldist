@@ -55,8 +55,8 @@ def log_density(v, cov, f, h, e, floor=FLOOR):
     return np.log((1 - floor) * p + floor / (2 * e[-1]) ** 2)
 
 
-def core_stars(raw=True):
-    """Stars at R < 30", F814W < 19.5: velocity (x-East), covariance, aperture, magnitude, eta_0, ln mass ratio."""
+def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1]):
+    """Stars of the apertures at r0 <= R < r1 brighter than cut: velocity (x-East), covariance, aperture, magnitude, eta_0, ln mass ratio."""
     import build_t3_pack as B
     from astropy.table import Table
     from veldist.calibration2d import KMS_PER_MASYR
@@ -70,9 +70,10 @@ def core_stars(raw=True):
         v = (get("pmra", "pmdec") * [-1, 1]) @ J.T
         cov = np.einsum("ij,sj,kj->sik", J, get("pmra_err", "pmdec_err") ** 2, J)
     with np.load(t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
-        core, half = np.flatnonzero(np.hypot(z["xbin"], z["ybin"]) < E.R_CORE), float(z["vxrange"])
-    i = np.concatenate([members[a][mag[members[a]] < CUTS[-1]] for a in core])
-    ap = np.repeat(core, [(mag[members[a]] < CUTS[-1]).sum() for a in core])
+        r, half = np.hypot(z["xbin"], z["ybin"]), float(z["vxrange"])
+    core = np.flatnonzero((r >= r0) & (r < r1))
+    i = np.concatenate([members[a][mag[members[a]] < cut] for a in core])
+    ap = np.repeat(core, [(mag[members[a]] < cut).sum() for a in core])
     return v[i] * [1, -1], cov[i] * [[1, -1], [-1, 1]], ap, mag[i], eta[i], lnm[i], np.linspace(-half, half, K + 1)
 
 
@@ -120,7 +121,7 @@ def load(name):
 def main():
     groups = [g.split() for g in " ".join(sys.argv[1:]).split("/")]
     assert len({len(g) for g in groups}) == 1 and len(groups[0]) > 1, __doc__
-    stars, res = core_stars(), []
+    stars, res = ring_stars(), []
     for names in groups:
         hs, info = zip(*map(load, names))
         assert len(groups) == 1 or not res or [y[:2] for y in info] == [y[:2] for y in res[0][1]], "groups hold different models"

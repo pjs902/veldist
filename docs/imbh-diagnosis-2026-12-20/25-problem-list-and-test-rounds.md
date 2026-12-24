@@ -404,6 +404,10 @@ One start grid decides nothing alone: a case that passes or is killed is repeate
 
 **R3-3, weights fitted with the wrong speed-up; limits written before the refits (17:05 UTC).** Weights so far are fitted at eta shift 0, the scorer finds about -0.1. Four refits at -0.10 (mode etafullreal): CMC shape without a black hole (a5_lib35:1) and with 2e4 (a5_lib38:1), 40" core with 2e4 and 3e4 (a5_lib33:6, 33:7). *Theory:* the mismatch counts against black holes. *Pass:* D(2e4) and D(3e4) of the 40" core fall by >= 5 at < 19.5, both centres. *Killed:* all changes <= 2.
 
+**R3-3 result (17:55 UTC): KILLED.** With the weights fitted at eta shift -0.10 no D changes by more than 0.8 (limit 2): 2e4 in the 40" core +13.9 / +13.2 becomes +13.7 / +13.2, 3e4 +32.3 / +31.3 becomes +33.0 / +32.1 (F814W < 19.5, prior centre 0 / -0.075); the same at < 18.5. The wrong speed-up in the refits does not count against black holes in the central stars. In the misfit to all data the penalty of a black hole falls by 6 to 10 of 72 to 117. All four fits certified. The refits stay at shift 0.
+
+**R3-2a, is the radial trend real; limits written before any reading (18:00 UTC).** `radial_trend.py`: observed over model velocity width s per ring, from plain second moments (with the correction for the cell width) and from the smooth-density likelihood, raw and corrected motions, F814W < 18.5, five models (a5_lib35:1, 33:1, 33:6, 33:7, 38:2). *Theory: the models miss the HST widths in a trend with radius (check-A: s rises by 2 to 3.5% from 30-60" to 100-300").* *Pass:* in the plain moments s(100-200") - s(30-60") >= 1% at 3 sigma in all five models, corrected motions (those the fits used). *Killed:* <= 0.5% in all five. If the likelihood shows a trend and the plain moments do not, the scorer is to blame. Only if it passes: M/L gradient (R3-2b).
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
