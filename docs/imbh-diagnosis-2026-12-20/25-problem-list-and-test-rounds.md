@@ -309,6 +309,30 @@ Second question: does the black hole limit hold at the better core? D(M) - D(0) 
 (c) *Theory: it is the shape of the dark core.* The CMC remnants without black hole (mass and size of the null model) with the new density at M/L 2.2 / 2.3 / 2.4 (a5_lib35). *Pass:* the lowest D is >= 8 below the 40" core for both centres. *Killed:* <= 3 below.
 If (a) passes, the bright-star counts inside ~15" that make this Gaussian must be checked before Paper 1 uses the density.
 
+**R2-8 result (13:42 UTC, `logs/r2_8_read.log`): (c) PASSED, it is the shape of the dark core. (a) and (b) both killed, so tracer and potential get no separate verdict.** All fits certified; D without black hole, F814W < 19.5, worst floor, 0 = best of all models read together (now the CMC remnants at 2.2, so the 40" core reads 13.3 / 11.8 instead of 11.5 / 11.0):
+
+| density (potential / tracer) | dark core | M/L | D, prior centre 0 / -0.075 | all data |
+|---|---|---|---|---|
+| new / new | 40", 1.5e5 | 2.4 | 13.3 / 11.8 | 0 |
+| new / old | 40", 1.5e5 | 2.4 | 24.6 / 19.5 | +802 |
+| old / new | 40", 1.5e5 | 2.5 | 37.0 / 44.3 | +1197 |
+| old / old | 40", 1.5e5 | 2.5 | 2.5 / 3.4 | +135 |
+| new / new | CMC remnants | 2.2 | 0.0 / 0.0 | +181 |
+| new / new | **CMC remnants** | **2.3** | **3.9 / 0.9** | **+8** |
+| new / new | CMC remnants | 2.4 | 14.6 / 10.0 | +192 |
+
+- Tracer and potential must be changed together: a mixed pair is worse in the centre and by 800-1200 in all data.
+- With the new density the CMC remnants at M/L 2.3 fit all data as well as the best 40" core (+8) and the centre better by 9.4 / 10.9. The new density therefore no longer has a centre problem.
+- **The centre wants 2.7e4 Msun of dark mass inside 20" (0.5 pc), spread out.** The 40" core has 1.4e4 there and is too light; the same 2.7e4 made of a lighter 40" core and a 2e4 black hole (a5_lib33:8) has D 26 / 31 (its M/L is not at the optimum, all data +490).
+- R2-6 and R2-7 measured the black hole limit only against 40" cores. It has to be repeated with the CMC shape (R2-9).
+- The CMC profile formed around a ~5e4 black hole; without one it is a description of an extended dark mass, not a physical model. One start grid.
+
+**R2-9, the black hole limit with the core shape that fits; limits written before the libraries exist (13:55 UTC).** New density, mode fullreal, D at R < 30", F814W < 19.5, worst floor, both prior centres; mass inside 100" kept at that of the null remnants.
+First start grid (a5_lib38, A5B=37), CMC shape: 1e4, 2e4, 3e4 at M/L 2.3; 1e4 and 2e4 at 2.2; a 1.5 times wider remnant profile with 0, 1e4, 2e4 at 2.3. Second start grid (grid of A5B=26): CMC shape with 0, 2e4, 3e4 at 2.3 (a5_lib39) and the 40" core without black hole at 2.4 (a5_lib40).
+(a) *Theory: no black hole of 2e4 or more hides behind the choice of core.* For each mass the lowest D over the shapes at M/L 2.3 (and the 40" models of R2-6 at 2.4), minus the lowest D without black hole from the same set. 3e4 *excluded* if >= 16 for both centres; 2e4 and 1e4 *allowed* if <= 5 for both, *excluded* if >= 16 for both; else undecided. The M/L 2.2 models are a check: if they change a verdict, it is undecided.
+(b) *Theory: R2-8 (c) is not orbit noise.* On the second start grid the CMC shape at 2.3 has a lower D than the 40" core at 2.4. *Pass:* by >= 5 for both centres. *Killed:* <= 2.
+(c) D(2e4) - D(0) and D(3e4) - D(0) of the CMC shape on the second grid are averaged with the first; a verdict of (a) that the mean contradicts becomes undecided.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).

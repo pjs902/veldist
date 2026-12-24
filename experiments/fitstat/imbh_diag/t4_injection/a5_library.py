@@ -22,6 +22,7 @@ A5B=31 (R1-9): the black hole line of A5B=7 at M/L 2.3, and the true masses at 2
 A5B=32 (R2-6): stars with the density refitted to the HST counts, tracer of the stars at F814W < 18.5, tree a5_lib33.
 A5B=33 (R2-7): the same with heavier cores, tree a5_lib34.
 A5B=34 to 36 (R2-8): CMC remnants with the new density / new potential, old tracer / old potential, new tracer, trees a5_lib35 to a5_lib37.
+A5B=37 (R2-9): black holes in the CMC remnants and in a 1.5 times wider profile, new density, tree a5_lib38. A5B=38, 39: the CMC case and the 40" core on a second start grid, trees a5_lib39, a5_lib40.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -47,7 +48,7 @@ GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) el
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
 GRID = {26: {"nE": 31, "nI2": 24, "nI3": 21, "random_seed": 4245}, 27: {"nE": 34, "nI2": 22, "nI3": 20, "random_seed": 4246},
         28: {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4247}, 29: {"nE": 40, "nI2": 33, "nI3": 24, "random_seed": 4248},
-        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(BIG, GRID)  # R2-4: library size
+        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(26 if BIG in (38, 39) else BIG, GRID)  # R2-4: library size
 A_BH = {3: (2.0, 7.5), 4: (2.0, 4.0)}.get(BIG, ())  # arcsec; 1 arcsec = 0.027 pc
 RIVAL = ((6.9e4, 2.5), (1.44e5, 0.5)) if BIG == 4 else ()  # total mass, remnant scale (4.06 in the IMBH model)
 MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
@@ -86,11 +87,16 @@ B16 = {
     34: [(165.0, None, None, ml) for ml in (2.2, 2.3, 2.4)],
     35: [(165.0, 1.5, 40 / 92, 2.4)],
     36: [(165.0, 1.5, 40 / 92, 2.5)],
+    # R2-9: null remnants 6.5231 x 1.4477, 1.23927e5 Msun inside 100 arcsec; 1.5 times wider: 1.34471e4 per unit
+    37: [*((m, round(6.5231 * (1 - m / 1.23927e5), 4), None, ml) for m, ml in ((1e4, 2.3), (2e4, 2.3), (3e4, 2.3), (1e4, 2.2), (2e4, 2.2))),
+         *((m, round((1.23927e5 - (m > 200) * m) / 1.34471e4, 4), 2.1716, 2.3) for m in (165.0, 1e4, 2e4))],
+    38: [(165.0, None, None, 2.3), *((m, round(6.5231 * (1 - m / 1.23927e5), 4), None, 2.3) for m in (2e4, 3e4))],
+    39: [(165.0, 1.5, 40 / 92, 2.4)],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 NEW_POT, NEW_TRACER = "mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv"  # density refitted to the HST counts (doc 21, D3)
-REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER)}.get(BIG, ())
-FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36)  # flat remnant cores instead of the CMC profile
+REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys((37, 38, 39), (NEW_POT, NEW_TRACER))}.get(BIG, ())
+FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39)  # flat remnant cores instead of the CMC profile
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec
 
@@ -110,7 +116,7 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
-    if BIG in (16, 20, 23, *range(26, 31), 32, 33, 35, 36):
+    if BIG in (16, 20, 23, *range(26, 31), 32, 33, 35, 36, 39):
         c["system_components"]["sbh"]["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
     if BIG == 13:
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5

@@ -12,7 +12,7 @@
 
 **What limits the answer**
 - *M/L:* the data sets disagree (HST 2.37, Gaia 2.19, MUSE 2.09), also with full covariance in every set (R2-5). A wrong star density makes M/L about 8% too low but leaves the central dark mass right within 4e3 if M/L is free (R1-9). No central mass is quoted at one fixed M/L.
-- *Star density:* the density refitted to the HST star counts does not bring a black hole back; 3e4 fits worse still (D +20 to +24 against +12 to +16, one start grid, R2-6). It fits all kinematics better by 135 but the centre worse by ~10. A heavier dark core does not repair that (R2-7), and 3e4 stays excluded (D +24 or more). Whether the tracer, the potential or the core shape causes it is R2-8 (running).
+- *Star density:* the density refitted to the HST star counts does not bring a black hole back; 3e4 fits worse still (D +20 to +24 against +12 to +16, one start grid, R2-6). It fits all kinematics better by 135 but the centre worse by ~10. A heavier dark core does not repair that (R2-7), and 3e4 stays excluded (D +24 or more). The cause is the shape of the core (R2-8): with the CMC remnant profile, without a black hole, the new density fits the centre (D 1-4) and all data as well as the best. It has 2.7e4 Msun of dark mass inside 20", spread out. The black hole limit with this shape is R2-9 (running).
 - *Orbit noise:* D scatters by ~2 (2e4) to ~3.5 (3e4) between start grids; twice the orbits do not cure it (R2-4). Average over start grids.
 - *Outer field:* only R < 30" is used for the black hole question (R1-5).
 
