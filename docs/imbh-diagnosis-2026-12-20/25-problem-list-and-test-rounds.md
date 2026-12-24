@@ -43,7 +43,7 @@ Rules of doc 24 stay: prediction and limits are committed before a result is rea
 | **F. Data** | | |
 | F1 | Gaia error factor 5.2 adopted, 3.3 measured at 200-300" | doc 22 B |
 | F2 | HST and Gaia share stars where they overlap | TASKS |
-| F3 | MUSE, Gaia, RVS still use independent cells | only HST has the full covariance |
+| F3 | MUSE, Gaia, RVS still use independent cells | user decision 2026-12-24: full covariance everywhere, see round 2 |
 | **G. Geometry and inference** | | |
 | G1 | Triaxial shape sits at the sampling edge (u = p); axisymmetric twins were never tuned | doc 22, doc 23 |
 | G2 | Nearly all mock results use one model pair and one shape | doc 23 |
@@ -115,3 +115,22 @@ A cluster of 1" needs 3.3-4.2e4 for every centre. All numbers called "HB26 centr
 - Statistic: all-magnitude HST pack and the old density, as registered. Not the Paper 1 baseline.
 
 **Libraries for R1-2 and R1-3.** Null at M/L 2.4/2.5/2.55 and the 3.9e4 model at 2.47/2.57 (they had one M/L each while the cores had 3-5); 60" core with a black hole of 1.5/3/4.5e4 at equal mass inside 100"; 40" core of 1.5e5 (first try stopped at a parameter bound, bound widened).
+
+## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
+
+User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
+Share of the dispersion information kept by independent cells (agent, not repeated by us): HST 0.33, Gaia 0.60, MUSE 0.81.
+
+| place | state | to do |
+|---|---|---|
+| HST | full covariance in the refits (test driver) | move into DYNAMITE |
+| Gaia | independent cells in the fits; the pack already holds the star rows | switch on; settle the Gaia error factor (F1) first or together, the covariance does not repair wrong star errors |
+| MUSE, RVS | independent cells; no star rows in the pack | export them with veldist (`star_data`, exists), 1D |
+| DYNAMITE | `statistic: laplace` exists for the old solver; the matrix-free solver has the patch for 2D sets only | read the matrices of every set, 1D and 2D, in the matrix-free solver |
+| veldist | star rows are written only on request | write them by default |
+| Scores, chi2 by data set, mocks, grid | mixed | same statistic everywhere |
+| Between data sets | nothing | shared zero points, rotation taken from Gaia for HST, common error factors: one shared parameter with a prior each, or their covariance |
+| LVM | mean velocities, no stars | covariance of the means if it can be measured |
+
+**R2-1, limits before any run.** *Theory:* with the star-based matrices every set keeps nearly all information on the dispersion and stays unbiased. Stars drawn at the observed positions and errors, all four sets, 20 samples, compared with the exact likelihood. *Pass*, every set: >= 0.95 of the information and dispersion error <= 0.3%. *Killed:* < 0.85 or >= 1%.
+The refits of round 1 keep their registered statistic (HST full, the others independent); they are repeated for the final models.
