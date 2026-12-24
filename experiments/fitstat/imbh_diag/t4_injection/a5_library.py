@@ -16,6 +16,7 @@ A5B=14, 15 (test B16): the lighter 60" core at M/L 2.5 and 2.65 / the CMC case a
 A5B=16 (test B16): 40" core of 1.5e5, the size and mass of published models without a black hole, tree a5_lib17.
 A5B=17, 18 (doc 25, R1-2): the null and the IMBH model at other M/L, trees a5_lib18, a5_lib19. A5B=19 (R1-3): 60" core with a black hole, same mass inside 100" and 300" as without one, tree a5_lib20.
 A5B=20 (doc 25, R2-2): the 40" core with a black hole, same mass inside 100", tree a5_lib21. A5B=21, 22: M/L scans of the null and the IMBH model extended down, trees a5_lib22, a5_lib23.
+A5B=23, 24 (R2-3): the 40" core with 0 to 3e4 of black hole and the null, start grid and seed of Grid v3, trees a5_lib24, a5_lib25. A5B=25: null at M/L 2.3, tree a5_lib26.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -32,8 +33,8 @@ from astropy.table import Table
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
 G3 = W / "dr4std/grid_v3"
-BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses, 8: cored remnants, 9 to 22: B16 and doc 25
-TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8", "a5_lib9", "a5_lib10", "a5_lib11", "a5_lib12", "a5_lib13", "a5_lib14", "a5_lib15", "a5_lib16", "a5_lib17", "a5_lib18", "a5_lib19", "a5_lib20", "a5_lib21", "a5_lib22", "a5_lib23")[BIG]
+BIG = int(os.environ.get("A5B", "0"))  # 1: imbh, 2: null, 3: extended, 4: rivals, 5 and 6: fine central set, 7: more black hole masses, 8: cored remnants, 9 to 25: B16 and doc 25
+TREE = ("a5_lib", "a5_lib2", "a5_lib3", "a5_lib4", "a5_lib5", "a5_lib6", "a5_lib7", "a5_lib8", "a5_lib9", "a5_lib10", "a5_lib11", "a5_lib12", "a5_lib13", "a5_lib14", "a5_lib15", "a5_lib16", "a5_lib17", "a5_lib18", "a5_lib19", "a5_lib20", "a5_lib21", "a5_lib22", "a5_lib23", "a5_lib24", "a5_lib25", "a5_lib26")[BIG]
 PART = HERE / TREE / "part0"
 GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) else {"nE": 33, "nI2": 23, "nI3": 20, "random_seed": 4243}
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
@@ -43,7 +44,7 @@ MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
 CORE = W / "dr4std/imbh_diag/core_tail"  # doc 11
 if BIG in (5, 6):
     MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")
-if BIG in (6, 11):
+if BIG in (6, 11, 23, 24):
     GRID = {}  # as Grid v3
 M_LINE = (1.5e4, 2.7e4, 5.5e4, 7.5e4) if BIG == 7 else ()
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/") if M_LINE else MODELS
@@ -64,6 +65,9 @@ B16 = {
     19: [(m, round(1.97 - m / 0.6305e5, 4), 60 / 92, ml) for m, ml in ((1.5e4, 2.52), (3e4, 2.54), (4.5e4, 2.56))],
     20: [(m, round(1.5 - m / 0.8004e5, 4), 40 / 92, 2.5) for m in (1e4, 2e4, 3e4)],
     21: [(165.0, None, None, 2.35)],
+    23: [(m, round(1.5 - (m > 200) * m / 0.8004e5, 4), 40 / 92, 2.5) for m in (165.0, 1e4, 2e4, 3e4)],
+    24: [(165.0, None, None, 2.4)],
+    25: [(165.0, None, None, 2.3)],
     22: [(38649.4278, None, None, ml) for ml in (2.37, 2.42)],
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
@@ -86,11 +90,11 @@ def setup(cores=44):
         kin = yaml.safe_load((CORE / "config_cmc.yaml").read_text())["system_components"]["stars"]["kinematics"]
         c["system_components"]["stars"]["kinematics"]["hst_core"] = kin["hst_core"]
         c["io_settings"]["input_directory"] = str(CORE / "work_avdm10/pack") + "/"
-    if BIG in (16, 20):
+    if BIG in (16, 20, 23):
         c["system_components"]["sbh"]["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
     if BIG == 13:
         c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5
-    if M_CORED or BIG in (10, 11, 13, 14, 16, 19, 20):
+    if M_CORED or BIG in (10, 11, 13, 14, 16, 19, 20, 23):
         src, inp = Path(c["io_settings"]["input_directory"]), PART / "input"
         inp.mkdir()
         for f in src.iterdir():
@@ -146,7 +150,7 @@ def check_same_potential(out, part, directory):
         x, y = ([ln.split() for ln in (root / "models" / d.split("/")[0] / "infil/parameters_pot.in").read_text().splitlines()]
                 for root, d in ((out, directory.strip()), (G3 / "NGC5139_output", MODELS[0])))
         p, n = json.loads((PART / "rows.json").read_text())[i]["params"], int(x[0][0])
-        unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
+        unit = Table.read(HERE / CORED if BIG in (10, 11, 13, 14, 16, 19, 20, 23) else G3 / "input/mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
         g, pc = np.array(x[15 : n + 1], float), float(x[n + 1][0]) * 1e6 * np.pi / 648000
         mass = lambda s, sig, q: float(np.sum(2 * np.pi * s * (sig * pc) ** 2 * q))
         got = mass(g[:, 0], g[:, 1], g[:, 2]) * p["ml"] / mass(unit["I"], unit["sigma"], unit["q"])

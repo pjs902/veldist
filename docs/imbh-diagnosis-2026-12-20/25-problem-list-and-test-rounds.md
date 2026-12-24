@@ -173,6 +173,30 @@ Black-hole mass at one M/L each (these can be "undecided" at most), D for centre
 - *Scans that ended too early:* null at M/L 2.35; 3.9e4 at 2.37 and 2.42; CMC + 4.9e4 at 2.50 (a5_lib10 row 2). Verdicts as in R1-3: killed at D >= 16 with a bracketed M/L.
 - The shift grid of the scorer goes to -0.30 (it ended at -0.15, reached by the heavy models), prior unchanged. Verdicts of R1-3 are repeated with it.
 
+**R2-2 result (06:00 UTC, `logs/r2_read_real.log`).** The best model is now the 40" core with 1e4 of black hole; its -2 ln L is 2.4 below the old reference, so every D above grows by ~2.4. Values below replace the table of R1-3 (worst floor, F814W < 19.5, prior centre 0 / -0.075).
+
+| M_BH in the 40" core, equal mass inside 100" | 0 | 1e4 | 2e4 | 3e4 |
+|---|---|---|---|---|
+| mass inside 20" | 1.5e4 | 2.4e4 | 3.3e4 | 4.2e4 |
+| D | 2.6 / 4.4 | **0 / 0** | 7.0 / 5.2 | 18.6 / 15.4 |
+| all data (R > 30" included) | 0 | +37 | +47 | +66 |
+
+| case | D at the M/L of all data | at the M/L of the core | verdict |
+|---|---|---|---|
+| 3.9e4 in CMC-like remnants | 39.5 / 35.2, bracketed | 37.1 / 33.9 | **killed** |
+| CMC remnants + 4.9e4 (i) | 41.4 / 42.6, bracketed | 41.4 / 41.5 | **killed** |
+| 92" core of 2.7e5 (ii-a), 60" core of 4e5 (ii-b), no black hole | >= 55 | >= 31 | **killed** |
+| 40" core of 1.5e5, no black hole (ii-d) | 2.6 / 4.4, bracketed | 2.4 / 1.7 | **kept** |
+| CMC remnants, no black hole | 4.9 / 6.2 at M/L 2.35, end of the scan | 2.4 / 2.4 at 2.40 | undecided (was kept; crosses 5 with the other prior centre) |
+| 60" core of 1.97e5, no black hole (ii-c) | 16.1 / 20.2, end of the scan | 13.6 / 13.9 | undecided |
+
+- 2e4 in the 40" core: 7.0 / 5.2, limit 5 -> **undecided**. 3e4: 18.6 / 15.4, limit 16 -> undecided by 0.6.
+- In words: 0 to ~2e4 of black hole at 2 sigma in the 40" core, best ~1e4; no black hole is only 2.6-4.4 worse, so there is **no detection**. In the 60" core 1.5e4 is best (6.9) and none is 13.6; with CMC remnants none is best (2.4) and 1.5e4 is 18.6. The answer for the black hole depends on the assumed remnants; the mass inside 20" (1.5-2.9e4 for D < 5) does so much less.
+- Star noise only. Orbit noise is not in these numbers.
+
+**R2-3, second start grid; limits written before the libraries exist (06:05 UTC).** The 40" core with 0 / 1 / 2 / 3e4 and the null at M/L 2.40 with the start grid and seed of Grid v3 (A5B 23, 24); the null at M/L 2.30 with the first grid (A5B 25, end of its scan).
+*Theory:* the differences in D between these models are set by the stars, not by the choice of orbits. *Pass:* D(M) - D(1e4) changes by <= 4 for all of 0, 2e4, 3e4 and the null. *Killed:* any change >= 10; no D below 10 can then be used. In between, the change is added to the error of every D.
+
 **R1-2, limits written before the library numbers are read (03:05 UTC).** *Theory:* the null loses by 71 to the 60" core (statistic of the libraries, all-magnitude pack) only because its M/L was never tuned. *Pass:* its best M/L lowers it by >= 50 -> "beats the null by 71" is withdrawn. *Killed:* <= 20 -> the advantage of the core stands.
 
 **R1-2 result (03:38 UTC): KILLED.** Null at M/L 2.40 / 2.447 / 2.50 / 2.55: 10819.9 / 10728.9 / 10824.8 / 11128.3. The best M/L is 2.449 and lowers it by 0.2: the null was already tuned. The 60" core without a black hole keeps its advantage of 71 in this statistic (all-magnitude pack, old density, start grids of one kind).
