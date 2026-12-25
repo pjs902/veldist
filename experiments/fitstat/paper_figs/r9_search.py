@@ -77,7 +77,7 @@ def main() -> None:
             a.set_xscale("log")
         a.set_xlabel(xlab)
         a.set_yscale("symlog", linthresh=25.0)
-        a.set_ylim(-2.0, None)
+        a.set_ylim(-2.0, 2200.0)
 
     ax[0, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
     ax[1, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")

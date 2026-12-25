@@ -184,7 +184,7 @@ def _contract_model_hists(bdir: Path, row_idx: int) -> tuple[dict[str, np.ndarra
             stem = "hst_veldist" if name == "hst_pm" else "gaia_veldist"
             with np.load(PACK / f"{stem}_pm_2dhist.npz") as z:
                 d_arr = np.asarray(z["PM_2dhist"], float).reshape(n_ap, -1)
-                e_arr = np.asarray(z["PM_2dhist_err"], float).reshape(n_ap, -1)
+                e_arr = np.asarray(z["PM_2dhist_sigma"], float).reshape(n_ap, -1)
         data_out[name] = d_arr
         err_out[name] = e_arr
 
