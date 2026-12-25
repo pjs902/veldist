@@ -81,12 +81,9 @@ def _extract_model_h0() -> dict[str, np.ndarray]:
     """Extract normalized model histograms on all 4 datasets from verified a5_lib61:2 (2.0e4 Msun)."""
     import dynamite as dyn
 
-    cfg_path = T4N / "linked_refit/resolve/fullreal_a5_lib61/orblib_000_002_ml02.35/config.yaml"
-    w_path = (
-        T4N
-        / "linked_refit/resolve/fullreal_a5_lib61/orblib_000_002_ml02.35"
-        / "NGC5139_output/models/orblib_000_002/ml02.35/orbit_weights.ecsv"
-    )
+    rdir = T4N / "linked_refit/resolve/fullreal_a5_lib61/orblib_000_002_ml02.35"
+    cfg_path = rdir / "config.yaml"
+    w_path = rdir / "NGC5139_output/models/orblib_000_002/ml02.35/orbit_weights.ecsv"
     c = dyn.config_reader.Configuration(
         str(cfg_path),
         reset_logging=True,
@@ -97,15 +94,28 @@ def _extract_model_h0() -> dict[str, np.ndarray]:
     weights = np.asarray(Table.read(w_path)["weights"], dtype=np.float64)
     lib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
     stars = c.system.get_unique_triaxial_visible_component()
-    lib.read_vel_histograms(kin_sets=list(range(len(stars.kinematic_data))), skip_density=True)
+
     h0_map: dict[str, np.ndarray] = {}
-    for si, kins in enumerate(stars.kinematic_data):
+    # Reuse already-contracted HST model histograms (avoids allocating 250 GB for 45k x 1406 x 529)
+    h_hst = np.maximum(np.asarray(np.load(rdir / "hst_h.npy"), dtype=np.float64), 0.0)
+    h_hst = h_hst / np.maximum(h_hst.sum(axis=1, keepdims=True), 1e-300)
+    h0_map["hst_pm"] = (1.0 - H0_FLOOR) * h_hst + H0_FLOOR / h_hst.shape[1]
+    print(f"h0[hst_pm]: shape={h0_map['hst_pm'].shape}, min={h0_map['hst_pm'].min():.3e}", flush=True)
+
+    non_hst = [si for si, k in enumerate(stars.kinematic_data) if str(k.name) != "hst_pm"]
+    lib.read_vel_histograms(kin_sets=non_hst, skip_density=True, dtype=np.float32)
+    for si in non_hst:
+        kins = stars.kinematic_data[si]
         vh = lib.vel_histograms[si]
         if len(vh.y[0, ..., 0].shape) == 1:
             vh.y[:, 0, :] = 0.0
             vh.y[:, -1, :] = 0.0
-        orb_kins = np.asarray(kins.transform_orblib_to_observables(vh, c.settings.weight_solver_settings), dtype=np.float64)
-        h = np.tensordot(weights, orb_kins, axes=([0], [0])).reshape(int(kins.n_spatial_bins), -1)
+        orb_kins = np.asarray(
+            kins.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
+            dtype=np.float32,
+        )
+        h = np.tensordot(weights.astype(np.float32), orb_kins, axes=([0], [0])).astype(np.float64)
+        h = h.reshape(int(kins.n_spatial_bins), -1)
         h = np.maximum(h, 0.0)
         h = h / np.maximum(h.sum(axis=1, keepdims=True), 1e-300)
         n_cells = h.shape[1]
