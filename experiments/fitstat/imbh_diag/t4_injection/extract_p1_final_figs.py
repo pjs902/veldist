@@ -45,11 +45,13 @@ KIN_ORDER = ("veldist", "hst_pm", "gaia_pm", "rvs")
 
 
 def _set_env(cores: int) -> None:
+    nt = str(max(1, int(cores)))
     for k, v in {
         "OMP_PROC_BIND": "false",
         "GOMP_SPINCOUNT": "0",
         "OMP_WAIT_POLICY": "PASSIVE",
-        "OMP_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": nt,
+        "MKL_NUM_THREADS": nt,
         "OPENBLAS_NUM_THREADS": "1",
         "DYNAMITE_PM_FLOAT32": "1",
         "MKL_ENABLE_INSTRUCTIONS": "AVX512_E4",
@@ -555,25 +557,36 @@ def stage_holdout(cores: int) -> None:
     hold_weights: dict[str, np.ndarray] = {}
     for tag, keep_sets in variants.items():
         vdir = hold_root / tag
-        if vdir.exists():
-            shutil.rmtree(vdir)
         out_v = vdir / "NGC5139_output"
         mod_v = out_v / "models" / mod_src.name
         ml_v = mod_v / ml_src.name
-        ml_v.mkdir(parents=True, exist_ok=True)
-        # Symlink orbit library files (read-only) so solve reuses integrated orbits directly
-        for item in mod_src.iterdir():
-            if item.name == ml_src.name:
+        wf_cached = vdir / "weights.npy"
+        if wf_cached.exists():
+            wv = np.asarray(np.load(wf_cached), dtype=np.float64)
+            if np.isfinite(wv).all() and wv.sum() > 0.5:
+                hold_weights[tag] = wv
+                print(f"Holdout {tag}: reused cached weights.npy (sum={wv.sum():.4f}, nnz={(wv > 0).sum()})")
                 continue
-            dst = mod_v / item.name
+        if vdir.exists():
+            shutil.rmtree(vdir)
+        ml_v.mkdir(parents=True, exist_ok=True)
+        # Symlink precomputed mass_aper.ecsv so Configuration doesn't recompute projected masses (~2m/variant)
+        ma_src = bdir / "NGC5139_output/mass_aper.ecsv"
+        if ma_src.exists():
+            os.symlink(ma_src, out_v / "mass_aper.ecsv")
+        # Symlink ONLY the precomputed intrinsic mass files (datfil/mass_qgrid*) needed by NNLS.__init__
+        dat_v = mod_v / "datfil"
+        dat_v.mkdir(parents=True, exist_ok=True)
+        for mf in (mod_src / "datfil").glob("mass_*"):
+            dst = dat_v / mf.name
             if not dst.exists():
-                os.symlink(item, dst)
+                os.symlink(mf, dst)
 
-        vc = yaml.safe_load(yaml.safe_dump(base_cfg))
+        vc = yaml.safe_load(yaml.safe_dump(base_cfg, sort_keys=False))
         vc["io_settings"]["output_directory"] = str(out_v) + "/"
         vc["multiprocessing_settings"]["orblib_mkl_threads"] = min(16, int(cores))
         vc["multiprocessing_settings"]["total_cores"] = int(cores)
-        # Zero out excluded kinematic sets via native cov_file (keeps orblib hash valid, zero monkey-patching)
+        # Zero out excluded kinematic sets via native cov_file (zero monkey-patching)
         zero_dir = vdir / "zero_cov"
         zero_dir.mkdir(parents=True, exist_ok=True)
         for kname, kcfg in vc["system_components"]["stars"]["kinematics"].items():
@@ -586,19 +599,22 @@ def stage_holdout(cores: int) -> None:
         vcfg = vdir / "config.yaml"
         vcfg.write_text(yaml.safe_dump(vc, sort_keys=False))
 
-        # Copy single-row all_models.ecsv with weights_done=False
+        # Copy single-row all_models.ecsv with orblib_done=False (reusing verified orblib_full in-memory)
         tbl = Table.read(bdir / "NGC5139_output/all_models.ecsv")[bf["row"] : bf["row"] + 1]
+        tbl["orblib_done"] = False
         tbl["weights_done"] = False
         tbl["all_done"] = False
         tbl.write(out_v / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
 
         cv = dyn.config_reader.Configuration(str(vcfg), reset_logging=True, user_logfile=False, reset_existing_output=False)
         mv = cv.all_models.get_model_from_row(0)
-        ov = dyn.orblib.LegacyOrbitLibrary(config=cv, mod_dir=mv.directory_noml, parset=mv.parset)
-        mv.get_weights(orblib=ov)
-        wv = np.asarray(ascii.read(Path(mv.directory) / "orbit_weights.ecsv")["weights"], dtype=np.float64)
+        mv.get_weights(orblib=orblib_full)
+        wv = np.asarray(mv.weights, dtype=np.float64)
+        if not (np.isfinite(wv).all() and wv.sum() > 0.5):
+            raise RuntimeError(f"Holdout {tag} solve failed: sum={wv.sum()}, kinchi2={mv.kinchi2}")
+        np.save(wf_cached, wv)
         hold_weights[tag] = wv
-        print(f"Holdout {tag}: solved weights (sum={wv.sum():.4f}, nnz={(wv > 0).sum()})")
+        print(f"Holdout {tag}: solved weights (sum={wv.sum():.4f}, nnz={(wv > 0).sum()}, kinchi2={mv.kinchi2:.1f})")
 
     # Contract hst_pm and gaia_pm histograms for all 3 holdout weight vectors (chunked for hst_pm -> < 12 GB RAM)
     ki_los_f = next(i for i, k in enumerate(kins_full) if str(k.name) == "veldist")

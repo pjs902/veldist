@@ -47,21 +47,22 @@ def main() -> None:
         d = pm_moments(npz, z[f"{s}|data"])
         g = annuli(d["R"], 75 if s == "hst_pm" else 14)
 
-        for c, (fn, ql) in enumerate(
-            (
-                (lambda m: m["st"] / m["sr"], r"$\sigma_T / \sigma_R$"),
-                (lambda m: m["mt"], r"$\langle\mu_T\rangle$ (km s$^{-1}$)"),
-            )
-        ):
+        def _aniso(mom: dict[str, np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+            r_a, st, et = mean_err(d["R"], mom["st"], g)
+            _, sr, er = mean_err(d["R"], mom["sr"], g)
+            q = st / sr
+            return r_a, q, q * np.hypot(et / st, er / sr)
+
+        for c, (is_aniso, ql) in enumerate(((True, r"$\sigma_T / \sigma_R$"), (False, r"$\langle\mu_T\rangle$ (km s$^{-1}$)"))):
             a = ax[r, c]
-            rr, mm, ee = mean_err(d["R"], fn(d), g)
+            rr, mm, ee = _aniso(d) if is_aniso else mean_err(d["R"], d["mt"], g)
             a.errorbar(rr, mm, ee, ls="none", marker="o", color=dcol, mec="k", mfc="w", capsize=0, zorder=5, label="Data" if (r == 0 and c == 0) else None)
             for tag, lab, kw in curve_specs:
                 key = f"{s}|model|{tag}"
                 if key not in z.files:
                     continue
                 m = pm_moments(npz, z[key])
-                _, pred, _ = mean_err(d["R"], fn(m), g)
+                _, pred, _ = _aniso(m) if is_aniso else mean_err(d["R"], m["mt"], g)
                 a.plot(rr, pred, label=lab if (r == 0 and c == 0) else None, **kw)
                 rmse_summary[f"{s}_{tag}_{'aniso' if c == 0 else 'mt'}"] = float(np.sqrt(np.mean((mm - pred) ** 2)))
             a.set_xscale("log")
@@ -70,7 +71,10 @@ def main() -> None:
                 a.set_xlabel(r"Projected radius $R$ (arcsec)")
         ax[r, 0].axhline(1.0, color="k", lw=0.9)
         ax[r, 1].axhline(0.0, color="k", lw=0.9)
-        ax[r, 0].set_ylim(0.68, 1.18)
+    ax[0, 0].set_ylim(0.78, 1.12)
+    ax[0, 1].set_ylim(-0.4, 8.6)
+    ax[1, 0].set_ylim(0.76, 1.20)
+    ax[1, 1].set_ylim(-2.0, 6.9)
 
     fs.legend_above(fig, ax[0, 0], ncol=5)
     fs.letters(ax.flat)

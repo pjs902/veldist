@@ -56,7 +56,7 @@ def main() -> None:
 
     fig, ax = plt.subplots(2, 3, figsize=(fs.WIDE, 9.6), layout="constrained")
     lim = 3.0
-    ticks = [-3, -1.5, 0, 1.5, 3]
+    ticks = [-2, -1, 0, 1, 2]
     spec = [
         (ax[0, 0], [("rvs_veldist", "rvs"), ("veldist", "veldist")], "v", r"$\Delta v_{\rm LOS}$ (km s$^{-1}$)"),
         (ax[0, 1], [("gaia_veldist", "gaia_pm"), ("hst_veldist", "hst_pm")], "mt", r"$\Delta\mu_T$ (km s$^{-1}$)"),

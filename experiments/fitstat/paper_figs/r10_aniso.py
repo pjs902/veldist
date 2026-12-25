@@ -29,7 +29,13 @@ def main() -> None:
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-    fig, ax = plt.subplots(figsize=(fs.COLUMN, 5.2), layout="constrained")
+    fig, ax = plt.subplots(figsize=(fs.COLUMN, 5.0), layout="constrained")
+
+    def _ratio_prof(mom: dict[str, np.ndarray], g: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        r, st, et = mean_err(mom["R"], mom["st"], g)
+        _, sr, er = mean_err(mom["R"], mom["sr"], g)
+        q = st / sr
+        return r, q, q * np.hypot(et / st, er / sr)
 
     for s, stem, col, lab in (
         ("hst_pm", "hst_veldist", fs.DATASET_COLOR["hst_pm"], r"\textit{HST} ($F814W<18.5$)"),
@@ -39,13 +45,13 @@ def main() -> None:
         d = pm_moments(npz, z[f"{s}|data"])
         m = pm_moments(npz, z[f"{s}|model|{tag}"])
         g = annuli(d["R"], 75 if s == "hst_pm" else 14)
-        r, qd, ed = mean_err(d["R"], d["st"] / d["sr"], g)
-        _, qm, _ = mean_err(d["R"], m["st"] / m["sr"], g)
+        r, qd, ed = _ratio_prof(d, g)
+        _, qm, _ = _ratio_prof(m, g)
         ax.errorbar(r, qd, ed, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab)
-        ax.plot(r, qm, color="k", lw=2.2, zorder=5, label="Best-fit model" if s == "hst_pm" else None)
+        ax.plot(r, qm, color="k", lw=2.2, zorder=5, label="Flagship IMBH" if s == "hst_pm" else None)
         if cmc_tag and f"{s}|model|{cmc_tag}" in z.files:
             mc = pm_moments(npz, z[f"{s}|model|{cmc_tag}"])
-            _, qmc, _ = mean_err(d["R"], mc["st"] / mc["sr"], g)
+            _, qmc, _ = _ratio_prof(mc, g)
             ax.plot(r, qmc, color=fs.PALETTE["rose"], ls="--", lw=1.6, zorder=4, label="No-IMBH CMC" if s == "hst_pm" else None)
 
     if outer_dir is not None and outer_dir.is_dir():
@@ -55,18 +61,18 @@ def main() -> None:
                 continue
             d = pm_moments(fs.uses(p_out))
             g = annuli(d["R"], nper, min_bins=5)
-            r, qd, ed = mean_err(d["R"], d["st"] / d["sr"], g)
+            r, qd, ed = _ratio_prof(d, g)
             ax.errorbar(r, qd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=3, label=lab)
 
     ax.axhline(1.0, color="k", lw=0.9)
     ax.axvline(287.0, color="0.45", ls=":", lw=1.1)
     ax.set_xscale("log")
     ax.set_xlim(18.0, 2600.0)
-    ax.set_ylim(0.75, 1.18)
+    ax.set_ylim(0.76, 1.18)
     ax.set_yticks([0.8, 0.9, 1.0, 1.1])
     ax.set_xlabel(r"Projected radius $R$ (arcsec)")
     ax.set_ylabel(r"$\sigma_T / \sigma_R$")
-    fs.legend_above(fig, ax, ncol=2)
+    ax.legend(frameon=False, loc="upper left", ncol=2, fontsize=9.8, columnspacing=0.9, handletextpad=0.4)
 
     pdf = fs.save(fig, out_name)
     plt.close(fig)

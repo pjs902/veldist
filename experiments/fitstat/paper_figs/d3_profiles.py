@@ -142,11 +142,12 @@ def main() -> None:
         ax[2].errorbar(r, q, q * np.hypot(et / st, er / sr), color=col, marker=mk, mec="k", mfc=col, ls="none", capsize=0, label=lab)
 
     r_m, sl, el = prof[("MUSE", "s")]
-    rt, st, _ = prof[("HST", "st")]
+    rt, st, et = prof[("HST", "st")]
     sti = np.interp(np.log(r_m), np.log(rt), st)
+    eti = np.interp(np.log(r_m), np.log(rt), et)
     q_lt = sl / sti
     ax[2].errorbar(
-        r_m, q_lt, q_lt * el / sl, color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], capsize=0,
+        r_m, q_lt, q_lt * np.hypot(el / sl, eti / sti), color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], capsize=0,
         label=r"$\sigma_{\rm LOS}/\sigma_T$ (MUSE/\textit{HST})",
     )
     ax[2].axhline(1.0, color="k", lw=0.9)

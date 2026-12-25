@@ -3,7 +3,7 @@
 usage: python r_fits.py PACK_DIR MODEL_HISTS.npz TAG [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 Shows 4 representative bins ordered by radius across MUSE LOS, Gaia DR4 RVS LOS, HST PM (2D + R/T marginals),
-and Gaia DR4 PM (2D + R/T marginals).
+and Gaia DR4 PM (2D + R/T marginals), with shared row-wise y-limits and finite-sample 1D marginal uncertainties.
 """
 
 from __future__ import annotations
@@ -36,24 +36,22 @@ def _demo_los(R: np.ndarray, v: np.ndarray) -> list[tuple[int, str]]:
         _choose(-v, al): "approaching",
         _choose(R, al): "outer",
     }
-    # Ensure 4 unique bins ordered by radius
     order = np.argsort(R)
     for frac in (0.25, 0.5, 0.75, 0.1, 0.9):
         if len(picks) >= 4:
             break
         idx = int(order[int(frac * (len(order) - 1))])
         picks.setdefault(idx, "mid")
-    chosen = sorted(list(picks.items()), key=lambda t: R[t[0]])[:4]
-    return chosen
+    return sorted(list(picks.items()), key=lambda t: R[t[0]])[:4]
 
 
 def _demo_pm(m: dict[str, np.ndarray]) -> list[tuple[int, str]]:
     big = m["n"] >= np.median(m["n"])
     ratio = m["st"] / m["sr"]
-    al = m["R"] > 0
+    al = (m["R"] > 0) & (m["n"] >= max(50, int(0.75 * np.median(m["n"]))))
     rot = _choose(m["mt"] * np.sqrt(m["n"]) / np.maximum(m["st"], 1e-3), big)
     ani = _choose(-ratio, big)
-    cen = _choose(-m["R"], al)
+    cen = _choose(-m["R"], m["R"] > 0)
     if m["R"][cen] >= 0.8 * m["R"][rot]:
         cen = int(np.argsort(m["R"])[len(m["R"]) // 2])
     out = _choose(m["R"], al)
@@ -95,7 +93,6 @@ def main() -> None:
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-    # 1D LOS sets: MUSE + RVS
     los_data = {}
     for s, fname, col in (
         ("veldist", "veldist_kinematics.ecsv", fs.DATASET_COLOR["muse"]),
@@ -108,7 +105,6 @@ def main() -> None:
         vmean = d @ vc
         los_data[s] = {"vc": vc, "d": d, "e": e, "m": m, "R": R, "col": col, "cols": _demo_los(R, vmean)}
 
-    # 2D PM sets: HST + Gaia
     pa = np.radians(PA_KIN)
     maj, mnr = np.array([np.sin(pa), np.cos(pa)]), np.array([-np.cos(pa), np.sin(pa)])
     pm_data = {}
@@ -128,26 +124,30 @@ def main() -> None:
             "d": d,
             "e": e,
             "m": m,
+            "n": np.asarray(zf["nstarbin"], float),
             "R": mom["R"],
             "x": mom["x"],
             "y": mom["y"],
             "cols": _demo_pm(mom),
         }
 
-    # 6 rows x 4 cols: MUSE, RVS, HST 2D, HST R/T, Gaia 2D, Gaia R/T
     fig, ax = plt.subplots(6, 4, figsize=(fs.WIDE, 19.2), layout="constrained")
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
-    # Rows 0, 1: MUSE & RVS 1D LOSVDs
+    # Rows 0, 1: MUSE & RVS 1D LOSVDs (shared y-limit across each row!)
     for r, (s, ytag) in enumerate((("veldist", "MUSE\n$p(v)$"), ("rvs", r"\textit{Gaia} RVS" + "\n$p(v)$"))):
         S = los_data[s]
+        ymax_row = max(
+            max(float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max())) for idx, _ in S["cols"]
+        )
+        ytop = 1.18 * ymax_row
         for j, (idx, _) in enumerate(S["cols"]):
             a = ax[r, j]
             a.errorbar(S["vc"], S["d"][idx], S["e"][idx], fmt="o", color=S["col"], mec="k", mfc=S["col"], ms=4.5, capsize=0, lw=0.9, zorder=4)
             a.plot(S["vc"], S["m"][idx], color="k", lw=1.8, zorder=5)
             a.set_xlim(-65.0, 65.0)
             a.set_xticks([-50, 0, 50])
-            a.set_ylim(0.0, 1.18 * max(float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max())))
+            a.set_ylim(0.0, ytop)
             a.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=11)
             if j == 0:
                 a.set_ylabel(ytag)
@@ -164,17 +164,37 @@ def main() -> None:
         sub = (np.arange(5) + 0.5) / 5.0 - 0.5
         G1, G2 = (np.add.outer(g.ravel(), h_cell * o.ravel()) for g, o in zip(np.meshgrid(cc, cc, indexing="ij"), np.meshgrid(sub, sub, indexing="ij")))
 
-        for j, (idx, _) in enumerate(S["cols"]):
-            # 2D map
+        # Precompute projected marginals so all 4 columns share one clean row-wide y-limit
+        row_marg_max = 0.0
+        cached_margs = []
+        for idx, _ in S["cols"]:
+            rh, th = _dirs(S, idx)
+            n_bin = max(float(S["n"][idx]), 1.0)
+            m_pair = []
+            for u in (rh, th):
+                pu = G1 * (u @ maj) + G2 * (u @ mnr)
+                F = np.zeros((K * K, K))
+                b_idx = np.clip(np.digitize(pu, edges) - 1, 0, K - 1)
+                np.add.at(F, (np.repeat(np.arange(K * K), 25), b_idx.ravel()), 1.0 / 25.0)
+                D_proj = S["d"][idx] @ F
+                M_proj = S["m"][idx] @ F
+                # Finite-sample multinomial 1D marginal uncertainty sqrt(p(1-p)/N) avoids empty-cell quadrature floor explosion
+                p_clip = np.clip(D_proj, 0.0, 1.0)
+                E_proj = np.sqrt(p_clip * (1.0 - p_clip) / n_bin)
+                m_pair.append((D_proj, M_proj, E_proj))
+                row_marg_max = max(row_marg_max, float((D_proj + E_proj).max()), float(M_proj.max()))
+            cached_margs.append((idx, rh, th, m_pair))
+
+        ytop_m = 1.18 * row_marg_max
+        for j, (idx, rh, th, m_pair) in enumerate(cached_margs):
             a2 = ax[base_r, j]
             img_d = S["d"][idx].reshape(K, K).T
             img_m = S["m"][idx].reshape(K, K).T
             vmax = max(float(img_d.max()), 1e-6)
             a2.imshow(np.maximum(img_d, vmax * 1e-3), origin="lower", extent=[-half, half, -half, half], cmap=GREY, norm=LogNorm(vmax * 1e-3, vmax), rasterized=True)
             a2.contour(cc, cc, img_m, levels=img_m.max() * np.array([1e-3, 1e-2, 0.1, 0.5]), colors="k", linewidths=0.9)
-            rh, th = _dirs(S, idx)
             L_vec = 0.72 * half
-            for u, lbl, col, ls in ((rh, "R", col_R, "--"), (th, "T", col_T, ":")):
+            for u, col, ls in ((rh, col_R, "--"), (th, col_T, ":")):
                 pu = np.array([u @ maj, u @ mnr])
                 a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.2)
             a2.set_xlim(-0.78 * half, 0.78 * half)
@@ -196,27 +216,21 @@ def main() -> None:
                 a2.set_yticklabels([])
             a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)")
 
-            # 1D R/T marginals
             am = ax[base_r + 1, j]
-            for u, mk, col, ls, lbl in ((rh, "o", col_R, "-", r"$R$"), (th, "s", col_T, "--", r"$T$")):
-                pu = G1 * (u @ maj) + G2 * (u @ mnr)
-                F = np.zeros((K * K, K))
-                b_idx = np.clip(np.digitize(pu, edges) - 1, 0, K - 1)
-                np.add.at(F, (np.repeat(np.arange(K * K), 25), b_idx.ravel()), 1.0 / 25.0)
-                D_proj = S["d"][idx] @ F
-                M_proj = S["m"][idx] @ F
-                E_proj = np.sqrt((S["e"][idx] ** 2) @ (F**2))
-                am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if lbl == r"$R$" else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
+            for (D_proj, M_proj, E_proj), mk, col, ls, filled in (
+                (m_pair[0], "o", col_R, "-", True),
+                (m_pair[1], "s", col_T, "--", False),
+            ):
+                am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
                 am.plot(cc, M_proj, color=col, ls=ls, lw=1.7, zorder=5)
             am.set_xlim(-0.78 * half, 0.78 * half)
-            am.set_ylim(0.0, None)
+            am.set_ylim(0.0, ytop_m)
             if j == 0:
                 am.set_ylabel(f"{ytag} $R,T$\n$p(v)$")
             else:
                 am.set_yticklabels([])
             am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
 
-    # Shared legend above the entire figure
     handles = [
         plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE data"),
         plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="o", mec="k", ls="none", label=r"\textit{Gaia} RVS data"),

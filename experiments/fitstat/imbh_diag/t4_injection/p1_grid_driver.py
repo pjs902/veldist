@@ -139,6 +139,47 @@ BATCHES: dict[str, dict] = {
             ("flag_cmc0_ml230", 165.0, CMC_M0, CMC_R0, 2.30, ROUND0),
         ],
     },
+    "q_sbh_probe": {
+        "grid": GRID1,
+        "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
+        "qgrid_light_only": True,
+        "models": [
+            ("flat_bh300_q25_ml230", 3.0e4, 1.9761, 80.0 / 92.0, 2.30, (0.25, 0.998, 0.999)),
+            ("flat_bh300_q30_ml230", 3.0e4, 1.9761, 80.0 / 92.0, 2.30, (0.30, 0.998, 0.999)),
+            ("flat_bh300_q35_ml230", 3.0e4, 1.9761, 80.0 / 92.0, 2.30, (0.35, 0.998, 0.999)),
+            ("flat_bh300_q38_ml230", 3.0e4, 1.9761, 80.0 / 92.0, 2.30, (0.38, 0.998, 0.999)),
+            ("flat_bh300_q41_ml230", 3.0e4, 1.9761, 80.0 / 92.0, 2.30, (0.41, 0.998, 0.999)),
+            ("flat_bh300_q35_a100_ml225", 3.0e4, 2.6600, 100.0 / 92.0, 2.25, (0.35, 0.998, 0.999)),
+            ("flat_bh300_q35_a130_ml220", 3.0e4, 3.4000, 130.0 / 92.0, 2.20, (0.35, 0.998, 0.999)),
+            ("flat_bh300_a130_ml220", 3.0e4, 3.4000, 130.0 / 92.0, 2.20, ROUND0),
+        ],
+    },
+    "seg_ml_probe": {
+        "grid": GRID1,
+        "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
+        "seg_mge": "mge_seg_limepy_d017.ecsv",
+        "qgrid_light_only": True,
+        "models": [
+            ("seg_q35_a05_ml220", 3.0e4, 1.9761, 80.0 / 92.0, 2.20, (0.35, 0.998, 0.999), 0.5),
+            ("seg_q35_a10_ml210", 3.0e4, 1.9761, 80.0 / 92.0, 2.10, (0.35, 0.998, 0.999), 1.0),
+            ("seg_q35_a15_ml200", 3.0e4, 1.9761, 80.0 / 92.0, 2.00, (0.35, 0.998, 0.999), 1.5),
+            ("seg_q45_a10_ml210", 3.0e4, 1.9761, 80.0 / 92.0, 2.10, ROUND0, 1.0),
+            ("seg_q45_a15_ml200", 3.0e4, 1.9761, 80.0 / 92.0, 2.00, ROUND0, 1.5),
+        ],
+    },
+    "seg_ml_probe_v2": {
+        "grid": GRID1,
+        "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
+        "seg_mge": "mge_seg_limepy_d017.ecsv",
+        "qgrid_light_only": True,
+        "models": [
+            ("seg_q38_a020_ml228", 3.0e4, 1.9761, 80.0 / 92.0, 2.28, (0.38, 0.998, 0.999), 0.20),
+            ("seg_q38_a035_ml226", 3.0e4, 1.9761, 80.0 / 92.0, 2.26, (0.38, 0.998, 0.999), 0.35),
+            ("seg_q38_a050_ml225", 3.0e4, 1.9761, 80.0 / 92.0, 2.25, (0.38, 0.998, 0.999), 0.50),
+            ("seg_q38_a075_ml225", 3.0e4, 1.9761, 80.0 / 92.0, 2.25, (0.38, 0.998, 0.999), 0.75),
+            ("seg_q45_a035_ml228", 3.0e4, 1.9761, 80.0 / 92.0, 2.28, ROUND0, 0.35),
+        ],
+    },
 }
 
 BOOK = {
@@ -182,6 +223,25 @@ def _write_config(bdir: Path, spec: dict, cores: int) -> Path:
     sbh = c["system_components"]["sbh"]
     sbh["mge_pot"] = spec["sbh_mge"]
     sbh["parameters"]["rscale"]["par_generator_settings"]["lo"] = -0.5
+    sbh["parameters"]["rscale"]["par_generator_settings"]["hi"] = 2.0
+    sbh["parameters"]["mscale"]["par_generator_settings"]["hi"] = 10.0
+    stars["parameters"]["q"]["par_generator_settings"]["lo"] = 0.15
+    c["system_parameters"]["ml"]["par_generator_settings"]["lo"] = 1.5
+    if "seg_mge" in spec:
+        c["system_components"]["seg"] = {
+            "type": "MassSegregationMGE",
+            "mge_pot": spec["seg_mge"],
+            "include": True,
+            "parameters": {
+                "alpha": {
+                    "par_generator_settings": {"lo": 0.0, "hi": 2.5, "step": 0.25, "minstep": 0.0},
+                    "fixed": False,
+                    "logarithmic": False,
+                    "value": 1.0,
+                    "LaTeX": r"\alpha_{\rm seg}",
+                }
+            },
+        }
 
     c["weight_solver_settings"].update({"nnls_solver": "mf_wseqp", "mf_wseqp_max_rounds": 100})
     mp = c["multiprocessing_settings"]
@@ -220,25 +280,24 @@ def run_batch(batch: str, cores: int) -> None:
     cfg_path = _write_config(bdir, spec, cores)
 
     recs = []
-    for label, mbh, ms, rs, ml, (q, p, u) in spec["models"]:
-        recs.append(
-            {
-                "label": label,
-                "params": {
-                    "m-bh": float(mbh),
-                    "a-bh": 0.01,
-                    "mscale-sbh": float(ms),
-                    "rscale-sbh": float(rs),
-                    "c-dh": 5.0,
-                    "f-dh": 1e-6,
-                    "q-stars": float(q),
-                    "p-stars": float(p),
-                    "u-stars": float(u),
-                    "a-vesc": 0.0,
-                    "ml": float(ml),
-                },
-            }
-        )
+    for item in spec["models"]:
+        label, mbh, ms, rs, ml, (q, p, u) = item[:6]
+        params = {
+            "m-bh": float(mbh),
+            "a-bh": 0.01,
+            "mscale-sbh": float(ms),
+            "rscale-sbh": float(rs),
+            "c-dh": 5.0,
+            "f-dh": 1e-6,
+            "q-stars": float(q),
+            "p-stars": float(p),
+            "u-stars": float(u),
+            "a-vesc": 0.0,
+            "ml": float(ml),
+        }
+        if len(item) > 6:
+            params["alpha-seg"] = float(item[6])
+        recs.append({"label": label, "params": params})
     (bdir / "rows.json").write_text(json.dumps(recs, indent=1) + "\n")
 
     config = dyn.config_reader.Configuration(

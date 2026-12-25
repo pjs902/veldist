@@ -48,9 +48,14 @@ def main() -> None:
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.8), layout="constrained", width_ratios=[1.05, 1.15])
     for lab, x, y, col, mk, sz in sets:
-        ec = "none" if sz < 10 else "k"
-        lw = 0.0 if sz < 10 else 0.7
-        ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors=ec, linewidths=lw, label=lab, zorder=3 if sz < 10 else 4)
+        is_hst = "HST" in lab
+        is_muse = "MUSE" in lab
+        if is_hst:
+            ax[0].scatter(x, y, s=4, c=col, marker=mk, edgecolors="none", linewidths=0.0, label=lab, zorder=5)
+        elif is_muse:
+            ax[0].scatter(x, y, s=28, facecolors="none", edgecolors=col, marker=mk, linewidths=1.1, label=lab, zorder=6)
+        else:
+            ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.7, label=lab, zorder=4)
 
     ax[0].set_aspect("equal")
     ax[0].invert_xaxis()
@@ -65,11 +70,11 @@ def main() -> None:
     for k, (lab, x, y, col, _, _) in enumerate(order):
         r = np.hypot(x, y)
         ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, solid_capstyle="butt")
-        ax[1].text(r.max() * 1.18, k, f"{lab}: {len(r)} bins", va="center", ha="left")
+        ax[1].text(r.max() * 1.18, k, f"{lab}: {len(r)} bins", va="center", ha="left", fontsize=12)
     ax[1].axvline(287.0, color="0.4", ls=":", lw=1.3)
     ax[1].text(287.0 * 0.80, len(order) - 1.35, r"$r_{\rm HL} = 287''$", color="0.3", ha="right", va="center")
     ax[1].set_xscale("log")
-    ax[1].set_xlim(2.0, 9.0e5)
+    ax[1].set_xlim(2.5, 4.5e5)
     ax[1].set_ylim(-0.7, len(order) - 0.1)
     ax[1].set_yticks([])
     ax[1].set_xlabel(r"Projected radius of bin centers $R$ (arcsec)")

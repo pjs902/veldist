@@ -52,7 +52,7 @@ def main() -> None:
                 ax[1].plot(r, -(m - d), color=C[fit], ls=ls, marker="o" if s == "hst_pm" else "s", mec="k", mfc=C[fit], ms=6)
 
     ax[0].set_ylabel(r"$\langle \mu_T \rangle$ (km s$^{-1}$)")
-    ax[0].set_ylim(-0.5, 10.5)
+    ax[0].set_ylim(-0.9, 10.5)
     ax[0].set_yticks([0, 2, 4, 6, 8, 10])
     ax[1].set_ylabel(r"Model $-$ data (km s$^{-1}$)")
     ax[1].axhline(0.0, color="k", lw=0.9)

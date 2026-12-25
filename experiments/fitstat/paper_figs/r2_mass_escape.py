@@ -2,10 +2,11 @@
 
 usage: python r2_mass_escape.py PACK_DIR [OUT_NAME] [POT_SUMMARY.json]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
-Computes exact 3D enclosed mass and exact oblate axisymmetric MGE escape velocity (Cappellari 2002 Eq. 12)
-with Milky Way tidal truncation at r_t = 2800" directly from the Paper I MGEs (mge_refit_sea,
-mge_plummer_a92_unit1e5, mge_sbh_cmc5e3), overplotted with all 12 fast-moving central stars
-(Goold+26 A-E, H-L; Haberle+24 F, G rescaled to d = 5494 pc).
+Computes exact oblate axisymmetric 3D enclosed mass M(<r) (Gauss-Legendre polar quadrature matching
+potfile.inside) and exact sphere-averaged oblate axisymmetric MGE escape velocity (Cappellari 2002 Eq. 12)
+with Milky Way tidal truncation at r_t = 2904" (77.4 pc) for the flagship nearly axisymmetric model
+(M_IMBH = 3.0e4 Msun, Upsilon = 2.30, a_sBH = 80") vs the no-IMBH CMC model, overplotted with all
+12 central fast-moving stars (Goold+26 A-E, H-L; Haberle+24 F, G rescaled to d = 5494 pc).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ G_PC_KMS2_MSUN = 4.30091727e-3
 DIST_PC = 5494.0
 PC_PER_ARCSEC = DIST_PC / 206264.80624709636
 DIST_SCALE = 5.494 / 5.43
-R_TIDAL_ARCSEC = 2800.0
+R_TIDAL_ARCSEC = 2904.0  # matches r3_8_joint.py (77.35 pc at 5494 pc)
 BH_SOFT_ARCSEC = 0.01
 
 # All 12 fast stars: label, dx["], dy["], v2d_5.43, e2d_5.43, vlos, elos
@@ -51,16 +52,35 @@ def read_mge(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return np.asarray(tbl["I"], float), np.asarray(tbl["sigma"], float), np.asarray(tbl["q"], float)
 
 
-def mge_masses_and_sig_pc(I: np.ndarray, sig_arc: np.ndarray, q: np.ndarray, scale_m: float = 1.0, scale_r: float = 1.0) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def mge_masses_and_sig_pc(
+    I: np.ndarray, sig_arc: np.ndarray, q: np.ndarray, scale_m: float = 1.0, scale_r: float = 1.0
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     sig_pc = sig_arc * scale_r * PC_PER_ARCSEC
     mass = 2.0 * np.pi * I * scale_m * q * (sig_arc * PC_PER_ARCSEC) ** 2
     return mass, sig_pc, q
 
 
-def enclosed_mass_3d(r_pc: np.ndarray, mass: np.ndarray, sig_pc: np.ndarray) -> np.ndarray:
-    """Spherical-equivalent cumulative 3D mass M(<r) of a sum of Gaussians."""
-    u = r_pc[:, None] / (np.sqrt(2.0) * sig_pc[None, :])
-    frac = erf(u) - (2.0 / np.sqrt(np.pi)) * u * np.exp(-u**2)
+def enclosed_mass_3d_oblate(
+    r_pc: np.ndarray, mass: np.ndarray, sig_pc: np.ndarray, q_obs: np.ndarray, inc_deg: float
+) -> np.ndarray:
+    """Exact 3D mass M(<r) inside sphere of radius r for an oblate axisymmetric MGE (matches potfile.inside)."""
+    sin_i = np.sin(np.radians(inc_deg))
+    cos_i = np.cos(np.radians(inc_deg))
+    q_int = np.sqrt(np.clip((q_obs**2 - cos_i**2) / max(sin_i**2, 1e-6), 1e-4, 1.0))
+    # Gauss-Legendre over mu = cos(theta) in [0, 1]
+    x_gl, w_gl = np.polynomial.legendre.leggauss(48)
+    mu = 0.5 * (x_gl + 1.0)
+    wt = 0.5 * w_gl
+    # Along ray at angle mu: density proportional to exp(-r'^2 / (2 s_eff^2)) with s_eff^2 = sig^2 / (1 - mu^2 + mu^2/q_int^2)
+    a2 = (1.0 - mu[None, :] ** 2) + (mu[None, :] ** 2) / (q_int[:, None] ** 2)  # (n_g, n_mu)
+    # Integral_0^r r'^2 exp(-r'^2 a^2 / (2 sig^2)) dr' = (sig/a)^3 * sqrt(pi/2) * [erf(u) - 2/sqrt(pi) u exp(-u^2)]
+    # With normalization rho_0 = M / ((2 pi)^(3/2) sig^3 q_int) and 4 pi int_0^1 dmu:
+    # M(<r) = sum_g M_g * int_0^1 (1 / (q_int * a^3)) * [erf(u) - (2/sqrt(pi)) u exp(-u^2)] dmu
+    a = np.sqrt(a2)  # (n_g, n_mu)
+    u = (r_pc[:, None, None] * a[None, :, :]) / (np.sqrt(2.0) * sig_pc[None, :, None])
+    radial = erf(u) - (2.0 / np.sqrt(np.pi)) * u * np.exp(-u**2)
+    ang_w = wt[None, :] / (q_int[:, None] * a**3)  # (n_g, n_mu)
+    frac = np.sum(radial * ang_w[None, :, :], axis=2)  # (n_r, n_g)
     return np.asarray((mass[None, :] * frac).sum(axis=1), dtype=float)
 
 
@@ -91,23 +111,23 @@ def phi_plummer_bh(r_pc: np.ndarray, m_bh: float) -> np.ndarray:
 def main() -> None:
     pack = Path(sys.argv[1])
     out_name = sys.argv[2] if len(sys.argv) > 2 else "r2_mass_escape"
-    cfg_path = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+    cfg_path = Path(sys.argv[3]) if len(sys.argv) > 3 and sys.argv[3] != "-" else None
 
-    # Default flagship parameters (updated automatically from POT_SUMMARY.json once p1_grid_final finishes)
+    fs.reset_inputs()
+    # Default flagship nearly axisymmetric reference model (flag_bh300_ml230, matching Table 3 & Figs. 7-12)
     params = {
         "ml_flat": 2.30,
-        "m_imbh": 2.0e4,
-        "mscale_flat": 1.4724,
-        "rscale_flat": 0.5543,
-        "inc_deg": 43.2,
+        "m_imbh": 3.0e4,
+        "mscale_flat": 1.9761,
+        "rscale_flat": 80.0 / 92.0,
+        "inc_deg": 45.97472258,
         "ml_cmc": 2.30,
-        "mscale_cmc": 6.0,
-        "rscale_cmc": 1.0,
+        "mscale_cmc": 6.523120659834104,
+        "rscale_cmc": 1.4477069068614021,
     }
     if cfg_path is not None and cfg_path.exists():
         params.update(json.loads(fs.uses(cfg_path).read_text()))
 
-    fs.reset_inputs()
     I_st, s_st, q_st = read_mge(pack / "mge_refit_sea.ecsv")
     I_pl, s_pl, q_pl = read_mge(pack / "mge_plummer_a92_unit1e5.ecsv")
     I_cm, s_cm, q_cm = read_mge(pack / "mge_sbh_cmc5e3.ecsv")
@@ -117,17 +137,17 @@ def main() -> None:
     m_cm, sg_cm, q_cm_m = mge_masses_and_sig_pc(I_cm, s_cm, q_cm, scale_m=params["mscale_cmc"], scale_r=params["rscale_cmc"])
     m_st_cmc, _, _ = mge_masses_and_sig_pc(I_st, s_st, q_st, scale_m=params["ml_cmc"])
 
-    r_arc = np.geomspace(0.05, 2800.0, 260)
+    r_arc = np.geomspace(0.05, R_TIDAL_ARCSEC, 260)
     r_pc = r_arc * PC_PER_ARCSEC
     rt_pc = np.array([R_TIDAL_ARCSEC * PC_PER_ARCSEC])
     inc = float(params["inc_deg"])
 
-    M_st = enclosed_mass_3d(r_pc, m_st, sg_st)
-    M_sbh = enclosed_mass_3d(r_pc, m_pl, sg_pl)
+    M_st = enclosed_mass_3d_oblate(r_pc, m_st, sg_st, q_st_m, inc)
+    M_sbh = enclosed_mass_3d_oblate(r_pc, m_pl, sg_pl, q_pl_m, inc)
     M_bh = np.full_like(r_pc, float(params["m_imbh"]))
     M_tot = M_st + M_sbh + M_bh
-    M_cmc_rem = enclosed_mass_3d(r_pc, m_cm, sg_cm)
-    M_cmc_tot = enclosed_mass_3d(r_pc, m_st_cmc, sg_st) + M_cmc_rem
+    M_cmc_rem = enclosed_mass_3d_oblate(r_pc, m_cm, sg_cm, q_cm_m, inc)
+    M_cmc_tot = enclosed_mass_3d_oblate(r_pc, m_st_cmc, sg_st, q_st_m, inc) + M_cmc_rem
 
     phi_st = phi_oblate_sphavg(r_pc, m_st, sg_st, q_st_m, inc) - float(phi_oblate_sphavg(rt_pc, m_st, sg_st, q_st_m, inc)[0])
     phi_sbh = phi_oblate_sphavg(r_pc, m_pl, sg_pl, q_pl_m, inc) - float(phi_oblate_sphavg(rt_pc, m_pl, sg_pl, q_pl_m, inc)[0])
@@ -141,17 +161,17 @@ def main() -> None:
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.4), layout="constrained")
 
-    # Panel (a): Cumulative 3D enclosed mass
+    # Panel (a): Exact oblate cumulative 3D enclosed mass
     a0 = ax[0]
     a0.plot(r_arc, M_st, color=fs.PALETTE["blue"], lw=1.8, label=rf"Stars ($\Upsilon={params['ml_flat']:.2f}$)")
     a0.plot(r_arc, M_sbh, color=fs.PALETTE["ochre"], lw=1.8, label=rf"Flat-core sBHs ($M_{{\rm tot}}={m_pl.sum()/1e5:.2f}\times 10^5\,M_\odot$)")
     a0.plot(r_arc, M_bh, color=fs.PALETTE["orange"], lw=1.8, label=rf"IMBH (${params['m_imbh']/1e4:.1f}\times 10^4\,M_\odot$)")
-    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (IMBH + flat core)")
+    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (flagship IMBH + flat core)")
     a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["rose"], ls="--", lw=1.5, label="No-IMBH CMC remnants")
     a0.plot(r_arc, M_cmc_tot, color="0.45", ls=":", lw=1.5, label="Total (no-IMBH CMC)")
     a0.set_xscale("log")
     a0.set_yscale("log")
-    a0.set_xlim(0.05, 2800.0)
+    a0.set_xlim(0.05, R_TIDAL_ARCSEC)
     a0.set_ylim(1e3, 7e6)
     a0.set_xlabel(r"3D radius $r$ (arcsec)")
     a0.set_ylabel(r"Enclosed mass $M(<r)$ ($M_\odot$)")
@@ -164,7 +184,6 @@ def main() -> None:
     a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh + phi_bh), 0.0)), color="k", lw=2.3, label="+ IMBH (total)")
     a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_cmc_all, 0.0)), color=fs.PALETTE["rose"], ls="--", lw=1.6, label="No-IMBH CMC (total)")
 
-    # Overplot all 12 fast stars (rescaled to 5494 pc; rightward arrows = R_proj <= r_3D)
     plotted_cats: set[str] = set()
     for lbl, dx, dy, v2_543, e2_543, vl, el in FAST_STARS:
         R_p = float(np.hypot(dx, dy))
@@ -225,7 +244,9 @@ def main() -> None:
     plt.close(fig)
     v1_tot = float(np.interp(1.0, r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh + phi_bh), 0.0))))
     v1_cmc = float(np.interp(1.0, r_arc, np.sqrt(np.maximum(2.0 * phi_cmc_all, 0.0))))
-    print(f"saved {pdf} | M_stars(<2800\")={M_st[-1]:.3e}, v_esc(1\") IMBH={v1_tot:.1f} vs CMC={v1_cmc:.1f} km/s")
+    m100 = float(np.interp(100.0, r_arc, M_st))
+    mhl = float(np.interp(287.0, r_arc, M_st))
+    print(f"saved {pdf} | M_stars(<100\")={m100:.3e} (<287\")={mhl:.3e} (<2904\")={M_st[-1]:.3e} | v_esc(1\") IMBH={v1_tot:.1f} vs CMC={v1_cmc:.1f} km/s")
 
 
 if __name__ == "__main__":

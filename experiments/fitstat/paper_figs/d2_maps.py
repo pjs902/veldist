@@ -190,11 +190,11 @@ def main() -> None:
     panel(ax[1, 1], [lay("gaia_veldist", gaia, "st"), lay("hst_veldist", hst, "st")], "viridis", slo, shi, r"$\sigma_T$ (km s$^{-1}$)", sticks)
     panel(ax[1, 2], [lay("gaia_veldist", gaia, "sr"), lay("hst_veldist", hst, "sr")], "viridis", slo, shi, r"$\sigma_R$ (km s$^{-1}$)", sticks)
 
-    # Compass in panel (a) bottom-left
-    ax[0, 0].annotate("", xy=(0.14, 0.22), xytext=(0.14, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
-    ax[0, 0].annotate("", xy=(0.04, 0.08), xytext=(0.14, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
-    ax[0, 0].text(0.14, 0.24, "N", transform=ax[0, 0].transAxes, ha="center", va="bottom", fontsize=12)
-    ax[0, 0].text(0.025, 0.08, "E", transform=ax[0, 0].transAxes, ha="right", va="center", fontsize=12)
+    # Compass in panel (a) bottom-left (kept well inside left spine)
+    ax[0, 0].annotate("", xy=(0.18, 0.22), xytext=(0.18, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
+    ax[0, 0].annotate("", xy=(0.08, 0.08), xytext=(0.18, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
+    ax[0, 0].text(0.18, 0.24, "N", transform=ax[0, 0].transAxes, ha="center", va="bottom", fontsize=12)
+    ax[0, 0].text(0.065, 0.08, "E", transform=ax[0, 0].transAxes, ha="right", va="center", fontsize=12)
 
     fs.letters(ax.flat, on_map=True)
     pdf = fs.save(fig, out_name)

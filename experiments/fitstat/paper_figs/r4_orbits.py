@@ -62,13 +62,15 @@ def main() -> None:
     cb.set_label(r"$\beta_r$")
     ax[1].set_xlabel(r"$\log_{10}\, r$ (arcsec)")
     ax[1].set_ylabel("Latitude (deg)")
+    ax[1].set_xticks([1.5, 2.0, 2.5, 3.0])
     ax[1].set_yticks([0, 30, 60, 90])
 
     # Panel (c): Co-/counter-rotating tube and box orbit weight fractions
     edges = np.asarray(o["r_edges"], float)
     rc = np.sqrt(edges[1:] * edges[:-1])
     tot = o["w_co"] + o["w_counter"] + o["w_box"]
-    okb = (tot > 0) & (rc > 1.0) & (rc < 2000.0)
+    # Require >= 0.05% mass per radial bin to suppress single-orbit noise inside the core
+    okb = (tot >= 5e-4) & (rc <= 2600.0)
     for key, lab, col, mk in (
         ("w_co", "Co-rotating tubes", fs.PALETTE["blue"], "o"),
         ("w_counter", "Counter-rotating tubes", fs.PALETTE["orange"], "s"),
@@ -86,12 +88,12 @@ def main() -> None:
         )
     ax[2].axvline(287.0, color="0.45", ls=":", lw=1.1)
     ax[2].set_xscale("log")
-    ax[2].set_xlim(1.0, 2000.0)
-    ax[2].set_ylim(0.0, 1.0)
+    ax[2].set_xlim(25.0, 2800.0)
+    ax[2].set_ylim(0.0, 1.15)
     ax[2].set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax[2].set_xlabel("Mean orbital radius (arcsec)")
     ax[2].set_ylabel("Orbit weight fraction")
-    ax[2].legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.89), fontsize=10.5)
+    ax[2].legend(frameon=False, loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=10.5)
 
     fs.letters([ax[0]])
     fs.letters([ax[1]], on_map=True, start=1)

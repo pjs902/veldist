@@ -2,9 +2,9 @@
 
 usage: python r9_search.py P1_GRID_TABLE.json [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
-Shows full-covariance kinematic objective Delta(-2 ln L) as a function of IMBH mass, stellar M/L,
-dark-remnant mass and core scale, and intrinsic shape (q, p) across both independent start grids
-and both dark-remnant families (flat-cored Plummer and CMC).
+Shows full-covariance kinematic objective Delta(-2 ln L) as a function of physical IMBH mass,
+stellar M/L, physical dark-remnant total mass and scale radius, and intrinsic shape (q, p)
+across both independent start grids and all three dark-remnant families (flat-core, CMC, hollow-core).
 """
 
 from __future__ import annotations
@@ -18,6 +18,10 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
+
+# Template unit masses (1e5 Msun) and characteristic radii (arcsec) from pack_p1_final MGEs
+UNIT_MASS_1E5 = {"flat": 1.0, "cmc": 0.46783, "hollow": 0.44281}
+UNIT_RAD_ARC = {"flat": 92.0, "cmc": 99.27, "hollow": 103.5}
 
 
 def main() -> None:
@@ -33,15 +37,18 @@ def main() -> None:
 
     kmin = min(float(r["kinchi2"]) for r in rows)
     for r in rows:
+        fam = str(r["family"])
         r["dchi2"] = float(r["kinchi2"]) - kmin
+        r["m_sbh_1e5"] = float(r["mscale_sbh"]) * UNIT_MASS_1E5[fam]
+        r["r_sbh_arc"] = float(r["rscale_sbh"]) * UNIT_RAD_ARC[fam]
 
     panels = [
-        ("m_bh_1e4", r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)", False),
-        ("ml", r"$\Upsilon$ ($M_\odot/L_\odot$)", False),
-        ("mscale_sbh", r"Dark-remnant mass scale", False),
-        ("rscale_sbh", r"Dark-remnant radius scale", False),
-        ("q_stars", r"Intrinsic flattening $q$", False),
-        ("p_stars", r"Intermediate axis ratio $p$", False),
+        ("m_bh_1e4", r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)"),
+        ("ml", r"$\Upsilon$ ($M_\odot/L_\odot$)"),
+        ("m_sbh_1e5", r"Dark-remnant mass $M_{\rm sBH}$ ($10^5\,M_\odot$)"),
+        ("r_sbh_arc", r"Dark-remnant scale radius (arcsec)"),
+        ("q_stars", r"Intrinsic flattening $q$"),
+        ("p_stars", r"Intermediate axis ratio $p$"),
     ]
 
     fig, ax = plt.subplots(2, 3, figsize=(fs.WIDE, 8.0), layout="constrained", sharey=True)
@@ -55,7 +62,7 @@ def main() -> None:
         ("hollow", 1, "Hollow core (Grid 1)", fs.PALETTE["teal"], "^", True),
     )
 
-    for a, (key, xlab, logx) in zip(ax_flat, panels, strict=True):
+    for a, (key, xlab) in zip(ax_flat, panels, strict=True):
         for fam, grid_id, lab, col, mk, filled in groups:
             sub = [r for r in rows if r["family"] == fam and int(r["grid"]) == grid_id]
             if not sub:
@@ -73,8 +80,6 @@ def main() -> None:
                 zorder=4 if filled else 5,
                 label=lab if key == "m_bh_1e4" else None,
             )
-        if logx:
-            a.set_xscale("log")
         a.set_xlabel(xlab)
         a.set_yscale("symlog", linthresh=25.0)
         a.set_ylim(-2.0, 2200.0)
