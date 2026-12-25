@@ -116,6 +116,8 @@ def write_config(out: Path, run_dir: Path, pack: Path) -> Path:
     cfg["io_settings"]["input_directory"] = str(pack) + "/"
     cfg["io_settings"]["output_directory"] = str(out) + "/"
     cfg["multiprocessing_settings"]["ncpus_weights"] = 1
+    # Refits symlink pre-existing orbit libraries into fresh run dirs (guarded by resolve_t3's own input_hash).
+    cfg.setdefault("weight_solver_settings", {})["allow_legacy_unhashed"] = True
     p = run_dir / "config.yaml"
     p.write_text(yaml.safe_dump(cfg, sort_keys=False))
     return p
