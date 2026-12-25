@@ -335,3 +335,14 @@ def test_score_start_grid_and_mock_refit_overwrite_guard(tmp_path: Path, monkeyp
             np.ones((1, 23, 23)) / 529.0,
             np.linspace(-80, 80, 24),
         )
+
+
+def test_veldist_fitstat_imports_without_numpyro() -> None:
+    import subprocess
+
+    code = (
+        "import sys; sys.modules['numpyro'] = None; sys.modules['jax'] = None; "
+        "import veldist.fitstat as F; assert hasattr(F, 'pack_terms')"
+    )
+    res = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=False)
+    assert res.returncode == 0, res.stderr
