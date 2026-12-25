@@ -31,6 +31,7 @@ from veldist.analysis import half_68ci
 __all__ = [
     "ObservingProfile",
     "OMEGACAT",
+    "OMEGACAT_MEASURED",
     "recommend_grid",
     "recommend_cuts",
     "Truth",
@@ -165,8 +166,8 @@ class ObservingProfile:
         ValueError
             If *target_ivar* is not positive.
         """
-        if target_ivar <= 0:
-            msg = "target_ivar must be positive"
+        if not (np.isfinite(target_ivar) and target_ivar > 0):
+            msg = "target_ivar must be finite and positive"
             raise ValueError(msg)
 
         # Each star contributes at most 1/sigma^2 (in the zero-error limit),
@@ -250,8 +251,8 @@ class ObservingProfile:
         lo, hi = self.err_over_sigma
         lines = [
             f"ObservingProfile: {self.name}",
-            f"  {self.n_stars} stars/bin, log-normal errors " f"(median {self.err_median:.1f}, s={self.err_log_sigma})",
-            f"  LOSVD sigma {self.sigma_min}-{self.sigma_max} km/s, " f"rotation span {self.rotation_span} km/s",
+            f"  {self.n_stars} stars/bin, log-normal errors (median {self.err_median:.1f}, s={self.err_log_sigma})",
+            f"  LOSVD sigma {self.sigma_min}-{self.sigma_max} km/s, rotation span {self.rotation_span} km/s",
             f"  grid: {self.grid_width:.0f} km/s / {self.n_bins} bins "
             f"= {self.bin_width:.1f} km/s "
             f"({self.bins_per_error:.1f}x median error)",
@@ -306,7 +307,7 @@ class ObservingProfile:
         err = np.asarray(err, dtype=float)
         bin_ids = np.asarray(bin_ids)
 
-        sigmas, means, counts = [], [], []
+        sigmas, means, counts, kept_errs = [], [], [], []
         for b in np.unique(bin_ids):
             sel = bin_ids == b
             if int(np.sum(sel)) < min_stars:
@@ -315,6 +316,7 @@ class ObservingProfile:
             sigmas.append(fit["sigma"])
             means.append(fit["v_mean"])
             counts.append(int(np.sum(sel)))
+            kept_errs.append(err[sel])
 
         if len(sigmas) < 2:
             msg = f"at least 2 bins with >= {min_stars} stars are required, got {len(sigmas)}"
@@ -322,14 +324,15 @@ class ObservingProfile:
 
         sigmas = np.asarray(sigmas)
         means = np.asarray(means)
+        kept_err = np.concatenate(kept_errs)
 
-        log_err = np.log(err)
+        log_err = np.log(kept_err)
         # Percentile-based sigma_min/max rather than the extremes: one badly
         # fit bin should not set the grid width for the entire campaign.
         return cls(
             name=name,
             n_stars=int(round(float(np.median(counts)))),
-            err_median=float(np.median(err)),
+            err_median=float(np.median(kept_err)),
             err_log_sigma=float(np.std(log_err)),
             sigma_max=float(np.percentile(sigmas, 95)),
             sigma_min=float(np.percentile(sigmas, 5)),
@@ -685,6 +688,7 @@ class CalibrationResult:
     coverage: dict  # {truth: {metric: fraction}}
     medians: dict  # {truth: {metric: [per-realisation posterior medians]}}
     truth_values: dict
+    n_real: int | None = None
 
     @staticmethod
     def _robust_scatter(x):
@@ -711,10 +715,26 @@ class CalibrationResult:
             "sigma": self._robust_scatter(g["sigma"]) / (self.sigma / np.sqrt(2 * n)),
         }
 
-    def score(self):
+    def _effective_n_real(self):
+        if self.n_real is not None:
+            return int(self.n_real)
+        for d in self.medians.values():
+            for vals in d.values():
+                if len(vals) > 0:
+                    return len(vals)
+        return None
+
+    def score(self, band=0.99, nominal=0.68):
         flat = [c for d in self.coverage.values() for c in d.values()]
+        n_real = self._effective_n_real()
+        if n_real is not None and n_real >= 1:
+            alpha = (1.0 - band) / 2.0
+            lo = float(binom.ppf(alpha, n_real, nominal)) / n_real
+            hi = float(binom.ppf(1.0 - alpha, n_real, nominal)) / n_real
+        else:
+            lo, hi = NOMINAL_BAND
         return {
-            "in_band": sum(NOMINAL_BAND[0] <= c <= NOMINAL_BAND[1] for c in flat),
+            "in_band": sum(lo <= c <= hi for c in flat),
             "n_entries": len(flat),
             "catastrophic": sum(c < CATASTROPHIC for c in flat),
         }
@@ -722,9 +742,8 @@ class CalibrationResult:
     def summary(self):
         s, e = self.score(), self.efficiency()
         out = [
-            f"{self.profile.name} @ sigma={self.sigma:.0f} km/s, "
-            f"N={self.profile.n_stars}, {self.profile.n_bins} bins",
-            f"  in-band {s['in_band']}/{s['n_entries']}, " f"catastrophic {s['catastrophic']}",
+            f"{self.profile.name} @ sigma={self.sigma:.0f} km/s, N={self.profile.n_stars}, {self.profile.n_bins} bins",
+            f"  in-band {s['in_band']}/{s['n_entries']}, catastrophic {s['catastrophic']}",
             f"  efficiency: v_mean {e['v_mean']:.2f}x, sigma {e['sigma']:.2f}x",
         ]
         for name, d in self.coverage.items():
@@ -770,7 +789,7 @@ def calibrate(
         pdf, rvs = t.scaled(sigma)
         tv = true_moments(pdf)
         tvals[t.name] = tv
-        hits = {m: 0 for m in METRICS}
+        hits = dict.fromkeys(METRICS, 0)
         meds = {m: [] for m in METRICS}
         rng = np.random.default_rng(seed)
         for i in range(n_real):
@@ -792,7 +811,7 @@ def calibrate(
         coverage[t.name] = {m: hits[m] / n_real for m in METRICS}
         medians[t.name] = {m: list(meds[m]) for m in METRICS}
 
-    return CalibrationResult(profile, sigma, coverage, medians, tvals)
+    return CalibrationResult(profile, sigma, coverage, medians, tvals, n_real=n_real)
 
 
 #: Metrics tracked by the recovery curve. ``v_mean`` and ``sigma`` are the
@@ -1019,7 +1038,7 @@ def recovery_curve(
         for t in truths:
             pdf, rvs = t.scaled(sigma)
             tv = true_moments(pdf)
-            hits = {m: 0 for m in RECOVERY_METRICS}
+            hits = dict.fromkeys(RECOVERY_METRICS, 0)
             meds = {m: [] for m in RECOVERY_METRICS}
             widths = {m: [] for m in RECOVERY_METRICS}
             base_widths = {"v_mean": [], "sigma": []}

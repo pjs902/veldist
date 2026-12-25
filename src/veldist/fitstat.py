@@ -52,7 +52,14 @@ def laplace_terms(M, h0, n_stars, mass):
     ``p0 = M h0``: ``F = M^T diag(1/p0^2) M`` and ``g = (n_stars/mass) 1 - M^T (1/p0)``.
     """
     M = np.asarray(M, dtype=np.float64)
+    h0 = np.asarray(h0, dtype=np.float64)
+    if len(M) == 0:
+        n_cells = len(h0)
+        return np.zeros((n_cells, n_cells), dtype=np.float64), np.full(n_cells, n_stars / mass, dtype=np.float64)
     p0 = M @ h0
+    if np.any(~(p0 > 0.0)):
+        msg = f"laplace_terms: star with non-positive probability {p0.min():.3g} at h0"
+        raise ValueError(msg)
     F = M.T @ ((1.0 / p0**2)[:, None] * M)
     g = n_stars / mass - M.T @ (1.0 / p0)
     return F, g
@@ -89,7 +96,11 @@ def pooled_h0(h, n_stars, xy, k=30):
     if n <= k:
         msg = f"pooled_h0: {n} apertures, need more than k={k}"
         raise ValueError(msg)
-    h = h / h.sum(axis=1, keepdims=True)
+    row_sums = h.sum(axis=1, keepdims=True)
+    if np.any(~np.isfinite(row_sums)) or np.any(~(row_sums > 0.0)):
+        msg = "pooled_h0: every aperture histogram must have a finite, strictly positive sum"
+        raise ValueError(msg)
+    h = h / row_sums
     near = np.asarray(cKDTree(xy).query(xy, k + 1)[1]).reshape(n, k + 1)
     out = []
     for a, cand in enumerate(near):
@@ -119,11 +130,15 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
     ``sharpen`` the matrix of ``sharpen_matrix`` for observed stars (see ``sharpened_rows``). Pass ``(F, g, h0)`` on to ``laplace_rows``.
     """
     M, sigma = np.asarray(M, dtype=float), np.asarray(sigma, dtype=float)
+    h0 = np.asarray(h0, dtype=float)
+    if len(M) == 0:
+        n_cells = len(h0)
+        return np.zeros((n_cells, n_cells), dtype=float), np.zeros(n_cells, dtype=float)
     sigma = sigma.reshape(len(M), -1)
     y = (1 - background) * h0 + background / len(h0)
     M = sharpened_rows(M, y, sharpen)
     p0 = M @ y
-    if p0.min() <= 0:
+    if np.any(~(p0 > 0.0)):
         msg = f"expected_terms: star with probability {p0.min():.3g} at h0"
         raise ValueError(msg)
     g = (1 - background) * (len(M) - M.T @ (1 / p0))
@@ -134,7 +149,7 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
             B = np.kron(B, error_blur(edges, s))
         B = sharpened_rows(B, y, sharpen)
         p = B @ y
-        if p.min() <= 0:
+        if np.any(~(p > 0.0)):
             msg = f"expected_terms: cell with probability {p.min():.3g} at h0"
             raise ValueError(msg)
         F += len(i) * (1 - background) ** 2 * (B.T / p) @ B
@@ -156,7 +171,7 @@ def pack_terms(pack, prefix, edges, k=30, background=0.0, h0: np.ndarray | None 
         raise ValueError(msg)
     h = np.asarray(pack[f"{prefix}_lap_h0"])
     n_ap, n_cells = len(h), h[0].size
-    sharp = sharpen_matrix(h.shape[1], ndim=h.ndim - 1)
+    sharp = sharpen_matrix(h.shape[1:])
     ap, ptr, cell, val, err = (
         np.asarray(pack[f"{prefix}_star_{x}"]) for x in ("aperture", "indptr", "cell", "mass", "err")
     )
@@ -169,6 +184,11 @@ def pack_terms(pack, prefix, edges, k=30, background=0.0, h0: np.ndarray | None 
         elif h0_arr.shape != (n_ap, n_cells):
             msg = f"pack_terms: h0 has shape {h0_arr.shape}, expected {(n_ap, n_cells)}"
             raise ValueError(msg)
+        row_sums = h0_arr.sum(axis=1, keepdims=True)
+        if np.any(~np.isfinite(h0_arr)) or np.any(h0_arr < 0.0) or np.any(~(row_sums > 0.0)):
+            msg = "pack_terms: h0 must be finite, non-negative, and have strictly positive sum per aperture"
+            raise ValueError(msg)
+        h0_arr = h0_arr / row_sums
     M_all = csr_matrix((val, cell, ptr), shape=(len(ap), n_cells), dtype=float)
     order = np.argsort(ap, kind="stable")
     bounds = np.searchsorted(ap[order], np.arange(n_ap + 1))
@@ -219,24 +239,48 @@ def stat_laplace(h, Lt, target, h0=None):
     return float(r @ r)
 
 
+def _sharpen_1d(k: int) -> np.ndarray:
+    """1D tridiagonal sharpening operator ``[-1/12, 7/6, -1/12]`` of size ``k x k``."""
+    if k < 1:
+        msg = f"sharpen_matrix: grid size must be >= 1, got {k}"
+        raise ValueError(msg)
+    return (
+        np.diag(np.full(k, 7.0 / 6.0))
+        + np.diag(np.full(k - 1, -1.0 / 12.0), 1)
+        + np.diag(np.full(k - 1, -1.0 / 12.0), -1)
+    )
+
+
 def sharpen_matrix(K, ndim=2):
-    """``S``: ``[-1/12, 7/6, -1/12]`` along each axis of a K (``ndim=1``, K x K) or
-    K x K (``ndim=2``, K^2 x K^2) grid.
+    """``S``: ``[-1/12, 7/6, -1/12]`` along each axis of a 1D or 2D grid.
+
+    ``K`` may be a scalar integer (used with ``ndim=1`` for ``K x K`` or
+    ``ndim=2`` for a square ``K^2 x K^2`` grid) or a shape tuple ``(K,)`` /
+    ``(kx, ky)`` (rectangular 2D grid, ``(kx*ky) x (kx*ky)`` in row-major
+    order).
 
     The design matrix ``M`` reads a cell mass as flat density inside the cell,
     which adds ``h^2/12`` per axis to a model whose cell masses already carry
     ``+h^2/12`` (Sheppard), so a fitted model comes out ``h^2/6`` too narrow
     in variance (about -0.24 km/s in sigma for 7.2 km/s cells at sigma 18).
     Using ``M @ S`` in place of ``M`` removes it to second order; ``S`` keeps
-    the mass of interior cells and has negative side lobes. Symmetric in the
-    two axes, so row- or column-major flattening gives the same matrix.
+    the mass of interior cells and has negative side lobes.
     """
-    T = (
-        np.diag(np.full(K, 7.0 / 6.0))
-        + np.diag(np.full(K - 1, -1.0 / 12.0), 1)
-        + np.diag(np.full(K - 1, -1.0 / 12.0), -1)
-    )
-    return T if ndim == 1 else np.kron(T, T)
+    if not np.isscalar(K):
+        shape = tuple(int(v) for v in K)
+        if len(shape) == 1:
+            return _sharpen_1d(shape[0])
+        if len(shape) == 2:
+            return np.kron(_sharpen_1d(shape[0]), _sharpen_1d(shape[1]))
+        msg = f"sharpen_matrix: expected 1D or 2D shape, got {shape}"
+        raise ValueError(msg)
+    T = _sharpen_1d(int(K))
+    if ndim == 1:
+        return T
+    if ndim == 2:
+        return np.kron(T, T)
+    msg = f"sharpen_matrix: ndim must be 1 or 2, got {ndim}"
+    raise ValueError(msg)
 
 
 def stat_exact(h, M, n_stars, mass):
@@ -267,11 +311,16 @@ def shift_matrix(edges, m):
     Spline-CDF regrid with columns renormalised so mass shifted beyond the
     grid edges remains in the border bins (matching Dynamite's
     ``pm_shift_matrix``). Entries can be slightly negative from spline
-    overshoot.
+    overshoot. Columns shifted completely outside the grid (or with remaining
+    column sum ``<= 1e-6``) are zeroed rather than amplifying spline noise.
     """
-    r = _cdf_regrid_matrix(np.asarray(edges) - m, edges)
+    dst = np.asarray(edges, dtype=float)
+    src = dst - m
+    r = _cdf_regrid_matrix(src, dst)
     col = r.sum(axis=0)
-    return np.divide(r, col, out=r, where=col > 0)
+    off = (src[1:] <= dst[0]) | (src[:-1] >= dst[-1])
+    valid = (~off) & (col > 1e-6)
+    return np.divide(r, col, out=np.zeros_like(r), where=valid)
 
 
 def shift_hist(h, edges_x, edges_y, m):
@@ -292,15 +341,29 @@ def profile_shift(stat_of_h, h, edges_x, edges_y, cap):
     def f(s):
         return stat_of_h(shift_hist(h, edges_x, edges_y, -np.asarray(s)))
 
+    f0 = f(np.zeros(2))
+    if cap <= 0.0:
+        return np.zeros(2), f0
+
+    def obj(s):
+        s_arr = np.asarray(s, dtype=float)
+        n = np.hypot(s_arr[0], s_arr[1])
+        if n > cap:
+            return f0 + 1e12 * (1.0 + (n - cap) ** 2)
+        return f(s_arr)
+
     d = 0.1 * cap
     r = optimize.minimize(
-        f,
+        obj,
         np.zeros(2),
         method="Nelder-Mead",
         options={"xatol": 1e-5, "fatol": 1e-9, "initial_simplex": np.array([[0.0, 0.0], [d, 0.0], [0.0, d]])},
     )
-    s = r.x if r.fun < f(np.zeros(2)) else np.zeros(2)
-    n = np.hypot(*s)
+    s = np.asarray(r.x, dtype=float)
+    n = np.hypot(s[0], s[1])
     if n > cap:
         s = s * (cap / n)
-    return s, f(s)
+    fs = f(s)
+    if not (fs < f0):
+        return np.zeros(2), f0
+    return s, fs

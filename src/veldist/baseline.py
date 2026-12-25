@@ -87,8 +87,11 @@ def gaussian_mle(vel, err):
     if vel.size < 2:
         msg = "at least 2 stars are required"
         raise ValueError(msg)
-    if np.any(err <= 0):
-        msg = "all measurement errors must be positive"
+    if not np.all(np.isfinite(vel)):
+        msg = "all velocities must be finite"
+        raise ValueError(msg)
+    if not (np.all(np.isfinite(err)) and np.all(err > 0)):
+        msg = "all measurement errors must be finite and positive"
         raise ValueError(msg)
 
     err_sq = err**2

@@ -145,8 +145,9 @@ def precompute_design_matrix(obs_val, obs_err, bin_centers, bin_width=None):
         ``M[i, j] = P(star i's observed velocity | true velocity in bin j)``.
     """
     # Reshape for broadcasting: (N, 1)
-    y = jnp.array(obs_val)[:, None]
-    sig = jnp.array(obs_err)[:, None]
+    y = jnp.asarray(obs_val)[:, None]
+    sig = jnp.asarray(obs_err)[:, None]
+    bin_centers = jnp.asarray(bin_centers)
 
     if bin_width is None:
         bin_width = bin_centers[1] - bin_centers[0]
@@ -159,37 +160,27 @@ def precompute_design_matrix(obs_val, obs_err, bin_centers, bin_width=None):
     # the Gaussian over the full width of the bin.
     # This prevents aliasing when error < bin_width.
 
-    # Calculate Z-scores at every bin edge
-    # Broadcasting: (1, K+1) - (N, 1) -> (N, K+1)
-    z = (edges[None, :] - y) / (sig * jnp.sqrt(2))
+    # Calculate Z-scores at every bin edge: (N, K+1)
+    z = (edges[None, :] - y) / (sig * jnp.sqrt(2.0))
+    z1 = z[:, :-1]
+    z2 = z[:, 1:]
 
-    # Error Function (CDF of Gaussian)
-    cdf_values = 0.5 * (1 + jsp.erf(z))
+    # Cancellation-free Gaussian cell mass via erfc:
+    # For z1 + z2 > 0 (right tail), erfc(z1) and erfc(z2) are both small positive
+    # numbers so 0.5 * (erfc(z1) - erfc(z2)) avoids 1 - 1 cancellation.
+    # For z1 + z2 <= 0 (left tail), erfc(-z2) and erfc(-z1) are both small positive
+    # numbers so 0.5 * (erfc(-z2) - erfc(-z1)) avoids cancellation symmetrically.
+    prob_matrix = jnp.where(
+        z1 + z2 > 0.0,
+        0.5 * (jsp.erfc(z1) - jsp.erfc(z2)),
+        0.5 * (jsp.erfc(-z2) - jsp.erfc(-z1)),
+    )
 
-    # The probability mass in Bin j is CDF(Right Edge) - CDF(Left Edge)
-    prob_matrix = jnp.diff(cdf_values, axis=1)
-
-    # Numerical stability. Two distinct hazards, and a small additive epsilon
-    # only covers the second one:
-    #
-    # 1. For a bin many sigma from a star, both edge CDFs round to the same
-    #    float and their difference suffers catastrophic cancellation, landing
-    #    slightly *negative*, measured as low as -9e-8 in float32. A negative
-    #    entry propagates into `matrix @ intrinsic_pdf`, and `log` of a
-    #    non-positive number is NaN, which kills NUTS at initialisation. This
-    #    caused ~13% of SBC simulations to fail with a bare
-    #    "Unit distribution got invalid log_factor parameter", independent of
-    #    the prior. Clipping is what fixes it; `+ 1e-30` is 22 orders of
-    #    magnitude too small to repair a -9e-8 error.
-    # 2. A bin that legitimately holds no mass gives exactly 0, and log(0) is
-    #    -inf. The floor covers this too.
-    #
-    # The floor is tiny relative to any physically meaningful probability, so
-    # it does not distort the likelihood; it only keeps it finite.
+    # Floor at 1e-30 so exact underflow zeros in far tails never produce log(0) = -inf.
     return jnp.clip(prob_matrix, 1e-30, None)
 
 
-def _drop_off_grid_stars(matrix, min_mass=1e-3):
+def _drop_off_grid_stars(matrix, min_mass=1e-3, return_mask=False):
     """Drop design-matrix rows with less than ``min_mass`` on the grid, with a warning.
 
     Such a star constrains nothing, but it still counts towards ``n_stars``
@@ -206,6 +197,8 @@ def _drop_off_grid_stars(matrix, min_mass=1e-3):
     if not np.any(keep):
         msg = "No star has its error kernel on the grid."
         raise ValueError(msg)
+    if return_mask:
+        return matrix[keep], keep
     return matrix[keep]
 
 
@@ -303,6 +296,12 @@ def _rw_deviation_scale(n_bins, order=3):
     # centres instead, which spans the same polynomial space, and so gives
     # the same projection, as long as the grid is uniformly spaced, which
     # setup_grid guarantees.
+    if order < 1:
+        msg = f"rw_order must be >= 1, got {order}."
+        raise ValueError(msg)
+    if n_bins <= order:
+        msg = f"n_bins must be > rw_order ({order}), got {n_bins}."
+        raise ValueError(msg)
     idx = np.arange(n_bins, dtype=float)
     u = (idx - idx.mean()) / (n_bins - 1)
     basis = np.stack([u**k for k in range(order)], axis=1)
@@ -322,6 +321,12 @@ def _null_space_basis(n_bins, order=3):
     numerical conditioning (equivalent to physical bin centres on any uniform
     grid, which ``setup_grid`` enforces) and cached per ``(n_bins, order)``.
     """
+    if order < 1:
+        msg = f"rw_order must be >= 1, got {order}."
+        raise ValueError(msg)
+    if n_bins <= order:
+        msg = f"n_bins must be > rw_order ({order}), got {n_bins}."
+        raise ValueError(msg)
     idx = np.arange(n_bins, dtype=float)
     u = (idx - idx.mean()) / (n_bins - 1)
     x = 2.0 * u / np.max(np.abs(u))
@@ -670,8 +675,8 @@ def apply_multinomial_floor(
         raise ValueError(msg)
 
     scale = np.sum(h_arr, axis=axes, keepdims=True)
-    if np.any(scale <= 0.0):
-        msg = "hist must have strictly positive sum in every aperture."
+    if np.any(~np.isfinite(scale) | ~(scale > 0.0)):
+        msg = "hist must have finite, strictly positive sum in every aperture."
         raise ValueError(msg)
 
     h_norm = np.maximum(h_arr / scale, 0.0)
@@ -717,6 +722,7 @@ class KinematicSolver:
         self.matrix = None
         self.grid = {}
         self.n_stars = None
+        self._kept_mask = None
         self.samples = None
         self.clipped_samples = None
         # Set only when fit_all_bins fits this bin on a matched grid: the grid
@@ -780,7 +786,7 @@ class KinematicSolver:
 
         # This one-time computation replaces the convolution loop
         matrix = precompute_design_matrix(vel, err, self.grid["centers"], bin_width=self.grid["width"])
-        self.matrix = _drop_off_grid_stars(np.asarray(matrix))
+        self.matrix, self._kept_mask = _drop_off_grid_stars(np.asarray(matrix), return_mask=True)
         self.n_stars = self.matrix.shape[0]
         print(f"Matrix ready. Shape: {self.matrix.shape}")
 
@@ -1095,6 +1101,7 @@ class KinematicSolver:
         self.clipped_samples = {
             "losvd_median": median_mass,
             "losvd_uncertainty": clipped,
+            "multinomial_floor": bool(multinomial_floor),
         }
 
     def truncate_losvd(self, n_sigma=3.0, abs_floor=1e-10):
@@ -1224,17 +1231,33 @@ def aggregate_to_output_grid(pdf_samples, fitted_edges, output_edges):
     return out
 
 
-def _snap_grid(center, width, output_edges):
+def _snap_grid(center, width, output_edges, min_bins=5):
     """Widen a matched grid out to the nearest output-grid edges.
 
     Returns ``setup_grid`` kwargs for the smallest run of whole output bins
     that covers ``[center - width/2, center + width/2]``, clipped to the output
-    grid. The fitted grid is then a sub-range of the output grid, so
-    aggregation is exact by construction.
+    grid and expanded to at least ``min_bins`` bins so the RW-3 smoothness
+    prior remains well-posed. The fitted grid is then a sub-range of the output
+    grid, so aggregation is exact by construction.
     """
     n_out = len(output_edges) - 1
+    if n_out < min_bins:
+        msg = f"output grid has {n_out} bin(s); need at least {min_bins}."
+        raise ValueError(msg)
     lo = int(np.clip(np.searchsorted(output_edges, center - width / 2.0, side="right") - 1, 0, n_out - 1))
     hi = int(np.clip(np.searchsorted(output_edges, center + width / 2.0, side="left"), lo + 1, n_out))
+    if hi - lo < min_bins:
+        deficit = min_bins - (hi - lo)
+        expand_lo = deficit // 2
+        expand_hi = deficit - expand_lo
+        lo -= expand_lo
+        hi += expand_hi
+        if lo < 0:
+            hi = min(n_out, hi - lo)
+            lo = 0
+        if hi > n_out:
+            lo = max(0, lo - (hi - n_out))
+            hi = n_out
     edges = output_edges[lo : hi + 1]
     return {
         "center": 0.5 * (edges[0] + edges[-1]),
@@ -1412,8 +1435,7 @@ def fit_all_bins(
             bin_ivar = float(np.sum(1.0 / (sigma_ref**2 + np.asarray(err, dtype=float) ** 2)))
             if bin_ivar < min_ivar:
                 warnings.warn(
-                    f"Bin {i} has information content {bin_ivar:.3g} "
-                    f"(minimum is {min_ivar:.3g}). Skipping.",
+                    f"Bin {i} has information content {bin_ivar:.3g} (minimum is {min_ivar:.3g}). Skipping.",
                     stacklevel=2,
                 )
                 solvers.append(None)
@@ -1435,33 +1457,59 @@ def fit_all_bins(
             # ~3 printed lines per bin.
             with contextlib.redirect_stdout(io.StringIO()) if show_progress else contextlib.nullcontext():
                 solver.add_data(vel=vel, err=err)
-                # add_data drops off-grid stars, so re-check the count it kept.
+                # add_data drops off-grid stars, so re-check both star count and ivar on kept stars.
                 if solver.n_stars < min_stars:
                     warnings.warn(
-                        f"Bin {i} keeps only {solver.n_stars} star(s) on the grid "
-                        f"(minimum is {min_stars}). Skipping.",
+                        f"Bin {i} keeps only {solver.n_stars} star(s) on the grid (minimum is {min_stars}). Skipping.",
                         stacklevel=2,
                     )
                     solvers.append(None)
                     continue
+                if min_ivar is not None:
+                    kept_mask = getattr(solver, "_kept_mask", None)
+                    err_f = np.asarray(err, dtype=float)
+                    kept_err = err_f if kept_mask is None else err_f[kept_mask]
+                    kept_ivar = float(np.sum(1.0 / (sigma_ref**2 + kept_err**2)))
+                    if kept_ivar < min_ivar:
+                        warnings.warn(
+                            f"Bin {i} keeps information content {kept_ivar:.3g} on the grid "
+                            f"(minimum is {min_ivar:.3g}). Skipping.",
+                            stacklevel=2,
+                        )
+                        solvers.append(None)
+                        continue
                 solver.run(seed=base_seed + i, **run_kwargs)
 
             if match_grid is not None:
                 solver.fitted_grid = solver.grid
                 solver.samples = dict(solver.samples)
+                raw_fitted = solver.samples["intrinsic_pdf"]
+                fitted_edges = solver.grid["edges"]
+                raw_agg = aggregate_to_output_grid(raw_fitted, fitted_edges, output_edges)
                 # Correct on the FITTED grid, where the fit lacks h_fit**2/6, then sum:
                 # correcting after summing would add h_out**2/6 and over-widen.
-                solver.samples["intrinsic_pdf"] = aggregate_to_output_grid(
-                    _cell_mass_correction(solver.samples["intrinsic_pdf"], (solver.grid["n_bins"],)),
-                    solver.grid["edges"],
+                corr_agg = aggregate_to_output_grid(
+                    _cell_mass_correction(raw_fitted, (solver.grid["n_bins"],)),
+                    fitted_edges,
                     output_edges,
                 )
                 solver.setup_grid(**grid_kwargs)
-
-            solver.clip_uncertainties(
-                cell_correction=match_grid is None,
-                multinomial_floor=multinomial_floor,
-            )
+                # Summarise clipped_samples from the cell-mass-corrected draws, while keeping
+                # solver.samples["intrinsic_pdf"] as the raw aggregated draws so downstream
+                # compute_summary / _laplace_export / clip_uncertainties never double-correct.
+                solver.samples["intrinsic_pdf"] = corr_agg
+                try:
+                    solver.clip_uncertainties(
+                        cell_correction=False,
+                        multinomial_floor=multinomial_floor,
+                    )
+                finally:
+                    solver.samples["intrinsic_pdf"] = raw_agg
+            else:
+                solver.clip_uncertainties(
+                    cell_correction=True,
+                    multinomial_floor=multinomial_floor,
+                )
         except Exception as exc:  # noqa: BLE001 -- one bad bin must not lose the whole run
             _log_bin_failure(
                 failure_log_path,
@@ -1482,10 +1530,9 @@ def fit_all_bins(
             continue
         # Without this the returned list holds every draw and M per bin (GBs at ~2000 bins).
         if thin:
-            solver.samples = {
-                "intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)
-            }
+            solver.samples = {"intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)}
         solver.matrix = None
+        solver._kept_mask = None
 
         solvers.append(solver)
 
@@ -1501,9 +1548,7 @@ def fit_all_bins(
 # ==============================================================================
 
 
-def _write_aperture_and_bins_files(
-    solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename
-):
+def _write_aperture_and_bins_files(solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename):
     """Write aperture.dat and bins.dat; shared by the 1D and 2D writers.
 
     Pixels whose bin ID is 0, out of range, or a skipped (``None``) solver
@@ -1755,6 +1800,15 @@ def write_dynamite_kinematics(
         solver = solvers[orig_i]
         if solver.clipped_samples is None:
             solver.clip_uncertainties(multinomial_floor=multinomial_floor)
+        elif solver.clipped_samples.get("multinomial_floor") is True and not multinomial_floor:
+            if solver.samples is None:
+                msg = (
+                    f"Solver at index {orig_i} has clipped_samples computed with "
+                    "multinomial_floor=True, but multinomial_floor=False was requested "
+                    "and solver.samples is None so unfloored uncertainties cannot be recomputed."
+                )
+                raise ValueError(msg)
+            solver.clip_uncertainties(multinomial_floor=False)
         losvd_all[out_i] = solver.clipped_samples["losvd_median"]
         dlosvd_all[out_i] = solver.clipped_samples["losvd_uncertainty"]
 
@@ -1808,9 +1862,9 @@ def write_dynamite_kinematics(
     elif bin_flux_mode == "uniform":
         bin_flux_vals = np.ones(n_solved, dtype=float)
     elif bin_flux_mode == "custom":
-        bin_flux_vals = np.array([float(bin_metas[i].get("bin_flux", 1.0)) for i in solved_indices])
+        bin_flux_vals = np.array([float(bin_metas[i]["bin_flux"]) for i in solved_indices])
     else:
-        msg = f"bin_flux_mode must be 'nstars', 'uniform', or 'custom'; " f"got {bin_flux_mode!r}."
+        msg = f"bin_flux_mode must be 'nstars', 'uniform', or 'custom'; got {bin_flux_mode!r}."
         raise ValueError(msg)
     data["bin_flux"] = bin_flux_vals
 
@@ -1846,9 +1900,7 @@ def write_dynamite_kinematics(
         np.savez(stars_path, **_laplace_export("LOS", solvers, solved_indices, star_data, _design_1d, sharpen))
         print(f"Written per-star Laplace rows: {stars_path}")
 
-    _write_aperture_and_bins_files(
-        solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename
-    )
+    _write_aperture_and_bins_files(solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename)
 
 
 def _design_1d(st, grid):
@@ -1860,7 +1912,7 @@ def _laplace_export(prefix, solvers, solved_indices, star_data, design, sharpen=
 
     ``design(stars, grid)`` returns the design matrix and the 1-sigma errors, (stars,) or (stars, 2).
     """
-    from .fitstat import sharpen_matrix
+    from .fitstat import sharpen_matrix, sharpened_rows
 
     indptr, cells, masses, errors, apert, h0 = [0], [], [], [], [], []
     for out_i, orig_i in enumerate(solved_indices):
@@ -1870,8 +1922,12 @@ def _laplace_export(prefix, solvers, solved_indices, star_data, design, sharpen=
         on = M.sum(axis=1) >= 1e-3
         M = M[on]
         shape = solver.grid.get("shape", (M.shape[1],))
+        mean = _cell_mass_correction(np.asarray(solver.samples["intrinsic_pdf"], dtype=np.float64), shape).mean(axis=0)
+        mix = 0.99 * mean / mean.sum() + 0.01 / mean.size
+        h0_flat = mix / mix.sum()
+        h0.append(h0_flat.reshape(shape))
         if sharpen:
-            M = M @ sharpen_matrix(shape[0], ndim=len(shape))
+            M = sharpened_rows(M, h0_flat, sharpen_matrix(shape))
         for row in M:
             a = np.abs(row)
             nz = np.nonzero(a >= 1e-6 * a.max())[0]
@@ -1880,15 +1936,12 @@ def _laplace_export(prefix, solvers, solved_indices, star_data, design, sharpen=
             indptr.append(indptr[-1] + len(nz))
         errors.append(np.asarray(err, dtype=np.float32)[on])
         apert.append(np.full(len(M), out_i, dtype=np.int32))
-        mean = _cell_mass_correction(np.asarray(solver.samples["intrinsic_pdf"], dtype=np.float64), shape).mean(axis=0)
-        mix = 0.99 * mean / mean.sum() + 0.01 / mean.size
-        h0.append((mix / mix.sum()).reshape(shape))
     return {
         f"{prefix}_star_indptr": np.asarray(indptr, dtype=np.int64),
-        f"{prefix}_star_cell": np.concatenate(cells),
-        f"{prefix}_star_mass": np.concatenate(masses),
-        f"{prefix}_star_err": np.concatenate(errors),
-        f"{prefix}_star_aperture": np.concatenate(apert),
+        f"{prefix}_star_cell": np.concatenate(cells) if cells else np.empty(0, dtype=np.int32),
+        f"{prefix}_star_mass": np.concatenate(masses) if masses else np.empty(0, dtype=np.float32),
+        f"{prefix}_star_err": np.concatenate(errors) if errors else np.empty(0, dtype=np.float32),
+        f"{prefix}_star_aperture": np.concatenate(apert) if apert else np.empty(0, dtype=np.int32),
         f"{prefix}_lap_h0": np.asarray(h0, dtype=np.float64),
         f"{prefix}_star_sharpened": np.asarray(bool(sharpen)),
     }

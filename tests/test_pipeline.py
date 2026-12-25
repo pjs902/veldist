@@ -307,8 +307,9 @@ class TestMatchedGridAggregation:
         assert agg.shape[1] == grid_kwargs["n_bins"]
         np.testing.assert_allclose(agg.sum(axis=1), 1.0, atol=1e-6)
         assert solver.clipped_samples["losvd_median"].shape == (grid_kwargs["n_bins"],)
-        # Corrected once, on the fitted grid: the summary is of the stored draws as they are.
-        np.testing.assert_allclose(solver.clipped_samples["losvd_median"], np.percentile(agg, 50, axis=0))
+        # solver.samples holds raw aggregated draws; clipped_samples summarises
+        # the cell-mass-corrected draws (no double-correction in compute_summary).
+        assert not np.allclose(solver.clipped_samples["losvd_median"], np.percentile(agg, 50, axis=0))
 
 
 # ==============================================================================

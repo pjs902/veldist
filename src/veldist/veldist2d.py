@@ -187,6 +187,44 @@ def _gauss_legendre_2x2_nodes():
     return nodes, weights
 
 
+def _validate_2d_inputs(pm1, pm2, cov):
+    """Validate and coerce 2D observation arrays ``(pm1, pm2, cov)`` to float64."""
+    pm1_arr = np.asarray(pm1, dtype=np.float64)
+    pm2_arr = np.asarray(pm2, dtype=np.float64)
+    cov_arr = np.asarray(cov, dtype=np.float64)
+    if pm1_arr.ndim != 1:
+        msg = f"pm1 must be 1D, got shape {pm1_arr.shape}."
+        raise ValueError(msg)
+    if pm2_arr.shape != pm1_arr.shape:
+        msg = f"pm2 shape {pm2_arr.shape} must match pm1 shape {pm1_arr.shape}."
+        raise ValueError(msg)
+    if cov_arr.shape != (len(pm1_arr), 2, 2):
+        msg = f"cov must have shape {(len(pm1_arr), 2, 2)}, got {cov_arr.shape}."
+        raise ValueError(msg)
+    if len(pm1_arr) == 0:
+        return pm1_arr, pm2_arr, cov_arr
+    if not all(np.all(np.isfinite(a)) for a in (pm1_arr, pm2_arr, cov_arr)):
+        msg = "pm1, pm2 and cov must be finite."
+        raise ValueError(msg)
+    if not np.allclose(cov_arr[:, 0, 1], cov_arr[:, 1, 0], rtol=1e-9, atol=1e-12):
+        msg = "every cov matrix must be symmetric (cov[:, 0, 1] != cov[:, 1, 0])."
+        raise ValueError(msg)
+    c00 = cov_arr[:, 0, 0]
+    c11 = cov_arr[:, 1, 1]
+    if not (np.all(c00 > 0.0) and np.all(c11 > 0.0)):
+        msg = "every cov must be positive definite (diagonal variances must be > 0)."
+        raise ValueError(msg)
+    c01 = 0.5 * (cov_arr[:, 0, 1] + cov_arr[:, 1, 0])
+    rho = c01 / (np.sqrt(c00) * np.sqrt(c11))
+    if not np.all(np.abs(rho) < 1.0 - 1e-12):
+        msg = (
+            "every cov must be positive definite with |rho| < 1 - 1e-12 "
+            "(did you pass a correlation as the off-diagonal?)."
+        )
+        raise ValueError(msg)
+    return pm1_arr, pm2_arr, cov_arr
+
+
 def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges=False):
     """Compute the 2D design matrix M, shape (N, n_cells).
 
@@ -229,11 +267,11 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges
     M : np.ndarray (N, n_cells), float32
         Design matrix.
     """
-    pm1 = np.asarray(pm1, dtype=np.float64)
-    pm2 = np.asarray(pm2, dtype=np.float64)
-    cov = np.asarray(cov, dtype=np.float64)
+    pm1, pm2, cov = _validate_2d_inputs(pm1, pm2, cov)
     n_stars = len(pm1)
     n_cells = grid["n_cells"]
+    if n_stars == 0:
+        return np.empty((0, n_cells), dtype=np.float32)
 
     ex = grid["edges_x"]
     ey = grid["edges_y"]
@@ -253,7 +291,7 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges
         sx = np.sqrt(c[:, 0, 0])
         sy = np.sqrt(c[:, 1, 1])
         rho_cov = c[:, 0, 1]
-        is_diag = np.isclose(rho_cov, 0.0, atol=1e-12)
+        is_diag = np.abs(rho_cov) <= 1e-12 * sx * sy
 
         chunk_M = np.zeros((n, n_cells), dtype=np.float64)
 
@@ -261,12 +299,8 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges
         # --- factorised as an outer product of two 1D erf/CDF calls. ---
         if np.any(is_diag):
             idx = np.where(is_diag)[0]
-            Mx = np.asarray(
-                precompute_design_matrix(p1[idx], sx[idx], grid["centers_x"], bin_width=wx)
-            )  # (n_diag, K)
-            My = np.asarray(
-                precompute_design_matrix(p2[idx], sy[idx], grid["centers_y"], bin_width=wy)
-            )  # (n_diag, K)
+            Mx = np.asarray(precompute_design_matrix(p1[idx], sx[idx], grid["centers_x"], bin_width=wx))  # (n_diag, K)
+            My = np.asarray(precompute_design_matrix(p2[idx], sy[idx], grid["centers_y"], bin_width=wy))  # (n_diag, K)
             if open_edges:
                 Mx = _add_border_tails(Mx, p1[idx], sx[idx], ex)
                 My = _add_border_tails(My, p2[idx], sy[idx], ey)
@@ -288,9 +322,9 @@ def precompute_design_matrix_2d(pm1, pm2, cov, grid, chunk_size=5000, open_edges
 
 
 def _open(edges, big):
-    """Edges with the outer two moved to -+``big`` (semi-infinite border cells)."""
+    """Edges with the outer two anchored to ``edges[0] - big`` and ``edges[-1] + big``."""
     e = np.array(edges, dtype=np.float64)
-    e[0], e[-1] = -big, big
+    e[0], e[-1] = e[0] - big, e[-1] + big
     return e
 
 
@@ -311,13 +345,8 @@ def _bvn_cdf_std(h, k, rho):
     h = np.where(h == 0.0, 1e-12, h)
     k = np.where(k == 0.0, 1e-12, k)
     s = np.sqrt(1.0 - rho * rho)
-    beta = np.where(h * k > 0.0, 0.0, 0.5)
-    return (
-        0.5 * (ndtr(h) + ndtr(k))
-        - owens_t(h, (k - rho * h) / (h * s))
-        - owens_t(k, (h - rho * k) / (k * s))
-        - beta
-    )
+    beta = np.where((h > 0.0) == (k > 0.0), 0.0, 0.5)
+    return 0.5 * (ndtr(h) + ndtr(k)) - owens_t(h, (k - rho * h) / (h * s)) - owens_t(k, (h - rho * k) / (k * s)) - beta
 
 
 def _design_matrix_correlated(p1, p2, cov, edges_x, edges_y):
@@ -328,7 +357,11 @@ def _design_matrix_correlated(p1, p2, cov, edges_x, edges_y):
     """
     sx = np.sqrt(cov[:, 0, 0])[:, None, None]
     sy = np.sqrt(cov[:, 1, 1])[:, None, None]
-    rho = (cov[:, 0, 1] / np.sqrt(cov[:, 0, 0] * cov[:, 1, 1]))[:, None, None]
+    rho = np.clip(
+        cov[:, 0, 1] / np.sqrt(cov[:, 0, 0] * cov[:, 1, 1]),
+        -(1.0 - 1e-12),
+        1.0 - 1e-12,
+    )[:, None, None]
     h = (edges_x[None, :, None] - p1[:, None, None]) / sx  # (n, kx+1, 1)
     k = (edges_y[None, None, :] - p2[:, None, None]) / sy  # (n, 1, ky+1)
     cdf = _bvn_cdf_std(h, k, rho)  # (n, kx+1, ky+1)
@@ -444,6 +477,9 @@ def _null_space_basis_2d(k):
     time, where the result is folded in as a constant.
     """
     kx, ky = _as_kx_ky(k)
+    if kx < 3 or ky < 3:
+        msg = f"2D quadratic null-space basis requires kx >= 3 and ky >= 3, got ({kx}, {ky})."
+        raise ValueError(msg)
 
     idx_x = np.arange(kx, dtype=float)
     ux = 2.0 * (idx_x - idx_x.mean()) / (kx - 1)  # -> [-1, 1]
@@ -458,12 +494,12 @@ def _null_space_basis_2d(k):
 
     # Tensor products with total degree <= 2.
     cols = [
-        p0x[ix] * p0y[iy],   # 1
-        p1x[ix] * p0y[iy],   # x
-        p0x[ix] * p1y[iy],   # y
-        p2x[ix] * p0y[iy],   # x^2
-        p1x[ix] * p1y[iy],   # xy
-        p0x[ix] * p2y[iy],   # y^2
+        p0x[ix] * p0y[iy],  # 1
+        p1x[ix] * p0y[iy],  # x
+        p0x[ix] * p1y[iy],  # y
+        p2x[ix] * p0y[iy],  # x^2
+        p1x[ix] * p1y[iy],  # xy
+        p0x[ix] * p2y[iy],  # y^2
     ]
     q, _ = np.linalg.qr(np.stack(cols, axis=1))
     return q
@@ -837,9 +873,7 @@ class KinematicSolver2D:
         self.samples = None
         self.clipped_samples = None
 
-    def setup_grid(
-        self, center, width, n_bins, diag_weight=None, edge_weight=1.0, ridge_scale=1e-6
-    ):
+    def setup_grid(self, center, width, n_bins, diag_weight=None, edge_weight=1.0, ridge_scale=1e-6):
         """Define the 2D velocity grid and build and factorise the GMRF precision.
 
         Parameters
@@ -905,16 +939,7 @@ class KinematicSolver2D:
             msg = "Run setup_grid() first."
             raise ValueError(msg)
 
-        pm1 = np.asarray(pm1, dtype=float)
-        pm2 = np.asarray(pm2, dtype=float)
-        cov = np.asarray(cov, dtype=float)
-        if not all(np.all(np.isfinite(a)) for a in (pm1, pm2, cov)):
-            msg = "add_data: pm1, pm2 and cov must be finite."
-            raise ValueError(msg)
-        det = cov[:, 0, 0] * cov[:, 1, 1] - cov[:, 0, 1] * cov[:, 1, 0]
-        if not (np.all(cov[:, 0, 0] > 0) and np.all(det > 0)):
-            msg = "add_data: every cov must be positive definite (did you pass a correlation as the off-diagonal?)."
-            raise ValueError(msg)
+        pm1, pm2, cov = _validate_2d_inputs(pm1, pm2, cov)
         print(f"Computing 2D Design Matrix for {len(pm1)} stars...")
 
         matrix = precompute_design_matrix_2d(pm1, pm2, cov, self.grid, chunk_size=chunk_size)
@@ -1138,6 +1163,7 @@ class KinematicSolver2D:
         self.clipped_samples = {
             "pdf_median": median_mass,
             "pdf_uncertainty": clipped,
+            "multinomial_floor": bool(multinomial_floor),
         }
 
 
@@ -1344,8 +1370,7 @@ def _fit_one_bin_2d(
         # add_data drops off-grid stars, so re-check the count it kept.
         if solver.n_stars < min_stars:
             warnings.warn(
-                f"Bin {i} keeps only {solver.n_stars} star(s) on the grid "
-                f"(minimum is {min_stars}). Skipping.",
+                f"Bin {i} keeps only {solver.n_stars} star(s) on the grid (minimum is {min_stars}). Skipping.",
                 stacklevel=2,
             )
             return i, None, True
@@ -1353,6 +1378,8 @@ def _fit_one_bin_2d(
             solver.run(seed=seed, **run_kwargs)
         solver.clip_uncertainties(multinomial_floor=multinomial_floor)
     except Exception as exc:  # noqa: BLE001 -- intentionally broad: any failure here must not kill the whole run
+        cov_arr = np.asarray(cov)
+        has_cov22 = cov_arr.ndim == 3 and cov_arr.shape[1:] == (2, 2)
         failure = {
             "bin": i,
             "seed": seed,
@@ -1361,9 +1388,9 @@ def _fit_one_bin_2d(
             "traceback": traceback.format_exc(),
             "pm1_stats": _array_stats(pm1),
             "pm2_stats": _array_stats(pm2),
-            "cov00_stats": _array_stats(cov[:, 0, 0]),
-            "cov11_stats": _array_stats(cov[:, 1, 1]),
-            "cov01_stats": _array_stats(cov[:, 0, 1]),
+            "cov00_stats": _array_stats(cov_arr[:, 0, 0]) if has_cov22 else {"shape": list(cov_arr.shape)},
+            "cov11_stats": _array_stats(cov_arr[:, 1, 1]) if has_cov22 else {"shape": list(cov_arr.shape)},
+            "cov01_stats": _array_stats(cov_arr[:, 0, 1]) if has_cov22 else {"shape": list(cov_arr.shape)},
             "grid_kwargs": {k: (list(v) if isinstance(v, tuple) else v) for k, v in grid_kwargs.items()},
         }
         _log_bin_failure(failure_log_path, failure)
@@ -1372,7 +1399,11 @@ def _fit_one_bin_2d(
             f"{type(exc).__name__}: {exc}. Skipping -- this bin will appear "
             "as None in the output list and should be masked in the "
             "Dynamite input files. Full diagnostics "
-            + (f"logged to {failure_log_path}." if failure_log_path else "were NOT logged to disk (failure_log_path=None)."),
+            + (
+                f"logged to {failure_log_path}."
+                if failure_log_path
+                else "were NOT logged to disk (failure_log_path=None)."
+            ),
             stacklevel=2,
         )
         return i, None, False
@@ -1384,9 +1415,7 @@ def _fit_one_bin_2d(
     # Set thin=1 to retain every draw (as float32), or thin=0 to leave samples
     # untouched.
     if thin and solver.samples is not None:
-        solver.samples = {
-            "intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)
-        }
+        solver.samples = {"intrinsic_pdf": np.asarray(solver.samples["intrinsic_pdf"][::thin], dtype=np.float32)}
     solver.matrix = None
     solver.Q = None
     solver.Q_reg = None
@@ -1548,8 +1577,10 @@ def fit_all_bins_2d(
             with path.open("rb") as f:
                 rec = pickle.load(f)
             if rec["key"] != keys[i]:
-                msg = (f"{path} was written for different data or settings; "
-                       "use a fresh checkpoint_dir for a new configuration.")
+                msg = (
+                    f"{path} was written for different data or settings; "
+                    "use a fresh checkpoint_dir for a new configuration."
+                )
                 raise ValueError(msg)
             solvers[i], below_min[i] = rec["solver"], rec["skipped"]
         else:

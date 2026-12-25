@@ -44,10 +44,11 @@ def load_sample() -> pd.DataFrame:
     pm_r1, pm_r2 = d["pmra_raw"][idx], d["pmdec_raw"][idx]
     pm_c1, pm_c2 = d["pmra"][idx], d["pmdec"][idx]
     ex, ey = d["ex"][idx], d["ey"][idx]
+    exc, eyc = d["ex_corr"][idx], d["ey_corr"][idx]
     vr = np.hypot(pm_r1, pm_r2) * KMS_543
     vc = np.hypot(pm_c1, pm_c2) * KMS_543
     er_r = np.hypot(pm_r1 * ex, pm_r2 * ey) / np.maximum(np.hypot(pm_r1, pm_r2), 1e-12) * KMS_543
-    er_c = np.hypot(pm_c1 * ex, pm_c2 * ey) / np.maximum(np.hypot(pm_c1, pm_c2), 1e-12) * KMS_543
+    er_c = np.hypot(pm_c1 * exc, pm_c2 * eyc) / np.maximum(np.hypot(pm_c1, pm_c2), 1e-12) * KMS_543
 
     pq["f606w"] = f6
     pq["f814w"] = f8

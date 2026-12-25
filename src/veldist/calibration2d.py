@@ -21,13 +21,17 @@ __all__ = [
     "RecoveryCurve2D",
     "HST_BRIGHT",
     "HST_FAINT",
+    "HST_MEASURED",
     "GAIA_OUTER",
+    "GAIA_OUTER_MEASURED",
     "PROFILES_2D",
     "CLUSTER_DISTANCE_PC",
     "KMS_PER_MASYR",
     "PM_QUALITY_CUT_KMS",
+    "GAIA_PM_ERR_CEILING_KMS",
     "truths_for",
     "coverage_floor",
+    "square_cell_grid",
     "recovery_curve_2d",
     "recommend_grid_2d",
     "cell_per_sigma_for",
@@ -338,9 +342,7 @@ class ObservingProfile2D:
             # Percentiles, as in 1D: one badly fit bin should not set the grid.
             sigma_min=float(np.percentile(per_bin_sigma, 5)),
             sigma_max=float(np.percentile(per_bin_sigma, 95)),
-            rotation_span=float(
-                max(np.ptp(per_bin_mean1), np.ptp(per_bin_mean2))
-            ),
+            rotation_span=float(max(np.ptp(per_bin_mean1), np.ptp(per_bin_mean2))),
             # Anchored on p95/median, NOT std(log): the real error
             # distributions are heavier-tailed than log-normal, and std(log)
             # fits the body while understating the tail (HST: 0.287 vs 0.434,
@@ -395,11 +397,14 @@ def truths_for(sigma):
     cannot drift apart.
     """
     return {
-        "isotropic": dict(mux=0.0, muy=0.0, sx=sigma, sy=sigma, rho=0.0),
-        "anisotropic": dict(
-            mux=0.18 * sigma, muy=-0.12 * sigma,
-            sx=1.18 * sigma, sy=0.76 * sigma, rho=0.4,
-        ),
+        "isotropic": {"mux": 0.0, "muy": 0.0, "sx": sigma, "sy": sigma, "rho": 0.0},
+        "anisotropic": {
+            "mux": 0.18 * sigma,
+            "muy": -0.12 * sigma,
+            "sx": 1.18 * sigma,
+            "sy": 0.76 * sigma,
+            "rho": 0.4,
+        },
     }
 
 
@@ -453,8 +458,7 @@ def _discretised_truth_moments(t, edges_x, edges_y, centers_2d):
     """
     from scipy.stats import multivariate_normal
 
-    cov = [[t["sx"] ** 2, t["rho"] * t["sx"] * t["sy"]],
-           [t["rho"] * t["sx"] * t["sy"], t["sy"] ** 2]]
+    cov = [[t["sx"] ** 2, t["rho"] * t["sx"] * t["sy"]], [t["rho"] * t["sx"] * t["sy"], t["sy"] ** 2]]
     mvn = multivariate_normal(mean=[t["mux"], t["muy"]], cov=cov)
     kx = len(edges_x) - 1
     ky = len(edges_y) - 1
@@ -468,10 +472,13 @@ def _discretised_truth_moments(t, edges_x, edges_y, centers_2d):
                 + mvn.cdf([edges_x[ix], edges_y[iy]])
             )
     mass /= mass.sum()
-    moments = dict(
-        mean_x=t["mux"], mean_y=t["muy"],
-        sigma_x=t["sx"], sigma_y=t["sy"], rho=t["rho"],
-    )
+    moments = {
+        "mean_x": t["mux"],
+        "mean_y": t["muy"],
+        "sigma_x": t["sx"],
+        "sigma_y": t["sy"],
+        "rho": t["rho"],
+    }
     return moments, mass
 
 
@@ -702,10 +709,7 @@ class RecoveryCurve2D:
             raise ValueError(msg)
 
         def _row(metric):
-            matches = [
-                r for r in self.rows
-                if r["metric"] == metric and r["n_stars"] == float(n_stars)
-            ]
+            matches = [r for r in self.rows if r["metric"] == metric and r["n_stars"] == float(n_stars)]
             if not matches:
                 msg = f"no row for metric={metric!r}, n_stars={n_stars!r}"
                 raise ValueError(msg)
@@ -757,15 +761,9 @@ class RecoveryCurve2D:
         from scipy.stats import binomtest
 
         def _row(curve, label):
-            matches = [
-                r for r in curve.rows
-                if r["metric"] == metric and r["n_stars"] == float(n_stars)
-            ]
+            matches = [r for r in curve.rows if r["metric"] == metric and r["n_stars"] == float(n_stars)]
             if not matches:
-                msg = (
-                    f"{label} curve has no row for metric={metric!r}, "
-                    f"n_stars={n_stars!r}"
-                )
+                msg = f"{label} curve has no row for metric={metric!r}, n_stars={n_stars!r}"
                 raise ValueError(msg)
             return matches[0]
 
@@ -869,6 +867,43 @@ def square_cell_grid(sigma_ref, half_extent_x_sigma, half_extent_y_sigma, cell_s
     return {"width": (wx, wy), "n_bins": (kx, ky)}
 
 
+def _cramer_rao_2d(sx: float, sy: float, rho: float, cov: np.ndarray) -> dict[str, float]:
+    """Error-aware Cramér-Rao 1-sigma bounds for a bivariate Gaussian with per-star errors.
+
+    Computes the exact Fisher information of ``N(mu, Sigma_int + cov_i)`` summed
+    over stars for ``(mean_x, mean_y)`` and ``(sigma_x, sigma_y, rho)`` via the
+    Slepian-Bangs trace formula. Reduces identically to the classic zero-error
+    formulas ``(sx/sqrt(N), sy/sqrt(N), sx/sqrt(2N), sy/sqrt(2N), (1-rho^2)/sqrt(N))``
+    when ``cov == 0``.
+    """
+    cov_arr = np.asarray(cov, dtype=float)
+    s_int = np.array([[sx**2, rho * sx * sy], [rho * sx * sy, sy**2]], dtype=float)
+    v_tot = s_int[None, :, :] + cov_arr  # (N, 2, 2)
+    v_inv = np.linalg.inv(v_tot)
+
+    cov_mu = np.linalg.inv(v_inv.sum(axis=0))
+
+    d_sigma = np.array(
+        [
+            [[2.0 * sx, rho * sy], [rho * sy, 0.0]],
+            [[0.0, rho * sx], [rho * sx, 2.0 * sy]],
+            [[0.0, sx * sy], [sx * sy, 0.0]],
+        ],
+        dtype=float,
+    )
+    a_mats = np.einsum("nij,ajk->naik", v_inv, d_sigma)
+    fisher_phi = 0.5 * np.einsum("naik,nbki->ab", a_mats, a_mats)
+    cov_phi = np.linalg.inv(fisher_phi)
+
+    return {
+        "mean_x": float(np.sqrt(cov_mu[0, 0])),
+        "mean_y": float(np.sqrt(cov_mu[1, 1])),
+        "sigma_x": float(np.sqrt(cov_phi[0, 0])),
+        "sigma_y": float(np.sqrt(cov_phi[1, 1])),
+        "rho": float(np.sqrt(cov_phi[2, 2])),
+    }
+
+
 def recovery_curve_2d(
     profile,
     truth_name,
@@ -960,27 +995,28 @@ def recovery_curve_2d(
     true_moments, _ = _discretised_truth_moments(truth, edges_x, edges_y, centers_2d)
 
     for n_stars in n_stars_values:
-        hits = {m: 0 for m in metrics}
+        hits = dict.fromkeys(metrics, 0)
         meds = {m: [] for m in metrics}
         widths = {m: [] for m in metrics}
         rng = np.random.default_rng(seed)
 
         hit_vectors = {m: [] for m in metrics}
         z_vectors = {m: [] for m in metrics}
+        cr_per_real = {m: [] for m in metrics}
+        sx, sy, rho_t = truth["sx"], truth["sy"], truth["rho"]
 
         for i in range(n_real):
             obs_x, obs_y, cov = _draw_stars(rng, truth, n_stars, profile)
+            cr_i = _cramer_rao_2d(sx, sy, rho_t, cov)
+            for m in metrics:
+                cr_per_real[m].append(cr_i[m])
 
             solver = KinematicSolver2D()
             solver.setup_grid(center=grid_center, width=grid_width, n_bins=n_bins)
             solver.add_data(obs_x, obs_y, cov)
-            samples = solver.run(
-                num_warmup=num_warmup, num_samples=num_samples, seed=seed + i, prior=prior
-            )
+            samples = solver.run(num_warmup=num_warmup, num_samples=num_samples, seed=seed + i, prior=prior)
             pdf_samples = np.asarray(samples["intrinsic_pdf"])
-            mean_x, mean_y, sigma_x, sigma_y, rho = _moments_from_pdf_samples_2d(
-                pdf_samples, centers_2d, solver.grid
-            )
+            mean_x, mean_y, sigma_x, sigma_y, rho = _moments_from_pdf_samples_2d(pdf_samples, centers_2d, solver.grid)
             draws = {"mean_x": mean_x, "mean_y": mean_y, "sigma_x": sigma_x, "sigma_y": sigma_y, "rho": rho}
 
             for m in metrics:
@@ -997,16 +1033,8 @@ def recovery_curve_2d(
                 else:
                     z_vectors[m].append(float("nan"))
 
-        # Cramer-Rao-style bounds at this n_stars. See RecoveryCurve2D's
-        # docstring for the rho approximation's caveat.
-        sx, sy, rho_t = truth["sx"], truth["sy"], truth["rho"]
-        cr = {
-            "mean_x": sx / np.sqrt(n_stars),
-            "mean_y": sy / np.sqrt(n_stars),
-            "sigma_x": sx / np.sqrt(2 * n_stars),
-            "sigma_y": sy / np.sqrt(2 * n_stars),
-            "rho": (1.0 - rho_t**2) / np.sqrt(n_stars),
-        }
+        # Mean error-aware Cramer-Rao bound across the drawn realisations.
+        cr = {m: float(np.mean(cr_per_real[m])) for m in metrics}
 
         for m in metrics:
             z = np.asarray(z_vectors[m], dtype=float)
@@ -1175,7 +1203,4 @@ HST_MEASURED = ObservingProfile2D(
     rotation_span=16.7,
 )
 
-PROFILES_2D = {
-    p.name: p
-    for p in (HST_BRIGHT, HST_FAINT, GAIA_OUTER, GAIA_OUTER_MEASURED, HST_MEASURED)
-}
+PROFILES_2D = {p.name: p for p in (HST_BRIGHT, HST_FAINT, GAIA_OUTER, GAIA_OUTER_MEASURED, HST_MEASURED)}

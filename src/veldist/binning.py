@@ -64,8 +64,8 @@ def make_ivar_sn_func(sigma):
     ValueError
         If *sigma* is not positive.
     """
-    if sigma <= 0:
-        msg = "sigma must be positive"
+    if not (np.isfinite(sigma) and sigma > 0):
+        msg = "sigma must be finite and positive"
         raise ValueError(msg)
 
     var = float(sigma) ** 2
@@ -104,7 +104,7 @@ def target_ivar(precision):
     ValueError
         If *precision* is not positive.
     """
-    if precision <= 0:
-        msg = "precision must be positive"
+    if not (np.isfinite(precision) and precision > 0):
+        msg = "precision must be finite and positive"
         raise ValueError(msg)
     return 1.0 / float(precision) ** 2

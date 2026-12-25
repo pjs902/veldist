@@ -167,11 +167,7 @@ def write_dynamite_kinematics_2d(
                 f"K={s_k}. Dynamite requires odd bin counts per axis."
             )
             raise ValueError(msg)
-        if (
-            s_k != k
-            or not np.allclose(s.grid["edges_x"], edges_x)
-            or not np.allclose(s.grid["edges_y"], edges_y)
-        ):
+        if s_k != k or not np.allclose(s.grid["edges_x"], edges_x) or not np.allclose(s.grid["edges_y"], edges_y):
             msg = (
                 f"Solver at index {idx} has a different velocity grid than "
                 f"solver at index {solved_indices[0]}. All bins must share "
@@ -219,6 +215,15 @@ def write_dynamite_kinematics_2d(
         solver = solvers[orig_i]
         if solver.clipped_samples is None:
             solver.clip_uncertainties(multinomial_floor=multinomial_floor)
+        elif solver.clipped_samples.get("multinomial_floor") is True and not multinomial_floor:
+            if solver.samples is None:
+                msg = (
+                    f"Solver at index {orig_i} has clipped_samples computed with "
+                    "multinomial_floor=True, but multinomial_floor=False was requested "
+                    "and solver.samples is None so unfloored uncertainties cannot be recomputed."
+                )
+                raise ValueError(msg)
+            solver.clip_uncertainties(multinomial_floor=False)
 
         median_flat = np.asarray(solver.clipped_samples["pdf_median"])
         unc_flat = np.asarray(solver.clipped_samples["pdf_uncertainty"])
@@ -281,9 +286,7 @@ def write_dynamite_kinematics_2d(
     # ------------------------------------------------------------------
     # Write aperture.dat / bins.dat (format unchanged from 1D)
     # ------------------------------------------------------------------
-    _write_aperture_and_bins_files(
-        solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename
-    )
+    _write_aperture_and_bins_files(solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename)
 
 
 def _design_2d(st, grid):

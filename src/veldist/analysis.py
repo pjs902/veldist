@@ -3,7 +3,7 @@ Statistical analysis utilities for inferred velocity distributions.
 """
 
 import numpy as np
-from scipy import optimize
+from scipy import optimize, signal
 
 __all__ = [
     "compute_moments",
@@ -81,10 +81,7 @@ def within_cell_variance(grid_centers, bin_width=None):
 
     grid_centers = np.asarray(grid_centers, dtype=float)
     if grid_centers.size < 2:
-        msg = (
-            "cannot derive bin_width from grid_centers with fewer than 2 "
-            "points; pass bin_width explicitly"
-        )
+        msg = "cannot derive bin_width from grid_centers with fewer than 2 points; pass bin_width explicitly"
         raise ValueError(msg)
 
     diffs = np.diff(grid_centers)
@@ -224,14 +221,17 @@ def cdf_percentile(pdf_samples, grid_centers, p, bin_width=None):
     scalar_p = np.ndim(p) == 0
     p_arr = np.atleast_1d(np.asarray(p, dtype=float))
     # np.interp is not vectorised over the xp axis, so loop over samples.
-    result = np.array(
-        [np.interp(p_arr, cdf[s], edges) for s in range(len(pdf_samples))]
-    )  # (n_samples, len(p_arr))
+    result = np.array([np.interp(p_arr, cdf[s], edges) for s in range(len(pdf_samples))])  # (n_samples, len(p_arr))
     return result[:, 0] if scalar_p else result
 
 
-def tail_weight(pdf_samples, grid_centers, means, stds):
+def tail_weight(pdf_samples, grid_centers, means, stds, bin_width=None):
     """Fraction of probability mass more than 1 sigma from the mean, per draw.
+
+    Evaluated on the continuous piecewise-constant density on the cell edges
+    (``1 - (CDF(mean + std) - CDF(mean - std))``), matching ``cdf_percentile``
+    and the within-cell variance correction rather than thresholding bin
+    centres discontinuously.
 
     A direct, model-free measure of how heavy the tails are, needing no series
     expansion; the non-parametric counterpart of the Gauss-Hermite *h4*. For a
@@ -252,6 +252,8 @@ def tail_weight(pdf_samples, grid_centers, means, stds):
         "1 sigma" means the same sigma ``compute_summary`` reports. The
         threshold then moves out slightly (by a fraction of about
         ``h**2/(24*sigma**2)``), which is the intended effect.
+    bin_width : float or None, optional
+        Cell width ``h``. Derived from uniform *grid_centers* if ``None``.
 
     Returns
     -------
@@ -272,9 +274,18 @@ def tail_weight(pdf_samples, grid_centers, means, stds):
     grid_centers = np.asarray(grid_centers, dtype=float)
     means = np.asarray(means, dtype=float)
     stds = np.asarray(stds, dtype=float)
-    delta = grid_centers[np.newaxis, :] - means[:, np.newaxis]  # (n_s, n_bins)
-    outside = np.abs(delta) > stds[:, np.newaxis]  # bool (n_s, n_bins)
-    return np.sum(pdf_samples * outside, axis=1)  # (n_samples,)
+    h = float(np.sqrt(12.0 * within_cell_variance(grid_centers, bin_width)))
+    edges = np.concatenate([[grid_centers[0] - h / 2.0], grid_centers + h / 2.0])
+    lo = (means - stds)[:, np.newaxis]
+    hi = (means + stds)[:, np.newaxis]
+    # Exact integral of the piecewise-constant density over [lo, hi] = CDF(hi) - CDF(lo).
+    overlap = np.clip(
+        np.minimum(edges[1:][np.newaxis, :], hi) - np.maximum(edges[:-1][np.newaxis, :], lo),
+        0.0,
+        h,
+    )
+    cdf_diff = np.sum(pdf_samples * (overlap / h), axis=1)
+    return np.clip(1.0 - cdf_diff, 0.0, 1.0)
 
 
 def bimodality_score(pdf_samples):
@@ -288,7 +299,8 @@ def bimodality_score(pdf_samples):
 
     The LOSVD is smoothed with a 3-point boxcar to ignore single-bin noise,
     and a peak must exceed 1% of the global maximum, to ignore spurious peaks
-    in the tails.
+    in the tails. Flat-top plateaus (such as a symmetric peak on an even-bin
+    grid) are counted once.
 
     Parameters
     ----------
@@ -329,11 +341,8 @@ def bimodality_score(pdf_samples):
     # Require each peak to exceed 1% of the global maximum to suppress
     # noise peaks in poorly constrained tail bins.
     min_height = 0.01 * smoothed.max()
-    interior = smoothed[1:-1]
-    left = smoothed[:-2]
-    right = smoothed[2:]
-    n_peaks = int(np.sum((interior > left) & (interior > right) & (interior > min_height)))
-    return n_peaks
+    peaks, _ = signal.find_peaks(smoothed)
+    return int(np.sum(smoothed[peaks] > min_height))
 
 
 def half_68ci(samples):
@@ -532,12 +541,12 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
 
         ``'skewness'``
             Standardised third central moment *gamma1*; zero for a symmetric
-            distribution. GH counterpart: *h3* ~= -*gamma1* / sqrt(6). Note the
-            sign: *gamma1* > 0 (a tail toward high velocities) gives *h3* < 0.
+            distribution. GH counterpart (van der Marel & Franx 1993):
+            *h3* ~= *gamma1* / (4 * sqrt(3)).
         ``'kurtosis'``
             Excess kurtosis *kappa*, the fourth central moment over sigma^4,
             minus 3; zero for a Gaussian. GH counterpart: *h4* ~= *kappa* /
-            sqrt(24). Positive (peaked, heavy-tailed) suggests radial
+            (8 * sqrt(6)). Positive (peaked, heavy-tailed) suggests radial
             anisotropy; negative (flat-topped) suggests tangential anisotropy.
 
             .. note::
@@ -569,8 +578,8 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
 
     .. code-block:: text
 
-        h3 ~= -skewness / sqrt(6)
-        h4 ~=  kurtosis / sqrt(24)
+        h3 ~= skewness / (4 * sqrt(3))
+        h4 ~= kurtosis / (8 * sqrt(6))
 
     These allow rough comparison with GH-based models and published maps; for
     literature-comparable values use :func:`gauss_hermite_fit`.
@@ -631,7 +640,7 @@ def compute_summary(pdf_samples, grid_centers, n_sigma_truncate=None, bin_width=
     kurts = k4 / safe_stds**4
     kurts = np.where(stds > 0, kurts, 0.0)
 
-    tw = tail_weight(pdf_samples, grid_centers, means, stds)  # (n_samples,)
+    tw = tail_weight(pdf_samples, grid_centers, means, stds, bin_width=bin_width)  # (n_samples,)
 
     # ------------------------------------------------------------------
     # CDF-based quantities  (loop over samples; fast for ~1 000 draws)
@@ -709,14 +718,13 @@ def compute_summary_maps(solvers):
     metrics = None
     for s in solvers:
         if s is not None:
-            summary = compute_summary(
-                s.samples["intrinsic_pdf"], s.grid["centers"], bin_width=s.grid.get("width")
-            )
+            summary = compute_summary(s.samples["intrinsic_pdf"], s.grid["centers"], bin_width=s.grid.get("width"))
             metrics = list(summary.keys())
             break
 
     if metrics is None:
-        raise ValueError("all solvers are None; no data to build maps from")
+        msg = "all solvers are None; no data to build maps from"
+        raise ValueError(msg)
 
     # Build dict of arrays, NaN-filled
     maps = {}
@@ -812,11 +820,17 @@ def compute_percentile_summary(pdf_samples, grid_centers):
     skew_pct_samples = ((p75 - p50) - (p50 - p25)) / safe_iqr
     kurt_pct_samples = ((p875 - p625) + (p375 - p125)) / safe_iqr - _MOORS_KURTOSIS_GAUSSIAN
 
+    def _finite_summary(arr):
+        finite = arr[np.isfinite(arr)]
+        if finite.size == 0:
+            return (float("nan"), float("nan"))
+        return (float(np.median(finite)), half_68ci(finite))
+
     return {
         "median": (float(np.median(median_samples)), half_68ci(median_samples)),
         "sigma_pct": (float(np.median(sigma_pct_samples)), half_68ci(sigma_pct_samples)),
-        "skew_pct": (float(np.nanmedian(skew_pct_samples)), half_68ci(skew_pct_samples[~np.isnan(skew_pct_samples)])),
-        "kurtosis_pct": (float(np.nanmedian(kurt_pct_samples)), half_68ci(kurt_pct_samples[~np.isnan(kurt_pct_samples)])),
+        "skew_pct": _finite_summary(skew_pct_samples),
+        "kurtosis_pct": _finite_summary(kurt_pct_samples),
     }
 
 
