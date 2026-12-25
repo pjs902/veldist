@@ -11,6 +11,9 @@ h0 is still the pooled veldist fit of the all-magnitude mock without this effect
 Pack "real" (B16): the observed stars; rows sharpened as in the production pack, a flat share STRAY of stray stars in the model.
 Usage: run_relinked.sh etacheck   builds the terms of the four packs and tests them with fixed weights
 """
+import os
+from pathlib import Path
+
 import numpy as np
 
 import asimov
@@ -25,7 +28,7 @@ D_TRUE = -0.05  # eta of the mocks at R < 30" minus the assumed one: one prior s
 GROUPS = ((-np.inf, 18.5), (18.5, 19.5))
 R_CORE = 30.0
 PACKS = ("G_imbh_s0", "G_imbh_s1", "G_null_s0", "G_null_s1")
-OUT = t4.HERE / "linked_refit"
+OUT = Path(os.environ.get("RL_OUT", str(t4.HERE / "linked_refit")))
 STRAY = 1e-3  # flat share of stray stars; no star faster than 62 km/s among 5363 at R < 30" (F814W < 19.5) excludes 3e-3
 
 

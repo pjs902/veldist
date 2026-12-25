@@ -5,6 +5,9 @@ Star rows and errors from the catalogues, in the order and frame (x-East) of the
 model, the same for all refits). Checks: the rows are those of the pack (Gaia); the means are those of the pack histograms (MUSE, RVS); the quadratic
 form gives the exact likelihood difference of two models. Writes linked_refit/full_terms_<set>.npz. Usage: run_relinked.sh fullterms
 """
+import os
+from pathlib import Path
+
 import numpy as np
 
 import t4
@@ -12,7 +15,7 @@ from veldist import fitstat as F
 from veldist.veldist import precompute_design_matrix
 from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
-OUT, W = t4.HERE / "linked_refit", t4.W
+OUT, W = Path(os.environ.get("RL_OUT", str(t4.HERE / "linked_refit"))), t4.W
 
 
 def gaia():
