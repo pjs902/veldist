@@ -21,7 +21,7 @@ from scipy.special import erf
 
 import eta_groups as E
 import t4
-from equip_scan import ETA_SD
+from eta_groups import ETA_SD
 from potfile import R, inside, read_pot
 
 GRID_KEYS = ("nE", "nI2", "nI3", "random_seed")

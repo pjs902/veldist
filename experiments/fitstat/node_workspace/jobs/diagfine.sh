@@ -1,1 +1,0 @@
-export MKL_NUM_THREADS=4 OMP_NUM_THREADS=4; P=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/proto; /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u $P/diag_fine.py $P/diag/rich_005_008.npz $P/diag/fine_005_008.npz $P/cache_005_s4243b $P/cache_005_hf45 $P/dx_005_c.npz $P/cache_008_s4243 $P/cache_008_hf45 $P/dx_008_c.npz

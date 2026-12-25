@@ -1,1 +1,0 @@
-The previous Refit (adopted 2026-10-27: K=1, fitted DECam rings, DECam + WFI, Geyer+83 and the oMEGACat S10/S11 pooled points; inner q free), archived 2026-10-28 when the FINAL fit replaced it (scripts/run_final.py --install). Same file names as outputs/. md5 in md5.json (ecsv aa1f1784...).  Its fit npz is also outputs/roundcore/fit_roundcore_K1_tcnone_a0.03.npz.

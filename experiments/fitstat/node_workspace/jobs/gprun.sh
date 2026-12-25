@@ -1,1 +1,0 @@
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun && MKL_NUM_THREADS=16 PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/gp_run.py config.yaml

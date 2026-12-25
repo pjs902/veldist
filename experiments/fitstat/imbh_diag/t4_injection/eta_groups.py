@@ -15,8 +15,9 @@ import numpy as np
 
 import asimov
 import t4
-from equip_scan import ETA_SD
 from veldist.fitstat import error_blur, expected_terms, pooled_h0, sharpen_matrix, stretch_matrix
+
+ETA_SD = 0.05
 
 K = t4.K_HST
 E0, E1 = 0.091, -0.059

@@ -1,8 +1,0 @@
-set -euo pipefail
-rm -rf /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran && cp -r /nexus/posix0/MIA-astro-env/nneum/pesmith/dynamite-escape-feasibility/legacy_fortran /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran
-cp /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/orblib_f_new_mirror_fs.f90 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran/orblib_f_new_mirror.f90
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran && rm -f orblib_new_mirror && make orblib_new_mirror
-export FS_ORBLIB=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran/orblib_new_mirror
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/faststar/orbit_tables.py prepare /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/NGC5139_output/models/orblib_006_002 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/gate_006_002 --with-kin --start 1 --number 50
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/gate_006_002 && ($FS_ORBLIB < infil/orblib_fs.in > orblib_fs.log & $FS_ORBLIB < infil/orblibbox_fs.in > orblibbox_fs.log & wait)
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/faststar/orbit_tables.py gate /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/NGC5139_output/models/orblib_006_002 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/gate_006_002

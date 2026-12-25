@@ -1,1 +1,0 @@
-s1 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/config_pinned.yaml orblib_001_001/ml02.96 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/result.npz

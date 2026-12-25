@@ -1,4 +1,0 @@
-set -euo pipefail
-export MKL_NUM_THREADS=8
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/
-env PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7 nice -n 19 /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/chi2split.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/priv/config.yaml orblib_000_000/ml02.93 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/priv/NGC5139_output/models/orblib_000_000/ml02.93/orbit_weights.ecsv /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/chi2split_smokeA.npz > /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/inv/chi2split/chi2split_smokeA.out 2>&1

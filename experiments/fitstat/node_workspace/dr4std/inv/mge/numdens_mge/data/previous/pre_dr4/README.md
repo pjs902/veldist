@@ -1,1 +1,0 @@
-The DR3 FINAL Refit (frozen 2026-10-28, D66), archived 2026-12-04 when the DR4 Refit replaced it (products/dr4_fit/fit_dr4_infl_k_geyer.npz, docs/DR4_GAIA_INPUTS.md). final/ is the whole products/final directory as it was.

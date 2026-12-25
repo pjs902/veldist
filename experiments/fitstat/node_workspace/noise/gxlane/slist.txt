@@ -1,2 +1,0 @@
-s1000 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/s1/input/
-s276 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/stretch/ml2.76_lvm/input/

@@ -1,1 +1,0 @@
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-pool && MKL_NUM_THREADS=1 PYTHONPATH=. /nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/bin/python -u /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/run_ig_gate.py

@@ -1,2 +1,0 @@
-export PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/pylib:/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/src
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/grid_test.py fit /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/c3/hst_bins.pkl /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/c3/hst_grid_test.npz 4

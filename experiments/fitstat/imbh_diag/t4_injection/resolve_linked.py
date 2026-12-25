@@ -52,7 +52,7 @@ import numpy as np
 
 import asimov
 import t4
-from linked_bins import blur
+from veldist.fitstat import error_blur as blur
 
 K = t4.K_HST
 OUT = Path(os.environ.get("RL_OUT", t4.HERE / "linked_refit"))  # RL_OUT: another output folder (tests of the solver)
@@ -385,7 +385,7 @@ def run(mode, pack, model):
     base = "real" if mock else {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
     model_key = str(model).strip().rstrip("/").replace("/", "_")
     f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model_key}.json"
-    sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-lin")]  # dynamite-prod + a matrix per aperture in the matrix-free solver
+    sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-prod")]  # unified dynamite master (includes native 1D+2D full covariance & hash guards)
     import resolve_t3 as R
     import yaml
 

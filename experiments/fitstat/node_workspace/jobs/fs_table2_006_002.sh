@@ -1,5 +1,0 @@
-export PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/faststar
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python orbit_tables.py table /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/config.yaml orblib_006_002/ml02.95 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_006_002 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/table_006_002.npz
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python chi2_fast.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/quality_R10.npz /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/table_006_002.npz --sigma 0.5
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python chi2_fast.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/quality_R10.npz /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/table_006_002.npz --sigma 0.5 --raw

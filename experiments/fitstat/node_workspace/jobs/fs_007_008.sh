@@ -1,9 +1,0 @@
-export FS_ORBLIB=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/fortran/orblib_new_mirror PYTHONPATH=/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dynamite-6aa90a7
-test -x $FS_ORBLIB
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/faststar/orbit_tables.py prepare /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/NGC5139_output/models/orblib_007_008 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008 --chunks 8 > /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008.cmds
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008
-pids=(); while read -r c; do bash -c "$c" & pids+=($!); done < /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008.cmds; for p in "${pids[@]}"; do wait $p; done
-test -z "$(grep -L 'Program Finished' /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008/*_fs_c*.log)"
-cd /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/veldist/experiments/fitstat/faststar
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python orbit_tables.py table /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/gprun/config.yaml orblib_007_008/ml02.93 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/run_007_008 /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/table_007_008.npz
-/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/../ENV_mkl/bin/python chi2_fast.py /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/quality_R10.npz /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/faststar/table_007_008.npz --sigma 0.5 --raw
