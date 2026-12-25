@@ -58,16 +58,9 @@ def _set_env(cores: int) -> None:
         os.environ[k] = v
     t4_dir = Path(__file__).resolve().parent
     imbh_dir = t4_dir.parent
-    for extra in (
-        t4_dir,
-        imbh_dir / "equipartition",
-        imbh_dir / "t3_pack_nomember",
-        imbh_dir / "selection",
-        imbh_dir,
-        W / "veldist/src",
-        W / "dynamite-prod",
-        W / "dynamite_analysis-prod",
-    ):
+    extras = [t4_dir, imbh_dir, imbh_dir.parent, W / "veldist/src", W / "dynamite-prod", W / "dynamite_analysis-prod"]
+    extras.extend(sorted(p for p in imbh_dir.iterdir() if p.is_dir()))
+    for extra in extras:
         s = str(extra)
         if s not in sys.path:
             sys.path.insert(0, s)
