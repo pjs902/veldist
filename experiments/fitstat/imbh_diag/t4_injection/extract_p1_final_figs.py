@@ -386,13 +386,13 @@ def stage_orbits() -> None:
     ml_dir = Path(bf["ml_dir"])
     intmoms = mod_dir / "datfil/intmoms.npz"
     if not intmoms.exists():
-        # Build intmoms.npz via dynamite if needed
         import dynamite as dyn
 
         c = dyn.config_reader.Configuration(str(bdir / "config.yaml"), reset_logging=True, user_logfile=False, reset_existing_output=False)
         model = c.all_models.get_model_from_row(bf["row"])
         orblib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
-        orblib.read_orbit_base(save_intmoms=True)
+        m_int, _ = orblib.read_orbit_intrinsic_moments(cache=True)
+        del m_int
     assert intmoms.exists(), f"Missing {intmoms}"
 
     w = np.asarray(Table.read(ml_dir / "orbit_weights.ecsv")["weights"], dtype=float)
