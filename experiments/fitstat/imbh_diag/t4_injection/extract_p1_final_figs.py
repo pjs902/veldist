@@ -119,6 +119,8 @@ def _contract_model_hists(bdir: Path, row_idx: int) -> tuple[dict[str, np.ndarra
     w = np.asarray(ascii.read(Path(model.directory) / "orbit_weights.ecsv")["weights"], dtype=np.float64)
     stars = c.system.get_unique_triaxial_visible_component()
     kins = stars.kinematic_data
+    all_prj = np.asarray(stars.mge_lum.get_projected_masses(nocalc=True), dtype=np.float64)
+    ap_off = 0
 
     data_out: dict[str, np.ndarray] = {}
     err_out: dict[str, np.ndarray] = {}
@@ -186,10 +188,11 @@ def _contract_model_hists(bdir: Path, row_idx: int) -> tuple[dict[str, np.ndarra
         data_out[name] = d_arr
         err_out[name] = e_arr
 
-        # Exact native full-covariance Laplace -2 ln L for this dataset (matching weight_solvers.py:3501)
+        # Exact native full-covariance Laplace -2 ln L for this dataset (matching weight_solvers.py:2549 & 3501)
+        prj_mass = all_prj[ap_off : ap_off + n_ap]
+        ap_off += n_ap
         cov_file = getattr(kobj, "cov_file", None)
         if cov_file:
-            prj_mass = np.asarray(kobj.get_projected_masses(stars, c.system.distMPc), dtype=np.float64)
             with np.load(PACK / cov_file) as cz:
                 Lt = np.asarray(cz["Lt"], dtype=np.float64)
                 tgt = np.asarray(cz["target"], dtype=np.float64).reshape(n_ap, -1)
