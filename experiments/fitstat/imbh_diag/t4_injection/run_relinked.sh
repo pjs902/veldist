@@ -21,7 +21,6 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = etaprior ] && { export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2; p=(); for b in 0 1 2 3 4 5 6 7; do "$PY" -u -W ignore eta_prior.py $b & p+=($!); done; for x in "${p[@]}"; do wait "$x" || exit 1; done; exec "$PY" -u -W ignore eta_prior.py read; }
 [ "$1" = mockread ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore mock_scan.py "$2"; }
 [ "$1" = enclosed ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore enclosed.py "${@:2}"; }
-[ "$1" = realscan ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore real_scan.py "${@:2}"; }
 [ "$1" = rowtest ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore row_test.py; }
 [ "$1" = outerlean ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore outer_lean.py; }
 [ "$1" = musesubset ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore muse_subset.py; }
@@ -31,7 +30,6 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = fullread ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore full_read.py; }
 [ "$1" = mockrefit ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore mock_refit.py "${@:2}"; }
 [ "$1" = score ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore score.py "${@:2}"; }
-[ "$1" = densityread ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore density_read.py "${@:2}"; }
 [ "$1" = covtest ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore cov_test.py "${@:2}"; }
 [ "$1" = off ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore off_line.py "${@:2}"; }
 [ "$1" = masses7 ] && { export OMP_NUM_THREADS=4 MKL_NUM_THREADS=4; exec "$PY" -u -W ignore mass_shift.py; }

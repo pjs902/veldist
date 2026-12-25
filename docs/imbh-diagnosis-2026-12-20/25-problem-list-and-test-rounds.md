@@ -532,6 +532,26 @@ None and 3e4 are equal in the kinematics (3 apart; a real difference needs 25).
 - *5e4 is rejected* if the observed D(5e4) lies >= 2 scatters above the mean of t in all four; it stands if within 1 scatter at < 18.5.
 Anything else is undecided.
 
+**R3-10 result (03:46 UTC, 25 Dec; all 90 mock refits certified; plus Grid 2 `a5_lib60`):**
+- *Second start grid (`a5_lib59:0`, `58:0`, `60:0`, `60:1`, prior centre -0.075):* `3e4` has `D = +3.8 +- 4.8` (`<18.5`), `+5.0 +- 6.8` (`<19.5`), all-data kinematics `-15.6`; `4e4` (`2.25`) has `+11.5 +- 5.7` / `+17.2 +- 8.7` (kin `+6.4`); `5e4` (`2.28`) has `+29.6 +- 7.8` / `+45.2 +- 11.3` (kin `+58.0`). Replicates Grid 1 closely.
+- *Refitted mocks (10 per truth, mean +- scatter; columns `<18.5 c0 / -0.075`, `<19.5 c0 / -0.075`):*
+  - Truth `r` (no BH, `59:0`): `D(3e4)` = `+9.3 +- 3.7 / +9.3 +- 3.8` (`<18.5`), `+21.3 +- 4.3 / +20.7 +- 4.4` (`<19.5`); `D(5e4)` = `+22.6 +- 6.9 / +21.5 +- 6.7`, `+53.0 +- 8.8 / +50.1 +- 9.2`.
+  - Truth `s` (`3e4`, `58:0`): `D(3e4)` = `+1.5 +- 4.2 / +1.5 +- 4.3`, `+1.7 +- 3.4 / +1.5 +- 3.6`; `D(5e4)` = `+11.7 +- 9.2 / +10.8 +- 9.3`, `+22.9 +- 8.4 / +20.3 +- 8.2`.
+  - Truth `t` (`5e4`, `60:1`): `D(3e4)` = `-6.7 +- 7.9 / -6.7 +- 8.1`, `-12.6 +- 6.9 / -13.0 +- 6.5`; `D(5e4)` = `-13.6 +- 13.9 / -14.7 +- 13.8`, `-23.0 +- 12.2 / -27.3 +- 12.5`.
+- **Verdicts:**
+  - **`5e4` REJECTED** in all four readings: observed `D(5e4)` (`+28.4/+27.4`, `+44.6/+42.4`) sits **`+3.0 / +3.1 sigma`** (`<18.5`) and **`+5.5 / +5.6 sigma`** (`<19.5`) above `5e4` mocks (0/10 mocks approach observed).
+  - **`3e4` STANDS**: observed `D(3e4)` (`+3.2/+3.1`, `+3.1/+2.9`) sits **`+0.4 sigma`** dead center on the `3e4` truth across all four readings.
+  - **No BH (`0 Msun`, CMC lump)**: observed `D(3e4)` sits **`-1.6 sigma`** below no-BH mocks at `<18.5` (modest preference for `2-3e4`, not a standalone bright-star detection) and **`-4.0 / -4.2 sigma`** below no-BH mocks at `<19.5` (0/10 mocks below `+13.5`).
+  - *Caveat logged by Bug Hunt (BH4 C1):* `resolve_linked.py` zeroed 1D sets in `_prepare_kinematic_block`, leaving diagonal real `gaia_pm` (`R >= 300"`, `chi2 ~ 953` vs `~273k` HST) active in `hstreal`/`mock_*real`; effect on `R < 30"` is minor (R2-5 showed Gaia+MUSE+RVS shift `D` by `<= 1.1`), and the bug is fixed for all future mocks.
+
+**R3-8 calibrated joint curve (03:47 UTC, 25 Dec; shape A, exact oblate MGE potential, R3-10 calibrated `bin_cal`, prior `-0.075`):**
+- Using exact oblate axisymmetric MGE (Cappellari 2002 Eq. 12) fixes a `+2.8 to +3.2 km/s` central escape-speed underestimate from sphericalizing flattened `mge_refit_sea`.
+- Joint `Delta(-2 ln L)` (`J_full` for 7 stars `A-G` / 12 stars `A-L`; `J_floor` in brackets):
+  - **`F814W < 18.5` (Paper 1 baseline):** `0`: **35.9 / 32.4** (`17.9 / 29.0`); `2e4`: **2.3 / 0.0** (`4.9 / 6.1`); **`3e4`: 0.0 / 0.0** (`0.0 / 0.0`); `4e4`: **8.1 / 10.2** (`5.6 / 5.1`); `5e4`: **18.4 / 22.1** (`14.0 / 13.3`).
+  - **`F814W < 19.5`:** `0`: **51.0 / 47.6**; `2e4`: **5.1 / 2.9**; **`3e4`: 0.0 / 0.0**; `4e4`: **23.6 / 25.7**; `5e4`: **59.8 / 63.5**.
+- **Combined takeaway:** Bulk kinematics + fast stars cleanly bracket **`M_BH ~ 2.0-3.0e4 Msun`** (`0` excluded by `Delta = 32-36` at `<18.5`, `5e4` excluded by `Delta = 18-22` at `<18.5` and `60-64` at `<19.5`). Goold+26 central dispersion (`22.7 +1.9/-1.7 km/s` inside 3") matches all `2-5e4` models within `<0.8 sigma` (`3e4` at `22.3-23.5 km/s`; `0` at `20.4-20.6 km/s`, `-1.2 sigma`).
+- **Radial trend cause resolved:** comparing old MGE (`a5_lib17:1`) vs `mge_refit_sea` (`a5_lib33:1`) at identical shape and remnant mass shows `mge_refit_sea` more than doubled the `(150-200") - (30-60")` dispersion step (`+1.07% -> +2.62%` corrected; `+1.33% -> +2.89%` raw), explained by outward-rising stellar `M/L(r)` from mass segregation (bright `G < 18` stars fall off faster outside `150"` than total stellar mass).
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.

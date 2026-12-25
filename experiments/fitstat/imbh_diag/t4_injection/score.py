@@ -21,8 +21,10 @@ from scipy.special import erf
 
 import eta_groups as E
 import t4
-from enclosed import R, profile as mass_profile
 from equip_scan import ETA_SD
+from potfile import R, inside, read_pot
+
+GRID_KEYS = ("nE", "nI2", "nI3", "random_seed")
 
 CUTS, CENTRES, FLOOR = (18.5, 19.5), (0.0, -0.075), E.STRAY
 DS = np.linspace(-0.30, 0.15, 19)
@@ -49,7 +51,8 @@ def smooth_rows(v, cov, f, e):
 def log_density(v, cov, f, h, e, floor=FLOOR):
     """ln p [star, model] for the histograms h [model, K, K] (mass per cell, sum 1)."""
     nodes, flat = smooth_rows(v, cov, f, e)
-    mean = lambda bx, by: np.einsum("si,mij,sj->sm", bx, h, by, optimize=True)
+    def mean(bx, by):
+        return np.einsum("si,mij,sj->sm", bx, h, by, optimize=True)
     p0 = np.maximum(mean(*flat), 1e-300)
     p = np.clip(sum(w * mean(bx, by) for w, bx, by in nodes), 0.5 * p0, 2 * p0) / f[:, None] ** 2
     return np.log((1 - floor) * p + floor / (2 * e[-1]) ** 2)
@@ -66,7 +69,8 @@ def ring_stars(raw=True, r0=0.0, r1=E.R_CORE, cut=CUTS[-1], velocity=None):
     if raw:
         t, rot, rows, pa = Table.read(B.ASTRO, memmap=True), Table.read(B.ADDBACK, memmap=True), np.flatnonzero(B.selection_mask("prod")), np.radians(B.R0.PA_KIN)
         J = np.array([[-np.sin(pa), np.cos(pa)], [-np.cos(pa), -np.sin(pa)]]) * KMS_PER_MASYR
-        get = lambda tab, *names: np.stack([np.asarray(tab[c], float)[rows] for c in names], 1)
+        def get(tab, *names):
+            return np.stack([np.asarray(tab[c], float)[rows] for c in names], 1)
         v = (get(t, "pmra", "pmdec") * [-1, 1] + get(rot, "d_pmx_west", "d_pmy_north")) @ J.T  # the rotation of the cluster is added as in the packs
         cov = np.einsum("ij,sj,kj->sik", J, get(t, "pmra_err", "pmdec_err") ** 2, J)
     if velocity is not None:
@@ -110,14 +114,44 @@ def d_table(lnl, use, centre, n_boot=400):
     return q - q[0], (b - b[:, :1]).std(0), d
 
 
+def _start_grid(name):
+    """Return (nE, nI2, nI3, random_seed) from part0/config.yaml if present, else None."""
+    lib = name.partition("@")[0].split(":")[0]
+    cfg = t4.HERE / lib / "part0/config.yaml"
+    if not cfg.exists():
+        return None
+    import yaml
+
+    oset = yaml.safe_load(cfg.read_text()).get("orblib_settings", {})
+    return tuple(oset.get(k) for k in GRID_KEYS)
+
+
+def _model_infil(lib, row_i):
+    """Locate the infil directory for row ``row_i`` of ``lib``, preferring all_models.ecsv."""
+    out_dir = t4.HERE / lib / "part0/NGC5139_output"
+    am = out_dir / "all_models.ecsv"
+    if am.exists():
+        from astropy.table import Table
+
+        tbl = Table.read(am)
+        idx = int(row_i)
+        if 0 <= idx < len(tbl):
+            orb_dir = str(tbl["directory"][idx]).strip().rstrip("/").split("/")[0]
+            infil = out_dir / "models" / orb_dir / "infil"
+            if infil.exists():
+                return infil
+    return next((out_dir / "models").glob(f"orblib_000_{int(row_i):03d}/infil"))
+
+
 def load(name):
-    """HST histograms, and M/L, black hole, dark mass inside 20", kinematic and total misfit to all data."""
+    """HST histograms, and exact M/L, black hole, dark mass inside 20", kinematic and total misfit to all data."""
     name, _, mode = name.partition("@")
     (lib, i), mode = name.split(":"), mode or "fullreal"
     (f,) = (E.OUT / f"resolve/{mode}_{lib}").glob(f"orblib_000_{int(i):03d}_*/hst_h.npy")
-    b, s, _ = mass_profile(next((t4.HERE / lib / "part0/NGC5139_output/models").glob(f"orblib_000_{int(i):03d}/infil")))
+    pot = read_pot(_model_infil(lib, i))
+    b, s = pot.bh, inside(pot.remnants, pot, R)
     r = json.loads((E.OUT / f"{mode}_{lib}_{i}.json").read_text())["solved"]
-    return np.load(f), (float(f.parts[-2].split("_ml")[1]), b, b + s[list(R).index(20)], r["kinchi2"], r["chi2"])
+    return np.load(f), (pot.ml, b, b + float(s[list(R).index(20)]), r["kinchi2"], r["chi2"])
 
 
 def main():
@@ -125,8 +159,10 @@ def main():
     assert len({len(g) for g in groups}) == 1 and len(groups[0]) > 1, __doc__
     stars, res = ring_stars(), []
     for names in groups:
+        grids = [(n, g) for n in names if (g := _start_grid(n)) is not None]
+        assert len({g for _, g in grids}) <= 1, f"Mixed start grids in one score group: {grids}"
         hs, info = zip(*map(load, names))
-        assert len(groups) == 1 or not res or [y[:2] for y in info] == [y[:2] for y in res[0][1]], "groups hold different models"
+        assert len(groups) == 1 or not res or all(np.allclose(a[:2], b[:2], rtol=1e-6, atol=1e-6) for a, b in zip(info, res[0][1], strict=True)), "groups hold different models"
         res.append((names, info, star_lnl(stars, hs)))
     print("stars", [int((stars[3] < c).sum()) for c in CUTS])
     for cut in CUTS:

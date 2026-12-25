@@ -15,8 +15,8 @@ import numpy as np
 
 import asimov
 import t4
-from equip_scan import ETA_SD, widen
-from linked_bins import blur
+from equip_scan import ETA_SD
+from veldist.fitstat import error_blur, expected_terms, pooled_h0, sharpen_matrix, stretch_matrix
 
 K = t4.K_HST
 E0, E1 = 0.091, -0.059
@@ -55,16 +55,23 @@ def mock_obs(pack, r, eta, lnm):
     return (true * factors(eta, lnm, np.where(r < R_CORE, D_TRUE, 0.0))[:, None] + noise) * [1, -1]
 
 
+def widen(h, e, f):
+    """Mean over stars (factors f, grouped) of the histogram h stretched by f, renormalised inside the grid."""
+    x = h.reshape(K, K)
+    out = np.zeros((K, K))
+    for g in np.array_split(np.sort(f), min(8, len(f))):
+        s = stretch_matrix(e, float(g.mean()))
+        out += len(g) * s @ x @ s.T
+    return (out / out.sum()).ravel()
+
+
 def real_stars(st):
     """Observed velocities (x-East), matrix that corrects the rows for the slope inside cells, stray share."""
-    from veldist.fitstat import sharpen_matrix
-
     return np.stack([st["pm1"], st["pm2"]], 1) * [1, -1], sharpen_matrix(K), STRAY
 
 
 def build(pack):
     """Terms per group: F, g, y [ap, ...], and the star indices; cached in linked_refit/eta_terms_<pack>_<g>.npz."""
-    from scipy.spatial import cKDTree
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
     st, members, mag, r, eta, lnm = star_table()
@@ -73,8 +80,7 @@ def build(pack):
     with np.load((t4.PROD_PACK if real else asimov.OUT / "packs" / pack) / "hst_veldist_pm_2dhist.npz") as z:
         xy, w, half = np.stack([z["xbin"], z["ybin"]], 1), np.asarray(z["nstarbin"], float), float(z["vxrange"])
         v = z["PM_lap_h0"].reshape(-1, K * K)
-    v = v / v.sum(1, keepdims=True)
-    h0 = np.stack([w[j] @ v[j] / w[j].sum() for j in cKDTree(xy).query(xy, 31)[1][:, 1:]])
+    h0 = pooled_h0(v, w, xy, k=30)
     core = np.hypot(*xy.T) < R_CORE
     grid, e = setup_grid_2d((0.0, 0.0), (2 * half, 2 * half), (K, K)), np.linspace(-half, half, K + 1)
     obs, sharp, c = real_stars(st) if real else (mock_obs(pack, r, eta, lnm), None, 0.0)
@@ -85,23 +91,14 @@ def build(pack):
         F, s, y = np.zeros((len(h0), K * K, K * K)), np.zeros_like(h0), np.zeros_like(h0)
         for a, idx in enumerate(members):
             i = idx[(mag[idx] >= lo) & (mag[idx] < hi)]
-            i = i[(np.abs(obs[i]) < half).all(1)] if real else i  # a star outside the grid has no row
+            i = i[(np.abs(obs[i]) < half).all(1)]  # a star outside the grid has no row
             if not len(i) or (g and not core[a]):
                 continue
             y[a] = widen(h0[a], e, factors(eta[i], lnm[i], 0.0))
             m = precompute_design_matrix_2d(*obs[i].T, cov[i], grid).astype(float)
-            m = m if sharp is None else m @ sharp  # negative entries belong to the correction (row_test.py)
-            yc = (1 - c) * y[a] + c / K**2
-            p0 = m @ yc
-            assert sharp is None or p0.min() > 0, ("star with negative probability", a, g, p0.min())
-            s[a] = (1 - c) * (len(i) - m.T @ (1 / np.maximum(p0, 1e-12)))
             sg = np.sqrt(np.diagonal(cov[i], axis1=1, axis2=2))
-            F[a] = 1e-3 * len(i) * np.eye(K * K)
-            for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i))):
-                b = np.kron(blur(e, sg[q, 0].mean()), blur(e, sg[q, 1].mean()))
-                b = b if sharp is None else b @ sharp
-                assert (b @ yc).min() > 0 or sharp is None, (a, g)
-                F[a] += len(q) * (1 - c) ** 2 * (b.T / (b @ yc)) @ b
+            F_a, s[a] = expected_terms(m, y[a], sg, e, background=c, sharpen=sharp)
+            F[a] = F_a + 1e-3 * len(i) * np.eye(K * K)
         np.savez(OUT / f"eta_terms_{pack}_{g}.npz", F=F, g=s, y=y, h0=h0, core=core, e=e)
         out.append((F, s, y))
         print(f"{pack} group {g}: terms built", flush=True)
@@ -122,11 +119,9 @@ class Terms:
 
     def matrix(self, g, a, d):
         """W_g: widen() as a matrix (same star groups), without its renormalisation inside the grid."""
-        from equip_scan import stretch
-
         i = self.stars[g][a]
         f = np.sort(factors(self.eta[i], self.lnm[i], d if self.core[a] else 0.0))
-        return sum(len(p) * np.kron(*[stretch(self.e, p.mean())] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
+        return sum(len(p) * np.kron(*[stretch_matrix(self.e, float(p.mean()))] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
 
     def solver_terms(self, d):
         """(Lt, g, h0) in the form of linked_terms, for fixed d."""
@@ -152,13 +147,13 @@ class Terms:
         return q
 
     def fit_d(self, h):
-        """Best d with the prior: (d, Q + prior)."""
+        """Best d with the prior: (d, Q + prior) via bounded concave-safe 3-point stencil."""
         x = np.linspace(-0.15, 0.15, 7)
         y = np.array([self.core_q(h, d) + (d / ETA_SD) ** 2 for d in x])
         i = int(np.clip(np.argmin(y), 1, len(x) - 2))
-        a, b, c = np.polyfit(x[i - 1 : i + 2] - x[i], y[i - 1 : i + 2], 2)
-        u = float(np.clip(-b / (2 * a), x[0] - x[i], x[-1] - x[i]))
-        return float(x[i] + u), float(a * u * u + b * u + c)
+        a, b, c = float(y[i - 1]), float(y[i]), float(y[i + 1])
+        u = float(np.clip((a - c) / max(2.0 * (a - 2.0 * b + c), 1e-9), -1.0, 1.0))
+        return float(x[i] + u * (x[1] - x[0])), float(b + u * (c - a) / 2.0 + u**2 * (a - 2.0 * b + c) / 2.0)
 
 
 def check():
@@ -185,7 +180,6 @@ def exact(floors=(1e-4, 3e-3)):
     import sys
 
     from astropy.table import Table
-    from equip_scan import stretch
     from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 
     st, members, mag, r, eta, lnm = star_table()
@@ -216,9 +210,9 @@ def exact(floors=(1e-4, 3e-3)):
                 if not len(i):
                     continue
 
-                def W(d, i=i):
+                def W(d, i=i, e=e):
                     f = np.sort(factors(eta[i], lnm[i], d))
-                    return sum(len(p) * np.kron(*[stretch(e, p.mean())] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
+                    return sum(len(p) * np.kron(*[stretch_matrix(e, float(p.mean()))] * 2) for p in np.array_split(f, min(8, len(f)))) / len(f)
 
                 def mix(x, c):
                     x = np.maximum(x, 0)
@@ -227,17 +221,17 @@ def exact(floors=(1e-4, 3e-3)):
                 x0 = W(D_TRUE) @ truth[a]
                 xs = [[W(d) @ np.maximum(h[m][a], 0) for d in ds] for m in ("imbh", "null")]
                 sg = np.sqrt(np.diagonal(cov[i], axis1=1, axis2=2))
-                bl = [(len(q), np.kron(blur(e, sg[q, 0].mean()), blur(e, sg[q, 1].mean()))) for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i)))]
-                rows = [precompute_design_matrix_2d(*s[i].T, cov[i], grid).astype(float) for s in stars] if g < 2 else []
+                bl = [(len(q), np.kron(error_blur(e, float(sg[q, 0].mean())), error_blur(e, float(sg[q, 1].mean())))) for q in np.array_split(np.argsort(sg.sum(1)), min(5, len(i)))]
+                rows = [precompute_design_matrix_2d(*s[j].T, cov[j], grid).astype(float) for s in stars for j in (i[(np.abs(s[i]) < half).all(1)],)] if g < 2 else []
                 for k, c in enumerate(floors):
                     for j in range(2):
-                        for l, x in enumerate(xs[j]):
+                        for d_idx, x in enumerate(xs[j]):
                             y = mix(x, c)
                             for n, b in bl:
                                 p, q = b @ mix(x0, c), b @ y
-                                kl[k, g, j, l] += 2 * n * (p @ np.log(p / q) - p.sum() + q.sum())
+                                kl[k, g, j, d_idx] += 2 * n * (p @ np.log(p / q) - p.sum() + q.sum())
                             for s, m in enumerate(rows):
-                                ll[k, s, g, j, l] -= 2 * np.log(np.maximum(m @ y, 1e-300)).sum()
+                                ll[k, s, g, j, d_idx] -= 2 * np.log(np.maximum(m @ y, 1e-300)).sum()
         pen = (ds / ETA_SD) ** 2
         for k, c in enumerate(floors):
             for g in range(len(edges) - 1):

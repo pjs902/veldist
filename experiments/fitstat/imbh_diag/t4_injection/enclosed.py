@@ -11,17 +11,10 @@ import sys
 import numpy as np
 from scipy.special import erf
 
-from potfile import inside, masses, read_pot
+from potfile import R, inside, masses, profile, read_pot
 
-R = np.array([1.0, 2, 3, 5, 7.5, 10, 15, 20, 30, 50, 100])
 PC = 5494 * np.pi / 648000  # pc per arcsec
 AGE = 12e3  # Myr
-
-
-def profile(infil):
-    """M_BH, remnants(<R), stars(<R) in Msun from parameters_pot.in (surface density / M/L, sigma arcsec, q)."""
-    p = read_pot(infil)
-    return p.bh, inside(p.remnants, p, R), inside(p.stars, p, R)
 
 
 def mass():
@@ -134,7 +127,9 @@ def cases():
         p2 = c[-1] - c  # nu sigma^2
         big = np.logspace(np.log10(0.25), np.log10(60), 60)
         th = np.linspace(0, np.arccosh(3000), 4000)
-        sig = [np.sqrt(np.trapz(np.interp(b * np.cosh(th), r, p2, right=0) * np.cosh(th), th) / np.trapz(np.interp(b * np.cosh(th), r, nu, right=0) * np.cosh(th), th)) for b in big * pc]
+        from scipy.integrate import trapezoid
+
+        sig = [np.sqrt(trapezoid(np.interp(b * np.cosh(th), r, p2, right=0) * np.cosh(th), th) / trapezoid(np.interp(b * np.cosh(th), r, nu, right=0) * np.cosh(th), th)) for b in big * pc]
         out["cases"][name] = {"m": mr.tolist(), "vesc": np.sqrt(2 * ph).tolist(), "R": big.tolist(), "sigma": np.array(sig).tolist()}
         q = np.array([1.0, 3, 5, 10, 20])
         print(f"B12 {name}: " + "  ".join(f'{b:g}": M {np.interp(b * pc, r, mr):.3g} vesc {np.interp(b * pc, r, np.sqrt(2 * ph)):.0f} sigma {np.interp(b, big, sig):.1f}' for b in q), flush=True)

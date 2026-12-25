@@ -17,6 +17,7 @@ Usage: see run_t3.sh.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import json
 import os
 import resource
@@ -68,6 +69,28 @@ def select_models(n: int) -> list[int]:
     return imbh + noimbh
 
 
+@contextmanager
+def _run_lock(run_dir: Path):
+    """Exclusive lockfile preventing concurrent processes from clobbering ``run_dir``."""
+    run_dir.parent.mkdir(parents=True, exist_ok=True)
+    lock = run_dir.parent / f".{run_dir.name}.lock"
+    try:
+        fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError as err:
+        msg = f"Concurrent run lock exists ({lock}); refusing to clobber {run_dir}"
+        raise RuntimeError(msg) from err
+    try:
+        os.write(fd, f"pid={os.getpid()}\n".encode())
+        os.close(fd)
+        yield
+    finally:
+        lock.unlink(missing_ok=True)
+
+
+def _is_certified(meta: dict) -> bool:
+    return bool(meta.get("certified", meta.get("admm_converged", True)))
+
+
 def link_library(row, run_dir: Path) -> Path:
     """Fresh output tree whose model dir symlinks the Grid v3 library (datfil entries individually)."""
     rel = str(row["directory"]).strip().rstrip("/")
@@ -78,9 +101,11 @@ def link_library(row, run_dir: Path) -> Path:
     (mod / ml_dir).mkdir()
     src = G3_OUT / "models" / orb_dir
     for p in os.listdir(src):
-        if p not in ("datfil", ml_dir):
+        if p not in ("datfil", ml_dir, "orblib_input.sha256"):
             os.symlink(src / p, mod / p)
     for p in os.listdir(src / "datfil"):
+        if p == "orblib_input.sha256":
+            continue
         os.symlink(src / "datfil" / p, mod / "datfil" / p)
     shutil.copy2(G3_OUT / "mass_aper.ecsv", out / "mass_aper.ecsv")
     return out
@@ -96,41 +121,60 @@ def write_config(out: Path, run_dir: Path, pack: Path) -> Path:
     return p
 
 
-def solve(row_i: int, variant: str, dyn) -> Path:
+def solve(row_i: int, variant: str, dyn, *, input_hash: str | None = None) -> Path:
     """Re-solve weights of Grid v3 row row_i on the variant pack; returns the config path of the run."""
     t = load_table()
     row = t[row_i]
     run_dir = HERE / "resolve" / variant / str(row["directory"]).strip().rstrip("/").replace("/", "_")
-    if (done := run_dir / "solved.json").exists():
-        meta = json.loads(done.read_text())["meta"]
-        if meta.get("certified", meta.get("admm_converged", True)):  # an unfinished fit is solved again
-            return run_dir / "config.yaml"
-    shutil.rmtree(run_dir, ignore_errors=True)
-    run_dir.mkdir(parents=True)
-    out = link_library(row, run_dir)
-    t1 = t[[row_i]]
-    t1.remove_column("grid_v3_row")
-    t1["weights_done"] = False
-    t1["all_done"] = False
-    for k in ("chi2", "kinchi2", "kinmapchi2"):
-        t1[k] = np.nan
-    t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
-    cfg_path = write_config(out, run_dir, PACKS[variant])
-    c = dyn.config_reader.Configuration(str(cfg_path), reset_logging=True, user_logfile=str(run_dir / "dynamite"),
-                                        reset_existing_output=False)
-    model = c.all_models.get_model_from_row(0)
-    orblib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
-    t0 = time.perf_counter()
-    model.get_weights(orblib=orblib)
-    # store chi2 in the run's table so the decomposition can check its reconstruction against it
-    t1["chi2"], t1["kinchi2"], t1["weights_done"], t1["all_done"] = model.chi2, model.kinchi2, True, True
-    t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
-    meta = Table.read(Path(model.directory) / "orbit_weights.ecsv").meta
-    (run_dir / "solved.json").write_text(json.dumps({
-        "wall_s": round(time.perf_counter() - t0, 1), "kinchi2": float(model.kinchi2), "chi2": float(model.chi2),
-        "peak_rss_gib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**2, 2),
-        "meta": {k: (v if isinstance(v, (int, float, str, bool)) else str(v)) for k, v in meta.items()}}, indent=1))
-    return cfg_path
+    with _run_lock(run_dir):
+        done = run_dir / "solved.json"
+        if done.exists():
+            done_data = json.loads(done.read_text())
+            if _is_certified(done_data["meta"]):  # an unfinished fit is solved again
+                if input_hash is not None and done_data.get("input_hash") != input_hash:
+                    if not os.environ.get("REDO"):
+                        msg = (
+                            f"Input hash mismatch in {done}: stored={done_data.get('input_hash')!r} != current={input_hash!r}; "
+                            "refusing to reuse stale solved weights (remove directory or set REDO=1)."
+                        )
+                        raise RuntimeError(msg)
+                else:
+                    return run_dir / "config.yaml"
+        if run_dir.exists():
+            if not (done.exists() or os.environ.get("REDO")):
+                msg = f"{run_dir} already exists without solved.json; refusing to clobber (remove it or set REDO=1)."
+                raise FileExistsError(msg)
+            shutil.rmtree(run_dir)
+        run_dir.mkdir(parents=True, exist_ok=False)
+        out = link_library(row, run_dir)
+        t1 = t[[row_i]]
+        t1.remove_column("grid_v3_row")
+        t1["weights_done"] = False
+        t1["all_done"] = False
+        for k in ("chi2", "kinchi2", "kinmapchi2"):
+            t1[k] = np.nan
+        t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
+        cfg_path = write_config(out, run_dir, PACKS[variant])
+        c = dyn.config_reader.Configuration(str(cfg_path), reset_logging=True, user_logfile=str(run_dir / "dynamite"),
+                                            reset_existing_output=False)
+        model = c.all_models.get_model_from_row(0)
+        orblib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
+        t0 = time.perf_counter()
+        model.get_weights(orblib=orblib)
+        meta = Table.read(Path(model.directory) / "orbit_weights.ecsv").meta
+        ok = _is_certified(meta)
+        # store chi2 in the run's table so the decomposition can check its reconstruction against it
+        t1["chi2"], t1["kinchi2"], t1["weights_done"], t1["all_done"] = model.chi2, model.kinchi2, ok, ok
+        t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
+        solved_rec = {
+            "wall_s": round(time.perf_counter() - t0, 1), "kinchi2": float(model.kinchi2), "chi2": float(model.chi2),
+            "peak_rss_gib": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024**2, 2),
+            "meta": {k: (v if isinstance(v, (int, float, str, bool)) else str(v)) for k, v in meta.items()},
+        }
+        if input_hash is not None:
+            solved_rec["input_hash"] = input_hash
+        done.write_text(json.dumps(solved_rec, indent=1))
+        return cfg_path
 
 
 def link_original(row_i: int) -> Path:
@@ -140,15 +184,17 @@ def link_original(row_i: int) -> Path:
     row = t[row_i]
     rel = str(row["directory"]).strip().rstrip("/")
     run_dir = HERE / "resolve/orig" / rel.replace("/", "_")
-    shutil.rmtree(run_dir, ignore_errors=True)
-    run_dir.mkdir(parents=True)
-    out = link_library(row, run_dir)
-    for p in os.listdir(G3_OUT / "models" / rel):
-        os.symlink(G3_OUT / "models" / rel / p, out / "models" / rel / p)
-    t1 = t[[row_i]]
-    t1.remove_column("grid_v3_row")
-    t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
-    return write_config(out, run_dir, PACKS["prod"])
+    with _run_lock(run_dir):
+        if run_dir.exists():
+            shutil.rmtree(run_dir)
+        run_dir.mkdir(parents=True, exist_ok=False)
+        out = link_library(row, run_dir)
+        for p in os.listdir(G3_OUT / "models" / rel):
+            os.symlink(G3_OUT / "models" / rel / p, out / "models" / rel / p)
+        t1 = t[[row_i]]
+        t1.remove_column("grid_v3_row")
+        t1.write(out / "all_models.ecsv", format="ascii.ecsv", overwrite=True)
+        return write_config(out, run_dir, PACKS["prod"])
 
 
 def decompose(cfg_path: Path, row_i: int) -> dict:
@@ -183,6 +229,7 @@ def main() -> None:
     t = load_table()
     res_dir = HERE / "results" / a.variant
     res_dir.mkdir(parents=True, exist_ok=True)
+    n_uncertified = 0
     for r in rows:
         key = str(t["directory"][r]).strip().rstrip("/").replace("/", "_")
         f = res_dir / f"{key}.json"
@@ -193,14 +240,20 @@ def main() -> None:
             solved = {}
         else:
             cfg = solve(r, a.variant, dyn)
-            dec = decompose(cfg, 0)
             solved = json.loads((cfg.parent / "solved.json").read_text())
+            if not _is_certified(solved.get("meta", {})):
+                n_uncertified += 1
+                print(f"[{a.variant}] {key} NOT CERTIFIED ({solved.get('meta', {})}); skipping results JSON", flush=True)
+                continue
+            dec = decompose(cfg, 0)
         rec = {"row": int(t["grid_v3_row"][r]), "directory": key, "variant": a.variant, "params": {p: float(t[p][r]) for p in PARAMS},
                "grid_v3_kinchi2": float(t["kinchi2"][r]), "grid_v3_chi2": float(t["chi2"][r]),
                "solved": solved, "decomp": dec}
         f.write_text(json.dumps(rec, indent=1, default=float))
         print(f"[{a.variant}] {key} m_bh={rec['params']['m-bh']:.0f} kin={dec['recon_kinchi2']:.2f} "
               f"(grid_v3 {rec['grid_v3_kinchi2']:.2f}) hst={dec['datasets']['hst_pm']['chi2_kin']:.2f}", flush=True)
+    if n_uncertified:
+        sys.exit(f"[{a.variant}] {n_uncertified} model(s) not certified; results JSON not written")
     print(f"[{a.variant}] part {a.part}/{a.nparts} COMPLETE", flush=True)
 
 

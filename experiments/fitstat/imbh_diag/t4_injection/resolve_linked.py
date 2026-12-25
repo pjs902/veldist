@@ -40,6 +40,7 @@ Usage: resolve_linked.py masses {imbh,null}   intrinsic masses of the true model
        resolve_linked.py MODE PACK MODEL    PACK e.g. G_imbh_s0, MODEL in {imbh, null}
        resolve_linked.py read | straycheck | brightscan
 """
+import hashlib
 import json
 import os
 import re
@@ -215,6 +216,8 @@ def hst_q(R, cfg, Lt, g, h):
     try:
         R.decompose(cfg, 0)
     except AssertionError as err:  # the contractor compares with the pack's own errors, which this mode replaces
+        if "kinchi2 mismatch" not in str(err):
+            raise
         print("contractor chi2 differs as expected:", str(err)[:120], flush=True)
     finally:
         D.exact_star_nll_suite = suite
@@ -298,6 +301,77 @@ def true_masses(name):
     print("masses", name, "sum w", w.sum(), "sum intrinsic", m.sum(), "shape", m.shape, "prj0 sum", prj.sum(), flush=True)
 
 
+_LIB_MODEL_ORDER = {
+    "a5_lib": ("imbh", "null"),
+    "a5_lib4": ("ext2", "ext7"),
+    "a5_lib5": ("riv2", "riv4"),
+    "a5_lib8": ("m15", "m27", "m55", "m75"),
+    "a5_lib9": ("c00", "c15", "c27", "c39", "c55", "c75"),
+}
+
+
+def _select_lib_row(tbl, model, new_lib, real, any_lib):
+    """Select the exact row index in ``all_models.ecsv`` for ``model``."""
+    if real or any_lib:
+        dirs = [str(d).strip().rstrip("/") for d in tbl["directory"]]
+        m_str = str(model).strip().rstrip("/")
+        if m_str in dirs:
+            return dirs.index(m_str)
+        idx = int(model)
+        if 0 <= idx < len(tbl):
+            return idx
+        matches = [i for i, d in enumerate(dirs) if d.startswith(f"orblib_000_{idx:03d}/")]
+        if len(matches) == 1:
+            return matches[0]
+        msg = f"Model {model!r} not found in all_models.ecsv ({len(tbl)} rows)"
+        raise IndexError(msg)
+    if new_lib in _LIB_MODEL_ORDER:
+        return _LIB_MODEL_ORDER[new_lib].index(model)
+    return 0
+
+
+def _collect_terms_files(mode, base, pack, model, mock, own, pdir, prev_wf=None):
+    """Return input term / data files that determine this refit's objective."""
+    files = []
+    if mode.endswith("fullreal") and not mock:
+        files.extend(OUT / f"full_terms_{name}.npz" for name in ("gaia", "muse", "rvs"))
+    if base == "real":
+        tpack = f"mock_{mock[1]}" if mock else "real"
+        files.extend(OUT / f"eta_terms_{tpack}_{g}.npz" for g in range(2))
+        if mock and (OUT / f"mock_{mock[1]}.npz").exists():
+            files.append(OUT / f"mock_{mock[1]}.npz")
+    elif base in ("eta", "eta2"):
+        files.extend(OUT / f"eta_terms_{pack}_{g}.npz" for g in range(2))
+        if base == "eta2":
+            files.append(OUT / f"etaownB_{pack}_{model}.json")
+    elif base == "asi":
+        files.extend([pdir / "hst_veldist_pm_2dhist.npz", t4.HERE / "truth" / f"truth_{pack.split('_')[1]}.npz"])
+    elif base.startswith("pois"):
+        files.extend([pdir / "hst_veldist_pm_2dhist.npz", t4.HERE / "mocks" / pack[2:] / "mock_stars.npz"])
+        if prev_wf is not None:
+            files.append(prev_wf)
+    else:
+        files.append(pdir / "hst_veldist_pm_2dhist.npz")
+    if own:
+        name = pack.split("_")[1]
+        files.extend([t4.HERE / f"truth/truth_{name}.npz", OUT / f"masses_{name}.npz"])
+        if mode.endswith("D"):
+            files.append(OUT / f"mass_shift_{name}.npz")
+    return files
+
+
+def _compute_input_hash(mode, pot_path, orblib_settings, terms_files):
+    """SHA-256 digest of (terms files, parameters_pot.in, orblib_settings, mode)."""
+    h = hashlib.sha256()
+    h.update(json.dumps({"mode": mode, "orblib_settings": orblib_settings}, sort_keys=True).encode())
+    for label, path in [("pot", Path(pot_path)), *[(p.name, Path(p)) for p in sorted({Path(x) for x in terms_files})]]:
+        h.update(f"\0{label}\0".encode())
+        with path.open("rb") as fh:
+            while chunk := fh.read(4 << 20):
+                h.update(chunk)
+    return h.hexdigest()
+
+
 def run(mode, pack, model):
     new_lib = {"B": "a5_lib", "G": "a5_lib", "C": "a5_lib2" if model == "imbh" else "a5_lib3", "E": "a5_lib4", "F": "a5_lib5", "H": "a5_lib8", "J": "a5_lib9"}.get(mode[-1])
     own, real = "own" in mode, mode.endswith("real")
@@ -309,16 +383,8 @@ def run(mode, pack, model):
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     mock = re.fullmatch(r"mock_(\w+)real", mode)  # doc 25, R3-6: HST stars of mock_refit.py and the mass terms
     base = "real" if mock else {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
-    full = {}  # {set: (Lt, target)} with unit mass per aperture
-    if mode.endswith("fullreal"):
-        for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
-            with np.load(OUT / f"full_terms_{name}.npz") as z:
-                full[kin] = z["Lt"], z["target"]
     f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model}.json"
-    if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation, the solved weights are reused
-        return
     sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-lin")]  # dynamite-prod + a matrix per aperture in the matrix-free solver
-    import dynamite as dyn
     import resolve_t3 as R
     import yaml
 
@@ -326,14 +392,55 @@ def run(mode, pack, model):
     pdir = asimov.OUT / "packs" / pack
     if real:  # the cored libraries have the production pack plus their remnant profile
         pdir = p if (p := t4.HERE / new_lib / "part0/input").exists() else t4.PROD_PACK
-    pois, w0, info = base.startswith("pois"), None, {"P": 0.0, "const": 0.0}
+    R.HERE = OUT
+    tag = f"{mode}_{pack}{'_' + new_lib if any_lib else ''}"
+    R.PACKS = {tag: pdir}
+    if new_lib:  # doc 24 test A5: same potentials, independent orbit libraries (a5_library.py)
+        R.G3_CFG, R.G3_OUT = t4.HERE / new_lib / "part0/config.yaml", t4.HERE / new_lib / "part0/NGC5139_output"
+
+        def load_new():
+            t = R.Table.read(R.G3_OUT / "all_models.ecsv")
+            t["grid_v3_row"] = -1
+            return t
+
+        R.load_table = load_new
+        tbl = R.load_table()
+        row = _select_lib_row(tbl, model, new_lib, real, any_lib)
+    else:
+        tbl = R.load_table()
+        dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in tbl["directory"]]
+        row = dirs.index(asimov.PAIR[model])
+    pois, w0, prev_wf, info = base.startswith("pois"), None, None, {"P": 0.0, "const": 0.0}
+    if pois:
+        k = int(base[4:])
+        prev = OUT / "resolve" / f"{'wseqp' if k == 1 else f'pois{k - 1}'}own_{pack}" / asimov.PAIR[model]
+        (prev_wf,) = prev.glob("NGC5139_output/models/*/*/orbit_weights.ecsv")
+    orb_dir = str(tbl["directory"][row]).strip().rstrip("/").split("/")[0]
+    pot_path = R.G3_OUT / "models" / orb_dir / "infil/parameters_pot.in"
+    orblib_settings = yaml.safe_load(R.G3_CFG.read_text()).get("orblib_settings", {})
+    terms_files = _collect_terms_files(mode, base, pack, model, mock, own, pdir, prev_wf=prev_wf)
+    input_hash = _compute_input_hash(mode, pot_path, orblib_settings, terms_files)
+    if f.exists() and not os.environ.get("REDO"):  # REDO=1: repeat the evaluation
+        existing = json.loads(f.read_text())
+        old_hash = existing.get("input_hash")
+        if old_hash != input_hash:
+            msg = (
+                f"Input hash mismatch for {f}: stored={old_hash!r} != current={input_hash!r}; "
+                "refusing to silently reuse stale JSON (remove stale file or set REDO=1)."
+            )
+            raise RuntimeError(msg)
+        return
+    import dynamite as dyn
+
+    full = {}  # {set: (Lt, target)} with unit mass per aperture
+    if mode.endswith("fullreal") and not mock:
+        for name, kin in (("gaia", "gaia_pm"), ("muse", "veldist"), ("rvs", "rvs")):
+            with np.load(OUT / f"full_terms_{name}.npz") as z:
+                full[kin] = z["Lt"], z["target"]
     if pois:
         from astropy.table import Table
 
-        k = int(base[4:])
-        prev = OUT / "resolve" / f"{'wseqp' if k == 1 else f'pois{k - 1}'}own_{pack}" / asimov.PAIR[model]
-        (wf,) = prev.glob("NGC5139_output/models/*/*/orbit_weights.ecsv")
-        w0 = np.asarray(Table.read(wf)["weights"], float)
+        w0 = np.asarray(Table.read(prev_wf)["weights"], float)
         with np.load(pdir / "hst_veldist_pm_2dhist.npz") as z, np.load(t4.HERE / "mocks" / pack[2:] / "mock_stars.npz") as s:
             terms = star_counts({"vxrange": z["vxrange"], "obs": s["hst_obs"]}, *t4.hst_stars())
     elif base == "asi":
@@ -368,7 +475,7 @@ def run(mode, pack, model):
         if kins.name in full:
             L, target = full[kins.name]
             n_a = orb.shape[1]
-            out = np.empty_like(orb)
+            out = np.empty(orb.shape, dtype=np.float64)
             for a in range(n_a):
                 out[:, a] = (orb[:, a].reshape(len(orb), -1) @ (L[ap0 + a].T / prj[a])).reshape(out[:, a].shape)
             return target[ap0 : ap0 + n_a].ravel(), np.ones(target[ap0 : ap0 + n_a].size), out
@@ -378,7 +485,7 @@ def run(mode, pack, model):
             o, s = (np.asarray(x, float).reshape(-1, K * K) for x in kins.get_observed_values_and_uncertainties(self.settings))
             terms = (np.divide(1.0, s, out=np.zeros_like(s), where=s != 0), np.zeros_like(o), o)
         n_o, n_a = orb.shape[:2]
-        out, tgt = np.empty_like(orb), np.empty((n_a, K * K))
+        out, tgt = np.empty(orb.shape, dtype=np.float64), np.empty((n_a, K * K))
         for a in range(n_a):
             if pois:
                 h0 = w0 @ (orb[:, a].reshape(n_o, -1) / prj[a])
@@ -395,9 +502,18 @@ def run(mode, pack, model):
 
     dyn.weight_solvers.NNLS._prepare_kinematic_block = prepare_linked
     mf = not pois and base != "wseqp"  # matrix-free solver, ~10x faster (doc 25, R1-4); pois needs the weights of the last step in the old path
+    dyn.weight_solvers.NNLS.pm_linear_terms = {}
     if mf and terms is not None:
-        dyn.weight_solvers.NNLS.pm_linear_terms = {"hst_pm": (terms[0], np.stack([L @ h - np.linalg.solve(L.T, g) for L, g, h in zip(*terms, strict=True)])),
-                                                   **{k: v for k, v in full.items() if k == "gaia_pm"}}
+        pm_terms = {
+            "hst_pm": (terms[0], np.stack([L @ h - np.linalg.solve(L.T, g) for L, g, h in zip(*terms, strict=True)])),
+            **{k: v for k, v in full.items() if k == "gaia_pm"},
+        }
+        if mock or mode == "hstreal":  # 2D PM sets bypass _prepare_kinematic_block under mf; zero gaia_pm kinematics while keeping projected masses
+            with np.load(pdir / "gaia_veldist_pm_2dhist.npz") as gz:
+                gshape = gz["PM_2dhist"].shape
+            n_ap, nc = int(gshape[0]), int(np.prod(gshape[1:]))
+            pm_terms["gaia_pm"] = (np.zeros((n_ap, nc, nc), dtype=np.float64), np.zeros((n_ap, nc), dtype=np.float64))
+        dyn.weight_solvers.NNLS.pm_linear_terms = pm_terms
     if own:
         name = pack.split("_")[1]
         z, m = np.load(t4.HERE / f"truth/truth_{name}.npz"), np.load(OUT / f"masses_{name}.npz")
@@ -437,23 +553,7 @@ def run(mode, pack, model):
         return c
 
     R.write_config = write_config
-    R.HERE = OUT
-    tag = f"{mode}_{pack}{'_' + new_lib if any_lib else ''}"
-    R.PACKS = {tag: pdir}
-    if new_lib:  # doc 24 test A5: same potentials, independent orbit libraries (a5_library.py)
-        R.G3_CFG, R.G3_OUT = t4.HERE / new_lib / "part0/config.yaml", t4.HERE / new_lib / "part0/NGC5139_output"
-
-        def load_new():
-            t = R.Table.read(R.G3_OUT / "all_models.ecsv")
-            t["grid_v3_row"] = -1
-            return t
-
-        R.load_table = load_new
-        row = next(i for i, d in enumerate(R.load_table()["directory"]) if str(d).strip().startswith(f"orblib_000_{int(model):03d}/")) if real or any_lib else ["imbh", "null"].index(model) if new_lib == "a5_lib" else ["ext2", "ext7"].index(model) if new_lib == "a5_lib4" else ["riv2", "riv4"].index(model) if new_lib == "a5_lib5" else ["m15", "m27", "m55", "m75"].index(model) if new_lib == "a5_lib8" else ["c00", "c15", "c27", "c39", "c55", "c75"].index(model) if new_lib == "a5_lib9" else 0
-    else:
-        dirs = [str(d).strip().rstrip("/").replace("/", "_") for d in R.load_table()["directory"]]
-        row = dirs.index(asimov.PAIR[model])
-    cfg = R.solve(row, tag, dyn)
+    cfg = R.solve(row, tag, dyn, input_hash=input_hash)
     dec = R.decompose(cfg, 0) if base == "control" else None  # chi2 by data set and radius
     s = json.loads((cfg.parent / "solved.json").read_text())
     if mode == "controlreal":
@@ -471,8 +571,10 @@ def run(mode, pack, model):
         print(f"eta shift used {shift:+.4f}, refitted {d:+.4f}, Q(R<30) + prior {q30:.2f}", flush=True)
     OUT.mkdir(exist_ok=True)
     ok = s["meta"]["certified"] if mf else s["meta"]["admm_converged"]
-    (f if ok else f.with_suffix(".unconverged")).write_text(json.dumps({"mode": mode, "pack": pack, "model": model, "solved": s, "poisson": info, "decomp": dec,
-                             "wall_s": time.perf_counter() - t0}, indent=1))
+    (f if ok else f.with_suffix(".unconverged")).write_text(json.dumps({
+        "mode": mode, "pack": pack, "model": model, "input_hash": input_hash,
+        "solved": s, "poisson": info, "decomp": dec, "wall_s": time.perf_counter() - t0,
+    }, indent=1))
     print(mode, pack, model, "kinchi2", s["kinchi2"], "chi2", s["chi2"], s["meta"], f"{time.perf_counter() - t0:.0f}s", flush=True)
     if not ok:
         sys.exit("NOT CONVERGED: result not used")

@@ -37,6 +37,7 @@ def by_likelihood(v, cov, f, ap, h, e):
         i = ap == a
         y += [log_density(v[i], cov[i], f[i] * s, h[a][None], e).sum() for s in S]
     a, b, _ = np.polyfit(S - 1, y, 2)
+    assert a < 0, f"by_likelihood: expected concave log-likelihood parabola (a < 0), got a={a:.3e}"
     return 1 - b / (2 * a), (-2 * a) ** -0.5
 
 
@@ -76,10 +77,13 @@ def statistic(names):
                 if 0 in T.groups(a):  # F814W < 18.5
                     t, m = T.g[0], T.matrix(0, a, 0.0)
                     for k, x in enumerate(w):
-                        y = m @ (x @ h[a]) - t["y"][a]
+                        hx = x @ h[a]
+                        hx = hx / np.maximum(hx.sum(), 1e-300)
+                        y = m @ hx - t["y"][a]
                         q[k] += y @ t["F"][a] @ y + 2 * t["g"][a] @ y
             a, b, _ = np.polyfit(S - 1, q, 2)
-            v, cov, ap, _, eta, lnm, e = ring_stars(False, r0, r1, 18.5)
+            assert a > 0, f"statistic: expected convex Q parabola (a > 0), got a={a:.3e}"
+            v, cov, ap, _, eta, lnm, e = ring_stars(raw=False, r0=r0, r1=r1, cut=18.5)
             ok = (np.abs(v) < e[-1]).all(1)
             v, cov, ap, eta, lnm = (x[ok] for x in (v, cov, ap, eta, lnm))
             c = by_likelihood(v, cov, E.factors(eta, lnm, 0.0), ap, h.reshape(-1, K, K), e)

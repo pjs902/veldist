@@ -24,7 +24,11 @@ def rng(tag, use):
     return np.random.default_rng([use, ord(tag[0]), int(tag[1:])])
 
 
-def draw(tag):
+def draw(tag, force=False):
+    out = E.OUT / f"mock_{tag}.npz"
+    if out.exists() and not force:
+        msg = f"{out} already exists; refusing to overwrite (pass --force to replace)"
+        raise FileExistsError(msg)
     st, members, _, r, eta, lnm = E.star_table()
     e = ring_stars()[-1]
     fine = np.linspace(e[0], e[-1], SUB * K + 1)
@@ -38,16 +42,34 @@ def draw(tag):
             v[i] = fine[j] + g.random((len(i), 2)) * (fine[1] - fine[0])
     v *= E.factors(eta, lnm, np.where(r < E.R_CORE, D_TRUE, 0.0))[:, None]
     L = np.linalg.cholesky(st["cov"] * [[1, -1], [-1, 1]])
-    np.savez(E.OUT / f"mock_{tag}.npz", true=v, fit=v + np.einsum("sij,sj->si", L, g.standard_normal(v.shape)))
+    # Store standard-normal astrometric draw so read(..., shared_noise=True) can reuse the same per-star realization
+    z_astrom = g.standard_normal(v.shape)
+    np.savez(out, true=v, fit=v + np.einsum("sij,sj->si", L, z_astrom), z_astrom=z_astrom)
     print(f"mock {tag}: {len(v)} stars drawn, rms {v.std(0)}", flush=True)
 
 
-def read(tags):
+def _core_star_indices():
+    """Indices into E.star_table() matching the star order returned by ring_stars()."""
+    _, members, mag, _, _, _ = E.star_table()
+    with np.load(E.t4.PROD_PACK / "hst_veldist_pm_2dhist.npz") as z:
+        r = np.hypot(z["xbin"], z["ybin"])
+    core = np.flatnonzero(r < E.R_CORE)
+    return np.concatenate([members[a][mag[members[a]] < CUTS[-1]] for a in core])
+
+
+def read(tags, shared_noise=False):
+    """Score refitted mocks. If ``shared_noise`` is True and ``z_astrom`` was saved by ``draw()``,
+    reuse the same per-star standard-normal astrometric noise draw as ``fit`` (scaled by the raw covariance)
+    instead of drawing independent noise for the scorer."""
     res = {}
+    core_idx = _core_star_indices() if shared_noise else None
     for tag in tags:
-        true = np.load(E.OUT / f"mock_{tag}.npz")["true"]
+        with np.load(E.OUT / f"mock_{tag}.npz") as mz:
+            true = mz["true"]
+            z_raw = mz["z_astrom"][core_idx] if shared_noise and "z_astrom" in mz else None
         v, cov, *rest = ring_stars(velocity=true)
-        v = v + np.einsum("sij,sj->si", np.linalg.cholesky(cov), rng(tag, 2).standard_normal(v.shape))
+        z_noise = z_raw if z_raw is not None else rng(tag, 2).standard_normal(v.shape)
+        v = v + np.einsum("sij,sj->si", np.linalg.cholesky(cov), z_noise)
         lnl = star_lnl((v, cov, *rest), [load(f"{m}@mock_{tag}real")[0] for m in FITTED[tag[0]]])
         res[tag] = np.array([d_table(lnl, rest[1] < cut, c, 2)[0][1:] for cut in CUTS for c in CENTRES]).T  # [model, reading]
         print(f"mock {tag}: D " + " | ".join("  ".join(f"{x:+.1f}" for x in y) for y in res[tag]), flush=True)
@@ -59,9 +81,19 @@ def read(tags):
 
 
 if __name__ == "__main__":
-    what, tags = sys.argv[1], sys.argv[2:]
+    what, *args = sys.argv[1:]
+    force = "--force" in args
+    shared_noise = "--shared-noise" in args
+    tags = [a for a in args if not a.startswith("--")]
     if what == "drop":
         for g in range(len(E.GROUPS)):
-            (E.OUT / f"eta_terms_mock_{tags[0]}_{g}.npz").unlink()
+            (E.OUT / f"eta_terms_mock_{tags[0]}_{g}.npz").unlink(missing_ok=True)
+    elif what == "draw":
+        draw(tags[0], force=force)
+    elif what == "terms":
+        E.build(f"mock_{tags[0]}")
+    elif what == "read":
+        read(tags, shared_noise=shared_noise)
     else:
-        {"draw": lambda t: draw(t[0]), "terms": lambda t: E.build(f"mock_{t[0]}"), "read": read}[what](tags)
+        msg = f"Unknown command: {what}"
+        raise SystemExit(msg)

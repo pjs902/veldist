@@ -42,7 +42,7 @@ import numpy as np
 import yaml
 from astropy.table import Table
 
-from potfile import inside, masses, read_pot
+from potfile import R, inside, masses, profile, read_pot
 
 W = Path("/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat")
 HERE = W / "dr4std/imbh_diag/t4_injection"
@@ -154,14 +154,17 @@ def setup(cores=44):
             (inp / f.name).symlink_to(f)
         c["io_settings"]["input_directory"] = str(inp) + "/"
         if M_CORED or FLAT:
+            (inp / CORED).unlink(missing_ok=True)
             (inp / CORED).write_bytes((HERE / CORED).read_bytes())
             c["system_components"]["sbh"]["mge_pot"] = CORED
         if HOLLOW:
             g = Table.read(inp / "mge_sbh_cmc5e3.ecsv", format="ascii.ecsv")
+            (inp / HOLLOW).unlink(missing_ok=True)
             g[g["sigma"] > g["sigma"].min()].write(inp / HOLLOW, format="ascii.ecsv")
             c["system_components"]["sbh"]["mge_pot"] = HOLLOW
         for f, use in zip(REFIT, ("mge_pot", "mge_lum")):
             if f != "mge.ecsv":
+                (inp / f).unlink(missing_ok=True)
                 (inp / f).write_bytes((HERE.parent / "bright_tracer/mge" / f).read_bytes())
             c["system_components"]["stars"][use] = f
     if RIVAL:  # outside the Grid v3 search ranges
@@ -186,14 +189,26 @@ def setup(cores=44):
             rec["params"]["ml"] = ml
             rec["grid_v3_directory"] += f" {ml}"
     if M_CORED:
-        from enclosed import R, profile
-
         b, s, _ = profile(G3 / "NGC5139_output/models" / MODELS[0].split("/")[0] / "infil")
         dark = b + s[list(R).index(100)]
         recs = [{"grid_v3_directory": f"cored {m:.0f}", "grid_v3_kinchi2": float("nan"), "params": {**recs[0]["params"], "m-bh": m, "mscale-sbh": (dark - m) / CORED_100, "rscale-sbh": 1.0}} for m in M_CORED]
     if B16:
         p = recs[0]["params"]
-        recs = [{"grid_v3_directory": f"b16 {m:.0f} {s} {r} {ml}", "grid_v3_kinchi2": float("nan"), "params": {**p, "m-bh": m, "mscale-sbh": s or p["mscale-sbh"], "rscale-sbh": r or p["rscale-sbh"], "ml": ml or p["ml"], **dict(zip(("q-stars", "p-stars", "u-stars"), *(shape or [()])))}} for m, s, r, ml, *shape in B16]
+        recs = [
+            {
+                "grid_v3_directory": f"b16 {m:.0f} {s} {r} {ml}",
+                "grid_v3_kinchi2": float("nan"),
+                "params": {
+                    **p,
+                    "m-bh": m,
+                    "mscale-sbh": p["mscale-sbh"] if s is None else s,
+                    "rscale-sbh": p["rscale-sbh"] if r is None else r,
+                    "ml": p["ml"] if ml is None else ml,
+                    **dict(zip(("q-stars", "p-stars", "u-stars"), *(shape or [()]))),
+                },
+            }
+            for m, s, r, ml, *shape in B16
+        ]
     (PART / "rows.json").write_text(json.dumps(recs, indent=1))
     print(json.dumps(recs, indent=1), "\n=== A5 SETUP COMPLETE ===")
 
@@ -245,7 +260,7 @@ def run():
     import d3_driver as D
 
     D.HERE, D.TREE, D.check_potential = HERE, TREE, check_same_potential
-    D.main(0, False)
+    D.main(0, check=False)
     t = Table.read(PART / "NGC5139_output/all_models.ecsv")
     k, k0 = np.asarray(t["kinchi2"], float), np.array([r["grid_v3_kinchi2"] for r in json.loads((PART / "rows.json").read_text())])
     print("real data kinchi2 new", k, "Grid v3", k0, "change", k - k0, flush=True)

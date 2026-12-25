@@ -7,8 +7,8 @@ form gives the exact likelihood difference of two models. Writes linked_refit/fu
 """
 import numpy as np
 
-import fitstat_next as F  # src/veldist/fitstat.py of the current branch
 import t4
+from veldist import fitstat as F
 from veldist.veldist import precompute_design_matrix
 from veldist.veldist2d import precompute_design_matrix_2d, setup_grid_2d
 

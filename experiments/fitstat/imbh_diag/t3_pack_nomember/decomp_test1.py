@@ -66,6 +66,19 @@ DELIV1_PREFIXES: list[str] = [
 _G: dict[str, Any] = {}
 
 
+def _find_star_npz(pack_dir: Path, work_dir: Path, subdir: str, filename: str) -> Path:
+    """Search pack_dir and pack_dir.parent before falling back to work_dir."""
+    for cand in (
+        pack_dir / filename,
+        pack_dir.parent / filename,
+        pack_dir.parent / subdir / filename,
+        work_dir / subdir / filename,
+    ):
+        if cand.is_file():
+            return cand
+    return work_dir / subdir / filename
+
+
 def _load_star_meta(pack_dir: Path, work_dir: Path) -> dict[str, dict[str, Any]]:
     meta: dict[str, dict[str, Any]] = {}
     for kname, fn in [
@@ -99,8 +112,8 @@ def _load_star_meta(pack_dir: Path, work_dir: Path) -> dict[str, dict[str, Any]]
         }
 
     for kname, ecsv_p, star_p in [
-        ("veldist", pack_dir / "veldist_kinematics.ecsv", work_dir / "muse_xeast/veldist_kinematics_stars.npz"),
-        ("rvs", pack_dir / "rvs_veldist_kinematics.ecsv", work_dir / "rvs_xeast/rvs_veldist_kinematics_stars.npz"),
+        ("veldist", pack_dir / "veldist_kinematics.ecsv", _find_star_npz(pack_dir, work_dir, "muse_xeast", "veldist_kinematics_stars.npz")),
+        ("rvs", pack_dir / "rvs_veldist_kinematics.ecsv", _find_star_npz(pack_dir, work_dir, "rvs_xeast", "rvs_veldist_kinematics_stars.npz")),
     ]:
         tbl = Table.read(ecsv_p)
         xbin = np.asarray(tbl["xbin"], dtype=np.float64)
@@ -249,14 +262,13 @@ def _pm_moments_by_shell(
         axis=(1, 2)
     )
     rbin = np.hypot(xbin, ybin)
-    phi = np.arctan2(ybin, xbin)
-    cp, sp = np.cos(phi), np.sin(phi)
+    # PM histogram axes (vx, vy) are already aligned with (major, minor) at PA_KIN_DEG;
+    # subtract the major-axis angle (90 - PA_KIN_DEG) from sky azimuth to avoid double-rotating.
+    var_maj, var_min = vx2, vy2
+    phi_rel = np.arctan2(ybin, xbin) - np.radians(90.0 - PA_KIN_DEG)
+    cp, sp = np.cos(phi_rel), np.sin(phi_rel)
     var_R = cp**2 * vx2 + sp**2 * vy2 + 2.0 * cp * sp * cxy
     var_T = sp**2 * vx2 + cp**2 * vy2 - 2.0 * cp * sp * cxy
-    th_maj = np.radians(90.0 - PA_KIN_DEG)
-    cm, sm = np.cos(th_maj), np.sin(th_maj)
-    var_maj = cm**2 * vx2 + sm**2 * vy2 + 2.0 * cm * sm * cxy
-    var_min = sm**2 * vx2 + cm**2 * vy2 - 2.0 * cm * sm * cxy
 
     out: dict[str, dict[str, float]] = {}
     for label, r0, r1 in TENSION_SHELLS:
@@ -429,7 +441,8 @@ def score_one_model(task: tuple[int, bool]) -> dict[str, Any]:
         out_pm.ctypes.data,
     )
     if rc1 != 0:
-        raise RuntimeError(f"{rel}: tube PM contract failed rc={rc1}")
+        msg = f"{rel}: tube PM contract failed rc={rc1}"
+        raise RuntimeError(msg)
     rc2 = lib.contract_pm_stream(
         cmd_box,
         n_box,
@@ -443,7 +456,8 @@ def score_one_model(task: tuple[int, bool]) -> dict[str, Any]:
         out_pm.ctypes.data,
     )
     if rc2 != 0:
-        raise RuntimeError(f"{rel}: box PM contract failed rc={rc2}")
+        msg = f"{rel}: box PM contract failed rc={rc2}"
+        raise RuntimeError(msg)
 
     # 3. Intrinsic mass breakdown (when with_mass)
     mass_info: dict[str, Any] = {}
@@ -567,8 +581,9 @@ def score_one_model(task: tuple[int, bool]) -> dict[str, Any]:
 
         # Velocity moments for Deliverable 3
         if kname == "hst_pm":
+            _, _, nv0, nv1 = set_slices[si]
             moments = _pm_moments_by_shell(
-                h_norm.reshape(n_ap, 23, 23), mm["xbin"], mm["ybin"], mm["n_stars"], mm["vxrange"], mm["vyrange"]
+                h_norm.reshape(n_ap, nv0, nv1), mm["xbin"], mm["ybin"], mm["n_stars"], mm["vxrange"], mm["vyrange"]
             )
         elif kname == "veldist":
             moments = _los_moments_by_shell(h_norm, rbin, mm["n_stars"], mm["vcent"])
@@ -583,7 +598,7 @@ def score_one_model(task: tuple[int, bool]) -> dict[str, Any]:
 
         ap_extra = {}
         if kname in ("hst_pm", "gaia_pm"):
-            K0, K1 = h_norm.shape[1] and (int(np.sqrt(h_norm.shape[1])),) * 2
+            _, _, K0, K1 = set_slices[si]
             ex_ = np.linspace(-mm["vxrange"], mm["vxrange"], K0 + 1)
             ey_ = np.linspace(-mm["vyrange"], mm["vyrange"], K1 + 1)
             cx_, cy_ = 0.5 * (ex_[:-1] + ex_[1:]), 0.5 * (ey_[:-1] + ey_[1:])
@@ -754,8 +769,6 @@ def main() -> None:
             prev = json.loads(p.read_text())
             results.update(prev.get("models", {}))
 
-    am_path = W / "dr4std/grid_v3/NGC5139_output/all_models.ecsv"
-    am = Table.read(am_path)
     # Keep cached mass breakdowns from seed_json so deliv2 doesn't lose them, but re-score any model missing `nll_shape_unsharp_raw`
     cached_mass: dict[str, Any] = {}
     for k, v in list(results.items()):
@@ -791,10 +804,8 @@ def main() -> None:
             mp_context=mp.get_context("fork"),
         ) as ex:
             futs = {ex.submit(score_one_model, t): t for t in tasks}
-            done_n = 0
-            for fut in as_completed(futs):
+            for done_n, fut in enumerate(as_completed(futs), start=1):
                 res = fut.result()
-                done_n += 1
                 if res["key"] in cached_mass and "intr_shells_total" not in res.get("mass", {}):
                     res["mass"] = cached_mass[res["key"]]
                 results[res["key"]] = res
