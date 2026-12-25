@@ -127,22 +127,49 @@ def _contract_model_hists(bdir: Path, row_idx: int) -> tuple[dict[str, np.ndarra
 
     for ki, kobj in enumerate(kins):
         name = str(kobj.name)
-        orblib.read_vel_histograms(kin_sets=[ki], skip_density=(ki > 0), dtype=np.float32)
-        vh = orblib.vel_histograms[ki]
-        if len(vh.y[0, ..., 0].shape) == 1:
-            vh.y[:, 0, :] = 0.0
-            vh.y[:, -1, :] = 0.0
-        orb_kins = np.asarray(
-            kobj.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
-            dtype=np.float32,
-        )
-        n_orb = orb_kins.shape[0]
         n_ap = int(kobj.n_spatial_bins)
-        flat = orb_kins.reshape(n_orb, -1)
-        m_flat = np.zeros(flat.shape[1], dtype=np.float64)
-        for o0 in range(0, n_orb, 2048):
-            m_flat += w[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
-        m_hist = m_flat.reshape(n_ap, -1)
+        if name == "hst_pm":
+            # Stream in 64-aperture chunks with hold_decompressed() so peak RAM stays < 12 GB
+            m_chunks: list[np.ndarray] = []
+            with orblib.hold_decompressed():
+                for g0 in range(0, n_ap, 64):
+                    g1 = min(g0 + 64, n_ap)
+                    orblib.read_vel_histograms(
+                        kin_sets=[ki],
+                        skip_density=True,
+                        dtype=np.float32,
+                        ap_group=(g0, g1),
+                    )
+                    vh = orblib.vel_histograms[ki]
+                    orb_kins = np.asarray(
+                        kobj.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
+                        dtype=np.float32,
+                    )
+                    n_orb = orb_kins.shape[0]
+                    flat = orb_kins.reshape(n_orb, -1)
+                    m_flat = np.zeros(flat.shape[1], dtype=np.float64)
+                    for o0 in range(0, n_orb, 2048):
+                        m_flat += w[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
+                    m_chunks.append(m_flat.reshape(g1 - g0, -1))
+                    orblib.vel_histograms[ki] = None
+            m_hist = np.vstack(m_chunks)
+        else:
+            orblib.read_vel_histograms(kin_sets=[ki], skip_density=(ki > 0), dtype=np.float32)
+            vh = orblib.vel_histograms[ki]
+            if len(vh.y[0, ..., 0].shape) == 1:
+                vh.y[:, 0, :] = 0.0
+                vh.y[:, -1, :] = 0.0
+            orb_kins = np.asarray(
+                kobj.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
+                dtype=np.float32,
+            )
+            n_orb = orb_kins.shape[0]
+            flat = orb_kins.reshape(n_orb, -1)
+            m_flat = np.zeros(flat.shape[1], dtype=np.float64)
+            for o0 in range(0, n_orb, 2048):
+                m_flat += w[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
+            m_hist = m_flat.reshape(n_ap, -1)
+            orblib.vel_histograms[ki] = None
         mod_out[name] = m_hist
 
         if name in ("veldist", "rvs"):
@@ -178,8 +205,8 @@ def _contract_model_hists(bdir: Path, row_idx: int) -> tuple[dict[str, np.ndarra
     return data_out, err_out, mod_out, chi2_out
 
 
-def _hst_hist_only(bdir: Path, row_idx: int) -> np.ndarray:
-    """Read and contract only the HST 2D histogram for one finished model."""
+def _hst_hist_only(bdir: Path, row_idx: int, max_ap: int = 260) -> np.ndarray:
+    """Stream-contract HST 2D histograms (only apertures [0, max_ap) needed for R < 30\" scoring; < 12 GB RAM)."""
     import dynamite as dyn
 
     c = dyn.config_reader.Configuration(str(bdir / "config.yaml"), reset_logging=True, user_logfile=False, reset_existing_output=False)
@@ -187,20 +214,39 @@ def _hst_hist_only(bdir: Path, row_idx: int) -> np.ndarray:
     orblib = dyn.orblib.LegacyOrbitLibrary(config=c, mod_dir=model.directory_noml, parset=model.parset)
     w = np.asarray(ascii.read(Path(model.directory) / "orbit_weights.ecsv")["weights"], dtype=np.float64)
     kins = c.system.get_unique_triaxial_visible_component().kinematic_data
+    ki_los = next(i for i, k in enumerate(kins) if str(k.name) == "veldist")
     ki = next(i for i, k in enumerate(kins) if str(k.name) == "hst_pm")
     kobj = kins[ki]
-    orblib.read_vel_histograms(kin_sets=[ki], skip_density=False, dtype=np.float32)
-    vh = orblib.vel_histograms[ki]
-    orb_kins = np.asarray(
-        kobj.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
-        dtype=np.float32,
-    )
-    n_orb, n_ap = orb_kins.shape[0], int(kobj.n_spatial_bins)
-    flat = orb_kins.reshape(n_orb, -1)
-    m_flat = np.zeros(flat.shape[1], dtype=np.float64)
-    for o0 in range(0, n_orb, 2048):
-        m_flat += w[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
-    return m_flat.reshape(n_ap, -1)
+    n_ap_tot = int(kobj.n_spatial_bins)
+    hi_ap = min(max_ap, n_ap_tot)
+
+    # First read tiny 1D veldist with skip_density=False to populate n_orbs
+    orblib.read_vel_histograms(kin_sets=[ki_los], skip_density=False, dtype=np.float32)
+    orblib.vel_histograms[ki_los] = None
+
+    m_out = np.zeros((n_ap_tot, 23 * 23), dtype=np.float64)
+    with orblib.hold_decompressed():
+        for g0 in range(0, hi_ap, 64):
+            g1 = min(g0 + 64, hi_ap)
+            orblib.read_vel_histograms(
+                kin_sets=[ki],
+                skip_density=True,
+                dtype=np.float32,
+                ap_group=(g0, g1),
+            )
+            vh = orblib.vel_histograms[ki]
+            orb_kins = np.asarray(
+                kobj.transform_orblib_to_observables(vh, c.settings.weight_solver_settings),
+                dtype=np.float32,
+            )
+            n_orb = orb_kins.shape[0]
+            flat = orb_kins.reshape(n_orb, -1)
+            m_flat = np.zeros(flat.shape[1], dtype=np.float64)
+            for o0 in range(0, n_orb, 2048):
+                m_flat += w[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
+            m_out[g0:g1] = m_flat.reshape(g1 - g0, -1)
+            orblib.vel_histograms[ki] = None
+    return m_out
 
 
 def stage_summary() -> list[dict[str, Any]]:
@@ -551,24 +597,40 @@ def stage_holdout(cores: int) -> None:
         hold_weights[tag] = wv
         print(f"Holdout {tag}: solved weights (sum={wv.sum():.4f}, nnz={(wv > 0).sum()})")
 
-    # Contract hst_pm and gaia_pm histograms for all 3 holdout weight vectors
+    # Contract hst_pm and gaia_pm histograms for all 3 holdout weight vectors (chunked for hst_pm -> < 12 GB RAM)
+    ki_los_f = next(i for i, k in enumerate(kins_full) if str(k.name) == "veldist")
+    orblib_full.read_vel_histograms(kin_sets=[ki_los_f], skip_density=False, dtype=np.float32)
+    orblib_full.vel_histograms[ki_los_f] = None
     for s in ("hst_pm", "gaia_pm"):
         ki = next(i for i, k in enumerate(kins_full) if str(k.name) == s)
         kobj = kins_full[ki]
-        orblib_full.read_vel_histograms(kin_sets=[ki], skip_density=(s != "hst_pm"), dtype=np.float32)
-        vh = orblib_full.vel_histograms[ki]
-        orb_kins = np.asarray(
-            kobj.transform_orblib_to_observables(vh, c_full.settings.weight_solver_settings),
-            dtype=np.float32,
-        )
-        n_orb, n_ap = orb_kins.shape[0], int(kobj.n_spatial_bins)
-        flat = orb_kins.reshape(n_orb, -1)
-        for tag, wv in hold_weights.items():
-            m_flat = np.zeros(flat.shape[1], dtype=np.float64)
-            for o0 in range(0, n_orb, 2048):
-                m_flat += wv[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
-            save[f"{s}|model|{tag}"] = m_flat.reshape(n_ap, -1)
-        orblib_full.vel_histograms[ki] = None
+        n_ap = int(kobj.n_spatial_bins)
+        step = 64 if s == "hst_pm" else n_ap
+        acc = {tag: [] for tag in hold_weights}
+        with orblib_full.hold_decompressed():
+            for g0 in range(0, n_ap, step):
+                g1 = min(g0 + step, n_ap)
+                orblib_full.read_vel_histograms(
+                    kin_sets=[ki],
+                    skip_density=True,
+                    dtype=np.float32,
+                    ap_group=(g0, g1) if s == "hst_pm" else None,
+                )
+                vh = orblib_full.vel_histograms[ki]
+                orb_kins = np.asarray(
+                    kobj.transform_orblib_to_observables(vh, c_full.settings.weight_solver_settings),
+                    dtype=np.float32,
+                )
+                n_orb = orb_kins.shape[0]
+                flat = orb_kins.reshape(n_orb, -1)
+                for tag, wv in hold_weights.items():
+                    m_flat = np.zeros(flat.shape[1], dtype=np.float64)
+                    for o0 in range(0, n_orb, 2048):
+                        m_flat += wv[o0 : o0 + 2048] @ np.asarray(flat[o0 : o0 + 2048], dtype=np.float64)
+                    acc[tag].append(m_flat.reshape(g1 - g0, -1))
+                orblib_full.vel_histograms[ki] = None
+        for tag in hold_weights:
+            save[f"{s}|model|{tag}"] = np.vstack(acc[tag])
 
     np.savez_compressed(OUT / "holdout_hists_p1_final.npz", **save)
     shutil.rmtree(hold_root, ignore_errors=True)
