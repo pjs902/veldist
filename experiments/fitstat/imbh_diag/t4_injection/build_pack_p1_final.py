@@ -103,7 +103,7 @@ def _extract_model_h0() -> dict[str, np.ndarray]:
     print(f"h0[hst_pm]: shape={h0_map['hst_pm'].shape}, min={h0_map['hst_pm'].min():.3e}", flush=True)
 
     non_hst = [si for si, k in enumerate(stars.kinematic_data) if str(k.name) != "hst_pm"]
-    lib.read_vel_histograms(kin_sets=non_hst, skip_density=True, dtype=np.float32)
+    lib.read_vel_histograms(kin_sets=non_hst, skip_density=False, dtype=np.float32)
     for si in non_hst:
         kins = stars.kinematic_data[si]
         vh = lib.vel_histograms[si]
