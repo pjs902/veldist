@@ -1,122 +1,172 @@
 """Paper figure d3: radial profiles of the binned kinematics -- dispersions, rotation, anisotropy.
 
-usage: python d3_profiles.py PACK_DIR OUT.pdf [OUTER_DIR]
-OUTER_DIR: x-East outer relative-PM sets (Ziliotto+26, Scalco+21 F2/F3, Bellini+18 F1); their dispersions and
-sigma_T/sigma_R are shift-invariant, so they enter the dispersion and anisotropy panels (not the rotation panel).
-Annuli are log-spaced per dataset (>= 6 bins each); a point is the mean over its bins with the error of
-the mean. Rotation: LOS amplitude A from v = A cos(theta - theta_rec) + c in each annulus, theta_rec the
-receding major axis (PA_KIN); proper motions: the annulus mean of mu_T (positive along the rotation).
+usage: python d3_profiles.py PACK_DIR [OUT_NAME] [OUTER_DIR]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
+Uses the four Paper I datasets (MUSE LOS, Gaia DR4 RVS LOS, HST F814W<18.5 PM, Gaia DR4 PM; no LVM)
+plus optional outer HST/JWST external check fields.
 """
+
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from d2_maps import PA_KIN, load, pm_moments
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
+from d2_maps import PA_KIN, load, pm_moments  # noqa: E402
 
-C = {"MUSE": "#0072B2", "LVM": "#009E73", "HST": "#D55E00", "Gaia": "#E69F00",
-     "Ziliotto+26": "#CC79A7", "Scalco+21": "#56B4E9", "Bellini+18": "0.15"}
-OUTER = (("Ziliotto+26", "ziliotto", 15, "v"), ("Scalco+21", "scalco_f2f3", 7, "^"), ("Bellini+18", "bellini_f1", 6, "P"))
+OUTER = (
+    ("Ziliotto+26", "ziliotto", 15, "v", fs.PALETTE["ochre"]),
+    ("Scalco+21", "scalco_f2f3", 7, "^", "#7570b3"),
+    ("Bellini+18", "bellini_f1", 6, "P", "0.35"),
+)
 
 
-def annuli(R, nper=None, edges=None):
+def annuli(R: np.ndarray, nper: int | None = None, edges: np.ndarray | None = None, min_bins: int = 5) -> list[np.ndarray]:
     if edges is None:
-        edges = np.unique(np.quantile(R, np.linspace(0, 1, max(2, len(R) // nper + 1))))
+        edges = np.unique(np.quantile(R, np.linspace(0.0, 1.0, max(2, len(R) // (nper or 10) + 1))))
     idx = np.clip(np.digitize(R, edges) - 1, 0, len(edges) - 2)
-    return [np.flatnonzero(idx == k) for k in range(len(edges) - 1) if (idx == k).sum() >= 6]
+    return [np.flatnonzero(idx == k) for k in range(len(edges) - 1) if (idx == k).sum() >= min_bins]
 
 
-def mean_err(R, val, groups):
+def mean_err(R: np.ndarray, val: np.ndarray, groups: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     r = np.array([np.median(R[g]) for g in groups])
-    m = np.array([val[g].mean() for g in groups])
-    e = np.array([val[g].std(ddof=1) / np.sqrt(len(g)) for g in groups])
+    m = np.array([np.nanmean(val[g]) for g in groups])
+    e = np.array([np.nanstd(val[g], ddof=1) / np.sqrt(np.isfinite(val[g]).sum()) for g in groups])
     return r, m, e
 
 
-def amplitude(x, y, v, groups):
-    th_rec = np.radians(90 - PA_KIN)  # x-East frame angle of the receding major axis
+def amplitude(x: np.ndarray, y: np.ndarray, v: np.ndarray, groups: list[np.ndarray]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    th_rec = np.radians(90.0 - PA_KIN)
     out = []
     for g in groups:
         A = np.c_[np.cos(np.arctan2(y[g], x[g]) - th_rec), np.ones(len(g))]
-        coef, res, *_ = np.linalg.lstsq(A, v[g], rcond=None)
-        s2 = np.sum((v[g] - A @ coef) ** 2) / (len(g) - 2)
+        coef, *_ = np.linalg.lstsq(A, v[g], rcond=None)
+        s2 = np.sum((v[g] - A @ coef) ** 2) / max(len(g) - 2, 1)
         cov = s2 * np.linalg.inv(A.T @ A)
         out.append((np.median(np.hypot(x[g], y[g])), coef[0], np.sqrt(cov[0, 0])))
-    return np.array(out).T
+    r, a, e = np.array(out).T
+    return r, a, e
 
 
-def main():
-    hst, gaia, muse, lvm = load(Path(sys.argv[1]))
-    for d in (muse, lvm):
-        d["R"] = np.hypot(d["x"], d["y"])
-    w, h = plt.rcParams["figure.figsize"]
-    fig, ax = plt.subplots(1, 3, figsize=(3 * w, h), constrained_layout=True, sharex=True)
-    gm, gl = annuli(muse["R"], 14), annuli(lvm["R"], 15)
-    gh, gg = annuli(hst["R"], 70), annuli(gaia["R"], 15)
-    prof = {}
-    for lab, d, g, key, mk in (("MUSE", muse, gm, "s", "o"), ("HST", hst, gh, "st", "s"), ("Gaia", gaia, gg, "st", "s"),
-                               ("HST", hst, gh, "sr", "^"), ("Gaia", gaia, gg, "sr", "^")):
+def main() -> None:
+    P = Path(sys.argv[1])
+    out_name = sys.argv[2] if len(sys.argv) > 2 else "d3_profiles"
+    outer_dir = Path(sys.argv[3]) if len(sys.argv) > 3 else None
+
+    fs.reset_inputs()
+    hst, gaia, muse, rvs = load(P)
+
+    fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 5.2), layout="constrained", sharex=True)
+    gm = annuli(muse["R"], 14)
+    gr = annuli(rvs["R"], 5, min_bins=4)
+    gh = annuli(hst["R"], 75)
+    gg = annuli(gaia["R"], 14)
+
+    prof: dict[tuple[str, str], tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    # Panel (a): Dispersions
+    disp_specs = (
+        ("MUSE", muse, gm, "s", "o", fs.DATASET_COLOR["muse"], "-", True, r"$\sigma_{\rm LOS}$ (MUSE)"),
+        ("RVS", rvs, gr, "s", "D", fs.DATASET_COLOR["rvs"], "-", True, r"$\sigma_{\rm LOS}$ (\textit{Gaia} RVS)"),
+        ("HST", hst, gh, "st", "s", fs.DATASET_COLOR["hst_pm"], "-", True, r"$\sigma_T$ (\textit{HST})"),
+        ("HST", hst, gh, "sr", "^", fs.DATASET_COLOR["hst_pm"], "--", False, r"$\sigma_R$ (\textit{HST})"),
+        ("Gaia", gaia, gg, "st", "s", fs.DATASET_COLOR["gaia_pm"], "-", True, r"$\sigma_T$ (\textit{Gaia} PM)"),
+        ("Gaia", gaia, gg, "sr", "^", fs.DATASET_COLOR["gaia_pm"], "--", False, r"$\sigma_R$ (\textit{Gaia} PM)"),
+    )
+    for lab, d, g, key, mk, col, ls, filled, legend_lab in disp_specs:
         r, m, e = mean_err(d["R"], d[key], g)
         prof[(lab, key)] = (r, m, e)
-        name = {"s": r"$\sigma_{\rm LOS}$", "st": r"$\sigma_T$", "sr": r"$\sigma_R$"}[key]
-        ax[0].errorbar(r, m, e, color=C[lab], marker=mk, ls="-" if key != "sr" else "--", ms=4,
-                       mfc="w" if key == "sr" else C[lab], label=f"{name}, {lab}" if lab != "Gaia" or key != "s" else None)
-    outer = []
-    if len(sys.argv) > 3:
-        for lab, stem, nper, mk in OUTER:
-            d = pm_moments(Path(sys.argv[3]) / f"{stem}_veldist_pm_2dhist.npz")
-            g = annuli(d["R"], nper)
+        ax[0].errorbar(
+            r, m, e, color=col, marker=mk, ls=ls, mec="k", mfc=col if filled else "w", capsize=0, label=legend_lab
+        )
+
+    outer_loaded = []
+    if outer_dir is not None and outer_dir.is_dir():
+        for lab, stem, nper, mk, col in OUTER:
+            p_out = outer_dir / f"{stem}_veldist_pm_2dhist.npz"
+            if not p_out.exists():
+                continue
+            d = pm_moments(fs.uses(p_out))
+            g = annuli(d["R"], nper, min_bins=5)
             for key in ("st", "sr"):
                 r, m, e = mean_err(d["R"], d[key], g)
                 prof[(lab, key)] = (r, m, e)
-                ax[0].errorbar(r, m, e, color=C[lab], marker=mk, ls="none", ms=4, mfc="w" if key == "sr" else C[lab])
-            outer.append((lab, mk))
-    ax[0].set_ylabel(r"dispersion [km s$^{-1}$]")
-    ax[0].legend(frameon=False, loc="lower left", ncol=1)
-    for lab, d, g in (("MUSE", muse, gm), ("LVM", lvm, gl)):
+                ax[0].errorbar(
+                    r, m, e, color=col, marker=mk, ls="none", mec="k", mfc=col if key == "st" else "w", capsize=0
+                )
+            outer_loaded.append((lab, mk, col))
+
+    ax[0].set_ylabel(r"Velocity dispersion (km s$^{-1}$)")
+    ax[0].set_ylim(4.0, 23.0)
+    ax[0].set_yticks([5, 10, 15, 20])
+    ax[0].legend(frameon=False, loc="lower left", fontsize=11, handlelength=1.6)
+
+    # Panel (b): Rotation
+    for lab, d, g, col, mk, legend_lab in (
+        ("MUSE", muse, gm, fs.DATASET_COLOR["muse"], "o", r"$A_{\rm LOS}$ (MUSE)"),
+        ("RVS", rvs, gr, fs.DATASET_COLOR["rvs"], "D", r"$A_{\rm LOS}$ (\textit{Gaia} RVS)"),
+    ):
         r, a, e = amplitude(d["x"], d["y"], d["v"], g)
         prof[(lab, "A")] = (r, a, e)
-        ax[1].errorbar(r, a, e, color=C[lab], marker="o", ms=4, label=rf"$A_{{\rm LOS}}$, {lab}")
-    for lab, d, g in (("HST", hst, gh), ("Gaia", gaia, gg)):
+        ax[1].errorbar(r, a, e, color=col, marker=mk, mec="k", mfc=col, capsize=0, label=legend_lab)
+    for lab, d, g, col, mk, legend_lab in (
+        ("HST", hst, gh, fs.DATASET_COLOR["hst_pm"], "s", r"$\langle\mu_T\rangle$ (\textit{HST})"),
+        ("Gaia", gaia, gg, fs.DATASET_COLOR["gaia_pm"], "s", r"$\langle\mu_T\rangle$ (\textit{Gaia} PM)"),
+    ):
         r, m, e = mean_err(d["R"], d["mt"], g)
         prof[(lab, "mt")] = (r, m, e)
-        ax[1].errorbar(r, m, e, color=C[lab], marker="s", ms=4, label=rf"$\langle\mu_T\rangle$, {lab}")
-    ax[1].axhline(0, color="0.6", lw=0.5)
-    ax[1].set_ylabel(r"rotation [km s$^{-1}$]")
-    ax[1].set_ylim(0, 12)
-    ax[1].legend(frameon=False, loc="lower right", ncol=2, bbox_to_anchor=(0.97, 0.0))
-    for lab in ("HST", "Gaia"):
+        ax[1].errorbar(r, m, e, color=col, marker=mk, mec="k", mfc=col, capsize=0, label=legend_lab)
+
+    ax[1].axhline(0.0, color="k", lw=0.9)
+    ax[1].set_ylabel(r"Rotation amplitude (km s$^{-1}$)")
+    ax[1].set_ylim(-0.5, 10.5)
+    ax[1].set_yticks([0, 2, 4, 6, 8, 10])
+    ax[1].legend(frameon=False, loc="upper left", fontsize=11)
+
+    # Panel (c): Anisotropy
+    for lab, col, legend_lab in (
+        ("HST", fs.DATASET_COLOR["hst_pm"], r"$\sigma_T/\sigma_R$ (\textit{HST})"),
+        ("Gaia", fs.DATASET_COLOR["gaia_pm"], r"$\sigma_T/\sigma_R$ (\textit{Gaia} PM)"),
+    ):
         r, st, et = prof[(lab, "st")]
         _, sr, er = prof[(lab, "sr")]
         q = st / sr
-        ax[2].errorbar(r, q, q * np.hypot(et / st, er / sr), color=C[lab], marker="s", ms=4,
-                       label=rf"$\sigma_T/\sigma_R$, {lab}")
-    for lab, mk in outer:
+        ax[2].errorbar(r, q, q * np.hypot(et / st, er / sr), color=col, marker="s", mec="k", mfc=col, capsize=0, label=legend_lab)
+    for lab, mk, col in outer_loaded:
         r, st, et = prof[(lab, "st")]
         _, sr, er = prof[(lab, "sr")]
         q = st / sr
-        ax[2].errorbar(r, q, q * np.hypot(et / st, er / sr), color=C[lab], marker=mk, ms=4, ls="none",
-                       label=rf"$\sigma_T/\sigma_R$, {lab}")
-    r, sl, el = prof[("MUSE", "s")]
-    rt, st, et = prof[("HST", "st")]
-    sti = np.interp(np.log(r), np.log(rt), st)
-    q = sl / sti
-    ax[2].errorbar(r, q, q * el / sl, color=C["MUSE"], marker="o", ms=4,
-                   label=r"$\sigma_{\rm LOS}/\sigma_T$, MUSE/HST")
-    print("sLOS/sT", np.round(q, 3), "at", np.round(r))
-    ax[2].axhline(1, color="0.6", lw=0.5)
-    ax[2].set_ylabel("dispersion ratio")
-    ax[2].set_ylim(0.70, 1.08)
-    ax[2].legend(frameon=False, loc="lower left", ncol=2, fontsize="x-small", columnspacing=0.8, handletextpad=0.3)
+        ax[2].errorbar(r, q, q * np.hypot(et / st, er / sr), color=col, marker=mk, mec="k", mfc=col, ls="none", capsize=0, label=lab)
+
+    r_m, sl, el = prof[("MUSE", "s")]
+    rt, st, _ = prof[("HST", "st")]
+    sti = np.interp(np.log(r_m), np.log(rt), st)
+    q_lt = sl / sti
+    ax[2].errorbar(
+        r_m, q_lt, q_lt * el / sl, color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], capsize=0,
+        label=r"$\sigma_{\rm LOS}/\sigma_T$ (MUSE/\textit{HST})",
+    )
+    ax[2].axhline(1.0, color="k", lw=0.9)
+    ax[2].set_ylabel(r"Dispersion ratio")
+    ax[2].set_ylim(0.75, 1.18)
+    ax[2].set_yticks([0.8, 0.9, 1.0, 1.1])
+    ax[2].legend(frameon=False, loc="lower left", fontsize=10.5, ncol=1)
+
     for a in ax:
         a.set_xscale("log")
-        a.set_xlabel("projected radius [arcsec]")
-        a.axvline(287, color="0.5", ls=":", lw=0.8)
-    fig.savefig(sys.argv[2])
-    fig.savefig(sys.argv[2].replace(".pdf", ".png"), dpi=200)
+        a.set_xlim(5.0, 2600.0)
+        a.set_xlabel(r"Projected radius $R$ (arcsec)")
+        a.axvline(287.0, color="0.45", ls=":", lw=1.1)
+
+    fs.letters(ax)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print("saved", pdf)
     for k, (r, m, e) in prof.items():
-        print(k, " ".join(f"{a:.0f}:{b:.2f}+-{c:.2f}" for a, b, c in zip(r, m, e)))
+        print(k, " ".join(f"{ri:.0f}:{mi:.2f}+-{ei:.2f}" for ri, mi, ei in zip(r, m, e, strict=True)))
 
 
 if __name__ == "__main__":
