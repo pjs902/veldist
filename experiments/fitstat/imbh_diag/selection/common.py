@@ -40,7 +40,7 @@ def load():
              hq814=(m["selection_hq_f814w"].fillna(0) == 1).to_numpy(),
              hq625=(m["selection_hq_f625w"].fillna(0) == 1).to_numpy())
     d["v"] = np.hypot(d["pmra"], d["pmdec"]) * KMS
-    d["verr"] = np.hypot(d["ex"], d["ey"]) / np.sqrt(2) * KMS
+    d["verr"] = np.hypot(d["ex_corr"], d["ey_corr"]) / np.sqrt(2) * KMS
     ok = np.isfinite(x) & np.isfinite(y)
     # local crowding: catalogue stars (all, any quality) within 1 arcsec of each star, inside RMAX only
     sel = np.nonzero(ok & (d["R"] < RMAX))[0]

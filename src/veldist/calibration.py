@@ -451,7 +451,8 @@ def recommend_cuts(profile: ObservingProfile, recovery=None, metric="sigma", min
             )
             raise ValueError(msg)
         min_ivar = recovery.threshold(metric, **threshold_kwargs)
-    return {"min_stars": min_stars, "min_ivar": min_ivar, "sigma_ref": profile.sigma_ref}
+    sigma_ref = recovery.sigma if recovery is not None else profile.sigma_ref
+    return {"min_stars": min_stars, "min_ivar": min_ivar, "sigma_ref": sigma_ref}
 
 
 @dataclass

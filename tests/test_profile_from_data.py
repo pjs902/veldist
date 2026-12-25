@@ -138,6 +138,7 @@ def test_recommend_cuts_uses_recovery_curve_threshold():
 
     cuts = recommend_cuts(OMEGACAT, recovery=_StubCurve())
     assert cuts["min_ivar"] == 0.42
+    assert cuts["sigma_ref"] == OMEGACAT.sigma_min
 
 
 def test_recommend_cuts_rejects_recovery_curve_built_at_wrong_sigma():
