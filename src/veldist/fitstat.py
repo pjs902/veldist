@@ -22,6 +22,7 @@ every ``h`` is a flat row-major histogram of cell **masses** (not densities).
 import numpy as np
 from scipy import optimize
 from scipy.interpolate import CubicSpline
+from scipy.sparse import csr_matrix
 from scipy.spatial import cKDTree
 from scipy.special import ndtr
 
@@ -81,11 +82,20 @@ def pooled_h0(h, n_stars, xy, k=30):
     The aperture itself is left out, so its own noise does not enter the expansion point. ``h`` is (apertures, cells).
     """
     h, n_stars = np.asarray(h, dtype=float), np.asarray(n_stars, dtype=float)
-    if len(h) <= k:
-        raise ValueError(f"pooled_h0: {len(h)} apertures, need more than k={k}")
+    n = len(h)
+    if k < 1:
+        msg = f"pooled_h0: k must be >= 1, got {k}"
+        raise ValueError(msg)
+    if n <= k:
+        msg = f"pooled_h0: {n} apertures, need more than k={k}"
+        raise ValueError(msg)
     h = h / h.sum(axis=1, keepdims=True)
-    near = cKDTree(xy).query(xy, k + 1)[1][:, 1:]
-    return np.stack([n_stars[j] @ h[j] / n_stars[j].sum() for j in near])
+    near = np.asarray(cKDTree(xy).query(xy, k + 1)[1]).reshape(n, k + 1)
+    out = []
+    for a, cand in enumerate(near):
+        j = cand[cand != a][:k]
+        out.append(n_stars[j] @ h[j] / n_stars[j].sum())
+    return np.stack(out)
 
 
 def sharpened_rows(M, y, sharpen):
@@ -114,7 +124,8 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
     M = sharpened_rows(M, y, sharpen)
     p0 = M @ y
     if p0.min() <= 0:
-        raise ValueError(f"expected_terms: star with probability {p0.min():.3g} at h0")
+        msg = f"expected_terms: star with probability {p0.min():.3g} at h0"
+        raise ValueError(msg)
     g = (1 - background) * (len(M) - M.T @ (1 / p0))
     F = np.zeros((len(h0), len(h0)))
     for i in np.array_split(np.argsort(sigma.sum(axis=1)), min(n_groups, len(M))):
@@ -124,30 +135,46 @@ def expected_terms(M, h0, sigma, edges, background=0.0, sharpen=None, n_groups=5
         B = sharpened_rows(B, y, sharpen)
         p = B @ y
         if p.min() <= 0:
-            raise ValueError(f"expected_terms: cell with probability {p.min():.3g} at h0")
+            msg = f"expected_terms: cell with probability {p.min():.3g} at h0"
+            raise ValueError(msg)
         F += len(i) * (1 - background) ** 2 * (B.T / p) @ B
     return F, g
 
 
-def pack_terms(pack, prefix, edges, k=30, background=0.0):
+def pack_terms(pack, prefix, edges, k=30, background=0.0, h0: np.ndarray | None = None):
     """Yield ``(F, g, h0)`` of ``expected_terms`` for every aperture of a set written with ``star_data``, 1D or 2D.
 
     ``pack`` holds the star arrays of the writers (``prefix`` "LOS" or "PM") plus ``nstarbin``, ``xbin`` and ``ybin``; in 1D the last
-    three are in the ECSV, not in the star file. ``h0`` is pooled over the ``k`` nearest apertures (``pooled_h0``).
+    three are in the ECSV, not in the star file. By default ``h0`` is pooled over the ``k`` nearest apertures (``pooled_h0``); pass
+    ``h0`` of shape ``(apertures, cells)`` (or matching ``pack[f"{prefix}_lap_h0"]``) to expand around custom histograms instead.
     """
     if f"{prefix}_star_err" not in pack:
-        raise ValueError(f"pack_terms: no {prefix}_star_err in the pack; write it again with star_data")
+        msg = f"pack_terms: no {prefix}_star_err in the pack; write it again with star_data"
+        raise ValueError(msg)
     if pack[f"{prefix}_star_sharpened"]:
-        raise ValueError("pack_terms: the rows are sharpened already; write the pack with sharpen=False")
+        msg = "pack_terms: the rows are sharpened already; write the pack with sharpen=False"
+        raise ValueError(msg)
     h = np.asarray(pack[f"{prefix}_lap_h0"])
-    sharp, n_cells = sharpen_matrix(h.shape[1], ndim=h.ndim - 1), h[0].size
-    ap, ptr, cell, val, err = (np.asarray(pack[f"{prefix}_star_{x}"]) for x in ("aperture", "indptr", "cell", "mass", "err"))
-    h0 = pooled_h0(h.reshape(len(h), -1), pack["nstarbin"], np.stack([pack["xbin"], pack["ybin"]], 1), k)
-    row = np.repeat(np.arange(len(ap)), np.diff(ptr))
-    for a, y in enumerate(h0):
-        stars = np.flatnonzero(ap == a)
-        M, i = np.zeros((len(stars), n_cells)), np.flatnonzero(ap[row] == a)
-        M[np.searchsorted(stars, row[i]), cell[i]] = val[i]
+    n_ap, n_cells = len(h), h[0].size
+    sharp = sharpen_matrix(h.shape[1], ndim=h.ndim - 1)
+    ap, ptr, cell, val, err = (
+        np.asarray(pack[f"{prefix}_star_{x}"]) for x in ("aperture", "indptr", "cell", "mass", "err")
+    )
+    if h0 is None:
+        h0_arr = pooled_h0(h.reshape(n_ap, n_cells), pack["nstarbin"], np.stack([pack["xbin"], pack["ybin"]], 1), k)
+    else:
+        h0_arr = np.asarray(h0, dtype=float)
+        if h0_arr.shape == h.shape:
+            h0_arr = h0_arr.reshape(n_ap, n_cells)
+        elif h0_arr.shape != (n_ap, n_cells):
+            msg = f"pack_terms: h0 has shape {h0_arr.shape}, expected {(n_ap, n_cells)}"
+            raise ValueError(msg)
+    M_all = csr_matrix((val, cell, ptr), shape=(len(ap), n_cells), dtype=float)
+    order = np.argsort(ap, kind="stable")
+    bounds = np.searchsorted(ap[order], np.arange(n_ap + 1))
+    for a, y in enumerate(h0_arr):
+        stars = order[bounds[a] : bounds[a + 1]]
+        M = M_all[stars].toarray()
         yield *expected_terms(M, y, err[stars], edges, background, sharp), y
 
 
@@ -164,7 +191,8 @@ def laplace_rows(F, g, h0, delta=None, n_stars=None, mass=1.0):
     d = np.diag(F)
     if delta is None:
         if n_stars is None:
-            raise ValueError("laplace_rows: give delta or n_stars")
+            msg = "laplace_rows: give delta or n_stars"
+            raise ValueError(msg)
         delta = 1e-3 * n_stars / mass**2
     Fd = F + delta * np.eye(len(d))
     L = np.linalg.cholesky(Fd)
@@ -203,8 +231,11 @@ def sharpen_matrix(K, ndim=2):
     the mass of interior cells and has negative side lobes. Symmetric in the
     two axes, so row- or column-major flattening gives the same matrix.
     """
-    T = (np.diag(np.full(K, 7.0 / 6.0)) + np.diag(np.full(K - 1, -1.0 / 12.0), 1)
-         + np.diag(np.full(K - 1, -1.0 / 12.0), -1))
+    T = (
+        np.diag(np.full(K, 7.0 / 6.0))
+        + np.diag(np.full(K - 1, -1.0 / 12.0), 1)
+        + np.diag(np.full(K - 1, -1.0 / 12.0), -1)
+    )
     return T if ndim == 1 else np.kron(T, T)
 
 
@@ -262,8 +293,12 @@ def profile_shift(stat_of_h, h, edges_x, edges_y, cap):
         return stat_of_h(shift_hist(h, edges_x, edges_y, -np.asarray(s)))
 
     d = 0.1 * cap
-    r = optimize.minimize(f, np.zeros(2), method="Nelder-Mead", options=dict(
-        xatol=1e-5, fatol=1e-9, initial_simplex=np.array([[0.0, 0.0], [d, 0.0], [0.0, d]])))
+    r = optimize.minimize(
+        f,
+        np.zeros(2),
+        method="Nelder-Mead",
+        options={"xatol": 1e-5, "fatol": 1e-9, "initial_simplex": np.array([[0.0, 0.0], [d, 0.0], [0.0, d]])},
+    )
     s = r.x if r.fun < f(np.zeros(2)) else np.zeros(2)
     n = np.hypot(*s)
     if n > cap:
