@@ -28,6 +28,7 @@ A5B=42 (R3-1): finer M/L of A5B=40, tree a5_lib43. A5B=43, 44 / 45, 46, 47: flat
 A5B=48 (R3-2d): the CMC case with other remnant masses, tree a5_lib49.
 A5B=49, 50 (R3-2e): black holes with less remnant mass, flat cores / CMC with a black hole as centre, trees a5_lib50, a5_lib51.
 A5B=51 to 54 (R3-5, R3-7, R3-8a): heavier black holes in a 100" core and other cluster shapes, flat cores / CMC case; tracer without the 11" Gaussian, flat core / CMC case, trees a5_lib52 to a5_lib55.
+A5B=55, 56 (R3-9): nearly axisymmetric cluster, flat cores / CMC case; A5B=57, 58 the same on the second start grid, trees a5_lib56 to a5_lib59.
 A5B=11 (test B16): truth of the mock, another flat core without a black hole, start grid and seed of Grid v3, tree a5_lib12.
 A5B=1 (test A5b): 42 x 32 x 23 = 30912 orbits, IMBH model only, tree a5_lib2. A5B=2 (test A4c): the same for the null model, tree a5_lib3.
 Tree: a5_lib/part0. Usage (run_relinked.sh environment does not apply, see run_a5.sh): a5_library.py [setup | run]
@@ -53,7 +54,7 @@ GRID = {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4244} if BIG in (1, 2) el
 MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/")[max(BIG - 1, 0) : BIG or 2]  # imbh, null (asimov.PAIR order)
 GRID = {26: {"nE": 31, "nI2": 24, "nI3": 21, "random_seed": 4245}, 27: {"nE": 34, "nI2": 22, "nI3": 20, "random_seed": 4246},
         28: {"nE": 42, "nI2": 32, "nI3": 23, "random_seed": 4247}, 29: {"nE": 40, "nI2": 33, "nI3": 24, "random_seed": 4248},
-        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(26 if BIG in (38, 39, 43, 44) else 27 if BIG in (45, 46, 47) else BIG, GRID)  # R2-4: library size
+        30: {"nE": 44, "nI2": 30, "nI3": 23, "random_seed": 4249}}.get(26 if BIG in (38, 39, 43, 44, 57, 58) else 27 if BIG in (45, 46, 47) else BIG, GRID)  # R2-4: library size
 A_BH = {3: (2.0, 7.5), 4: (2.0, 4.0)}.get(BIG, ())  # arcsec; 1 arcsec = 0.027 pc
 RIVAL = ((6.9e4, 2.5), (1.44e5, 0.5)) if BIG == 4 else ()  # total mass, remnant scale (4.06 in the IMBH model)
 MODELS = ("orblib_025_011/ml02.52/",) * 2 if A_BH else MODELS
@@ -68,6 +69,7 @@ MODELS = ("orblib_025_011/ml02.52/", "orblib_026_006/ml02.45/") if M_LINE else M
 M_CORED = (165.0, 1.5e4, 2.7e4, 3.86e4, 5.5e4, 7.5e4) if BIG == 8 else ()
 MODELS = ("orblib_026_006/ml02.45/",) if M_CORED else MODELS
 SHAPES = ((0.4477, 0.998, 0.999), (0.38, 0.97537, 0.97538), (0.4477, 0.97537, 0.988))  # R3-7: q, p, u of the stars
+ROUND = [(q, 0.998, 0.999) for q in (0.4477, 0.42, 0.48)]  # R3-9
 # B16: black hole, remnant mass and size in units of the template (CMC, or Plummer 92" of 1e5 Msun), M/L (None: null model), optional shape
 B16 = {
     9: [(4.9e4, 1.0, 1.0, ml) for ml in (2.2, 2.35, 2.5)],
@@ -106,6 +108,10 @@ B16 = {
     47: [(165.0, None, None, 2.3)],
     48: [(165.0, round(6.5231 * x, 4), None, ml) for x, ml in ((0.85, 2.35), (0.7, 2.35), (0.7, 2.4), (0.5, 2.4), (0.5, 2.45), (1.15, 2.25))],
     49: [*((3e4, round(1.9761 * x, 4), 80 / 92, ml) for x, ml in ((0.8, 2.3), (0.8, 2.35), (0.6, 2.4))), *((2e4, round(1.4724 * x, 4), 51 / 92, ml) for x, ml in ((0.8, 2.4), (0.8, 2.45), (0.6, 2.45)))],
+    55: [*((3e4, 1.9761, 80 / 92, ml, ROUND[0]) for ml in (2.2, 2.4)), *((2e4, 1.4724, 51 / 92, ml, ROUND[0]) for ml in (2.3, 2.4)), (4e4, 2.3783, 100 / 92, 2.25, ROUND[0]), (5e4, 2.0955, 100 / 92, 2.28, ROUND[0]), (3e4, 1.9761, 80 / 92, 2.3, ROUND[1])],
+    56: [*((165.0, None, None, ml, ROUND[0]) for ml in (2.2, 2.4)), *((165.0, None, None, 2.3, x) for x in ROUND[1:])],
+    57: [(3e4, 1.9761, 80 / 92, 2.3, ROUND[0])],
+    58: [(165.0, None, None, 2.3, ROUND[0])],
     51: [(3e4, 1.5809, 80 / 92, 2.4), *((m, s, 100 / 92, ml) for m, s in ((4e4, 2.3783), (5e4, 2.0955)) for ml in (2.2, 2.3)), *((3e4, 1.9761, 80 / 92, 2.3, x) for x in SHAPES)],
     52: [(165.0, None, None, 2.3, x) for x in SHAPES],
     53: [(3e4, 1.9761, 80 / 92, 2.3)],
@@ -114,8 +120,8 @@ B16 = {
 }.get(BIG, [])
 MODELS = ("orblib_025_011/ml02.52/",) if BIG in (18, 22) else ("orblib_026_006/ml02.45/",) if B16 else MODELS
 NEW_POT, NEW_TRACER = "mge_refit_sea.ecsv", "mge_refit_seg_sea.ecsv"  # density refitted to the HST counts (doc 21, D3)
-REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys(range(37, 53), (NEW_POT, NEW_TRACER)), 53: (NEW_POT, NEW_POT), 54: (NEW_POT, NEW_POT)}.get(BIG, ())
-FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40, 42, 43, 45, 49, 51, 53)  # flat remnant cores instead of the CMC profile
+REFIT = {32: (NEW_POT, NEW_TRACER), 33: (NEW_POT, NEW_TRACER), 34: (NEW_POT, NEW_TRACER), 35: (NEW_POT, "mge.ecsv"), 36: ("mge.ecsv", NEW_TRACER), **dict.fromkeys((*range(37, 53), *range(55, 59)), (NEW_POT, NEW_TRACER)), 53: (NEW_POT, NEW_POT), 54: (NEW_POT, NEW_POT)}.get(BIG, ())
+FLAT = BIG in (10, 11, 13, 14, 16, 19, 20, 23, *range(26, 31), 32, 33, 35, 36, 39, 40, 42, 43, 45, 49, 51, 53, 55, 57)  # flat remnant cores instead of the CMC profile
 CORED = "mge_plummer_a92_unit1e5.ecsv"  # imbh_diag/dark_profiles, 1e5 Msun
 HOLLOW = "mge_cmc_no_centre.ecsv" if BIG in (41, 44, 46, 50) else ""  # CMC profile without its innermost Gaussian
 CORED_100 = 1e5 * (1 + 0.92**2) ** -1.5  # its mass inside 100 arcsec

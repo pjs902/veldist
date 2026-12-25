@@ -485,6 +485,29 @@ Neither passed (>= 2 scatters above the 3e4 truth) nor killed (within 1 at < 18.
 - *R3-5, tracer* without the 11" Gaussian (tracer = potential density), both models. *Theory: the tracer detail decides.* *Pass:* the difference moves by >= 5. *Killed:* <= 2.5.
 - *R3-8a, upper end:* 4e4 and 5e4 with a 100" core and the reference mass inside 100", M/L 2.2 and 2.3; and 3e4 / 80" x 0.8 at 2.4 (end of the scan of R3-2e). *Theory: 5e4 is excluded even with the widest remnants.* *Pass:* at its best M/L D >= 11 (< 18.5) and >= 19 (< 19.5), two scatters above what a true black hole gives in R3-6, in all four readings, and all-data kinematics worse by >= 25. *Killed:* D below +7 / +13, the observed values for 3e4. A pass needs its own mocks before it is quoted.
 
+**Results of this set (00:34 UTC, 25 Dec; all 13 fits certified; D and kinematics of all data against a5_lib35:1).**
+
+*R3-7: KILLED, D hangs on the cluster shape, and the present shape is not the best one.*
+
+| shape (q, p, u) | all data, kinematics: none / 3e4 | with mass terms: none / 3e4 | D(3e4) minus D(none), < 18.5 | < 19.5 | trend step |
+|---|---|---|---|---|---|
+| present 0.448, 0.975, 0.975 | 0 / -6 | 0 / +63 | +7.0 / +6.8 | +12.8 / +12.4 | 2.3% |
+| A 0.448, 0.998, 0.999 | **-110 / -117** | **-139 / -97** | **+3.2 / +3.1** | **+3.1 / +2.9** | 2.2% |
+| B 0.38, 0.975, 0.975 | +32 / +56 | +32 / +146 | +13.3 / +13.0 | +19.6 / +19.2 | 2.6% |
+| C 0.448, 0.975, 0.988 | +7 / -2 | +13 / +69 | +10.7 / +10.7 | +18.2 / +17.6 | 2.3% |
+
+The nearly axisymmetric shape fits all data better by 110 without and with a black hole, more than the 25 (same grid) and 65 (between grids) that count as real, and there the penalty of 3e4 is gone (moves by -3.8 and -9.7, limit 8). In Grid v3 u was tied to p at the edge of its range and p never went above 0.98 among the best models. One start grid. The radial trend is not a matter of shape.
+
+*R3-5: undecided by a hair, no influence.* Without the 11" Gaussian the difference between 3e4 and none moves by +1.1 / +1.0 / +2.4 / +2.6 (limit 2.5), but both models fit all data much worse (+237 and +275) and the centre by 16 to 26: the 11" Gaussian of the tracer is wanted by the kinematics and stays.
+
+*R3-8a: passed for 5e4 in the present shape.* 5e4 with the 100" core has its best M/L at 2.28 and D +22 to +30 (< 18.5), +37 to +52 (< 19.5), kinematics worse by about 60. 4e4 (best M/L about 2.26): D +12 to +19 and +19 to +30, above the limits, but its kinematics are worse by only about 10. Because of R3-7 neither counts before it is repeated in shape A. End of the R3-2e scan: 3e4 with remnants x 0.8 at 2.4 has +21; it comes within 25 of the best model without a black hole but not below it: R3-2e ends undecided, no gain.
+
+**R3-9, nearly axisymmetric cluster; limits written before the libraries exist (00:45 UTC).** All with p 0.998, u 0.999. First start grid: a5_lib56 (flat cores): 3e4 / 80" at M/L 2.2 and 2.4, 2e4 / 51" at 2.3 and 2.4, 4e4 / 100" at 2.25, 5e4 / 100" at 2.28, 3e4 / 80" at 2.3 with q 0.42; a5_lib57 (CMC, no black hole): 2.2, 2.4, and 2.3 with q 0.42 and 0.48. Second start grid: a5_lib58 (3e4 / 80", 2.3), a5_lib59 (none, 2.3), against a5_lib44:2 and 39:0.
+- *Theory 1: the cluster is nearly axisymmetric.* *Pass:* on the second grid too the kinematics of all data are lower by >= 65 than in the present shape, for both models. *Killed:* < 25 for either.
+- *Theory 2: in this shape the data prefer a black hole.* *Pass:* one black hole model has kinematics and total misfit both lower by >= 25 than the best model without one. *Killed:* none has either.
+- *Theory 3: 5e4 is excluded* with the limits of R3-8a (D against a5_lib53:0).
+If 1 passes, shape A replaces the present one for all later tests and gets its own refitted mocks (as R3-6), and p must be free up to 1 in the next grid.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
