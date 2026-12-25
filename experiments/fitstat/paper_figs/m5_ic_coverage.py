@@ -26,10 +26,10 @@ def main() -> None:
     lJ = np.array([np.median(np.log10(np.abs(z["A_J"][e]).sum(-1))) for e in range(z["A_J"].shape[0])])
 
     fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 4.9), layout="constrained", width_ratios=[1.0, 1.0, 1.15])
-    for a, key, tag in ((ax[0], "A", "Default grid"), (ax[1], "C", "Action-space grid")):
+    for a, key, tag in ((ax[0], "A", "Default\ngrid"), (ax[1], "C", "Action-space\ngrid")):
         im = a.pcolormesh(xb, yb, z[f"{key}_ma"].T, cmap="viridis", vmin=0.0, vmax=1.0, rasterized=True)
         a.plot([-1.0, 0.0, 1.0, -1.0], [0.0, 1.0, 0.0, 0.0], "k-", lw=1.2)
-        a.text(0.97, 0.96, tag, transform=a.transAxes, ha="right", va="top", color="k")
+        a.text(0.97, 0.96, tag, transform=a.transAxes, ha="right", va="top", color="k", linespacing=1.05)
         a.set_xlim(-1.02, 1.02)
         a.set_ylim(-0.02, 1.04)
         a.set_xticks([-1.0, -0.5, 0.0, 0.5, 1.0])
@@ -45,7 +45,7 @@ def main() -> None:
         ("C", "Action-space grid", fs.TWO[0], "o"),
     ):
         ax[2].plot(lJ, z[f"{key}_fa"], marker=mk, color=col, mec="k", mfc=col, label=lab)
-    ax[2].set_ylim(0.0, 1.08)
+    ax[2].set_ylim(0.0, 1.15)
     ax[2].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax[2].set_xlabel(r"Energy shell median $\log_{10} J_{\rm tot}$ (pc km s$^{-1}$)")
     ax[2].set_ylabel("Covered fraction of action triangle")
