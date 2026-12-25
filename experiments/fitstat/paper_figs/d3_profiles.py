@@ -124,7 +124,7 @@ def main() -> None:
     ax[1].set_ylabel(r"Rotation amplitude (km s$^{-1}$)")
     ax[1].set_ylim(-0.5, 10.5)
     ax[1].set_yticks([0, 2, 4, 6, 8, 10])
-    ax[1].legend(frameon=False, loc="upper left", fontsize=11)
+    ax[1].legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.88), fontsize=11)
 
     # Panel (c): Anisotropy
     for lab, col, legend_lab in (

@@ -1,37 +1,62 @@
-"""Paper figure m5: action-space coverage of the orbit starting points, orbitstart vs action-space grid.
+"""Paper figure m5: action-space coverage of orbit starting points (orbitstart vs action-space grid).
 
-usage: python m5_ic_coverage.py CANDIDATES_NPZ OUT.pdf
-CANDIDATES_NPZ: probabilistic_dynamics work/ic_design/candidates.npz (scripts/ic_coverage.py on the node).
-Design A = DYNAMITE's orbitstart grid; design C = rows evenly spaced in J_r/J_tot along each (E, theta) ray,
-the rule of dynamite/start_grid.py (initial_conditions: actions), both nE 30, nI2 25, nI3 20, dithering 3
-(45,000 orbits), on the omega Cen test potential. Per energy shell, a (J_phi/J_tot, J_r/J_tot) cell is covered
-if any starting orbit of that shell falls in it; maps show the fraction of shells covering each cell.
+usage: python m5_ic_coverage.py CANDIDATES_NPZ [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 """
+
+from __future__ import annotations
+
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-z = np.load(sys.argv[1], allow_pickle=True)
-xb, yb = np.linspace(-1, 1, 41), np.linspace(0, 1, 21)
-lJ = np.array([np.median(np.log10(np.abs(z["A_J"][e]).sum(-1))) for e in range(z["A_J"].shape[0])])
-w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(1, 3, figsize=(3.2 * w, h), constrained_layout=True, width_ratios=[1, 1, 1.25])
-for a, key, ttl in ((ax[0], "A", "DYNAMITE grid"), (ax[1], "C", "action-space grid")):
-    im = a.pcolormesh(xb, yb, z[f"{key}_ma"].T, cmap="viridis", vmin=0, vmax=1)
-    a.plot([-1, 0, 1, -1], [0, 1, 0, 0], "k-", lw=0.8)
-    a.set_xlabel(r"$J_\phi/J_{\rm tot}$")
-    a.set_ylabel(r"$J_r/J_{\rm tot}$")
-    a.set_title(ttl)
-fig.colorbar(im, ax=ax[:2], label="fraction of energy shells", pad=0.02, shrink=0.9)
-fig.get_layout_engine().set(wspace=0.08)
-for key, lab, c, m in (("A", "DYNAMITE grid", "k", "s"), ("C", "action-space grid", "#0072B2", "o")):
-    ax[2].plot(lJ, z[f"{key}_fa"], marker=m, color=c, label=lab, ms=4)
-ax[2].set_ylim(0, 1.08)
-ax[2].set_xlabel(r"energy shell: median $\log_{10} J_{\rm tot}$ [pc km s$^{-1}$]")
-ax[2].set_ylabel("covered fraction")
-ax[2].legend(frameon=False, loc="lower left")
-ax[2].set_title("coverage per energy shell")
-fig.savefig(sys.argv[2])
-fig.savefig(sys.argv[2].replace(".pdf", ".png"), dpi=200)
-print("saved", sys.argv[2], "median covered A %.2f C %.2f" % (np.median(z["A_fa"]), np.median(z["C_fa"])))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
+
+
+def main() -> None:
+    src = Path(sys.argv[1])
+    out_name = sys.argv[2] if len(sys.argv) > 2 else "m5_ic_coverage"
+    fs.reset_inputs()
+    z = np.load(fs.uses(src), allow_pickle=True)
+
+    xb, yb = np.linspace(-1.0, 1.0, 41), np.linspace(0.0, 1.0, 21)
+    lJ = np.array([np.median(np.log10(np.abs(z["A_J"][e]).sum(-1))) for e in range(z["A_J"].shape[0])])
+
+    fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 4.9), layout="constrained", width_ratios=[1.0, 1.0, 1.15])
+    for a, key, tag in ((ax[0], "A", "Default grid"), (ax[1], "C", "Action-space grid")):
+        im = a.pcolormesh(xb, yb, z[f"{key}_ma"].T, cmap="viridis", vmin=0.0, vmax=1.0, rasterized=True)
+        a.plot([-1.0, 0.0, 1.0, -1.0], [0.0, 1.0, 0.0, 0.0], "k-", lw=1.2)
+        a.text(0.97, 0.96, tag, transform=a.transAxes, ha="right", va="top", color="k")
+        a.set_xlim(-1.02, 1.02)
+        a.set_ylim(-0.02, 1.04)
+        a.set_xticks([-1.0, -0.5, 0.0, 0.5, 1.0])
+        a.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+        a.set_xlabel(r"$J_\phi / J_{\rm tot}$")
+    ax[0].set_ylabel(r"$J_r / J_{\rm tot}$")
+    ax[1].set_yticklabels([])
+    cb = fig.colorbar(im, ax=ax[:2], location="top", pad=0.03, fraction=0.06, ticks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    cb.set_label("Fraction of energy shells covering cell")
+
+    for key, lab, col, mk in (
+        ("A", "Default grid", fs.TWO[1], "s"),
+        ("C", "Action-space grid", fs.TWO[0], "o"),
+    ):
+        ax[2].plot(lJ, z[f"{key}_fa"], marker=mk, color=col, mec="k", mfc=col, label=lab)
+    ax[2].set_ylim(0.0, 1.08)
+    ax[2].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    ax[2].set_xlabel(r"Energy shell median $\log_{10} J_{\rm tot}$ (pc km s$^{-1}$)")
+    ax[2].set_ylabel("Covered fraction of action triangle")
+    ax[2].legend(frameon=False, loc="lower left")
+
+    fs.letters(ax[:2], on_map=True)
+    fs.letters([ax[2]], start=2)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print(f"saved {pdf} | median covered A={np.median(z['A_fa']):.2f} C={np.median(z['C_fa']):.2f}")
+
+
+if __name__ == "__main__":
+    main()

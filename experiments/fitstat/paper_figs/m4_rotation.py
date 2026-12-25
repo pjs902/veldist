@@ -1,50 +1,77 @@
 """Paper figure m4: rotation under the two treatments of the HST proper motions (relative vs addback).
 
-usage: python m4_rotation.py M4_ROTATION.npz OUT.pdf
-Input from veldist-fitstat/paperfig/m4/make_m4.py (i = 44 deg library; 'desc' inside). mu_T is flipped so the
-rotation is positive. Left: binned mean tangential proper motion -- data (HST addback means, Gaia, and the
-oMEGACat absolute rings) and the two fits at Upsilon = 3.08 (solid) and 2.75 (dotted). Right: model - data.
-Colour = HST treatment. Grey band: no proper-motion data.
+usage: python m4_rotation.py M4_ROTATION.npz [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 """
+
+from __future__ import annotations
+
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-z = np.load(sys.argv[1], allow_pickle=True)
-C = {"relative": "#0072B2", "addback": "#D55E00"}
-w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(1, 2, figsize=(2.8 * w, 1.15 * h), constrained_layout=True, sharex=True)
-for a in ax:
-    a.axvspan(*z["nodata_gap"], color="0.9", lw=0, zorder=0)
-    a.set_xscale("log")
-    a.set_xlabel("projected radius [arcsec]")
-
-# data
-for s, mk, lab in (("hst_pm", "o", r"\textit{HST} (addback)"), ("gaia_pm", "s", r"\textit{Gaia}")):
-    r, d, e = (z[f"ml308_{s}_muT_{k}"] for k in ("r", "data", "data_err"))
-    ax[0].errorbar(r, -d, e, color="k", marker=mk, ms=4, mfc="w" if s == "gaia_pm" else "k", ls="none",
-                   capsize=0, lw=0.8, label=lab, zorder=4)
-ax[0].errorbar(z["omegacat_ring_r"], -z["omegacat_ring_muT"], z["omegacat_ring_err"], color="0.4", marker="D",
-               ms=3.5, mfc="w", ls="none", capsize=0, lw=0.8, label="oMEGACat rings", zorder=4)
-# models
-for tag, ls in (("ml308", "-"), ("ml275", ":")):
-    for fit in ("relative", "addback"):
-        for s in ("hst_pm", "gaia_pm"):
-            k = f"{tag}_{s}_muT"
-            if f"{k}_r" not in z.files:
-                continue
-            r, d, m = z[f"{k}_r"], z[f"{k}_data"], z[f"{k}_model_{fit}"]
-            ax[0].plot(r, -m, color=C[fit], ls=ls, lw=1.2)
-            ax[1].plot(r, -(m - d), color=C[fit], ls=ls, lw=1.2, marker="o" if s == "hst_pm" else "s", ms=3)
-ax[0].set_ylabel(r"$\langle \mu_T \rangle$ [km s$^{-1}$]")
-ax[1].set_ylabel(r"model $-$ data [km s$^{-1}$]")
-ax[1].axhline(0, color="0.5", lw=0.6)
 from matplotlib.lines import Line2D
-h1 = [Line2D([], [], color=C[f], label=f"{f} fit") for f in ("relative", "addback")]
-h2 = [Line2D([], [], color="0.3", ls=ls, label=lab) for ls, lab in (("-", r"$\Upsilon = 3.08$"),
-                                                                    (":", r"$\Upsilon = 2.75$"))]
-ax[0].legend(frameon=False, loc="upper left", fontsize="small")
-ax[1].legend(handles=h1 + h2, frameon=False, loc="upper left", fontsize="small", ncol=2)
-fig.savefig(sys.argv[2])
-fig.savefig(sys.argv[2].replace(".pdf", ".png"), dpi=200)
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
+
+
+def main() -> None:
+    src = Path(sys.argv[1])
+    out_name = sys.argv[2] if len(sys.argv) > 2 else "m4_rotation"
+    fs.reset_inputs()
+    z = np.load(fs.uses(src), allow_pickle=True)
+
+    C = {"relative": fs.TWO[0], "addback": fs.TWO[1]}
+    fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.2), layout="constrained", sharex=True)
+    for a in ax:
+        a.axvspan(*z["nodata_gap"], color="0.9", lw=0, zorder=0)
+        a.set_xscale("log")
+        a.set_xlabel(r"Projected radius $R$ (arcsec)")
+
+    for s, mk, mfc, lab in (
+        ("hst_pm", "o", "k", r"\textit{HST} (addback)"),
+        ("gaia_pm", "s", "w", r"\textit{Gaia}"),
+    ):
+        r, d, e = (z[f"ml308_{s}_muT_{k}"] for k in ("r", "data", "data_err"))
+        ax[0].errorbar(r, -d, e, color="k", marker=mk, mec="k", mfc=mfc, ls="none", capsize=0, label=lab, zorder=5)
+    ax[0].errorbar(
+        z["omegacat_ring_r"], -z["omegacat_ring_muT"], z["omegacat_ring_err"],
+        color="0.35", marker="D", mec="k", mfc="w", ls="none", capsize=0, label="oMEGACat rings", zorder=4,
+    )
+
+    for tag, ls in (("ml308", "-"), ("ml275", "--")):
+        for fit in ("relative", "addback"):
+            for s in ("hst_pm", "gaia_pm"):
+                k = f"{tag}_{s}_muT"
+                if f"{k}_r" not in z.files:
+                    continue
+                r, d, m = z[f"{k}_r"], z[f"{k}_data"], z[f"{k}_model_{fit}"]
+                ax[0].plot(r, -m, color=C[fit], ls=ls)
+                ax[1].plot(r, -(m - d), color=C[fit], ls=ls, marker="o" if s == "hst_pm" else "s", mec="k", mfc=C[fit], ms=6)
+
+    ax[0].set_ylabel(r"$\langle \mu_T \rangle$ (km s$^{-1}$)")
+    ax[0].set_ylim(-0.5, 10.5)
+    ax[0].set_yticks([0, 2, 4, 6, 8, 10])
+    ax[1].set_ylabel(r"Model $-$ data (km s$^{-1}$)")
+    ax[1].axhline(0.0, color="k", lw=0.9)
+    ax[1].set_ylim(-3.5, 4.5)
+    ax[1].set_yticks([-3, -2, -1, 0, 1, 2, 3, 4])
+
+    h_data, l_data = ax[0].get_legend_handles_labels()
+    h_fit = [
+        Line2D([], [], color=C["relative"], ls="-", label="Relative fit"),
+        Line2D([], [], color=C["addback"], ls="-", label="Addback fit"),
+        Line2D([], [], color="0.25", ls="-", label=r"$\Upsilon = 3.08$"),
+        Line2D([], [], color="0.25", ls="--", label=r"$\Upsilon = 2.75$"),
+    ]
+    fs.legend_above(fig, handles=h_data + h_fit, labels=l_data + [h.get_label() for h in h_fit], ncol=4)
+    fs.letters(ax)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print("saved", pdf)
+
+
+if __name__ == "__main__":
+    main()

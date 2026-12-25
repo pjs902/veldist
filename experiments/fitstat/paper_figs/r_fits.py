@@ -1,15 +1,13 @@
-"""Paper figure r_fits: model against data velocity distributions for a selection of apertures of every veldist set.
+"""Paper figure r_fits: direct comparison of deconvolved data and model velocity distributions.
 
-usage: python r_fits.py PACK_DIR MODEL_HISTS.npz TAG OUT.pdf [--slides | --slides-pm | --slides6]
-MODEL_HISTS.npz from experiments/fitstat/model_hists.py ('{set}|data', '{set}|err', '{set}|model|{TAG}', each
-n_ap x cells, scaled by the aperture's projected mass; each is renormalised here to its own unit sum).
-Columns: four demonstration bins per set, ordered by radius (demo_pm, demo_muse): centre, strongest rotation,\nstrongest radial anisotropy, outermost (MUSE: centre, most receding, most approaching, outermost). 2D panels carry\nthe bin's radial (R, dashed) and rotation (T, dotted) directions.
-Paper rows (marginals along the bin's R (filled, solid) and T (open, dashed) directions, linear scale, each cell
-split into 5x5 sub-points before binning the projection; contours at 1e-3, 1e-2, 0.1, 0.5 of the model peak; slides at 0.05-0.8): MUSE LOSVD (data +- error, model line); HST data (grey, log scale down to 1e-3 of the peak) with log-spaced model contours; HST marginals along
-v_maj (circles) and v_min (squares, x 1e-2) on a log axis, cells with data < error omitted (errors summed in quadrature over cells, ignoring cell correlations: display only);
-the same two rows for Gaia. --slides: two rows (MUSE; HST anisotropy + rotation, Gaia rotation + outer), bins chosen as the best-fitting (chi2/cell) of the top 10% per role; landscape (~4:3, square panels), data and model only (MUSE, HST 2D, Gaia 2D).
-PM axes are the pack's (pm1 along the kinematic major axis PA 104.3, pm2 along the minor), km/s.
+usage: python r_fits.py PACK_DIR MODEL_HISTS.npz TAG [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
+Shows 4 representative bins ordered by radius across MUSE LOS, Gaia DR4 RVS LOS, HST PM (2D + R/T marginals),
+and Gaia DR4 PM (2D + R/T marginals).
 """
+
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
@@ -18,197 +16,221 @@ import numpy as np
 from astropy.table import Table
 from matplotlib.colors import ListedColormap, LogNorm
 
-from d2_maps import PA_KIN, pm_moments
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
+from d2_maps import PA_KIN, pm_moments  # noqa: E402
 
-P, Z, TAG, OUT = Path(sys.argv[1]), np.load(sys.argv[2]), sys.argv[3], sys.argv[4]
-PMSLIDE = "--slides-pm" in sys.argv
-SIX = "--slides6" in sys.argv  # slide: 2 x 3, MUSE column + HST and Gaia columns (2D above R, T marginals)  # slide: the 4 slide PM bins, 2D on top and their R, T marginals below
-SLIDES = "--slides" in sys.argv or PMSLIDE or SIX
-COL = {"LOS": "#009E73", "R": "#0072B2", "T": "#D55E00"}  # Okabe-Ito; 2D model contours in black
-GREY = ListedColormap(plt.cm.Greys(np.linspace(0, 0.7, 256)))  # darkest = mid grey, so contours stay visible
+GREY = ListedColormap(plt.cm.Greys(np.linspace(0.0, 0.72, 256)))
 
 
-def choose(score, chi, mask, best):
-    """Bin with the highest score among mask; with best (talk version) the lowest chi2/cell among the top 10%."""
+def _choose(score: np.ndarray, mask: np.ndarray) -> int:
     sc = np.where(mask, score, -np.inf)
-    if not best:
-        return int(np.argmax(sc))
-    top = np.flatnonzero(sc >= np.quantile(sc[mask], 0.9))
-    return int(top[np.argmin(chi[top])])
+    return int(np.argmax(sc))
 
 
-def demo_pm(m, chi, best):
-    """Columns as (index, role, note), ordered by radius: centre, strongest rotation (mu_T over its error),
-    strongest radial anisotropy (lowest sigma_T/sigma_R), outermost; rotation and anisotropy among bins with at
-    least the median star count. A centre bin within 0.8 of the rotation bin's radius is replaced by the median-R bin.
-    best: within each role, the best-fitting of the top 10% (talk version)."""
-    big, ratio, al = m["n"] >= np.median(m["n"]), m["st"] / m["sr"], m["R"] > 0  # the origin-centred bin has no R, T directions
-    rot = choose(m["mt"] * np.sqrt(m["n"]) / m["st"], chi, big, best)
-    ani = choose(-ratio, chi, big, best)
-    cen = choose(-m["R"], chi, al, best)
-    cen = (cen, "centre") if m["R"][cen] < 0.8 * m["R"][rot] else (int(np.argsort(m["R"])[len(m["R"]) // 2]), "intermediate")
-    out = choose(m["R"], chi, al, best)
-    cols = [(cen[0], cen[1], rf"$\sigma_T/\sigma_R={ratio[cen[0]]:.2f}$"),
-            (rot, "rotation", rf"$\langle v_T\rangle={m['mt'][rot]:+.1f}$ km s$^{{-1}}$"),
-            (ani, "radial anisotropy", rf"$\sigma_T/\sigma_R={ratio[ani]:.2f}$"),
-            (out, "outermost" if not best else "outer", rf"$\sigma_T/\sigma_R={ratio[out]:.2f}$")]
-    return sorted(cols, key=lambda c: m["R"][c[0]])
+def _demo_los(R: np.ndarray, v: np.ndarray) -> list[tuple[int, str]]:
+    al = np.ones(len(R), bool)
+    picks = {
+        _choose(-R, al): "inner",
+        _choose(v, al): "receding",
+        _choose(-v, al): "approaching",
+        _choose(R, al): "outer",
+    }
+    # Ensure 4 unique bins ordered by radius
+    order = np.argsort(R)
+    for frac in (0.25, 0.5, 0.75, 0.1, 0.9):
+        if len(picks) >= 4:
+            break
+        idx = int(order[int(frac * (len(order) - 1))])
+        picks.setdefault(idx, "mid")
+    chosen = sorted(list(picks.items()), key=lambda t: R[t[0]])[:4]
+    return chosen
 
 
-def dirs(S, i):
-    """Unit radial vector and the unit vector along the rotation (x-East mu_T is negative for omega Cen), (x, y)."""
-    rh = np.array([S["x"][i], S["y"][i]]) / S["R"][i] if S["R"][i] > 0 else np.array([1.0, 0.0])
+def _demo_pm(m: dict[str, np.ndarray]) -> list[tuple[int, str]]:
+    big = m["n"] >= np.median(m["n"])
+    ratio = m["st"] / m["sr"]
+    al = m["R"] > 0
+    rot = _choose(m["mt"] * np.sqrt(m["n"]) / np.maximum(m["st"], 1e-3), big)
+    ani = _choose(-ratio, big)
+    cen = _choose(-m["R"], al)
+    if m["R"][cen] >= 0.8 * m["R"][rot]:
+        cen = int(np.argsort(m["R"])[len(m["R"]) // 2])
+    out = _choose(m["R"], al)
+    seen: list[tuple[int, str]] = []
+    for idx, role in ((cen, "inner"), (rot, "rot"), (ani, "aniso"), (out, "outer")):
+        if idx not in {i for i, _ in seen}:
+            seen.append((idx, role))
+    order = np.argsort(m["R"])
+    for frac in (0.3, 0.6, 0.8):
+        if len(seen) >= 4:
+            break
+        idx = int(order[int(frac * (len(order) - 1))])
+        if idx not in {i for i, _ in seen}:
+            seen.append((idx, "mid"))
+    return sorted(seen[:4], key=lambda t: m["R"][t[0]])
+
+
+def _dirs(S: dict, i: int) -> tuple[np.ndarray, np.ndarray]:
+    R = S["R"][i]
+    rh = np.array([S["x"][i], S["y"][i]]) / R if R > 0 else np.array([1.0, 0.0])
     return rh, -np.array([-rh[1], rh[0]])
 
 
-def demo_muse(R, v, chi, best):
-    al = np.ones(len(R), bool)
-    cols = [(choose(-R, chi, al, best), "centre"), (choose(v, chi, al, best), "receding"),
-            (choose(-v, chi, al, best), "approaching"), (choose(R, chi, al, best), "outermost" if not best else "outer")]
-    return [(i, role, rf"$\bar v={v[i]:+.1f}$") for i, role in sorted(cols, key=lambda c: R[c[0]])]
+def _unit(z: np.lib.npyio.NpzFile, s: str, tag: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    d = np.asarray(z[f"{s}|data"], float)
+    e = np.asarray(z[f"{s}|err"], float)
+    m = np.asarray(z[f"{s}|model|{tag}"], float)
+    nd = np.maximum(d.sum(1, keepdims=True), 1e-300)
+    nm = np.maximum(m.sum(1, keepdims=True), 1e-300)
+    return d / nd, e / nd, m / nm
 
 
-def unit(s):
-    d, e, m = (np.asarray(Z[f"{s}|{k}"], float) for k in ("data", "err", f"model|{TAG}"))
-    n = d.sum(1, keepdims=True)
-    return d / n, e / n, m / m.sum(1, keepdims=True)
+def main() -> None:
+    pack = Path(sys.argv[1])
+    hists_path = Path(sys.argv[2])
+    tag = sys.argv[3]
+    out_name = sys.argv[4] if len(sys.argv) > 4 else "r_fits"
 
+    fs.reset_inputs()
+    z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-T = Table.read(P / "veldist_kinematics.ecsv")
-assert (np.asarray(T["binID_dynamite"]) == np.arange(1, len(T) + 1)).all()
-vc = np.asarray(T.meta["vcent"])
-dM, eM, mM = unit("veldist")
-L = np.array([T[f"losvd_{j}"] for j in range(len(vc))]).T
-assert dM.shape == L.shape and np.corrcoef((L / L.sum(1, keepdims=True)).ravel(), dM.ravel())[0, 1] > 0.99
-RM = np.hypot(T["xbin"], T["ybin"])
-CHI = lambda d, e, m: np.mean(((d - m) / np.where(e > 0, e, np.inf)) ** 2, 1)
-COLS = {"veldist": demo_muse(RM, np.asarray(T["v"]), CHI(dM, eM, mM), SLIDES)}
-PA = np.radians(PA_KIN)
-MAJ, MNR = np.array([np.sin(PA), np.cos(PA)]), np.array([-np.cos(PA), np.sin(PA)])
+    # 1D LOS sets: MUSE + RVS
+    los_data = {}
+    for s, fname, col in (
+        ("veldist", "veldist_kinematics.ecsv", fs.DATASET_COLOR["muse"]),
+        ("rvs", "rvs_veldist_kinematics.ecsv", fs.DATASET_COLOR["rvs"]),
+    ):
+        tbl = Table.read(fs.uses(pack / fname))
+        vc = np.asarray(tbl.meta["vcent"], float)
+        d, e, m = _unit(z, s, tag)
+        R = np.hypot(np.asarray(tbl["xbin"], float), np.asarray(tbl["ybin"], float))
+        vmean = d @ vc
+        los_data[s] = {"vc": vc, "d": d, "e": e, "m": m, "R": R, "col": col, "cols": _demo_los(R, vmean)}
 
-PM = {}
-for s, f in (("hst_pm", "hst_veldist_pm_2dhist.npz"), ("gaia_pm", "gaia_veldist_pm_2dhist.npz")):
-    z = np.load(P / f)
-    K, half = z["PM_2dhist"].shape[1], float(z["vxrange"])
-    d, e, m = unit(s)
-    H = z["PM_2dhist"].reshape(len(d), -1)
-    assert d.shape == H.shape and np.corrcoef((H / H.sum(1, keepdims=True)).ravel(), d.ravel())[0, 1] > 0.99
-    cc = np.linspace(-half, half, K + 1)
-    PM[s] = dict(K=K, half=half, cc=0.5 * (cc[1:] + cc[:-1]), d=d, e=e, m=m, R=np.hypot(z["xbin"], z["ybin"]),
-                 N=z["nstarbin"], x=np.asarray(z["xbin"], float), y=np.asarray(z["ybin"], float))
-    COLS[s] = demo_pm(pm_moments(P / f), CHI(d, e, m), SLIDES)
+    # 2D PM sets: HST + Gaia
+    pa = np.radians(PA_KIN)
+    maj, mnr = np.array([np.sin(pa), np.cos(pa)]), np.array([-np.cos(pa), np.sin(pa)])
+    pm_data = {}
+    for s, fname in (("hst_pm", "hst_veldist_pm_2dhist.npz"), ("gaia_pm", "gaia_veldist_pm_2dhist.npz")):
+        p = fs.uses(pack / fname)
+        zf = np.load(p)
+        K, half = zf["PM_2dhist"].shape[1], float(zf["vxrange"])
+        d, e, m = _unit(z, s, tag)
+        edges = np.linspace(-half, half, K + 1)
+        cc = 0.5 * (edges[1:] + edges[:-1])
+        mom = pm_moments(p, d)
+        pm_data[s] = {
+            "K": K,
+            "half": half,
+            "edges": edges,
+            "cc": cc,
+            "d": d,
+            "e": e,
+            "m": m,
+            "R": mom["R"],
+            "x": mom["x"],
+            "y": mom["y"],
+            "cols": _demo_pm(mom),
+        }
 
-ROLE = lambda s, r: next(c for c in COLS[s] if c[1] == r)
-LAB = {"hst_pm": "HST", "gaia_pm": "Gaia"}
+    # 6 rows x 4 cols: MUSE, RVS, HST 2D, HST R/T, Gaia 2D, Gaia R/T
+    fig, ax = plt.subplots(6, 4, figsize=(fs.WIDE, 19.2), layout="constrained")
+    col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
-
-DATA = {}  # axes -> [(handle, label)] for the layered data markers
-
-
-def data(a, x, y, e, mk, col, label):
-    """Data with errors, drawn above the model: bars, then concentric filled markers (black, colour, black, white;
-    no edge strokes, so the rims stay centred) for a white point with a coloured ring and black rims either side."""
-    eb = a.errorbar(x, y, e, fmt="none", ecolor=col, zorder=3)
-    h = [a.plot(x, y, ls="none", marker=mk, ms=ms, mfc=c, mew=0, snap=False, zorder=3.1 + 0.01 * k)[0]
-         for k, (ms, c) in enumerate(((8.0, "k"), (7.0, col), (5.0, "k"), (4.0, "w")))]
-    DATA.setdefault(a, []).append(((eb, *h), label))
-
-
-def add_legend(a, **kw):
-    hl = a.get_legend_handles_labels()
-    a.legend(hl[0] + [h for h, _ in DATA[a]], hl[1] + [l for _, l in DATA[a]], frameon=False, loc="upper left", **kw)
-
-
-def p_muse(a, i, role, note, legend):
-    data(a, vc, dM[i], eM[i], "o", COL["LOS"], "data")
-    a.plot(vc, mM[i], color=COL["LOS"], label="model")
-    a.set_title(rf"MUSE, {role}: $R={RM[i]:.0f}''$" + "\n" + note + r" km s$^{-1}$", fontsize="small")
-    a.set_ylim(top=(1.35 if legend else 1.1) * max((dM[i] + eM[i]).max(), mM[i].max()))  # headroom for the legend
-    a.set_xlabel(r"$v_{\rm LOS}$ [km s$^{-1}$]")
-    if legend:
-        add_legend(a, fontsize="x-small")
-
-
-def p_2d(a, s, i, role, note):
-    S = PM[s]
-    K, cc, half = S["K"], S["cc"], S["half"]
-    img = lambda v: v[i].reshape(K, K).T  # rows = pm2 (minor), columns = pm1 (major)
-    a.imshow(img(S["d"]), origin="lower", extent=[-half, half, -half, half], cmap=GREY,
-             norm=None if SLIDES else LogNorm(img(S["d"]).max() * 1e-3, img(S["d"]).max()))
-    a.contour(cc, cc, img(S["m"]), levels=img(S["m"]).max() * np.array([0.05, 0.2, 0.5, 0.8] if SLIDES else [1e-3, 1e-2, 0.1, 0.5]),
-              colors="k", linewidths=0.7)
-    rh, th = dirs(S, i)
-    L = (0.6 if SLIDES else 0.85) * half
-    for u, lab, ls in ((rh, "R", "--"), (th, "T", ":")):
-        pu = np.array([u @ MAJ, u @ MNR])  # direction in (v_maj, v_min)
-        a.plot([-L * pu[0], L * pu[0]], [-L * pu[1], L * pu[1]], color=COL[lab], ls=ls, lw=1.0)
-        a.text(*(1.08 * L * pu), lab, color=COL[lab], fontsize="x-small", ha="center", va="center")
-    a.set_title(rf"{LAB[s]}, {role}: $R={S['R'][i]:.0f}''$" + "\n" + note, fontsize="small")
-    a.set_xlabel(r"$v_{\rm maj}$ [km s$^{-1}$]")
-    if SLIDES:  # zoom to the populated range
-        a.set_xlim(-0.68 * half, 0.68 * half), a.set_ylim(-0.68 * half, 0.68 * half)
-
-
-def p_marg(a, s, i, legend):
-    S = PM[s]
-    K, cc, half = S["K"], S["cc"], S["half"]
-    rh, th = dirs(S, i)
-    h = 2 * half / K
-    sub = (np.arange(5) + 0.5) / 5 - 0.5  # 5x5 sub-points per cell: no aliasing when binning projections
-    G1, G2 = (np.add.outer(g.ravel(), h * o.ravel()) for g, o in
-              zip(np.meshgrid(cc, cc, indexing="ij"), np.meshgrid(sub, sub, indexing="ij")))
-    edges = np.linspace(-half, half, K + 1)
-    for u, mk, ls, lab in ((rh, "o", "-", "R"), (th, "s", "--", "T")):
-        pu = G1 * (u @ MAJ) + G2 * (u @ MNR)  # sub-points (cell, 25) projected on R or T
-        F = np.zeros((K * K, K))  # fraction of each cell falling in each projected bin
-        b = np.clip(np.digitize(pu, edges) - 1, 0, K - 1)
-        np.add.at(F, (np.repeat(np.arange(K * K), 25), b.ravel()), 1 / 25)
-        D, M = S["d"][i] @ F, S["m"][i] @ F
-        E = np.sqrt(S["e"][i] ** 2 @ F ** 2)  # a cell's sub-points are fully correlated
-        data(a, cc, D, E, mk, COL[lab], f"data, {lab}")
-        a.plot(cc, M, color=COL[lab], ls=ls, label=f"model, {lab}")
-    a.set_ylim(top=(1.45 if legend else 1.1) * a.get_ylim()[1])  # headroom for the legend
-    if SLIDES:
-        a.set_xlim(-0.68 * half, 0.68 * half)
-    if legend:
-        add_legend(a, fontsize="xx-small", ncol=2)
-    a.set_xlabel(r"$v_R$, $v_T$ [km s$^{-1}$]")
-
-
-w, h = plt.rcParams["figure.figsize"]
-if SIX:  # columns: MUSE (two bins), HST (2D over its R, T marginals), Gaia (same)
-    fig, ax = plt.subplots(2, 3, figsize=(1.45 * 2.9 * h * 2 / 3, 2.9 * h * 2 / 3), constrained_layout=True,
-                           subplot_kw=dict(box_aspect=1))
-    for r, role in enumerate(("receding", "approaching")):
-        p_muse(ax[r, 0], *ROLE("veldist", role), r == 0)
-        ax[r, 0].set_ylabel(r"\textbf{MUSE 1D}" + "\nfraction per bin")
-    for c, (s, role) in enumerate((("hst_pm", "radial anisotropy"), ("gaia_pm", "rotation")), 1):
-        i, role, note = ROLE(s, role)
-        p_2d(ax[0, c], s, i, role, note)
-        p_marg(ax[1, c], s, i, c == 1)
-        ax[0, c].set_ylabel(rf"\textbf{{{LAB[s]} 2D}}" + "\n" + r"$v_{\rm min}$ [km s$^{-1}$]")
-        ax[1, c].set_ylabel(rf"\textbf{{{LAB[s]} 2D $\rightarrow$ R, T}}" + "\nfraction per bin")
-else:
-    rows = ["pm_mix", "pm_mix_marg"] if PMSLIDE else ["veldist", "pm_mix"] if SLIDES else ["veldist", "hst_pm", "hst_marg", "gaia_pm", "gaia_marg"]
-    MIX = [("hst_pm", *ROLE("hst_pm", "radial anisotropy")), ("hst_pm", *ROLE("hst_pm", "rotation")),
-           ("gaia_pm", *ROLE("gaia_pm", "rotation")), ("gaia_pm", *ROLE("gaia_pm", "outer"))] if SLIDES else None
-    fig, ax = plt.subplots(len(rows), 4, figsize=(1.8 * 2.9 * h * 2 / 3, 2.9 * h * 2 / 3) if SLIDES else (2.2 * w, 1.4 * 2.2 * w),
-                           constrained_layout=True, subplot_kw=dict(box_aspect=1))  # every panel square, same size
-    for r, kind in enumerate(rows):
-        if kind == "veldist":
-            for j, c in enumerate(COLS["veldist"]):
-                p_muse(ax[r, j], *c, j == 0)
-            ax[r, 0].set_ylabel(r"\textbf{MUSE 1D}" + "\nfraction per bin")
-            continue
-        panels = MIX if kind.startswith("pm_mix") else [(kind.replace("_marg", "_pm"), *c) for c in COLS[kind.replace("_marg", "_pm")]]
-        for j, (s, i, role, note) in enumerate(panels):
-            if kind.endswith("_marg"):
-                p_marg(ax[r, j], s, i, j == 0)
+    # Rows 0, 1: MUSE & RVS 1D LOSVDs
+    for r, (s, ytag) in enumerate((("veldist", "MUSE\n$p(v)$"), ("rvs", r"\textit{Gaia} RVS" + "\n$p(v)$"))):
+        S = los_data[s]
+        for j, (idx, _) in enumerate(S["cols"]):
+            a = ax[r, j]
+            a.errorbar(S["vc"], S["d"][idx], S["e"][idx], fmt="o", color=S["col"], mec="k", mfc=S["col"], ms=4.5, capsize=0, lw=0.9, zorder=4)
+            a.plot(S["vc"], S["m"][idx], color="k", lw=1.8, zorder=5)
+            a.set_xlim(-65.0, 65.0)
+            a.set_xticks([-50, 0, 50])
+            a.set_ylim(0.0, 1.18 * max(float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max())))
+            a.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=11)
+            if j == 0:
+                a.set_ylabel(ytag)
             else:
-                p_2d(ax[r, j], s, i, role, note)
-        head = "HST, Gaia" if kind.startswith("pm_mix") else LAB[s]
-        ax[r, 0].set_ylabel(rf"\textbf{{{head} 2D $\rightarrow$ R, T}}" + "\nfraction per bin" if kind.endswith("_marg")
-                            else rf"\textbf{{{head} 2D}}" + "\n" + r"$v_{\rm min}$ [km s$^{-1}$]")
-fig.savefig(OUT)
-fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
-print({s: [(role, int(i)) for i, role, _ in c] for s, c in COLS.items()})
+                a.set_yticklabels([])
+            if r == 1:
+                a.set_xlabel(r"$v_{\rm LOS}$ (km s$^{-1}$)")
+
+    # Rows 2-3 (HST) and 4-5 (Gaia)
+    for base_r, (s, ytag) in ((2, ("hst_pm", r"\textit{HST}")), (4, ("gaia_pm", r"\textit{Gaia}"))):
+        S = pm_data[s]
+        K, half, cc, edges = S["K"], S["half"], S["cc"], S["edges"]
+        h_cell = 2.0 * half / K
+        sub = (np.arange(5) + 0.5) / 5.0 - 0.5
+        G1, G2 = (np.add.outer(g.ravel(), h_cell * o.ravel()) for g, o in zip(np.meshgrid(cc, cc, indexing="ij"), np.meshgrid(sub, sub, indexing="ij")))
+
+        for j, (idx, _) in enumerate(S["cols"]):
+            # 2D map
+            a2 = ax[base_r, j]
+            img_d = S["d"][idx].reshape(K, K).T
+            img_m = S["m"][idx].reshape(K, K).T
+            vmax = max(float(img_d.max()), 1e-6)
+            a2.imshow(np.maximum(img_d, vmax * 1e-3), origin="lower", extent=[-half, half, -half, half], cmap=GREY, norm=LogNorm(vmax * 1e-3, vmax), rasterized=True)
+            a2.contour(cc, cc, img_m, levels=img_m.max() * np.array([1e-3, 1e-2, 0.1, 0.5]), colors="k", linewidths=0.9)
+            rh, th = _dirs(S, idx)
+            L_vec = 0.72 * half
+            for u, lbl, col, ls in ((rh, "R", col_R, "--"), (th, "T", col_T, ":")):
+                pu = np.array([u @ maj, u @ mnr])
+                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.2)
+            a2.set_xlim(-0.78 * half, 0.78 * half)
+            a2.set_ylim(-0.78 * half, 0.78 * half)
+            a2.set_aspect("equal")
+            a2.text(
+                0.96,
+                0.94,
+                rf"$R={S['R'][idx]:.0f}''$",
+                transform=a2.transAxes,
+                ha="right",
+                va="top",
+                fontsize=11,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 0.8},
+            )
+            if j == 0:
+                a2.set_ylabel(f"{ytag} 2D\n" + r"$v_{\rm min}$ (km s$^{-1}$)")
+            else:
+                a2.set_yticklabels([])
+            a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)")
+
+            # 1D R/T marginals
+            am = ax[base_r + 1, j]
+            for u, mk, col, ls, lbl in ((rh, "o", col_R, "-", r"$R$"), (th, "s", col_T, "--", r"$T$")):
+                pu = G1 * (u @ maj) + G2 * (u @ mnr)
+                F = np.zeros((K * K, K))
+                b_idx = np.clip(np.digitize(pu, edges) - 1, 0, K - 1)
+                np.add.at(F, (np.repeat(np.arange(K * K), 25), b_idx.ravel()), 1.0 / 25.0)
+                D_proj = S["d"][idx] @ F
+                M_proj = S["m"][idx] @ F
+                E_proj = np.sqrt((S["e"][idx] ** 2) @ (F**2))
+                am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if lbl == r"$R$" else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
+                am.plot(cc, M_proj, color=col, ls=ls, lw=1.7, zorder=5)
+            am.set_xlim(-0.78 * half, 0.78 * half)
+            am.set_ylim(0.0, None)
+            if j == 0:
+                am.set_ylabel(f"{ytag} $R,T$\n$p(v)$")
+            else:
+                am.set_yticklabels([])
+            am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
+
+    # Shared legend above the entire figure
+    handles = [
+        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE data"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="o", mec="k", ls="none", label=r"\textit{Gaia} RVS data"),
+        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label="PM $R$ (data / model)"),
+        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label="PM $T$ (data / model)"),
+        plt.Line2D([], [], color="k", lw=1.8, label="Model LOSVD / contours"),
+    ]
+    fs.legend_above(fig, ncol=5, handles=handles, labels=[h.get_label() for h in handles])
+
+    fs.letters(ax.flat, on_map=True)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print(f"saved {pdf}")
+
+
+if __name__ == "__main__":
+    main()

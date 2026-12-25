@@ -1,52 +1,83 @@
-"""Paper figure r12: the proper motions predicted by fits that leave them out. sigma_T/sigma_R and mean mu_T against R
-for HST and Gaia: data, the joint fit (all four sets), the fits without HST (MUSE+LVM+Gaia) and without Gaia
-(MUSE+LVM+HST), and the LOS-only fit
-(MUSE+LVM), all on orblib_001_001 at the production ridge.
+"""Paper figure r12: proper motions predicted by hold-out fits at fixed potential.
 
-usage: python r12_holdout.py PACK_DIR MODEL_HISTS_LOS.npz MODEL_HISTS_NOHST.npz MODEL_HISTS_NOGAIA.npz OUT.pdf
-MODEL_HISTS_*.npz from experiments/fitstat/model_hists.py (keys '{set}|data', '{set}|model|{tag}'); the joint fit's tag
-starts with 'prod', the left-out fit's with 'los' / 'nohst' / 'nogaia'. Pack: work/v4pack (1406 apertures).
-Moments: d2_maps.pm_moments (cell-width corrected); annuli of equal aperture count, data mean +- error of the mean.
+usage: python r12_holdout.py PACK_DIR HOLDOUT_HISTS.npz [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
+HOLDOUT_HISTS.npz carries '{set}|data' and '{set}|model|{joint,nohst,nogaia,los}' for hst_pm and gaia_pm.
 """
+
+from __future__ import annotations
+
 import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from d2_maps import pm_moments
-from d3_profiles import annuli, mean_err
-
-P, ZL, ZH, ZG, OUT = Path(sys.argv[1]), *(np.load(f) for f in sys.argv[2:5]), sys.argv[5]
-
-
-def tag(Z, s, start):
-    return next(k for k in Z.files if k.startswith(f"{s}|model|{start}"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
+from d2_maps import pm_moments  # noqa: E402
+from d3_profiles import annuli, mean_err  # noqa: E402
 
 
-w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(2, 2, figsize=(2 * w, 1.6 * h), sharex="row", constrained_layout=True)
-for r, (s, f, nm) in enumerate((("hst_pm", "hst", "HST"), ("gaia_pm", "gaia", "Gaia"))):
-    path = P / f"{f}_veldist_pm_2dhist.npz"
-    d = pm_moments(path)
-    g = annuli(d["R"], nper=len(d["R"]) // 8)
-    curves = [("joint fit", pm_moments(path, ZL[tag(ZL, s, "prod")]), dict(color="k")),
-              ("without HST", pm_moments(path, ZH[tag(ZH, s, "nohst")]), dict(color="#0072B2")),
-              ("without Gaia", pm_moments(path, ZG[tag(ZG, s, "nogaia")]), dict(color="#009E73", ls=":")),
-              ("LOS only", pm_moments(path, ZL[tag(ZL, s, "los")]), dict(color="#D55E00", ls="--"))]
-    for c, (q, ql) in enumerate(((lambda m: m["st"] / m["sr"], r"$\sigma_T/\sigma_R$"),
-                                 (lambda m: m["mt"], r"$\langle\mu_T\rangle$ [km s$^{-1}$]"))):
-        rr, mm, ee = mean_err(d["R"], q(d), g)
-        ax[r, c].errorbar(rr, mm, ee, ls="none", marker="o", color="0.3", mfc="w", label="data", zorder=3)
-        for lab, m, kw in curves:
-            ax[r, c].plot(rr, mean_err(d["R"], q(m), g)[1], label=lab, **kw)
-            print(nm, lab, ql[:12], np.round(mean_err(d["R"], q(m), g)[1], 3))
-        print(nm, "data", ql[:12], np.round(mm, 3), "R", np.round(rr).astype(int))
-        ax[r, c].set_xscale("log")
-        ax[r, c].set_ylabel(f"{nm} {ql}")
-        ax[r, c].set_xlabel(r"$R$ [arcsec]")
-    ax[r, 0].axhline(1, color="0.7", lw=0.5)
-ax[0, 0].legend(frameon=False, fontsize="small")
-fig.savefig(OUT)
-fig.savefig(OUT.replace(".pdf", ".png"), dpi=200)
-print("saved", OUT)
+def main() -> None:
+    pack = Path(sys.argv[1])
+    hists_path = Path(sys.argv[2])
+    out_name = sys.argv[3] if len(sys.argv) > 3 else "r12_holdout"
+
+    fs.reset_inputs()
+    z = np.load(fs.uses(hists_path), allow_pickle=True)
+
+    fig, ax = plt.subplots(2, 2, figsize=(fs.WIDE, 8.2), layout="constrained", sharex="row")
+
+    curve_specs = (
+        ("joint", "Joint (all 4 datasets)", {"color": "k", "lw": 2.2, "ls": "-"}),
+        ("nohst", r"Without \textit{HST}", {"color": fs.PALETTE["blue"], "lw": 1.9, "ls": "-"}),
+        ("nogaia", r"Without \textit{Gaia} PM", {"color": fs.PALETTE["teal"], "lw": 1.9, "ls": ":"}),
+        ("los", "LOS only (MUSE + RVS)", {"color": fs.PALETTE["orange"], "lw": 1.9, "ls": "--"}),
+    )
+
+    rmse_summary: dict[str, float] = {}
+    for r, (s, stem, nm, dcol) in enumerate(
+        (
+            ("hst_pm", "hst_veldist", r"\textit{HST}", fs.DATASET_COLOR["hst_pm"]),
+            ("gaia_pm", "gaia_veldist", r"\textit{Gaia}", fs.DATASET_COLOR["gaia_pm"]),
+        )
+    ):
+        npz = fs.uses(pack / f"{stem}_pm_2dhist.npz")
+        d = pm_moments(npz, z[f"{s}|data"])
+        g = annuli(d["R"], 75 if s == "hst_pm" else 14)
+
+        for c, (fn, ql) in enumerate(
+            (
+                (lambda m: m["st"] / m["sr"], r"$\sigma_T / \sigma_R$"),
+                (lambda m: m["mt"], r"$\langle\mu_T\rangle$ (km s$^{-1}$)"),
+            )
+        ):
+            a = ax[r, c]
+            rr, mm, ee = mean_err(d["R"], fn(d), g)
+            a.errorbar(rr, mm, ee, ls="none", marker="o", color=dcol, mec="k", mfc="w", capsize=0, zorder=5, label="Data" if (r == 0 and c == 0) else None)
+            for tag, lab, kw in curve_specs:
+                key = f"{s}|model|{tag}"
+                if key not in z.files:
+                    continue
+                m = pm_moments(npz, z[key])
+                _, pred, _ = mean_err(d["R"], fn(m), g)
+                a.plot(rr, pred, label=lab if (r == 0 and c == 0) else None, **kw)
+                rmse_summary[f"{s}_{tag}_{'aniso' if c == 0 else 'mt'}"] = float(np.sqrt(np.mean((mm - pred) ** 2)))
+            a.set_xscale("log")
+            a.set_ylabel(f"{nm} {ql}")
+            if r == 1:
+                a.set_xlabel(r"Projected radius $R$ (arcsec)")
+        ax[r, 0].axhline(1.0, color="k", lw=0.9)
+        ax[r, 1].axhline(0.0, color="k", lw=0.9)
+        ax[r, 0].set_ylim(0.68, 1.18)
+
+    fs.legend_above(fig, ax[0, 0], ncol=5)
+    fs.letters(ax.flat)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print(f"saved {pdf} | rmse={ {k: round(v, 3) for k, v in rmse_summary.items()} }")
+
+
+if __name__ == "__main__":
+    main()

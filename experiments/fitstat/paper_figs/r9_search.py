@@ -1,60 +1,93 @@
-"""Paper figure r9 (appendix): convergence and coverage of the Bayesian-optimization parameter search.
+"""Paper figure r9 (appendix): parameter grid exploration across Grid 1 and Grid 2.
 
-usage: python r9_search.py ALL_MODELS.ecsv REGRID_RESULTS_DIR OUT.pdf
-Models of the v4 grid in the order they were computed (iteration, then time), scored with the regrid
-re-solve under the per-star statistic (chi2_kin of each regrid result; every model with a result). First panel: each
-model's per-star -2 ln L relative to the best (points) and the running best (line). Other panels: each
-parameter against model number, coloured by -2 ln L, within its search range (Table 2).
+usage: python r9_search.py P1_GRID_TABLE.json [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
+Shows full-covariance kinematic objective Delta(-2 ln L) as a function of IMBH mass, stellar M/L,
+dark-remnant mass and core scale, and intrinsic shape (q, p) across both independent start grids
+and both dark-remnant families (flat-cored Plummer and CMC).
 """
-import glob
+
+from __future__ import annotations
+
+import json
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from astropy.table import Table
 
-t = Table.read(sys.argv[1])
-resc = {}
-for f in glob.glob(f"{sys.argv[2]}/*.npz"):
-    z = np.load(f, allow_pickle=True)
-    resc[str(z["directory"]).strip("/")] = float(z["chi2_kin"])
-ps = np.array([resc.get(str(d).strip("/"), np.nan) for d in t["directory"]])
-t, ps = t[np.isfinite(ps)], ps[np.isfinite(ps)]
-assert len(t) == len(resc), (len(t), len(resc))
-o = np.lexsort((np.asarray(t["time_modified"]), np.asarray(t["which_iter"])))
-t, ps = t[o], ps[o]
-n = np.arange(1, len(t) + 1)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
 
-P = [("m-bh", r"$M_{\rm IMBH}$ [$M_\odot$]", (10 ** 3.5, 1e5), True),
-     ("mscale-sbh", r"$f_{M,\rm sBH}$", (0.5, 2), True), ("rscale-sbh", r"$f_{r,\rm sBH}$", (0.5, 2), True),
-     ("q-stars", r"$q$", (0.40, 0.83), False), ("p-stars", r"$p$", (0.90, 0.999), False),
-     ("u-stars", r"$u$", (0.95, 0.9999), False), ("ml", r"$\Upsilon$", (2.5, 3.5), False)]
-w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(2, 4, figsize=(3 * w, 1.5 * h), constrained_layout=True, sharex=True)
-ax = ax.ravel()
-a = ax[0]
-d = ps - np.nanmin(ps)
-a.scatter(n, d, s=10, color="0.5", lw=0)
-a.plot(n, np.fmin.accumulate(d), color="#0072B2")
-a.set_yscale("symlog", linthresh=1000)
-a.set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
-it = np.asarray(t["which_iter"])
-for j in np.flatnonzero(np.diff(it)):
-    for b in ax:
-        b.axvline(j + 1.5, color="0.85", lw=0.6, zorder=0)
-for b, (col, lab, rng, lg) in zip(ax[1:], P):
-    sc = b.scatter(n, np.asarray(t[col], float), c=d, cmap="viridis_r", s=12, lw=0,
-                   vmin=0, vmax=np.nanpercentile(d, 90))
-    b.set_ylim(*rng)
-    if lg:
-        b.set_yscale("log")
-        if rng[1] <= 2:
-            b.set_yticks([0.5, 0.7, 1, 1.4, 2], ["0.5", "0.7", "1", "1.4", "2"])
-            b.set_yticks([], minor=True)
-    b.set_ylabel(lab)
-for b in ax[4:]:
-    b.set_xlabel("model number")
-fig.colorbar(sc, ax=ax[1:].tolist(), label=r"$\Delta(-2\ln\mathcal{L})$", shrink=0.6, pad=0.01)
-fig.savefig(sys.argv[3])
-fig.savefig(sys.argv[3].replace(".pdf", ".png"), dpi=200)
-print(len(t), "models; iterations", np.unique(it))
+
+def main() -> None:
+    src = Path(sys.argv[1])
+    out_name = sys.argv[2] if len(sys.argv) > 2 else "r9_search"
+
+    fs.reset_inputs()
+    rows = json.loads(fs.uses(src).read_text())
+    rows = [r for r in rows if np.isfinite(r.get("kinchi2", np.nan))]
+    if not rows:
+        msg = f"No finite kinchi2 entries in {src}"
+        raise ValueError(msg)
+
+    kmin = min(float(r["kinchi2"]) for r in rows)
+    for r in rows:
+        r["dchi2"] = float(r["kinchi2"]) - kmin
+
+    panels = [
+        ("m_bh_1e4", r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)", False),
+        ("ml", r"$\Upsilon$ ($M_\odot/L_\odot$)", False),
+        ("mscale_sbh", r"Dark-remnant mass scale", False),
+        ("rscale_sbh", r"Dark-remnant radius scale", False),
+        ("q_stars", r"Intrinsic flattening $q$", False),
+        ("p_stars", r"Intermediate axis ratio $p$", False),
+    ]
+
+    fig, ax = plt.subplots(2, 3, figsize=(fs.WIDE, 8.0), layout="constrained", sharey=True)
+    ax_flat = ax.ravel()
+
+    groups = (
+        ("flat", 1, "Flat core (Grid 1)", fs.PALETTE["blue"], "o", True),
+        ("flat", 2, "Flat core (Grid 2)", fs.PALETTE["blue"], "o", False),
+        ("cmc", 1, "CMC (Grid 1)", fs.PALETTE["orange"], "s", True),
+        ("cmc", 2, "CMC (Grid 2)", fs.PALETTE["orange"], "s", False),
+        ("hollow", 1, "Hollow core (Grid 1)", fs.PALETTE["teal"], "^", True),
+    )
+
+    for a, (key, xlab, logx) in zip(ax_flat, panels, strict=True):
+        for fam, grid_id, lab, col, mk, filled in groups:
+            sub = [r for r in rows if r["family"] == fam and int(r["grid"]) == grid_id]
+            if not sub:
+                continue
+            xs = np.array([float(r[key]) for r in sub])
+            ys = np.array([float(r["dchi2"]) for r in sub])
+            a.scatter(
+                xs,
+                ys,
+                marker=mk,
+                s=52,
+                color=col if filled else "w",
+                edgecolors="k" if filled else col,
+                linewidths=1.1 if filled else 1.5,
+                zorder=4 if filled else 5,
+                label=lab if key == "m_bh_1e4" else None,
+            )
+        if logx:
+            a.set_xscale("log")
+        a.set_xlabel(xlab)
+        a.set_yscale("symlog", linthresh=25.0)
+        a.set_ylim(-2.0, None)
+
+    ax[0, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
+    ax[1, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
+    fs.legend_above(fig, ax[0, 0], ncol=5)
+    fs.letters(ax_flat)
+
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print(f"saved {pdf} ({len(rows)} models, min kinchi2={kmin:.2f})")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,55 +1,105 @@
-"""Paper figure r4: orbital structure of the best-fit model -- anisotropy and rotation.
+"""Paper figure r4: intrinsic orbital structure of the best-fit nearly axisymmetric model.
 
-usage: python r4_orbits.py R5_BETA.npz R4_LAMBDAZ.npz OUT.pdf
-Inputs from veldist-fitstat/paperfig/extract_orbits.py (each npz carries a 'desc' array).
-a  beta_r(r) = 1 - (sigma_th^2 + sigma_ph^2)/(2 sigma_r^2), shell mass-weighted, mean motion removed per cell
-b  beta_r in the meridional plane (R, z), cells below 1e-3 of the peak mass masked
-c  fraction of the tube-orbit weight co- and counter-rotating with the bulk (defined beyond 180"), and the
-   box-orbit fraction, in radial bins of the orbits' mean radius
+usage: python r4_orbits.py R5_BETA.npz R4_LAMBDAZ.npz [OUT_NAME]
+Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 """
+
+from __future__ import annotations
+
 import sys
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-b, o = (np.load(f, allow_pickle=True) for f in sys.argv[1:3])
-w, h = plt.rcParams["figure.figsize"]
-fig, ax = plt.subplots(1, 3, figsize=(3 * w, h), constrained_layout=True)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import figstyle_ocen as fs  # noqa: E402
 
-ok = (b["r_prof_mass"] < 1500) & (b["r_prof_mass"] > 1)  # few orbits inside 1"
-ax[0].plot(b["r_prof_mass"][ok], b["beta_r"][ok], "o-", color="#0072B2", ms=3)
-ax[0].axhline(0, color="0.6", lw=0.5)
-ax[0].axvline(287, color="0.5", ls=":", lw=0.8)
-ax[0].set_xscale("log")
-ax[0].set_xlabel(r"$r$ [arcsec]")
-ax[0].set_ylabel(r"$\beta_r$")
-ax[0].text(0.03, 0.95, "radial", transform=ax[0].transAxes, va="top")
-ax[0].text(0.03, 0.05, "tangential", transform=ax[0].transAxes, va="bottom")
 
-R, z, beta, mass = b["R_mer"], b["z_mer"], b["beta_mer"], b["mass_mer"]
-good = np.isfinite(beta) & (mass / np.nanmax(mass) > 1e-3) & (np.hypot(R, z) < 1500)
-sc = ax[1].scatter(np.log10(np.hypot(R, z)[good]), np.degrees(np.arctan2(z, R))[good], c=beta[good], cmap="RdBu_r",
-                   vmin=-0.6, vmax=0.6, s=75, marker="s", lw=0)
-cb = fig.colorbar(sc, ax=ax[1], pad=0.02)
-cb.ax.set_title(r"$\beta_r$")
-ax[1].set_xlabel(r"$\log_{10}\, r$ [arcsec]")
-ax[1].set_ylabel(r"latitude [deg]")
+def main() -> None:
+    beta_path = Path(sys.argv[1])
+    lz_path = Path(sys.argv[2])
+    out_name = sys.argv[3] if len(sys.argv) > 3 else "r4_orbits"
 
-edges = o["r_edges"]
-rc = np.sqrt(edges[1:] * edges[:-1])
-tot = o["w_co"] + o["w_counter"] + o["w_box"]
-okb = tot > 0
-for key, lab, c in (("w_co", "co-rotating tubes", "#0072B2"), ("w_counter", "counter-rotating tubes", "#D55E00"),
-                    ("w_box", "boxes", "0.4")):
-    ax[2].plot(rc[okb], (o[key] / np.where(okb, tot, 1))[okb], "o-", ms=3, color=c, label=lab)
-ax[2].axvline(287, color="0.5", ls=":", lw=0.8)
-ax[2].set_xscale("log")
-ax[2].set_ylim(0, 1)
-ax[2].set_xlabel(r"mean orbital radius [arcsec]")
-ax[2].set_ylabel("fraction of orbit weight")
-ax[2].legend(frameon=False, loc="lower center", bbox_to_anchor=(0.5, 0.06), fontsize="small")
-fig.savefig(sys.argv[3])
-fig.savefig(sys.argv[3].replace(".pdf", ".png"), dpi=200)
-fc = o["frac_counter_of_tubes"]
-print("counter fraction of tubes by bin:", " ".join(f"{r:.0f}:{f:.2f}" for r, f in zip(rc, fc) if np.isfinite(f)))
-print("beta:", " ".join(f"{r:.0f}:{v:.2f}" for r, v in zip(b["r_prof_mass"][ok], b["beta_r"][ok])))
+    fs.reset_inputs()
+    b = np.load(fs.uses(beta_path), allow_pickle=True)
+    o = np.load(fs.uses(lz_path), allow_pickle=True)
+
+    fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 4.9), layout="constrained")
+
+    # Panel (a): Spherical shell anisotropy beta_r(r)
+    r_m = np.asarray(b["r_prof_mass"], float)
+    beta_r = np.asarray(b["beta_r"], float)
+    ok = (r_m < 1500.0) & (r_m > 1.0) & np.isfinite(beta_r)
+    ax[0].plot(r_m[ok], beta_r[ok], marker="o", color=fs.PALETTE["blue"], mec="k", mfc=fs.PALETTE["blue"], lw=1.9)
+    ax[0].axhline(0.0, color="k", lw=0.9)
+    ax[0].axvline(287.0, color="0.45", ls=":", lw=1.1)
+    ax[0].set_xscale("log")
+    ax[0].set_xlim(1.0, 1600.0)
+    ax[0].set_ylim(-0.6, 0.6)
+    ax[0].set_yticks([-0.5, -0.25, 0.0, 0.25, 0.5])
+    ax[0].set_xlabel(r"3D radius $r$ (arcsec)")
+    ax[0].set_ylabel(r"$\beta_r$")
+    ax[0].text(0.96, 0.94, "radial", transform=ax[0].transAxes, ha="right", va="top", color="0.35", fontsize=11)
+    ax[0].text(0.96, 0.05, "tangential", transform=ax[0].transAxes, ha="right", va="bottom", color="0.35", fontsize=11)
+
+    # Panel (b): Meridional beta_r(R, z)
+    R, z_m, beta_mer, mass = b["R_mer"], b["z_mer"], b["beta_mer"], b["mass_mer"]
+    good = np.isfinite(beta_mer) & (mass / np.nanmax(mass) > 1e-3) & (np.hypot(R, z_m) < 1500.0)
+    sc = ax[1].scatter(
+        np.log10(np.hypot(R, z_m)[good]),
+        np.degrees(np.arctan2(z_m, R))[good],
+        c=beta_mer[good],
+        cmap="PuOr_r",
+        vmin=-0.6,
+        vmax=0.6,
+        s=95,
+        marker="s",
+        lw=0,
+        rasterized=True,
+    )
+    cb = fig.colorbar(sc, ax=ax[1], location="top", pad=0.03, fraction=0.06, ticks=[-0.6, -0.3, 0.0, 0.3, 0.6])
+    cb.set_label(r"$\beta_r$")
+    ax[1].set_xlabel(r"$\log_{10}\, r$ (arcsec)")
+    ax[1].set_ylabel("Latitude (deg)")
+    ax[1].set_yticks([0, 30, 60, 90])
+
+    # Panel (c): Co-/counter-rotating tube and box orbit weight fractions
+    edges = np.asarray(o["r_edges"], float)
+    rc = np.sqrt(edges[1:] * edges[:-1])
+    tot = o["w_co"] + o["w_counter"] + o["w_box"]
+    okb = (tot > 0) & (rc > 1.0) & (rc < 2000.0)
+    for key, lab, col, mk in (
+        ("w_co", "Co-rotating tubes", fs.PALETTE["blue"], "o"),
+        ("w_counter", "Counter-rotating tubes", fs.PALETTE["orange"], "s"),
+        ("w_box", "Boxes", fs.PALETTE["grey"], "^"),
+    ):
+        ax[2].plot(
+            rc[okb],
+            (o[key] / np.where(okb, tot, 1.0))[okb],
+            marker=mk,
+            color=col,
+            mec="k",
+            mfc=col,
+            lw=1.8,
+            label=lab,
+        )
+    ax[2].axvline(287.0, color="0.45", ls=":", lw=1.1)
+    ax[2].set_xscale("log")
+    ax[2].set_xlim(1.0, 2000.0)
+    ax[2].set_ylim(0.0, 1.0)
+    ax[2].set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
+    ax[2].set_xlabel("Mean orbital radius (arcsec)")
+    ax[2].set_ylabel("Orbit weight fraction")
+    ax[2].legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.89), fontsize=10.5)
+
+    fs.letters([ax[0]])
+    fs.letters([ax[1]], on_map=True, start=1)
+    fs.letters([ax[2]], start=2)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    print(f"saved {pdf}")
+
+
+if __name__ == "__main__":
+    main()
