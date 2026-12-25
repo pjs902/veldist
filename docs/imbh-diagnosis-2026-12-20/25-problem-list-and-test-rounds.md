@@ -508,6 +508,30 @@ The nearly axisymmetric shape fits all data better by 110 without and with a bla
 - *Theory 3: 5e4 is excluded* with the limits of R3-8a (D against a5_lib53:0).
 If 1 passes, shape A replaces the present one for all later tests and gets its own refitted mocks (as R3-6), and p must be free up to 1 in the next grid.
 
+**R3-9 result (01:54 UTC; all 13 fits certified).**
+
+*Theory 1 PASSED: the nearly axisymmetric shape is better on both start grids.* Kinematics of all data against the present shape: first grid -110 (none), -111 (3e4); second grid -71 and -113 (limit 65). It replaces the present shape from here. q: 0.48 and 0.448 fit alike (-114, -110), 0.42 worse (-79).
+
+*Theory 2 KILLED: the data do not prefer a black hole.* Kinematics / with mass terms, first grid, against a5_lib35:1, best M/L from a parabola:
+
+| model | best M/L | kinematics | with mass terms |
+|---|---|---|---|
+| none, CMC shape | 2.27 | -124 | -154 |
+| 2e4, 51" core | 2.36 | -85 | (-55) |
+| 3e4, 80" core | 2.28 | -121 | -101 |
+| 4e4, 100" core (2.25 only) | | -101 | -67 |
+| 5e4, 100" core (2.28 only) | | -38 | -14 |
+
+None and 3e4 are equal in the kinematics (3 apart; a real difference needs 25).
+
+*Theory 3 passed on one grid: 5e4 is disfavoured.* D against none of the same shape: 5e4 +28 / +27 (< 18.5), +45 / +42 (< 19.5) and kinematics worse by 72 to 87. 4e4: +13 / +12 and +13 / +12, kinematics worse by about 20: open. 3e4: +3.2 / +3.1 and +3.1 / +2.9; second grid +3.9 / +3.8 and +5.4 / +5.0. 2e4 at 2.4: +4 / +3 and +3 / +2.
+
+**R3-10, refitted mocks in the new shape; limits written before any mock (02:05 UTC).** Truths of the second start grid: r = none (a5_lib59:0), s = 3e4 (a5_lib58:0), t = 5e4 (a5_lib60:1, built now, A5B=59; it also gives the second grid for 4e4 and 5e4). 10 mocks each, refitted on the first grid with none (53:0), 3e4 (52:5) and 5e4 (56:5), otherwise as R3-6. Observed D: 3e4 +3.2 / +3.1 / +3.1 / +2.9; 5e4 +28.4 / +27.4 / +44.6 / +42.4.
+- *No black hole is rejected* if the observed D(3e4) lies >= 2 scatters below the mean of r in all four readings; it stands if within 1 scatter at < 18.5.
+- *3e4 is rejected* if the observed D(3e4) lies >= 2 scatters above the mean of s in all four; it stands if within 1 scatter at < 18.5.
+- *5e4 is rejected* if the observed D(5e4) lies >= 2 scatters above the mean of t in all four; it stands if within 1 scatter at < 18.5.
+Anything else is undecided.
+
 ## Round 2, first item: full covariance everywhere (user decision, 2026-12-24)
 
 User: "incorporate the full covariance structure at every opportunity, in every case, at all places in our modeling, not just with the data here, but all kinds of data." This replaces the advice of one agent to wait with MUSE and Gaia.
