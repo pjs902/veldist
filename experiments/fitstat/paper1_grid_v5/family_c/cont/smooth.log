@@ -1,0 +1,53 @@
+  [pen M_bh=0 WARN_UNCONVERGED] log_post=-36177.96 ll=-36174.86 |grad_interior|=9.77e-01 nit=100
+M_BH=      0 env=-36177.79 path=-36177.86 d=+0.07 polished=True phi0=8.947 delta=0.464 log10_ra=0.540 |x-x_spl|/sig max=0.34
+M_BH=    300 env=-36177.68 path=-36178.05 d=+0.37 polished=False phi0=8.859 delta=0.476 log10_ra=0.528 |x-x_spl|/sig max=0.00
+M_BH=    600 env=-36175.52 path=-36175.66 d=+0.14 polished=False phi0=8.810 delta=0.474 log10_ra=0.524 |x-x_spl|/sig max=0.00
+M_BH=   1000 env=-36174.15 path=-36174.19 d=+0.05 polished=False phi0=8.777 delta=0.471 log10_ra=0.523 |x-x_spl|/sig max=0.00
+M_BH=   1500 env=-36173.14 path=-36173.20 d=+0.06 polished=False phi0=8.752 delta=0.468 log10_ra=0.524 |x-x_spl|/sig max=0.00
+M_BH=   2000 env=-36172.37 path=-36172.44 d=+0.07 polished=False phi0=8.734 delta=0.467 log10_ra=0.525 |x-x_spl|/sig max=0.00
+M_BH=   3000 env=-36171.12 path=-36171.19 d=+0.07 polished=False phi0=8.708 delta=0.465 log10_ra=0.528 |x-x_spl|/sig max=0.00
+M_BH=   4500 env=-36169.43 path=-36169.46 d=+0.03 polished=False phi0=8.681 delta=0.466 log10_ra=0.532 |x-x_spl|/sig max=0.00
+M_BH=   6000 env=-36167.40 path=-36167.44 d=+0.04 polished=False phi0=8.661 delta=0.468 log10_ra=0.536 |x-x_spl|/sig max=0.00
+M_BH=   8200 env=-36164.21 path=-36164.33 d=+0.12 polished=False phi0=8.613 delta=0.472 log10_ra=0.539 |x-x_spl|/sig max=0.00
+M_BH=  10000 env=-36162.07 path=-36162.27 d=+0.20 polished=False phi0=8.513 delta=0.475 log10_ra=0.537 |x-x_spl|/sig max=0.00
+  [pen M_bh=12000 WARN_UNCONVERGED] log_post=-36157.88 ll=-36156.03 |grad_interior|=8.12e+00 nit=100
+M_BH=  12000 env=-36157.80 path=-36157.85 d=+0.05 polished=True phi0=8.337 delta=0.478 log10_ra=0.526 |x-x_spl|/sig max=0.20
+  [pen M_bh=14000 WARN_UNCONVERGED] log_post=-36154.81 ll=-36152.85 |grad_interior|=2.67e-01 nit=82
+M_BH=  14000 env=-36154.70 path=-36154.75 d=+0.06 polished=True phi0=8.146 delta=0.481 log10_ra=0.511 |x-x_spl|/sig max=0.23
+  [pen M_bh=16000 WARN_UNCONVERGED] log_post=-36152.86 ll=-36150.92 |grad_interior|=7.17e-01 nit=79
+M_BH=  16000 env=-36152.69 path=-36152.78 d=+0.09 polished=True phi0=7.880 delta=0.483 log10_ra=0.489 |x-x_spl|/sig max=0.28
+  [pen M_bh=18000 WARN_UNCONVERGED] log_post=-36151.74 ll=-36149.81 |grad_interior|=3.39e-01 nit=100
+M_BH=  18000 env=-36151.65 path=-36151.66 d=+0.01 polished=True phi0=7.656 delta=0.485 log10_ra=0.471 |x-x_spl|/sig max=0.31
+  [pen M_bh=20000 WARN_UNCONVERGED] log_post=-36151.40 ll=-36149.53 |grad_interior|=7.36e-01 nit=69
+M_BH=  20000 env=-36151.49 path=-36151.34 d=-0.15 polished=True phi0=7.242 delta=0.487 log10_ra=0.434 |x-x_spl|/sig max=0.31
+  [pen M_bh=21000 WARN_UNCONVERGED] log_post=-36151.50 ll=-36149.60 |grad_interior|=2.40e-01 nit=72
+M_BH=  21000 env=-36151.52 path=-36151.41 d=-0.12 polished=True phi0=7.034 delta=0.488 log10_ra=0.417 |x-x_spl|/sig max=0.41
+  [pen M_bh=22000 WARN_UNCONVERGED] log_post=-36151.67 ll=-36149.74 |grad_interior|=1.42e+01 nit=100
+M_BH=  22000 env=-36151.60 path=-36151.55 d=-0.06 polished=True phi0=6.958 delta=0.489 log10_ra=0.413 |x-x_spl|/sig max=0.38
+  [pen M_bh=24000 WARN_UNCONVERGED] log_post=-36152.55 ll=-36150.44 |grad_interior|=3.89e+00 nit=69
+M_BH=  24000 env=-36152.14 path=-36152.23 d=+0.09 polished=True phi0=6.559 delta=0.490 log10_ra=0.379 |x-x_spl|/sig max=0.66
+  [pen M_bh=26000 WARN_UNCONVERGED] log_post=-36153.57 ll=-36151.48 |grad_interior|=3.25e+00 nit=100
+M_BH=  26000 env=-36153.24 path=-36153.27 d=+0.03 polished=True phi0=6.187 delta=0.490 log10_ra=0.344 |x-x_spl|/sig max=0.60
+  [pen M_bh=28000 WARN_UNCONVERGED] log_post=-36155.34 ll=-36152.87 |grad_interior|=4.95e-01 nit=80
+M_BH=  28000 env=-36154.65 path=-36154.68 d=+0.02 polished=True phi0=5.781 delta=0.490 log10_ra=0.304 |x-x_spl|/sig max=0.87
+  [pen M_bh=30000 WARN_UNCONVERGED] log_post=-36156.94 ll=-36154.60 |grad_interior|=1.00e+01 nit=100
+M_BH=  30000 env=-36156.37 path=-36156.45 d=+0.09 polished=True phi0=5.294 delta=0.490 log10_ra=0.250 |x-x_spl|/sig max=0.74
+  [pen M_bh=32500 WARN_UNCONVERGED] log_post=-36159.14 ll=-36157.11 |grad_interior|=2.86e-01 nit=69
+M_BH=  32500 env=-36159.08 path=-36159.06 d=-0.02 polished=True phi0=4.749 delta=0.490 log10_ra=0.184 |x-x_spl|/sig max=0.32
+  [pen M_bh=35000 WARN_UNCONVERGED] log_post=-36162.54 ll=-36160.32 |grad_interior|=1.18e+00 nit=68
+M_BH=  35000 env=-36162.04 path=-36162.38 d=+0.34 polished=True phi0=4.243 delta=0.490 log10_ra=0.119 |x-x_spl|/sig max=0.35
+  [pen M_bh=40000 WARN_UNCONVERGED] log_post=-36171.12 ll=-36167.57 |grad_interior|=1.12e+00 nit=68
+M_BH=  40000 env=-36169.59 path=-36169.84 d=+0.25 polished=True phi0=3.560 delta=0.490 log10_ra=0.026 |x-x_spl|/sig max=1.13
+  [pen M_bh=45000 WARN_UNCONVERGED] log_post=-36180.67 ll=-36177.27 |grad_interior|=1.67e+00 nit=71
+M_BH=  45000 env=-36179.17 path=-36179.64 d=+0.46 polished=True phi0=3.210 delta=0.485 log10_ra=-0.001 |x-x_spl|/sig max=1.08
+M_BH=  52000 env=-36198.10 path=-36198.56 d=+0.46 polished=False phi0=3.017 delta=0.445 log10_ra=0.035 |x-x_spl|/sig max=0.00
+  [pen M_bh=60000 WARN_UNCONVERGED] log_post=-36226.82 ll=-36224.67 |grad_interior|=2.14e+01 nit=35
+M_BH=  60000 env=-36226.31 path=-36226.74 d=+0.43 polished=True phi0=3.012 delta=0.352 log10_ra=0.117 |x-x_spl|/sig max=0.26
+M_BH=  70000 env=-36270.71 path=-36270.85 d=+0.14 polished=False phi0=3.000 delta=0.235 log10_ra=0.208 |x-x_spl|/sig max=0.00
+  [pen M_bh=80000 WARN_UNCONVERGED] log_post=-36331.38 ll=-36329.03 |grad_interior|=1.67e+00 nit=74
+M_BH=  80000 env=-36330.55 path=-36331.20 d=+0.65 polished=True phi0=3.010 delta=0.160 log10_ra=0.248 |x-x_spl|/sig max=0.36
+  [pen M_bh=90000 WARN_UNCONVERGED] log_post=-36414.70 ll=-36412.31 |grad_interior|=3.71e+00 nit=60
+M_BH=  90000 env=-36414.01 path=-36414.54 d=+0.53 polished=True phi0=3.000 delta=0.129 log10_ra=0.233 |x-x_spl|/sig max=0.39
+  [pen M_bh=100000 WARN_UNCONVERGED] log_post=-36520.41 ll=-36517.89 |grad_interior|=1.49e+00 nit=100
+M_BH= 100000 env=-36519.76 path=-36520.21 d=+0.45 polished=True phi0=3.000 delta=0.130 log10_ra=0.164 |x-x_spl|/sig max=0.47
+path deficit vs envelope: max 0.65 nat, n > 0.5: 2 of 32

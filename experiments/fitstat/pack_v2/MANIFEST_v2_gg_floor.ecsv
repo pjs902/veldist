@@ -1,0 +1,32 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: filename, datatype: string}
+# - {name: md5, datatype: string}
+# - {name: size_bytes, datatype: int64}
+# - {name: role, datatype: string}
+# - {name: source_path, datatype: string}
+# - {name: producing_script, datatype: string}
+# - {name: commit, datatype: string}
+# meta: !!omap
+# - {pack_version: v2}
+# - {builder_script: dynamite_dataprep/build_pack_v2.py}
+# - {builder_commit: unknown}
+# - {include_lvm: false}
+# - {hst_source: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/hst/xeast}
+# schema: astropy-2.0
+filename md5 size_bytes role source_path producing_script commit
+hst_veldist_pm_2dhist.npz 3b4a2792e3529617697239e17288341a 134385811 hst_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/hst/xeast/hst_veldist_pm_2dhist.npz hst_elliptical_addback unknown
+hst_veldist_aperture.dat 4d74f923eff102951fca66a5be24cfd2 120 hst_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/hst/xeast/hst_veldist_aperture.dat hst_elliptical_addback unknown
+hst_veldist_bins.dat 4bd6171169694969709ad3f219f44da2 55851 hst_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/hst/xeast/hst_veldist_bins.dat hst_elliptical_addback unknown
+gaia_veldist_pm_2dhist.npz 59350c4ce97cdece742e29cd8ce61289 14040723 gaia_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/gaia/xeast/gaia_veldist_pm_2dhist.npz gaia_dr4_pm_cut unknown
+gaia_veldist_aperture.dat 2d5f78b6e1ea6ef063fd6a4caf4b1414 124 gaia_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/gaia/xeast/gaia_veldist_aperture.dat gaia_dr4_pm_cut unknown
+gaia_veldist_bins.dat b92c781e01790f32e3dd3d1d61e6cb53 61917 gaia_pm /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/gaia/xeast/gaia_veldist_bins.dat gaia_dr4_pm_cut unknown
+veldist_kinematics.ecsv b686d5254e18ba283353f00bb8ac626e 159652 muse_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/muse_xeast/veldist_kinematics.ecsv dynamite_dataprep/build_muse_los_pack.py unknown
+veldist_aperture.dat 0057f8530a005c606dab3be8803b21be 118 muse_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/muse_xeast/veldist_aperture.dat dynamite_dataprep/build_muse_los_pack.py unknown
+veldist_bins.dat 175af065884838511ac684d6e1bdab57 5007 muse_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/muse_xeast/veldist_bins.dat dynamite_dataprep/build_muse_los_pack.py unknown
+rvs_veldist_kinematics.ecsv bac79b719a68a2e8112febafecfa79ba 24067 rvs_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/rvs_xeast/rvs_veldist_kinematics.ecsv dynamite_dataprep/build_rvs_los_pack.py unknown
+rvs_veldist_aperture.dat 928770531462e8d70f0e448bacb3d9ce 122 rvs_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/rvs_xeast/rvs_veldist_aperture.dat dynamite_dataprep/build_rvs_los_pack.py unknown
+rvs_veldist_bins.dat 8d739d27211eca7f7c4236d698e5299c 19403 rvs_los /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_gg_work/rvs_xeast/rvs_veldist_bins.dat dynamite_dataprep/build_rvs_los_pack.py unknown
+mge.ecsv 5bf2db67caa18b3e82514ed910a56492 2826 mge_lum_pot /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/pack_v2_scripts/mge_dr4_floor2.ecsv numdens/mge/products/mge_dr4_floor2.ecsv unknown
+mge_sbh_cmc5e3.ecsv a22a6ddd7b3455054a03be1c1c09859a 1150 mge_sbh /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/grid/input/NGC5139_dr4grid_xeast/mge_sbh_cmc5e3.ecsv "build_pack_v2.py (annotated from production mge_sbh_cmc5e3.ecsv)" unknown

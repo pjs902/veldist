@@ -1,0 +1,28 @@
+{
+  "wall_s": 276.6915199570358,
+  "peak_rss_gib": 24.48332977294922,
+  "chi2_tot": 535999.8979597992,
+  "chi2_kin": 522887.8200219103,
+  "dchi2_tot": 0.0003385326126590371,
+  "dchi2_kin": 0.0001277625560760498,
+  "max_abs_dw": 9.378616189120227e-10,
+  "supp_symdiff": 0,
+  "nnz": 3251,
+  "solver_info": {
+    "solver": "mf_wseqp",
+    "precision": "mixed",
+    "certified": true,
+    "polish_gap": 1.5223607208150175e-18,
+    "rounds": 17,
+    "max_support": 4067,
+    "nnz": 3251,
+    "load_s": 188.75408677989617,
+    "solve_s": 86.50112434895709,
+    "gram_sub_s": 63.250347261549905,
+    "chol_sub_s": 9.271681502461433,
+    "spmv_s": 9.604267741320655,
+    "ridge_kl_lambda": 10.0,
+    "ridge_kl_penalty": 171.90576135997392,
+    "intrinsic_mass_mode": "shell_plus_outer_polar"
+  }
+}

@@ -16,16 +16,16 @@ or completed.
 ## Build & Test
 
 ```bash
-pip install -e ".[dev]"
+uv sync --extra dev
 
 # Fast tests only (excludes full MCMC runs)
-pytest tests/ -v --tb=short -m "not slow"
+uv run pytest tests/ -v --tb=short -m "not slow"
 
 # Run a single test
-pytest tests/test_basic.py::test_setup_grid -v
+uv run pytest tests/test_basic.py::test_setup_grid -v
 
 # Full test suite including slow MCMC inference tests
-pytest tests/ -v --tb=short
+uv run pytest tests/ -v --tb=short
 ```
 
 Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run them** — `KinematicSolver.run` defaults to `num_chains=4`, which a GitHub runner serialises, making the suite hours rather than minutes. They are `workflow_dispatch`-only (Actions tab → Run workflow).
@@ -37,10 +37,10 @@ Slow tests (`@pytest.mark.slow`) run actual NUTS sampling. **CI does not run the
 # The flag must be set in pytest's OWN process: numpyro.set_host_device_count
 # mutates XLA_FLAGS in the calling interpreter, so setting it in a separate
 # `python -c` beforehand does nothing at all.
-XLA_FLAGS="--xla_force_host_platform_device_count=4" pytest tests/ -v --tb=short -m slow
+XLA_FLAGS="--xla_force_host_platform_device_count=4" uv run pytest tests/ -v --tb=short -m slow
 ```
 
-The gates that matter most there are `test_sbc_calibration` (both priors) and `test_per_bin_losvd_coverage`. Note the `rtk` pytest wrapper can report exit 0 on a failing run and has misreported collection, so read the summary line rather than trusting `$?`; `rtk proxy pytest ...` gives unfiltered output.
+The gates that matter most there are `test_sbc_calibration` (`rw1` and `gaussian_core` only; the default `gg_core` is not covered) and `test_per_bin_losvd_coverage`. Note the `rtk` pytest wrapper can report exit 0 on a failing run and has misreported collection, so read the summary line rather than trusting `$?`; `rtk proxy pytest ...` gives unfiltered output.
 
 ## Architecture
 
@@ -93,3 +93,26 @@ The gates that matter most there are `test_sbc_calibration` (both priors) and `t
 - `compute_moments` is a legacy function; prefer `compute_summary` for new code.
 
 **Dynamite output format** is documented in `context/dynamite_format_spec.md`.
+
+## Linting, Typing & Plotting Guardrails
+
+- Run Python, linters, type checks, and tests through `uv run` (`uv run ruff format`, `uv run ruff check --no-cache`, `uv run ty check`, `uv run pytest -q -m "not slow"`).
+- **Never commit raw Gaia DR4 data or private manuscript drafts** to public `veldist` `main`.
+- **Figures:** Strictly inherit `~/.matplotlib/matplotlibrc` with **zero `rcParams` overrides**, Machado-2009 CVD + grayscale safety, vector PDF + visually inspect every output PNG with the Read tool.
+
+## Paper scope (user, re-confirmed 2026-12-20)
+
+- **Paper 1** (`oMEGACat XII`, `/Users/pesmith/research/oCen_Dynamite_Paper_I/sample701.tex`) is **veldist-based**:
+  per-aperture veldist LOSVD/PM histograms, DYNAMITE histogram chi2, a model grid explored with the GP surrogate
+  (Grid v3 work: node `dr4std/grid_v3`). Baseline HST pack (user, 2026-12-21): F814W < 18.5 (photometry-file magnitudes), chosen in
+  doc 20 because fainter stars are kinematically hotter (equipartition) and bias the all-magnitude pack; the all-magnitude pack is a
+  robustness check. The paper must show the tests that justify this (doc 20). The tracer density is being rebuilt to match the bright
+  sample (doc 21). The next
+  Paper 1 grid frees the triaxiality p.
+- **Paper 2** is the exact per-star likelihood for the multi-population (popdyn) modelling; parked until Paper 1 is done.
+- `experiments/fitstat/paper1_grid_v3/` (despite its name) holds a Gemini exact-likelihood detour on a bright-star
+  pack ("Grid v4/v5 exact-LL", Cored vs CMC-5e3). It is **not Paper 1**. Reusable for Paper 2: the Lagrange-dual
+  convergence certificate (`node_code/`), the GP profile code, mock-refit tooling (`mocks/`), the chaos indicator,
+  the per-model fast-star term. Its audit is `AUDIT_2026-12-20_gemini_looseness.md`.
+- Fast stars: the axis-averaged triaxial potential in `fast_star_bounds.py` is accurate to <=0.03% in v_esc
+  (`data/fast_star_axis_check.json`); the box-orbit-chaos explanation of a low-M_BH step was tested and is not supported.

@@ -1,0 +1,6 @@
+{
+  "cpu_h_per_model": 8.0,
+  "integration_cpu_h": 4.5,
+  "nnls_cpu_h": 3.5,
+  "parallel_efficiency": 0.88
+}

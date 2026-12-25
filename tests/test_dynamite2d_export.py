@@ -3,7 +3,7 @@
 import numpy as np
 
 from veldist.dynamite2d import write_dynamite_kinematics_2d
-from veldist.fitstat import sharpen_matrix
+from veldist.fitstat import expected_terms, pack_terms, sharpen_matrix
 from veldist.veldist2d import precompute_design_matrix_2d
 
 from tests.test_dynamite2d import _voronoi_metadata_2d, fake_solver_2d
@@ -45,10 +45,25 @@ def test_export_roundtrip(tmp_path):
         ref = precompute_design_matrix_2d(st["pm1"], st["pm2"], st["cov"], solvers[orig].grid)
         ref = ref[ref.sum(axis=1) >= 1e-3]
         np.testing.assert_allclose(dense, ref, atol=1e-6 * ref.max(axis=1, keepdims=True).max())
+    np.testing.assert_allclose(z["PM_star_err"], np.tile([2.0, 3.0], (53, 1)), rtol=1e-6)
     h0 = z["PM_lap_h0"]
     assert h0.shape == (2, K, K) and h0.dtype == np.float64
     np.testing.assert_allclose(h0.sum(axis=(1, 2)), 1.0, rtol=1e-12)
     assert np.all(h0 > 0)
+
+
+def test_pack_terms_equal_the_terms_of_the_stars(tmp_path):
+    solvers, stars, meta = [_solver_with_samples(i, 30) for i in range(3)], [_stars(i, 30) for i in range(3)], _voronoi_metadata_2d(3)
+    write_dynamite_kinematics_2d(solvers, tmp_path, meta, star_data=stars)
+    with np.load(tmp_path / "pm_2dhist.npz") as z:
+        half = float(z["vxrange"])
+        edges = np.linspace(-half, half, K + 1)
+        got = list(pack_terms(z, "PM", edges, k=2))
+    for (F, g, h0), st, s in zip(got, stars, solvers):
+        M = precompute_design_matrix_2d(st["pm1"], st["pm2"], st["cov"], s.grid)[1:]
+        want = expected_terms(M, h0, np.tile([2.0, 3.0], (29, 1)), edges, sharpen=sharpen_matrix(K))
+        np.testing.assert_allclose(F, want[0], rtol=1e-4, atol=1e-4 * np.abs(F).max())
+        np.testing.assert_allclose(g, want[1], atol=1e-3 * np.abs(g).max())
 
 
 def test_export_absent_by_default(tmp_path):

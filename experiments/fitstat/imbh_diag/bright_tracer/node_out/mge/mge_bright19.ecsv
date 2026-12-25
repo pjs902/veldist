@@ -1,0 +1,23 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: I, unit: solLum / pc2, datatype: float64}
+# - {name: sigma, unit: arcsec, datatype: float64}
+# - {name: q, datatype: float64}
+# - {name: PA_twist, datatype: float64}
+# meta: !!omap
+# - comments: ['Bright-tracer MGE of omega Cen: oMEGACat F814W < 19 counts inside 350 arcsec, current MGE shape beyond 300 arcsec (Gaia
+#       G < 18 / G < 20 members).', 'Built by bright_tracer/measure_bright_density.py from mge.ecsv: same sigma/q set plus added Gaussians;
+#       I in the same units, total luminosity equal to the current MGE (DYNAMITE normalises mge_lum masses, so only the shape matters).',
+#     Use as stars.mge_lum only; mge_pot stays mge.ecsv (potential unchanged).]
+# schema: astropy-2.0
+I sigma q PA_twist
+364.08795680059075 11.0 0.9999 0.0
+767.598293419073 17.143508396823538 0.9999 0.0
+49.77666764401741 45.0 0.9748467225405024 0.0
+2610.285302369301 92.54328743458524 0.9493836321424473 0.0
+3394.085949262326 130.0 0.8640769372142354 0.0
+2244.7507573594057 267.4289838977702 0.8805124724921912 0.0
+276.5505079356375 501.8134797630571 0.9533515427699952 0.0
+18.411080548465925 867.172775015525 0.9520565650005449 0.0
+0.4304601758301957 1772.8041109417481 0.9853857118267377 0.0

@@ -1,0 +1,248 @@
+{
+ "tau": {
+  "hst_pm": {
+   "<10": 7.8945263198874525,
+   "10-30": 1.30778738827047,
+   "30-100": 39.4731936197538,
+   "100-300": 322.92422262016714,
+   ">300": 13.067170329305755
+  },
+  "veldist": {
+   "10-30": 1.4993918414746215,
+   "30-100": 2.010395143611823,
+   "100-300": 106.74691646648586,
+   ">300": 77.5679732339524
+  },
+  "gaia_pm": {
+   ">300": 62.59283436622445
+  },
+  "rvs": {
+   ">300": 4.755835017172441
+  }
+ },
+ "tau_variants": {
+  "full": {
+   "hst_pm": {
+    "<10": 7.8945263198874525,
+    "10-30": 1.30778738827047,
+    "30-100": 39.4731936197538,
+    "100-300": 322.92422262016714,
+    ">300": 13.067170329305755
+   },
+   "veldist": {
+    "10-30": 1.4993918414746215,
+    "30-100": 2.010395143611823,
+    "100-300": 106.74691646648586,
+    ">300": 77.5679732339524
+   },
+   "gaia_pm": {
+    ">300": 62.59283436622445
+   },
+   "rvs": {
+    ">300": 4.755835017172441
+   }
+  },
+  "no_twin": {
+   "hst_pm": {
+    "<10": 5.9987003515609505,
+    "10-30": 1.2679413573484397,
+    "30-100": 23.50772056344292,
+    "100-300": 44.58166028701457,
+    ">300": 1.5934338260604886
+   },
+   "veldist": {
+    "10-30": 1.451058431070427,
+    "30-100": 1.103997666420321,
+    "100-300": 6.060659758482629,
+    ">300": 1.5936495237573576
+   },
+   "gaia_pm": {
+    ">300": 2.1435006949029907
+   },
+   "rvs": {
+    ">300": 1.1116075437816917
+   }
+  },
+  "no_geometry": {
+   "hst_pm": {
+    "<10": 1.0759069500799963,
+    "10-30": 1.0616084964099044,
+    "30-100": 16.98177180714626,
+    "100-300": 19.03898660750725,
+    ">300": 1.085036869226339
+   },
+   "veldist": {
+    "10-30": 1.0632422297977389,
+    "30-100": 1.0857661039550315,
+    "100-300": 1.7537148403083158,
+    ">300": 1.1151165526615006
+   },
+   "gaia_pm": {
+    ">300": 1.4464807326227906
+   },
+   "rvs": {
+    ">300": 1.1024355477885923
+   }
+  },
+  "no_mock": {
+   "hst_pm": {
+    "<10": 7.8945263198874525,
+    "10-30": 1.30778738827047,
+    "30-100": 23.650795794051135,
+    "100-300": 312.8271906871175,
+    ">300": 13.067170329305755
+   },
+   "veldist": {
+    "10-30": 1.4993918414746215,
+    "30-100": 1.9864665264589547,
+    "100-300": 106.74691646648586,
+    ">300": 77.54807086352508
+   },
+   "gaia_pm": {
+    ">300": 62.59283436622445
+   },
+   "rvs": {
+    ">300": 4.755835017172441
+   }
+  }
+ },
+ "components": {
+  "hst_pm": {
+   "<10": {
+    "f_data": 0.014298453670091816,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 1.895825968326502,
+    "f_geom": 4.922793401480955,
+    "f_mock": 0.0
+   },
+   "10-30": {
+    "f_data": 0.0,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 0.03984603092203038,
+    "f_geom": 0.2063328609385352,
+    "f_mock": 0.0
+   },
+   "30-100": {
+    "f_data": 0.09776548503368916,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 15.96547305631088,
+    "f_geom": 6.525948756296661,
+    "f_mock": 15.822397825702664
+   },
+   "100-300": {
+    "f_data": 7.8803461780476765,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 278.34256233315256,
+    "f_geom": 25.542673679507324,
+    "f_mock": 10.097031933049669
+   },
+   ">300": {
+    "f_data": 0.023428372816434517,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 11.473736503245267,
+    "f_geom": 0.5083969568341495,
+    "f_mock": 0.0
+   }
+  },
+  "veldist": {
+   "10-30": {
+    "f_data": 0.0016337333878344324,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 0.04833341040419426,
+    "f_geom": 0.3878162012726884,
+    "f_mock": 0.0
+   },
+   "30-100": {
+    "f_data": 0.00022899039225922512,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 0.9063974771915015,
+    "f_geom": 0.018231562465289564,
+    "f_mock": 0.023928617152867954
+   },
+   "100-300": {
+    "f_data": 0.6921063438984113,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 100.68625670800323,
+    "f_geom": 4.306944918174313,
+    "f_mock": 0.0
+   },
+   ">300": {
+    "f_data": 0.033605685824288314,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 75.97432371019504,
+    "f_geom": 0.47853297109585696,
+    "f_mock": 0.01990237042730781
+   }
+  },
+  "gaia_pm": {
+   ">300": {
+    "f_data": 0.38487223621288613,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 60.44933367132146,
+    "f_geom": 0.6970199622802001,
+    "f_mock": 0.0
+   }
+  },
+  "rvs": {
+   ">300": {
+    "f_data": 0.04082705137868783,
+    "f_mc": 0.061608496409904394,
+    "f_twin": 3.6442274733907483,
+    "f_geom": 0.009171995993099494,
+    "f_mock": 0.0
+   }
+  }
+ },
+ "V_stat": {
+  "hst_pm": {
+   "<10": 0.1266466458479535,
+   "10-30": 25.41031005023392,
+   "30-100": 36.78469143561369,
+   "100-300": 28.03009225251617,
+   ">300": 13.518006968011724
+  },
+  "veldist": {
+   "10-30": 0.5627577233333332,
+   "30-100": 13.538707144269024,
+   "100-300": 2.5344735055555607,
+   ">300": 0.5036892483040933
+  },
+  "gaia_pm": {
+   ">300": 18.445090827014
+  },
+  "rvs": {
+   ">300": 0.9936948300953976
+  }
+ },
+ "models": [
+  "orblib_016_002_ml02.46",
+  "orblib_022_002_ml02.45",
+  "orblib_022_008_ml02.50",
+  "orblib_023_006_ml02.46",
+  "orblib_023_007_ml02.46",
+  "orblib_023_008_ml02.46",
+  "orblib_024_003_ml02.49",
+  "orblib_025_006_ml02.50",
+  "orblib_025_007_ml02.50",
+  "orblib_025_008_ml02.52",
+  "orblib_025_011_ml02.52",
+  "orblib_026_006_ml02.45",
+  "orblib_026_007_ml02.47",
+  "orblib_026_008_ml02.42",
+  "orblib_026_011_ml02.50",
+  "orblib_027_003_ml02.49",
+  "orblib_027_004_ml02.49",
+  "orblib_027_005_ml02.47",
+  "orblib_027_009_ml02.43"
+ ],
+ "twins": [
+  "twin_015_004_vs_015_002",
+  "twin_016_001_vs_016_006"
+ ],
+ "provenance": {
+  "shells_extract": "node $W/dr4std/imbh_diag/temperature/extract_shells.py over t3_pack_nomember/results, t4_injection/results, decoupled_sbh/results.json, test_X/results.json, test_L/results",
+  "audit_summary": "/Users/pesmith/research/veldist/experiments/fitstat/node_workspace/dr4std/grid_v3/audit_diag/audit_summary.json",
+  "sigma_mc": "doc 04 (c), 2.08",
+  "method": "Per-shell systematic temperature for the Paper 1 bulk kinematic chi2 (IMBH diagnosis, doc 12).\n\nTempered likelihood: -2 ln L = sum_s chi2_s / tau_s with tau_s = 1 + s_sys,s^2 / sigma_stat,s^2 (errors inflated\nin quadrature per dataset x radial shell). tau_s is measured as the ratio of the systematic to the statistical\nvariance of the pairwise model difference Delta_ij,s = chi2_i,s - chi2_j,s, because Delta is what a model\ncomparison uses: under error inflation sigma^2 -> tau sigma^2 a Delta scales as 1/tau, and its total variance\n(stat + sys) is tau times the statistical one.\n\n  V_stat,s  sample variance over models of chi2_i,s(mock s0) - chi2_i,s(mock s1)  (Test 4: two noise draws of\n            the same truth; equals the pair-averaged Var(Delta_ij,s)). Gaia PM and RVS are not redrawn in the\n            mocks, so their V_stat is scaled from HST >300\" and MUSE >300\" by star count (INFERRED).\n  f_data    data selection: quality-only vs production HST pack, same 20 models re-solved (Test 3);\n            [s^2(chi2_Q - chi2_P) - V_stat (1 - N_P/N_Q) / 2] / V_stat (second term: nested-sample noise).\n  f_mc      orbit-library seed noise sigma_mc = 2.08 per model (doc 04), 2 sigma_mc^2 spread over shells pro rata\n            V_stat.\n  f_twin    near-twin geometry (d psi ~1-1.4 deg, audit_summary.json): mean D_s^2 / V_stat (per-model jitter,\n            assumed independent between models).\n  f_geom    triaxial (Test 2) vs axisymmetric (Test X) shift of Delta(point - extended): mean G_s^2 / (2 V_stat).\n  f_mock    pipeline bias in IMBH-truth mocks, Delta(truth - no-IMBH model), positive part only (the truth\n            should win): [max(0, mean)^2 - V_pair / 2] / V_stat. Lower bound on the bias.\n\nRun: uv run python tempered_chi2.py  (reads shells_extract.json, audit_summary.json, grid_v3_decomp.json;\nwrites tau_table.json and tempered_results.json next to this file).\n"
+ }
+}

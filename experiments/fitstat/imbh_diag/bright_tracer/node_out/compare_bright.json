@@ -1,0 +1,282 @@
+{
+ "cut18.5_mge_tracer": {
+  "n": 20,
+  "best_imbh": "orblib_022_002_ml02.45",
+  "best_noimbh": "orblib_027_009_ml02.43",
+  "delta_kin": -31.621000000000095,
+  "delta_by_dataset": {
+   "hst_pm": -2.7467999999998938,
+   "gaia_pm": -15.716099999999983,
+   "veldist": -12.557199999999966,
+   "rvs": -0.6007999999999925
+  },
+  "delta_hst_by_shell": {
+   "<10": -0.7119999999999997,
+   "10-30": 3.2229000000000028,
+   "30-100": 4.00630000000001,
+   "100-300": -8.706000000000131,
+   ">300": -0.5579999999999927
+  }
+ },
+ "cut18.5_btr": {
+  "n": 20,
+  "best_imbh": "orblib_027_005_ml02.47",
+  "best_noimbh": "orblib_026_008_ml02.42",
+  "delta_kin": 20.96820000000025,
+  "delta_by_dataset": {
+   "hst_pm": 8.565200000000004,
+   "gaia_pm": 5.547999999999888,
+   "veldist": 5.500300000000038,
+   "rvs": 1.3547999999999973
+  },
+  "delta_hst_by_shell": {
+   "<10": -2.4601000000000006,
+   "10-30": -0.23209999999999553,
+   "30-100": -3.7556999999999334,
+   "100-300": 14.757599999999911,
+   ">300": 0.25550000000001205
+  },
+  "per_model": [
+   {
+    "dir": "orblib_026_008_ml02.42",
+    "m_bh": 241,
+    "kin": 5231.59,
+    "d_kin_vs_mge_tracer": 117.14,
+    "d_by_dataset": {
+     "hst_pm": 221.4,
+     "gaia_pm": -7.21,
+     "veldist": -99.33,
+     "rvs": 2.28
+    }
+   },
+   {
+    "dir": "orblib_027_005_ml02.47",
+    "m_bh": 23660,
+    "kin": 5252.56,
+    "d_kin_vs_mge_tracer": 97.28,
+    "d_by_dataset": {
+     "hst_pm": 207.52,
+     "gaia_pm": -5.57,
+     "veldist": -106.93,
+     "rvs": 2.27
+    }
+   },
+   {
+    "dir": "orblib_024_003_ml02.49",
+    "m_bh": 20000,
+    "kin": 5264.5,
+    "d_kin_vs_mge_tracer": 116.07,
+    "d_by_dataset": {
+     "hst_pm": 198.85,
+     "gaia_pm": -6.21,
+     "veldist": -80.35,
+     "rvs": 3.78
+    }
+   },
+   {
+    "dir": "orblib_027_009_ml02.43",
+    "m_bh": 202,
+    "kin": 5266.86,
+    "d_kin_vs_mge_tracer": 156.41,
+    "d_by_dataset": {
+     "hst_pm": 245.9,
+     "gaia_pm": -6.66,
+     "veldist": -85.88,
+     "rvs": 3.05
+    }
+   },
+   {
+    "dir": "orblib_027_003_ml02.49",
+    "m_bh": 23342,
+    "kin": 5275.05,
+    "d_kin_vs_mge_tracer": 90.61,
+    "d_by_dataset": {
+     "hst_pm": 207.45,
+     "gaia_pm": -6.14,
+     "veldist": -113.09,
+     "rvs": 2.4
+    }
+   },
+   {
+    "dir": "orblib_027_008_ml02.44",
+    "m_bh": 418,
+    "kin": 5278.67,
+    "d_kin_vs_mge_tracer": 165.72,
+    "d_by_dataset": {
+     "hst_pm": 252.86,
+     "gaia_pm": -6.75,
+     "veldist": -83.54,
+     "rvs": 3.16
+    }
+   },
+   {
+    "dir": "orblib_026_006_ml02.45",
+    "m_bh": 165,
+    "kin": 5278.96,
+    "d_kin_vs_mge_tracer": 144.51,
+    "d_by_dataset": {
+     "hst_pm": 245.54,
+     "gaia_pm": -6.65,
+     "veldist": -97.09,
+     "rvs": 2.7
+    }
+   },
+   {
+    "dir": "orblib_027_004_ml02.49",
+    "m_bh": 20720,
+    "kin": 5279.38,
+    "d_kin_vs_mge_tracer": 139.93,
+    "d_by_dataset": {
+     "hst_pm": 237.39,
+     "gaia_pm": -4.2,
+     "veldist": -96.0,
+     "rvs": 2.73
+    }
+   },
+   {
+    "dir": "orblib_026_007_ml02.47",
+    "m_bh": 314,
+    "kin": 5284.22,
+    "d_kin_vs_mge_tracer": 165.32,
+    "d_by_dataset": {
+     "hst_pm": 242.31,
+     "gaia_pm": -6.97,
+     "veldist": -74.46,
+     "rvs": 4.45
+    }
+   },
+   {
+    "dir": "orblib_023_007_ml02.46",
+    "m_bh": 116,
+    "kin": 5292.91,
+    "d_kin_vs_mge_tracer": 162.79,
+    "d_by_dataset": {
+     "hst_pm": 242.5,
+     "gaia_pm": -7.23,
+     "veldist": -76.46,
+     "rvs": 3.98
+    }
+   },
+   {
+    "dir": "orblib_023_006_ml02.46",
+    "m_bh": 116,
+    "kin": 5293.15,
+    "d_kin_vs_mge_tracer": 162.31,
+    "d_by_dataset": {
+     "hst_pm": 242.93,
+     "gaia_pm": -7.7,
+     "veldist": -77.05,
+     "rvs": 4.13
+    }
+   },
+   {
+    "dir": "orblib_016_002_ml02.46",
+    "m_bh": 116,
+    "kin": 5293.73,
+    "d_kin_vs_mge_tracer": 162.3,
+    "d_by_dataset": {
+     "hst_pm": 242.48,
+     "gaia_pm": -7.38,
+     "veldist": -76.57,
+     "rvs": 3.77
+    }
+   },
+   {
+    "dir": "orblib_023_008_ml02.46",
+    "m_bh": 116,
+    "kin": 5293.94,
+    "d_kin_vs_mge_tracer": 163.51,
+    "d_by_dataset": {
+     "hst_pm": 243.85,
+     "gaia_pm": -7.66,
+     "veldist": -76.41,
+     "rvs": 3.73
+    }
+   },
+   {
+    "dir": "orblib_025_007_ml02.50",
+    "m_bh": 22850,
+    "kin": 5297.11,
+    "d_kin_vs_mge_tracer": 120.61,
+    "d_by_dataset": {
+     "hst_pm": 231.88,
+     "gaia_pm": -3.28,
+     "veldist": -109.94,
+     "rvs": 1.95
+    }
+   },
+   {
+    "dir": "orblib_025_006_ml02.50",
+    "m_bh": 27112,
+    "kin": 5302.86,
+    "d_kin_vs_mge_tracer": 143.88,
+    "d_by_dataset": {
+     "hst_pm": 245.98,
+     "gaia_pm": -3.58,
+     "veldist": -101.38,
+     "rvs": 2.86
+    }
+   },
+   {
+    "dir": "orblib_022_002_ml02.45",
+    "m_bh": 24737,
+    "kin": 5305.63,
+    "d_kin_vs_mge_tracer": 226.81,
+    "d_by_dataset": {
+     "hst_pm": 301.14,
+     "gaia_pm": -2.31,
+     "veldist": -75.07,
+     "rvs": 3.05
+    }
+   },
+   {
+    "dir": "orblib_026_011_ml02.50",
+    "m_bh": 186,
+    "kin": 5307.0,
+    "d_kin_vs_mge_tracer": 174.74,
+    "d_by_dataset": {
+     "hst_pm": 256.12,
+     "gaia_pm": -6.75,
+     "veldist": -78.26,
+     "rvs": 3.64
+    }
+   },
+   {
+    "dir": "orblib_022_008_ml02.50",
+    "m_bh": 20592,
+    "kin": 5315.05,
+    "d_kin_vs_mge_tracer": 70.07,
+    "d_by_dataset": {
+     "hst_pm": 190.59,
+     "gaia_pm": -6.6,
+     "veldist": -115.51,
+     "rvs": 1.58
+    }
+   },
+   {
+    "dir": "orblib_025_008_ml02.52",
+    "m_bh": 26089,
+    "kin": 5324.04,
+    "d_kin_vs_mge_tracer": 141.38,
+    "d_by_dataset": {
+     "hst_pm": 246.74,
+     "gaia_pm": -4.36,
+     "veldist": -103.29,
+     "rvs": 2.29
+    }
+   },
+   {
+    "dir": "orblib_025_011_ml02.52",
+    "m_bh": 38649,
+    "kin": 5349.26,
+    "d_kin_vs_mge_tracer": 165.3,
+    "d_by_dataset": {
+     "hst_pm": 255.59,
+     "gaia_pm": -4.23,
+     "veldist": -88.85,
+     "rvs": 2.79
+    }
+   }
+  ]
+ }
+}

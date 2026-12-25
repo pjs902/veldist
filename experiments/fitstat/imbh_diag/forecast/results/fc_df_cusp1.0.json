@@ -1,0 +1,306 @@
+{
+ "tracer_cusp": {
+  "rb": 1.0,
+  "gamma": 0.6
+ },
+ "isotropic_truth": {
+  "chi2_rings_hq": 12.89,
+  "ups": 0.0,
+  "md": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   3179254.0
+  ]
+ },
+ "isotropic_alt_dark0.2": {
+  "ups": 0.48,
+  "md": [
+   6585.0,
+   45000.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   2711690.0
+  ],
+  "gauss_dchi2_star_level_qa": 12.44
+ },
+ "eddington_nu_recovered_over_tracer": {
+  "point": {
+   "0.3": 2.028,
+   "1.0": 1.719,
+   "3.0": 1.362,
+   "10.0": 1.059,
+   "30.0": 1.0
+  },
+  "dark": {
+   "0.3": 1.015,
+   "1.0": 1.022,
+   "3.0": 1.027,
+   "10.0": 1.015,
+   "30.0": 1.0
+  },
+  "point_up": {
+   "0.3": 2.046,
+   "1.0": 1.735,
+   "3.0": 1.371,
+   "10.0": 1.061,
+   "30.0": 1.0
+  },
+  "point_dn": {
+   "0.3": 2.007,
+   "1.0": 1.704,
+   "3.0": 1.352,
+   "10.0": 1.056,
+   "30.0": 1.0
+  }
+ },
+ "rings_qa": [
+  {
+   "r": "0-1",
+   "N_qa": 29,
+   "sig1d_DF_point": 26.29,
+   "sig1d_jeans_point": 25.09,
+   "sig1d_DF_dark": 21.16,
+   "twoKL_per_star_shape": 9.38736,
+   "twoKL_per_star_gauss": 0.21575,
+   "I_lnM_per_star_shape": 0.48339,
+   "I_lnM_per_star_gauss": 0.35369
+  },
+  {
+   "r": "1-2",
+   "N_qa": 77,
+   "sig1d_DF_point": 23.86,
+   "sig1d_jeans_point": 23.46,
+   "sig1d_DF_dark": 21.16,
+   "twoKL_per_star_shape": 1.14405,
+   "twoKL_per_star_gauss": 0.06195,
+   "I_lnM_per_star_shape": 0.34093,
+   "I_lnM_per_star_gauss": 0.23683
+  },
+  {
+   "r": "2-3",
+   "N_qa": 122,
+   "sig1d_DF_point": 22.67,
+   "sig1d_jeans_point": 22.54,
+   "sig1d_DF_dark": 21.11,
+   "twoKL_per_star_shape": 0.15978,
+   "twoKL_per_star_gauss": 0.02088,
+   "I_lnM_per_star_shape": 0.27996,
+   "I_lnM_per_star_gauss": 0.17518
+  },
+  {
+   "r": "3-5",
+   "N_qa": 415,
+   "sig1d_DF_point": 21.7,
+   "sig1d_jeans_point": 21.71,
+   "sig1d_DF_dark": 20.98,
+   "twoKL_per_star_shape": 0.02024,
+   "twoKL_per_star_gauss": 0.00463,
+   "I_lnM_per_star_shape": 0.21868,
+   "I_lnM_per_star_gauss": 0.12526
+  },
+  {
+   "r": "5-7.5",
+   "N_qa": 789,
+   "sig1d_DF_point": 21.03,
+   "sig1d_jeans_point": 21.07,
+   "sig1d_DF_dark": 20.77,
+   "twoKL_per_star_shape": 0.00215,
+   "twoKL_per_star_gauss": 0.00061,
+   "I_lnM_per_star_shape": 0.14018,
+   "I_lnM_per_star_gauss": 0.09046
+  },
+  {
+   "r": "7.5-10",
+   "N_qa": 1059,
+   "sig1d_DF_point": 20.59,
+   "sig1d_jeans_point": 20.63,
+   "sig1d_DF_dark": 20.54,
+   "twoKL_per_star_shape": 0.00017,
+   "twoKL_per_star_gauss": 3e-05,
+   "I_lnM_per_star_shape": 0.10103,
+   "I_lnM_per_star_gauss": 0.06879
+  },
+  {
+   "r": "10-15",
+   "N_qa": 2757,
+   "sig1d_DF_point": 20.2,
+   "sig1d_jeans_point": 20.21,
+   "sig1d_DF_dark": 20.26,
+   "twoKL_per_star_shape": 6e-05,
+   "twoKL_per_star_gauss": 3e-05,
+   "I_lnM_per_star_shape": 0.07233,
+   "I_lnM_per_star_gauss": 0.04919
+  },
+  {
+   "r": "15-20",
+   "N_qa": 3959,
+   "sig1d_DF_point": 19.93,
+   "sig1d_jeans_point": 19.93,
+   "sig1d_DF_dark": 20.01,
+   "twoKL_per_star_shape": 0.00016,
+   "twoKL_per_star_gauss": 6e-05,
+   "I_lnM_per_star_shape": 0.0528,
+   "I_lnM_per_star_gauss": 0.0352
+  }
+ ],
+ "sum_R<20_qa": {
+  "twoKL_shape": 390.9,
+  "twoKL_gauss": 16.33,
+  "I_lnM_shape": 791.22,
+  "I_lnM_gauss": 521.04,
+  "shape_over_gauss_I_lnM": 1.52
+ },
+ "tail_counts_qa": {
+  "R<3_v2D>40": {
+   "mu_point": 47.43,
+   "mu_dark": 38.87,
+   "obs_qa": 49,
+   "obs_hq": 26,
+   "asimov_dchi2": 1.76,
+   "observed_dchi2_dark_minus_point": 2.38
+  },
+  "R<3_v2D>50": {
+   "mu_point": 21.0,
+   "mu_dark": 11.06,
+   "obs_qa": 20,
+   "obs_hq": 8,
+   "asimov_dchi2": 7.05,
+   "observed_dchi2_dark_minus_point": 5.77
+  },
+  "R<3_v2D>60": {
+   "mu_point": 10.12,
+   "mu_dark": 1.76,
+   "obs_qa": 8,
+   "obs_hq": 2,
+   "asimov_dchi2": 18.63,
+   "observed_dchi2_dark_minus_point": 11.23
+  },
+  "R<3_v2D>70": {
+   "mu_point": 5.5,
+   "mu_dark": 0.18,
+   "obs_qa": 4,
+   "obs_hq": 1,
+   "asimov_dchi2": 27.01,
+   "observed_dchi2_dark_minus_point": 16.76
+  },
+  "R<3_v2D>80": {
+   "mu_point": 2.81,
+   "mu_dark": 0.07,
+   "obs_qa": 2,
+   "obs_hq": 0,
+   "asimov_dchi2": 14.99,
+   "observed_dchi2_dark_minus_point": 9.09
+  },
+  "R<10_v2D>40": {
+   "mu_point": 417.31,
+   "mu_dark": 388.72,
+   "obs_qa": 456,
+   "obs_hq": 223,
+   "asimov_dchi2": 2.05,
+   "observed_dchi2_dark_minus_point": 7.54
+  },
+  "R<10_v2D>50": {
+   "mu_point": 124.15,
+   "mu_dark": 99.9,
+   "obs_qa": 142,
+   "obs_hq": 59,
+   "asimov_dchi2": 5.46,
+   "observed_dchi2_dark_minus_point": 13.22
+  },
+  "R<10_v2D>60": {
+   "mu_point": 26.57,
+   "mu_dark": 12.64,
+   "obs_qa": 26,
+   "obs_hq": 5,
+   "asimov_dchi2": 11.62,
+   "observed_dchi2_dark_minus_point": 10.77
+  },
+  "R<10_v2D>70": {
+   "mu_point": 7.57,
+   "mu_dark": 1.13,
+   "obs_qa": 9,
+   "obs_hq": 1,
+   "asimov_dchi2": 15.88,
+   "observed_dchi2_dark_minus_point": 21.3
+  },
+  "R<10_v2D>80": {
+   "mu_point": 3.59,
+   "mu_dark": 0.82,
+   "obs_qa": 4,
+   "obs_hq": 0,
+   "asimov_dchi2": 5.07,
+   "observed_dchi2_dark_minus_point": 6.3
+  }
+ },
+ "fast_star_escape": {
+  "B": {
+   "R_from_BH": 0.97,
+   "v2D": 71.6,
+   "hq": false,
+   "vesc_point": 139.0,
+   "vesc_dark": 82.5,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 2545
+  },
+  "F": {
+   "R_from_BH": 2.19,
+   "v2D": 67.4,
+   "hq": true,
+   "vesc_point": 104.4,
+   "vesc_dark": 81.7,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 1793
+  },
+  "D": {
+   "R_from_BH": 0.45,
+   "v2D": 77.2,
+   "hq": true,
+   "vesc_point": 191.8,
+   "vesc_dark": 82.6,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 2341
+  },
+  "E": {
+   "R_from_BH": 1.57,
+   "v2D": 66.6,
+   "hq": false,
+   "vesc_point": 116.4,
+   "vesc_dark": 82.1,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 819
+  },
+  "G": {
+   "R_from_BH": 2.24,
+   "v2D": 65.4,
+   "hq": false,
+   "vesc_point": 103.7,
+   "vesc_dark": 81.7,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 72
+  },
+  "A": {
+   "R_from_BH": 0.58,
+   "v2D": 114.8,
+   "hq": false,
+   "vesc_point": 171.1,
+   "vesc_dark": 82.6,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 16042
+  },
+  "C": {
+   "R_from_BH": 0.6,
+   "v2D": 98.0,
+   "hq": false,
+   "vesc_point": 169.0,
+   "vesc_dark": 82.6,
+   "vesc_no_central_mass": 65.4,
+   "Mmin_point": 9864
+  }
+ }
+}

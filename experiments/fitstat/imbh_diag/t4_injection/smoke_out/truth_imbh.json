@@ -1,0 +1,49 @@
+{
+ "row": 311,
+ "params": {
+  "m_bh": 38649.427761218096,
+  "mscale_sbh": 4.060726330174513,
+  "rscale_sbh": 1.3734117253815985,
+  "q": 0.43714297493407517,
+  "p": 0.9748466576541563,
+  "u": 0.9748573800969121,
+  "u_minus_p": 1.0722442755795036e-05,
+  "ml": 2.522056667050234,
+  "theta_deg": 47.6849,
+  "phi_deg": 1.1432,
+  "psi_deg": 90.0973
+ },
+ "check": {
+  "grid_kinchi2": 10977.6806,
+  "contractor_kinchi2": 10977.6806,
+  "datasets": {
+   "veldist": {
+    "chi2_from_h": 780.7007045480697,
+    "chi2_contractor": 780.7007,
+    "n_ap": 166,
+    "n_cells": 21
+   },
+   "hst_pm": {
+    "chi2_from_h": 8889.97226432836,
+    "chi2_contractor": 8889.9723,
+    "n_ap": 1406,
+    "n_cells": 529
+   },
+   "gaia_pm": {
+    "chi2_from_h": 1218.8671527347517,
+    "chi2_contractor": 1218.8672,
+    "n_ap": 69,
+    "n_cells": 729
+   },
+   "rvs": {
+    "chi2_from_h": 88.13592202534201,
+    "chi2_contractor": 88.1405,
+    "n_ap": 17,
+    "n_cells": 26
+   }
+  },
+  "kinchi2_from_h": 10977.676043636524,
+  "hst_layout_corr_C": 1.0,
+  "hst_layout_corr_T": 0.8932134297695643
+ }
+}

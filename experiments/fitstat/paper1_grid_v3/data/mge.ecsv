@@ -1,0 +1,34 @@
+# %ECSV 1.0
+# ---
+# datatype:
+# - {name: I, unit: solLum / pc2, datatype: float64}
+# - {name: sigma, unit: arcsec, datatype: float64}
+# - {name: q, datatype: float64}
+# - {name: PA_twist, datatype: float64}
+# meta: !!omap
+# - comments: ['Canonical MGE of omega Cen (NGC 5139) for Paper 1 / Data Pack v2: dr4_floor2 variant.',
+#     'Input frame: x East (DYNAMITE); Gaussians are orientation-free here (PA_twist = 0).',
+#     'Provenance: built from numdens/mge DR4 refit (mge_direct_refit_sol.npy, outer 6 Gaussians frozen at DR4 values) with inner 8 Gaussians refitted under D67 sigma >= 2 arcsec floor (inv/mge/job_a_floor2.sh, 2026-12-09). Numerical values are bit-identical to dr4std/grid/input/NGC5139_dr4grid_xeast/mge.ecsv.',
+#     'Radial & shape inputs: JWST (R <= 150 arcsec), Gaia DR4 completeness-corrected member density & isophotes (dr4_inputs_infl; tied to VB21), oMEGACat HST S12 isophotes, Geyer+83. Inner Gaussians (sigma <= 30 arcsec) fixed round (q = 1, clipped to 0.9999 for DYNAMITE).',
+#     'Band: DECam r calibrated to SDSS r (AB) via Gaia DR3 XP synthetic photometry (zp = 28.7840 mag, zp_sys = 0.03; Msun = 4.65, Willmer 2018); I in Lsun/pc2 = peak SB of each Gaussian.',
+#     'Distance D = 5.494 kpc (adopted Paper 1 constant; sigma in arcsec is distance-independent).',
+#     'Centre used by numdens fit (numdens/mge/scripts/legacy.py & dr4_gaia_inputs.py): RA = 201.6970988 deg, Dec = -47.4794533 deg (0.77 arcsec from AvdM10 centre.py 201.696833, -47.479569; impact nil for sigma >= 2 arcsec round inner Gaussians, see numdens/centre/G1b_centre_offset.md).',
+#     'PA_twist = 0 for all Gaussians (D24/D31): model major axis = aperture frame PA = 104.3 deg (photometric PA = 105.23 deg; 0.93 deg offset not applied, D25).',
+#     'q >= cos 40 deg = 0.766044 (i_min floor); q > 0.9999 clipped to 0.9999 (DYNAMITE validate_q_values).',
+#     'L(<R) agrees with numdens/mge/products/mge_direct_refit.ecsv within 0.1% everywhere (0.9993 at 2 arcsec, 1.0011 at 5 arcsec, 1.0000 beyond 50 arcsec).']
+# schema: astropy-2.0
+I sigma q PA_twist
+0.000780821725575892 2.0001520361401184 0.9999 0.0
+0.0018608898748125918 2.0282925213244667 0.9999 0.0
+0.0005424278036965699 3.8085336935308476 0.9999 0.0
+12.466170354426072 4.545651407556223 0.9999 0.0
+0.0002743365176449106 4.639374598706514 0.9999 0.0
+499.94529978585365 17.143508396823538 0.9999 0.0
+8.640904084170987 17.149265911471872 0.9999 0.0
+8.126014139077947e-05 22.13705173757521 0.9999 0.0
+2897.7691969006833 92.54328743458524 0.9493836321424473 0.0
+1405.012998509931 192.11446904241043 0.766044444118978 0.0
+2308.433697465145 267.4289838977702 0.8805124724921912 0.0
+288.9341348485239 501.8134797630571 0.9533515427699952 0.0
+19.351742669620318 867.172775015525 0.9520565650005449 0.0
+0.4509287431467402 1772.8041109417481 0.9853857118267377 0.0

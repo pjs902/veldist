@@ -1,0 +1,139 @@
+  get_config_dir_path(rootname=rootname)
+  from vorbin.voronoi_2d_binning import voronoi_2d_binning
+[INFO] 18:57:10 - dynamite.config_reader.Configuration - Config file config_pfseq_prod_triax.yaml read.
+[INFO] 18:57:10 - dynamite.config_reader.Configuration - io_settings...
+[INFO] 18:57:10 - dynamite.config_reader.Configuration - Output directory tree: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq_prod_triax/.
+[INFO] 18:57:10 - dynamite.config_reader.Configuration - system_attributes...
+[INFO] 18:57:10 - dynamite.config_reader.Configuration - model_components...
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Component bh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Component sbh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Component dh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Component stars: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Kinematics veldist: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:57:10 - dynamite.config_reader.Configuration - Kinematics hst_pm: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - hst_pm: vx_sigma=17.594161050389157, dvx=7.200555473046464=0.40925824496117125*vx_sigma, vx_width=165.61277588006868=9.41293963410694*vx_sigma
+[WARNING] 18:57:11 - dynamite.kinematics.Kinematics - hst_pm: dvx larger than maximum recommended value of 0.25*vx_sigma by 63.7032979844685%!
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - hst_pm: vy_sigma=16.660255971667347, dvy=7.200555473046464=0.4321995703602528*vy_sigma, vy_width=165.61277588006868=9.940590118285815*vy_sigma
+[WARNING] 18:57:11 - dynamite.kinematics.Kinematics - hst_pm: dvy larger than maximum recommended value of 0.25*vy_sigma by 72.87982814410113%!
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - hst_pm: Scaling PM_2dhist and PM_2dhist_sigma to normalise PM_2dhist in each spatial bin.
+[WARNING] 18:57:11 - dynamite.config_reader.Configuration - Kinematics gaia_pm: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - gaia_pm: vx_sigma=9.259364844272874, dvx=4.127660759310167=0.44578227866927816*vx_sigma, vx_width=111.44684050137458=12.036121524070516*vx_sigma
+[WARNING] 18:57:11 - dynamite.kinematics.Kinematics - gaia_pm: dvx larger than maximum recommended value of 0.25*vx_sigma by 78.31291146771126%!
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - gaia_pm: vy_sigma=8.858695032117861, dvy=4.127660759310167=0.46594456004468204*vy_sigma, vy_width=111.44684050137458=12.580503121206423*vy_sigma
+[WARNING] 18:57:11 - dynamite.kinematics.Kinematics - gaia_pm: dvy larger than maximum recommended value of 0.25*vy_sigma by 86.37782401787281%!
+[INFO] 18:57:11 - dynamite.kinematics.Kinematics - gaia_pm: Scaling PM_2dhist and PM_2dhist_sigma to normalise PM_2dhist in each spatial bin.
+[WARNING] 18:57:11 - dynamite.config_reader.Configuration - Kinematics rvs: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - system_parameters...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - orblib_settings...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - weight_solver_settings...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - Will attempt to recover partially run models.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - parameter_space_settings...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - multiprocessing_settings...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - ... using 12 CPUs for orbit integration.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - ... using 5 CPUs for ncpus_weights.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - ... using 12 CPUs for ncpus_ext.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - ... weight-solving workers recycled every 3 model(s) (ncpus_weights_maxtasksperchild).
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - ... PooledModelIterator: 16 box chunk(s) (weights=mild_graded), 12 tube chunk(s), shared pool capped at 152 worker(s) / 152 total cores.
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - legacy_settings...
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - System assembled
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - Configuration validated
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - Instantiated parameter space
+[INFO] 18:57:11 - dynamite.model.AllModels - No previous models (file /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq_prod_triax/all_models.ecsv) have been found: Made an empty table in AllModels.table
+[INFO] 18:57:11 - dynamite.config_reader.Configuration - Instantiated AllModels object
+[INFO] 18:57:11 - dynamite.model.AllModels - No all_models table update required.
+[INFO] 18:57:11 - dynamite.mges.MGE - Projected masses read from /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq_prod_triax/mass_aper.ecsv.
+  get_config_dir_path(rootname=rootname)
+  get_config_dir_path(rootname=rootname)
+  from vorbin.voronoi_2d_binning import voronoi_2d_binning
+  from vorbin.voronoi_2d_binning import voronoi_2d_binning
+M_BH     500 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 33 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 2.50e-04; M(<1,10,100") 0.9803 516 1.454e+05
+M_BH   20000 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 33 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 5.23e-04; M(<1,10,100") 124 2448 1.182e+05
+M_BH   45000 ms 2.0 rs 1.1 ml 2.335: worker class PfSeqSBH, 14 star + 33 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 3.63e-04; M(<1,10,100") 45.06 871.8 3.585e+04
+M_BH   21000 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 33 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 5.56e-04; M(<1,10,100") 126.3 2470 1.162e+05
+Traceback (most recent call last):
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 303, in _run_finalizers
+    finalizer()
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 136, in _remove_temp_dir
+    rmtree(tempdir, onerror=onerror)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 759, in rmtree
+    _rmtree_safe_fd(stack, onexc)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 703, in _rmtree_safe_fd
+    onexc(func, path, err)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 750, in onexc
+    return onerror(func, path, exc_info)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 662, in _rmtree_safe_fd
+    os.rmdir(name, dir_fd=dirfd)
+OSError: [Errno 39] Directory not empty: '/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/pymp-7gehz_nn'
+  get_config_dir_path(rootname=rootname)
+  from vorbin.voronoi_2d_binning import voronoi_2d_binning
+[INFO] 18:58:26 - dynamite.config_reader.Configuration - Config file config_pfseq46_prod_triax.yaml read.
+[INFO] 18:58:26 - dynamite.config_reader.Configuration - io_settings...
+[INFO] 18:58:26 - dynamite.config_reader.Configuration - Output directory tree: /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq46_prod_triax/.
+[INFO] 18:58:26 - dynamite.config_reader.Configuration - system_attributes...
+[INFO] 18:58:26 - dynamite.config_reader.Configuration - model_components...
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Component bh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Component sbh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Component dh: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Component stars: the attribute contributes_to_potential is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Kinematics veldist: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[WARNING] 18:58:26 - dynamite.config_reader.Configuration - Kinematics hst_pm: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - hst_pm: vx_sigma=17.594161050389157, dvx=7.200555473046464=0.40925824496117125*vx_sigma, vx_width=165.61277588006868=9.41293963410694*vx_sigma
+[WARNING] 18:58:27 - dynamite.kinematics.Kinematics - hst_pm: dvx larger than maximum recommended value of 0.25*vx_sigma by 63.7032979844685%!
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - hst_pm: vy_sigma=16.660255971667347, dvy=7.200555473046464=0.4321995703602528*vy_sigma, vy_width=165.61277588006868=9.940590118285815*vy_sigma
+[WARNING] 18:58:27 - dynamite.kinematics.Kinematics - hst_pm: dvy larger than maximum recommended value of 0.25*vy_sigma by 72.87982814410113%!
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - hst_pm: Scaling PM_2dhist and PM_2dhist_sigma to normalise PM_2dhist in each spatial bin.
+[WARNING] 18:58:27 - dynamite.config_reader.Configuration - Kinematics gaia_pm: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - gaia_pm: vx_sigma=9.259364844272874, dvx=4.127660759310167=0.44578227866927816*vx_sigma, vx_width=111.44684050137458=12.036121524070516*vx_sigma
+[WARNING] 18:58:27 - dynamite.kinematics.Kinematics - gaia_pm: dvx larger than maximum recommended value of 0.25*vx_sigma by 78.31291146771126%!
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - gaia_pm: vy_sigma=8.858695032117861, dvy=4.127660759310167=0.46594456004468204*vy_sigma, vy_width=111.44684050137458=12.580503121206423*vy_sigma
+[WARNING] 18:58:27 - dynamite.kinematics.Kinematics - gaia_pm: dvy larger than maximum recommended value of 0.25*vy_sigma by 86.37782401787281%!
+[INFO] 18:58:27 - dynamite.kinematics.Kinematics - gaia_pm: Scaling PM_2dhist and PM_2dhist_sigma to normalise PM_2dhist in each spatial bin.
+[WARNING] 18:58:27 - dynamite.config_reader.Configuration - Kinematics rvs: the 'weight' attribute is DEPRECATED and will be ignored. In a future DYNAMITE release this will cause an error.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - system_parameters...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - orblib_settings...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - weight_solver_settings...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - Will attempt to recover partially run models.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - parameter_space_settings...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - multiprocessing_settings...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - ... using 12 CPUs for orbit integration.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - ... using 5 CPUs for ncpus_weights.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - ... using 12 CPUs for ncpus_ext.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - ... weight-solving workers recycled every 3 model(s) (ncpus_weights_maxtasksperchild).
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - ... PooledModelIterator: 16 box chunk(s) (weights=mild_graded), 12 tube chunk(s), shared pool capped at 152 worker(s) / 152 total cores.
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - legacy_settings...
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - System assembled
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - Configuration validated
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - Instantiated parameter space
+[INFO] 18:58:27 - dynamite.model.AllModels - No previous models (file /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq46_prod_triax/all_models.ecsv) have been found: Made an empty table in AllModels.table
+[INFO] 18:58:27 - dynamite.config_reader.Configuration - Instantiated AllModels object
+[INFO] 18:58:27 - dynamite.model.AllModels - No all_models table update required.
+[INFO] 18:58:27 - dynamite.mges.MGE - Projected masses read from /nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/dr4std/imbh_diag/paper1_grid_v5/out_pfseq46_prod_triax/mass_aper.ecsv.
+  get_config_dir_path(rootname=rootname)
+  get_config_dir_path(rootname=rootname)
+  from vorbin.voronoi_2d_binning import voronoi_2d_binning
+M_BH     500 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 32 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 3.02e-04; M(<1,10,100") 1.232 498.3 1.61e+05
+M_BH   20000 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 33 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 2.94e-04; M(<1,10,100") 232.9 4362 1.356e+05
+M_BH   45000 ms 2.0 rs 1.1 ml 2.335: worker class PfSeqSBH, 14 star + 32 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 1.10e-04; M(<1,10,100") 102.6 1896 4.793e+04
+M_BH   21000 ms 4.0 rs 1.0 ml 2.335: worker class PfSeqSBH, 14 star + 32 sBH Gaussians; max|M_file/M_seq-1| over 0.3-1000" 3.06e-04; M(<1,10,100") 241.1 4475 1.339e+05
+Traceback (most recent call last):
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 303, in _run_finalizers
+    finalizer()
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 227, in __call__
+    res = self._callback(*self._args, **self._kwargs)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/multiprocessing/util.py", line 136, in _remove_temp_dir
+    rmtree(tempdir, onerror=onerror)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 759, in rmtree
+    _rmtree_safe_fd(stack, onexc)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 703, in _rmtree_safe_fd
+    onexc(func, path, err)
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 750, in onexc
+    return onerror(func, path, exc_info)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/nexus/posix0/MIA-astro-env/nneum/pesmith/ENV_mkl/lib/python3.12/shutil.py", line 662, in _rmtree_safe_fd
+    os.rmdir(name, dir_fd=dirfd)
+OSError: [Errno 39] Directory not empty: '/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-fitstat/tmp/pymp-i1b1wb3b'
