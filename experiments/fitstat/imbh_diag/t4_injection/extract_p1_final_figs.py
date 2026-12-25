@@ -56,18 +56,21 @@ def _set_env(cores: int) -> None:
         "MKL_THREADING_LAYER": "GNU",
     }.items():
         os.environ[k] = v
-    t4_dir = str(Path(__file__).resolve().parent)
-    if t4_dir not in sys.path:
-        sys.path.insert(0, t4_dir)
-    veldist_src = str(W / "veldist/src")
-    if veldist_src not in sys.path:
-        sys.path.insert(0, veldist_src)
-    dyn_dir = str(W / "dynamite-prod")
-    if dyn_dir not in sys.path:
-        sys.path.insert(0, dyn_dir)
-    dyna_dir = str(W / "dynamite_analysis-prod")
-    if dyna_dir not in sys.path:
-        sys.path.insert(0, dyna_dir)
+    t4_dir = Path(__file__).resolve().parent
+    imbh_dir = t4_dir.parent
+    for extra in (
+        t4_dir,
+        imbh_dir / "equipartition",
+        imbh_dir / "t3_pack_nomember",
+        imbh_dir / "selection",
+        imbh_dir,
+        W / "veldist/src",
+        W / "dynamite-prod",
+        W / "dynamite_analysis-prod",
+    ):
+        s = str(extra)
+        if s not in sys.path:
+            sys.path.insert(0, s)
     _ = cores
 
 
