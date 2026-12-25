@@ -27,7 +27,6 @@ unset OMP_PLACES KMP_AFFINITY GOMP_CPU_AFFINITY || true
 [ "$1" = mlcheck ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore ml_check.py; }
 [ "$1" = brighttruth ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore bright_truth.py "${@:2}"; }
 [ "$1" = fullterms ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore full_terms.py; }
-[ "$1" = fullread ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore full_read.py; }
 [ "$1" = mockrefit ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore mock_refit.py "${@:2}"; }
 [ "$1" = score ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore score.py "${@:2}"; }
 [ "$1" = covtest ] && { export OMP_NUM_THREADS=8 MKL_NUM_THREADS=8; exec "$PY" -u -W ignore cov_test.py "${@:2}"; }

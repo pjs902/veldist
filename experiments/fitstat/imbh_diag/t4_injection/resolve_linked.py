@@ -383,7 +383,8 @@ def run(mode, pack, model):
     base = mode.removesuffix("J").removesuffix("H").removesuffix("G").removesuffix("F").removesuffix("E").removesuffix("B").removesuffix("C").removesuffix("D").removesuffix("own")
     mock = re.fullmatch(r"mock_(\w+)real", mode)  # doc 25, R3-6: HST stars of mock_refit.py and the mass terms
     base = "real" if mock else {"controlreal": "control", "fullreal": "real", "etafullreal": "real", "hstreal": "real", "e2fullreal": "real", "e05fullreal": "real"}.get(mode, base)
-    f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model}.json"
+    model_key = str(model).strip().rstrip("/").replace("/", "_")
+    f = OUT / f"{mode}_{pack}_{new_lib + '_' if any_lib else ''}{model_key}.json"
     sys.path[:0] = [str(t4.W / "dynamite_analysis-prod"), str(t4.W / "dynamite-lin")]  # dynamite-prod + a matrix per aperture in the matrix-free solver
     import resolve_t3 as R
     import yaml

@@ -126,8 +126,8 @@ def _start_grid(name):
     return tuple(oset.get(k) for k in GRID_KEYS)
 
 
-def _model_infil(lib, row_i):
-    """Locate the infil directory for row ``row_i`` of ``lib``, preferring all_models.ecsv."""
+def _model_meta(lib, row_i):
+    """Return ``(infil, rel_key, ml)`` for row ``row_i`` of ``lib``, preferring all_models.ecsv."""
     out_dir = t4.HERE / lib / "part0/NGC5139_output"
     am = out_dir / "all_models.ecsv"
     if am.exists():
@@ -136,22 +136,29 @@ def _model_infil(lib, row_i):
         tbl = Table.read(am)
         idx = int(row_i)
         if 0 <= idx < len(tbl):
-            orb_dir = str(tbl["directory"][idx]).strip().rstrip("/").split("/")[0]
+            rel = str(tbl["directory"][idx]).strip().rstrip("/")
+            orb_dir = rel.split("/")[0]
             infil = out_dir / "models" / orb_dir / "infil"
+            ml_val = float(tbl["ml"][idx]) if "ml" in tbl.colnames else None
             if infil.exists():
-                return infil
-    return next((out_dir / "models").glob(f"orblib_000_{int(row_i):03d}/infil"))
+                return infil, rel.replace("/", "_"), ml_val
+    return next((out_dir / "models").glob(f"orblib_000_{int(row_i):03d}/infil")), None, None
 
 
 def load(name):
     """HST histograms, and exact M/L, black hole, dark mass inside 20", kinematic and total misfit to all data."""
     name, _, mode = name.partition("@")
     (lib, i), mode = name.split(":"), mode or "fullreal"
-    (f,) = (E.OUT / f"resolve/{mode}_{lib}").glob(f"orblib_000_{int(i):03d}_*/hst_h.npy")
-    pot = read_pot(_model_infil(lib, i))
+    infil, rel_key, ml_val = _model_meta(lib, i)
+    rdir = E.OUT / f"resolve/{mode}_{lib}"
+    if rel_key is not None and (rdir / rel_key / "hst_h.npy").exists():
+        f = rdir / rel_key / "hst_h.npy"
+    else:
+        (f,) = rdir.glob(f"orblib_000_{int(i):03d}_*/hst_h.npy")
+    pot = read_pot(infil)
     b, s = pot.bh, inside(pot.remnants, pot, R)
     r = json.loads((E.OUT / f"{mode}_{lib}_{i}.json").read_text())["solved"]
-    return np.load(f), (pot.ml, b, b + float(s[list(R).index(20)]), r["kinchi2"], r["chi2"])
+    return np.load(f), (pot.ml if ml_val is None else ml_val, b, b + float(s[list(R).index(20)]), r["kinchi2"], r["chi2"])
 
 
 def main():
