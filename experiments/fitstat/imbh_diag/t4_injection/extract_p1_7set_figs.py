@@ -36,6 +36,8 @@ BATCH_META: dict[str, tuple[str, int]] = {
     "flat_g2": ("flat", 2),
     "flat_gp_sobol": ("flat", 1),
     "flat_gp_infill": ("flat", 1),
+    "flat_gp_basin_a": ("flat", 1),
+    "flat_gp_basin_b": ("flat", 1),
     "cmc_g1": ("cmc", 1),
     "cmc_g2": ("cmc", 2),
     "hollow_g1": ("hollow", 1),
@@ -253,7 +255,7 @@ def stage_summary(workers: int) -> None:
     import score as sc
 
     all_rows: list[dict[str, Any]] = []
-    for b in ("flat_g1", "flat_g2", "flat_gp_sobol", "flat_gp_infill", "cmc_g1", "cmc_g2", "hollow_g1"):
+    for b in ("flat_g1", "flat_g2", "flat_gp_sobol", "flat_gp_infill", "flat_gp_basin_a", "flat_gp_basin_b", "cmc_g1", "cmc_g2", "hollow_g1"):
         all_rows.extend(_load_batch_models(b))
     flag_rows = _load_batch_models("flagship_flat") + _load_batch_models("flagship_cmc")
 
@@ -294,12 +296,15 @@ def stage_summary(workers: int) -> None:
         print(f"Scored Grid {grid_id} central D (<18.5): { {k: round(v, 2) for k, v in grid_scores['18.5_c0'][gkey].items()} }", flush=True)
     (OUT / "p1_7set_grid_scores.json").write_text(json.dumps(grid_scores, indent=1) + "\n")
 
-    # Best-fit potential summary
+    # Flagship potential summary (strictly uses flagship_flat:flag_bh300_ml230 & flagship_cmc, NOT unconstrained low-Q grid outlier)
+    flag_flat_done = [r for r in flag_rows if r["all_done"] and r["family"] == "flat"]
+    flag_cmc_done = [r for r in flag_rows if r["all_done"] and r["family"] == "cmc"]
     flat_done = [r for r in done_rows if r["family"] == "flat" and r["p_stars"] > 0.995]
     cmc_done = [r for r in done_rows if r["family"] == "cmc" and r["p_stars"] > 0.995]
-    if flat_done and cmc_done:
-        bf = min(flat_done, key=lambda r: r["kinchi2"])
-        bc = min(cmc_done, key=lambda r: r["kinchi2"])
+    if (flag_flat_done or flat_done) and (flag_cmc_done or cmc_done):
+        bf = min(flag_flat_done, key=lambda r: r["kinchi2"]) if flag_flat_done else min(flat_done, key=lambda r: r["kinchi2"])
+        bc = min(flag_cmc_done, key=lambda r: r["kinchi2"]) if flag_cmc_done else min(cmc_done, key=lambda r: r["kinchi2"])
+        min_q_flat = min(flat_done, key=lambda r: r["kinchi2"]) if flat_done else bf
         pot_in = Path(bf["mod_dir"]) / "infil/parameters_pot.in"
         lines = pot_in.read_text().splitlines()
         n_g = int(lines[0].split()[0])
@@ -320,9 +325,19 @@ def stage_summary(workers: int) -> None:
             "ml_cmc": bc["ml"],
             "mscale_cmc": bc["mscale_sbh"],
             "rscale_cmc": bc["rscale_sbh"],
+            "min_q_grid_flat": {
+                "label": min_q_flat["label"],
+                "batch": min_q_flat["batch"],
+                "kinchi2": min_q_flat["kinchi2"],
+                "m_imbh": min_q_flat["m_bh"],
+                "ml": min_q_flat["ml"],
+                "mscale_sbh": min_q_flat["mscale_sbh"],
+                "rscale_sbh": min_q_flat["rscale_sbh"],
+                "q_stars": min_q_flat["q_stars"],
+            },
         }
         (OUT / "pot_summary_p1_7set.json").write_text(json.dumps(pot_summary, indent=1) + "\n")
-        print(f"Best flat: {bf['batch']}:{bf['label']} ({bf['kinchi2']:.2f}) | Best cmc: {bc['batch']}:{bc['label']} ({bc['kinchi2']:.2f})", flush=True)
+        print(f"Flagship flat: {bf['batch']}:{bf['label']} ({bf['kinchi2']:.2f}) | Flagship cmc: {bc['batch']}:{bc['label']} ({bc['kinchi2']:.2f}) | Min-Q grid: {min_q_flat['label']} ({min_q_flat['kinchi2']:.2f})", flush=True)
 
 
 def stage_hists() -> None:

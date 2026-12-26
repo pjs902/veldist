@@ -36,10 +36,10 @@ R3_10_JSON = W / "dr4std/p1_grid_final/extracted/r3_10_p1_final.json"
 
 COLS = ("m_bh", "mscale_sbh", "rscale_sbh", "ml", "q")
 GP_BOX: dict[str, tuple[float, float]] = {
-    "m_bh": (165.0, 6.0e4),
+    "m_bh": (0.0, 6.0e4),
     "mscale_sbh": (0.60, 5.20),
     "rscale_sbh": (0.35, 1.55),
-    "ml": (2.15, 2.45),
+    "ml": (2.05, 2.45),
     "q": (0.34, 0.54),
 }
 
@@ -136,30 +136,29 @@ def _load_batch_rows(batch: str) -> list[dict[str, Any]]:
 
 
 def _bulk_llr_unequal_var(m_vals: np.ndarray, d_vals: np.ndarray, mocks: dict[str, Any]) -> np.ndarray:
+    """Strictly monotone pooled-variance calibrated Gaussian LLR: (D - mu_mid(M)) / T_D(M)."""
     m0_3, s0_3 = map(float, mocks["30000"]["truth_0"])
     mm_3, sm_3 = map(float, mocks["30000"]["truth_m"])
     m0_5, s0_5 = map(float, mocks["50000"]["truth_0"])
     mm_5, sm_5 = map(float, mocks["50000"]["truth_m"])
+    td_3 = 0.5 * (s0_3**2 + sm_3**2) / (2.0 * max(m0_3 - mm_3, 1.0))
+    td_5 = 0.5 * (s0_5**2 + sm_5**2) / (2.0 * max(m0_5 - mm_5, 1.0))
+    mid_3 = 0.5 * (m0_3 + mm_3)
     out = np.zeros_like(m_vals, dtype=np.float64)
     for i, (m, d) in enumerate(zip(m_vals, d_vals, strict=True)):
-        if m <= 200.0:
-            out[i] = 0.0
-            continue
         if m <= 3e4:
-            f = m / 3e4
-            mu0 = (f * f) * m0_3
-            mum = (f * f) * mm_3
-            sbar = f * 0.5 * (s0_3 + sm_3)
-            dlog = f * np.log(max(sm_3, 1e-6) / max(s0_3, 1e-6))
-            sd0 = max(sbar * np.exp(-0.5 * dlog), 1e-6)
-            sdm = max(sbar * np.exp(+0.5 * dlog), 1e-6)
+            f = max(m, 0.0) / 3e4
+            mu_mid = (f * f) * mid_3
+            td = td_3
         else:
-            t = (m - 3e4) / 2e4
+            t = np.clip((m - 3e4) / 2e4, 0.0, 1.5)
             mu0 = (1.0 - t) * m0_3 + t * m0_5
             mum = (1.0 - t) * mm_3 + t * mm_5
-            sd0 = max((1.0 - t) * s0_3 + t * s0_5, 1e-6)
-            sdm = max((1.0 - t) * sm_3 + t * sm_5, 1e-6)
-        out[i] = ((d - mum) / sdm) ** 2 - ((d - mu0) / sd0) ** 2 + 2.0 * np.log(sdm / sd0)
+            sd0 = max((1.0 - t) * s0_3 + t * s0_5, 1e-3)
+            sdm = max((1.0 - t) * sm_3 + t * sm_5, 1e-3)
+            mu_mid = 0.5 * (mu0 + mum)
+            td = max(0.5 * (sd0**2 + sdm**2) / (2.0 * max(mu0 - mum, 1.0)), min(td_3, td_5) * 0.5)
+        out[i] = (d - mu_mid) / td
     return out
 
 

@@ -2,10 +2,10 @@
 """Full 7-dataset Paper I Schwarzschild production grid & GP-posterior driver (p1_grid_7set).
 
 Fits all 7 independent kinematic datasets (183,086 stars, 1,768 spatial bins, zero Gaia DR4 overlap):
-  - MUSE LOS (veldist, 147 bins)
+  - MUSE LOS (veldist, 166 bins)
   - oMEGACat HST PM F814W < 18.5 (hst_pm, 1,406 bins)
   - Gaia DR4 PM (gaia_pm, 69 bins)
-  - Gaia DR4 RVS LOS (rvs, 36 bins)
+  - Gaia DR4 RVS LOS (rvs, 17 bins)
   - Ziliotto+26 JWST PM F115W < 20.5 + extended Gaia DR4 elliptical addback (ziliotto_pm, 90 bins)
   - Scalco+21 HST F2/F3 PM F606W < 22.0 + extended Gaia DR4 elliptical addback (scalco_pm, 14 bins)
   - Bellini+18 HST F1 PM + extended Gaia DR4 elliptical addback (bellini_pm, 6 bins)
@@ -120,6 +120,32 @@ def _build_sobol_models(n: int = 24, seed: int = 20261226) -> list[tuple]:
     return models
 
 
+def _build_basin_models(n: int = 24, seed: int = 20261227) -> list[tuple]:
+    """Targeted 5D Sobol design aligned with the true low-Q diagonal valley in (M_sBH, a_sBH, ML, q, M_BH).
+
+    Top 7-dataset models follow the enclosed-mass degeneracy ridge:
+      ML  ~ 2.457 - 0.076 * mscale_sbh  (± 0.065, clipped to [2.05, 2.42])
+      rs  ~ 0.345 + 0.273 * mscale_sbh  (± 0.26,  clipped to [0.45, 1.55])
+    with q in [0.36, 0.49] and M_IMBH spanning [0.3, 5.5] x 10^4 Msun.
+    """
+    sampler = Sobol(d=5, scramble=True, seed=seed)
+    u = sampler.random(n)
+    models = []
+    for i in range(n):
+        mbh = round(float(3.0e3 + u[i, 0] * (5.5e4 - 3.0e3)), 1)
+        ms = round(float(1.30 + u[i, 1] * (4.40 - 1.30)), 4)
+        rs_center = 0.345 + 0.273 * ms
+        rs = round(float(np.clip(rs_center + (u[i, 2] - 0.5) * 0.52, 0.45, 1.55)), 4)
+        ml_center = 2.457 - 0.0759 * ms
+        ml = round(float(np.clip(ml_center + (u[i, 3] - 0.5) * 0.13, 2.05, 2.42)), 4)
+        q = round(float(0.36 + u[i, 4] * (0.49 - 0.36)), 4)
+        models.append((f"gp_basin_{i:02d}", mbh, ms, rs, ml, (q, 0.998, 0.999)))
+    return models
+
+
+_BASIN_24 = _build_basin_models(24)
+
+
 BATCHES: dict[str, dict[str, Any]] = {
     "flat_g1": {
         "grid": GRID1,
@@ -214,6 +240,18 @@ BATCHES: dict[str, dict[str, Any]] = {
         "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
         "qgrid_light_only": True,
         "models": None,  # Loaded from flat_gp_infill/infill_rows.json
+    },
+    "flat_gp_basin_a": {
+        "grid": GRID1,
+        "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
+        "qgrid_light_only": True,
+        "models": _BASIN_24[:12],
+    },
+    "flat_gp_basin_b": {
+        "grid": GRID1,
+        "sbh_mge": "mge_plummer_a92_unit1e5.ecsv",
+        "qgrid_light_only": True,
+        "models": _BASIN_24[12:],
     },
 }
 

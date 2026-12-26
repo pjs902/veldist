@@ -48,7 +48,7 @@ def main() -> None:
 
     panels = [
         ("m_bh_1e4", r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)"),
-        ("ml", r"$\Upsilon$ ($M_\odot/L_\odot$)"),
+        ("ml", r"$\Upsilon_r$ ($M_\odot/L_{\odot,r}$)"),
         ("m_sbh_1e5", r"Dark-remnant mass $M_{\rm sBH}$ ($10^5\,M_\odot$)"),
         ("r_sbh_arc", r"Dark-remnant scale radius (arcsec)"),
         ("q_stars", r"Intrinsic flattening $q$"),
