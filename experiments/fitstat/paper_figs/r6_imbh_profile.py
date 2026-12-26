@@ -87,14 +87,18 @@ def _bulk_llr_monotone(
             mu_mid = (f * f) * mid_3
             td = td_3
         else:
-            t = np.clip((m - 3e4) / 2e4, 0.0, 1.5)
-            mu0 = (1.0 - t) * mu0_3 + t * mu0_5
-            mum = (1.0 - t) * mum_3 + t * mum_5
-            sd0 = max((1.0 - t) * sd0_3 + t * sd0_5, 1e-3)
-            sdm = max((1.0 - t) * sdm_3 + t * sdm_5, 1e-3)
+            t = np.clip((m - 3e4) / 2e4, 0.0, 1.0)
+            s = t * t * (3.0 - 2.0 * t)
+            mu0 = (1.0 - s) * mu0_3 + s * mu0_5
+            mum = (1.0 - s) * mum_3 + s * mum_5
+            sd0 = max((1.0 - s) * sd0_3 + s * sd0_5, 1e-3)
+            sdm = max((1.0 - s) * sdm_3 + s * sdm_5, 1e-3)
             mu_mid = 0.5 * (mu0 + mum)
-            td = max(0.5 * (sd0**2 + sdm**2) / (2.0 * max(mu0 - mum, 1.0)), min(td_3, td_5) * 0.5)
-        out[i] = (d_vals[i] - mu_mid) / td
+            td = max(0.5 * (sd0**2 + sdm**2) / (2.0 * max(mu0 - mum, 1.0)), min(td_3, td_5))
+        diff = d_vals[i] - mu_mid
+        td_hi = max(td, td_3)
+        w_pos = 1.0 / (1.0 + np.exp(-np.clip(diff / 3.0, -30.0, 30.0)))
+        out[i] = diff / (w_pos * td + (1.0 - w_pos) * td_hi)
     return out
 
 

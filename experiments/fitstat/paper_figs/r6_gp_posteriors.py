@@ -83,7 +83,7 @@ def make_1d_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_path:
     ax[0].set_ylim(0.0, min(1.25, ymax * 1.18))
     ax[0].set_xticks([0, 1, 2, 3, 4, 5])
     ax[0].set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    ax[0].set_ylabel(r"Posterior density $p(M_{\rm IMBH}\mid\mathrm{data})$ [$(10^4\,M_\odot)^{-1}$]")
+    ax[0].set_ylabel("Posterior density " + r"$p(M_{\rm IMBH}\mid\mathrm{data})$" + "\n" + r"[$(10^4\,M_\odot)^{-1}$]")
     ax[0].legend(frameon=False, loc="upper right", fontsize=9.8)
 
     # Panel (b): Exact 4D-nuisance-marginalized Delta(-2 ln L)(M) (zero empty-tail KDE artifacts!)
@@ -140,29 +140,31 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
         r"$M_{\rm sBH}$ ($10^5\,M_\odot$)",
         r"$a_{\rm sBH}$ (arcsec)",
         r"$\Upsilon_r$ ($M_\odot/L_{\odot,r}$)",
-        r"$q_{\rm stars}$",
+        r"$q$",
     ]
     lims = [(0.0, 5.5), (0.6, 5.2), (32.0, 143.0), (2.05, 2.45), (0.34, 0.54)]
     n = 5
-    fig, axes = plt.subplots(n, n, figsize=(fs.WIDE * 0.88, fs.WIDE * 0.85), layout="constrained")
+    fig, axes = plt.subplots(n, n, figsize=(fs.WIDE * 1.0, fs.WIDE * 0.96), layout="constrained")
+    fig.get_layout_engine().set(h_pad=0.06, w_pad=0.06, hspace=0.05, wspace=0.05)
     for i in range(n):
         for j in range(n):
             ax = axes[i, j]
             if j > i:
                 ax.set_visible(False)
                 continue
+            ax.tick_params(labelsize=10.5)
             if i == j:
                 bins = np.linspace(lims[i][0], lims[i][1], 28)
-                ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["grey"], ls="--", lw=1.3, label="7-set outer GP")
-                ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.5, label="Joint (bound floor)")
+                ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["grey"], ls="--", lw=1.4, label="7-set outer GP")
+                ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.6, label="Joint (bound floor)")
                 ax.hist(samps_j[:, i], bins=bins, density=True, histtype="stepfilled", color=fs.PALETTE["blue"], alpha=0.25, lw=0)
-                ax.hist(samps_j[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["blue"], lw=1.9, label="Joint (cusp DF)")
+                ax.hist(samps_j[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["blue"], lw=2.0, label="Joint (cusp DF)")
                 q16, q50, q84 = np.percentile(samps_j[:, i], [16, 50, 84])
-                ax.axvline(q50, color=fs.PALETTE["blue"], lw=1.2)
-                ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.0)
-                ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.0)
+                ax.axvline(q50, color=fs.PALETTE["blue"], lw=1.3)
+                ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.1)
+                ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.1)
                 fmt = ".2f" if i != 2 else ".0f"
-                ax.set_title(rf"${q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}$", fontsize=10.5, pad=4)
+                ax.set_title(rf"${q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}$", fontsize=12.0, pad=9)
                 ax.set_xlim(lims[i])
                 ax.set_yticks([])
             else:
@@ -173,30 +175,30 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 lvls = _contour_levels(H_j, (0.68, 0.95))
                 if len(lvls) >= 2:
                     ax.contourf(xc, yc, H_j, levels=[lvls[0], lvls[1], H_j.max() * 1.1], colors=[fs.PALETTE["blue"], fs.PALETTE["blue"]], alpha=[0.18, 0.36])
-                    ax.contour(xc, yc, H_j, levels=lvls, colors=[fs.PALETTE["blue"]], linewidths=[1.1, 1.8])
+                    ax.contour(xc, yc, H_j, levels=lvls, colors=[fs.PALETTE["blue"]], linewidths=[1.15, 1.9])
                 H_f, _, _ = np.histogram2d(samps_f[:, j], samps_f[:, i], bins=32, range=[lims[j], lims[i]])
                 H_f = gaussian_filter(H_f.T, sigma=1.1)
                 lvls_f = _contour_levels(H_f, (0.68, 0.95))
                 if len(lvls_f) >= 2:
-                    ax.contour(xc, yc, H_f, levels=[lvls_f[1]], colors=[fs.PALETTE["teal"]], linestyles=["-."], linewidths=[1.25])
+                    ax.contour(xc, yc, H_f, levels=[lvls_f[1]], colors=[fs.PALETTE["teal"]], linestyles=["-."], linewidths=[1.3])
                 H_g, _, _ = np.histogram2d(samps_g[:, j], samps_g[:, i], bins=32, range=[lims[j], lims[i]])
                 H_g = gaussian_filter(H_g.T, sigma=1.1)
                 lvls_g = _contour_levels(H_g, (0.68, 0.95))
                 if len(lvls_g) >= 2:
-                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=[fs.PALETTE["grey"]], linestyles=["--"], linewidths=[1.0])
-                ax.scatter(X_tr[:, j], X_tr[:, i], s=9, color="k", alpha=0.35, lw=0, zorder=5)
+                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=[fs.PALETTE["grey"]], linestyles=["--"], linewidths=[1.1])
+                ax.scatter(X_tr[:, j], X_tr[:, i], s=10, color="k", alpha=0.35, lw=0, zorder=5)
                 ax.set_xlim(lims[j])
                 ax.set_ylim(lims[i])
 
             if i < n - 1:
                 ax.set_xticklabels([])
             else:
-                ax.set_xlabel(labels[j], fontsize=10.5)
+                ax.set_xlabel(labels[j], fontsize=12.5)
             if j > 0 or i == 0:
                 if i != j:
                     ax.set_yticklabels([])
             else:
-                ax.set_ylabel(labels[i], fontsize=10.5)
+                ax.set_ylabel(labels[i], fontsize=12.5)
 
     handles, leg_labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(
@@ -205,7 +207,7 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
         loc="upper right",
         bbox_to_anchor=(0.96, 0.95),
         frameon=False,
-        fontsize=11.5,
+        fontsize=13.0,
     )
     pdf = fs.save(fig, out_name)
     plt.close(fig)

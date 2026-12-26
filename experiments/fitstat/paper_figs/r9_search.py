@@ -21,7 +21,7 @@ import figstyle_ocen as fs  # noqa: E402
 
 # Template unit masses (1e5 Msun) and characteristic radii (arcsec) from pack_p1_final MGEs
 UNIT_MASS_1E5 = {"flat": 1.0, "cmc": 0.46783, "hollow": 0.44281}
-UNIT_RAD_ARC = {"flat": 92.0, "cmc": 99.27, "hollow": 103.5}
+UNIT_RAD_ARC = {"flat": 92.0, "cmc": 99.27, "hollow": 110.52}
 
 
 def main() -> None:
@@ -86,12 +86,12 @@ def main() -> None:
             )
         a.set_xlabel(xlab)
         a.set_yscale("symlog", linthresh=25.0)
-        a.set_ylim(-4.5, 2200.0)
+        a.set_ylim(-4.5, 4500.0)
 
     ax[0, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$ (per grid)")
     ax[1, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$ (per grid)")
     fs.legend_above(fig, ax[0, 0], ncol=5)
-    fs.letters(ax_flat)
+    fs.letters(ax_flat, on_map=True)
 
     pdf = fs.save(fig, out_name)
     plt.close(fig)

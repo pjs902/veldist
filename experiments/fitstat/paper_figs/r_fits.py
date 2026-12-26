@@ -131,7 +131,8 @@ def main() -> None:
             "cols": _demo_pm(mom),
         }
 
-    fig, ax = plt.subplots(6, 4, figsize=(fs.WIDE, 19.2), layout="constrained")
+    fig, ax = plt.subplots(6, 4, figsize=(fs.WIDE, 20.0), layout="constrained")
+    fig.get_layout_engine().set(h_pad=0.07, hspace=0.05)
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
     # Rows 0, 1: MUSE & RVS 1D LOSVDs (shared y-limit across each row!)
@@ -197,8 +198,8 @@ def main() -> None:
             for u, col, ls in ((rh, col_R, "--"), (th, col_T, ":")):
                 pu = np.array([u @ maj, u @ mnr])
                 a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.2)
-            a2.set_xlim(-0.78 * half, 0.78 * half)
-            a2.set_ylim(-0.78 * half, 0.78 * half)
+            a2.set_xlim(-0.84 * half, 0.84 * half)
+            a2.set_ylim(-0.84 * half, 0.84 * half)
             a2.set_aspect("equal")
             a2.text(
                 0.96,
@@ -207,14 +208,14 @@ def main() -> None:
                 transform=a2.transAxes,
                 ha="right",
                 va="top",
-                fontsize=12.5,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0},
+                fontsize=12.0,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.0},
             )
             if j == 0:
-                a2.set_ylabel(f"{ytag} 2D\n" + r"$v_{\rm min}$ (km s$^{-1}$)")
+                a2.set_ylabel(f"{ytag} 2D\n" + r"$\mu_{\rm min}$ (km s$^{-1}$)")
             else:
                 a2.set_yticklabels([])
-            a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)")
+            a2.set_xlabel(r"$\mu_{\rm maj}$ (km s$^{-1}$)")
 
             am = ax[base_r + 1, j]
             for (D_proj, M_proj, E_proj), mk, col, ls, filled in (
@@ -223,13 +224,13 @@ def main() -> None:
             ):
                 am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
                 am.plot(cc, M_proj, color=col, ls=ls, lw=1.7, zorder=5)
-            am.set_xlim(-0.78 * half, 0.78 * half)
+            am.set_xlim(-0.84 * half, 0.84 * half)
             am.set_ylim(0.0, ytop_m)
             if j == 0:
-                am.set_ylabel(f"{ytag} $R,T$\n$p(v)$")
+                am.set_ylabel(f"{ytag} $R,T$\n$p(\\mu)$")
             else:
                 am.set_yticklabels([])
-            am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
+            am.set_xlabel(r"$\mu_R, \mu_T$ (km s$^{-1}$)")
 
     handles = [
         plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE data"),

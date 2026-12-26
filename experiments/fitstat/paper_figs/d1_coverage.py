@@ -86,10 +86,11 @@ def main() -> None:
             # Open/framed bar visually distinguishing unfitted validation datasets
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, alpha=0.35, solid_capstyle="butt")
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=1.8, ls="--", solid_capstyle="butt")
+        txt_kw = {"va": "center", "fontsize": 11.0, "bbox": {"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.2}, "zorder": 8}
         if r.max() < 500.0:
-            ax[1].text(r.max() * 1.15, k, f"{lab}: {len(r)} bins", va="center", ha="left", fontsize=11.0)
+            ax[1].text(r.max() * 1.15, k, f"{lab}: {len(r)} bins", ha="left", **txt_kw)
         else:
-            ax[1].text(r.min() * 0.86, k, f"{lab}: {len(r)} bins", va="center", ha="right", fontsize=11.0)
+            ax[1].text(r.min() * 0.86, k, f"{lab}: {len(r)} bins", ha="right", **txt_kw)
     ax[1].axvline(287.0, color="0.4", ls=":", lw=1.3)
     ax[1].text(287.0 * 1.12, len(order) - 0.32, r"$r_{\rm HL} = 287''$", color="0.3", ha="left", va="center", fontsize=11.0)
     ax[1].set_xscale("log")

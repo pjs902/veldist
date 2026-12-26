@@ -163,7 +163,7 @@ def main() -> None:
 
     # Panel (a): Exact oblate cumulative 3D enclosed mass
     a0 = ax[0]
-    a0.plot(r_arc, M_st, color=fs.PALETTE["blue"], lw=1.8, label=rf"Stars ($\Upsilon={params['ml_flat']:.2f}$)")
+    a0.plot(r_arc, M_st, color=fs.PALETTE["blue"], lw=1.8, label=rf"Stars ($\Upsilon_r={params['ml_flat']:.2f}$)")
     a0.plot(r_arc, M_sbh, color=fs.PALETTE["ochre"], lw=1.8, label=rf"Flat-core sBHs ($M_{{\rm tot}}={m_pl.sum()/1e5:.2f}\times 10^5\,M_\odot$)")
     a0.plot(r_arc, M_bh, color=fs.PALETTE["orange"], lw=1.8, label=rf"IMBH (${params['m_imbh']/1e4:.1f}\times 10^4\,M_\odot$)")
     a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (flagship IMBH + flat core)")

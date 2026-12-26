@@ -42,6 +42,7 @@ from typing import Any
 import numpy as np
 import scipy.linalg as sla
 import scipy.stats as stats
+from scipy.interpolate import RegularGridInterpolator
 from scipy.special import logsumexp
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import ConstantKernel, Matern, WhiteKernel
@@ -50,7 +51,9 @@ W = Path(os.environ.get("W", "/nexus/posix0/MIA-astro-env/nneum/pesmith/veldist-
 ROOT = W / "dr4std/p1_grid_7set"
 PACK = W / "dr4std/pack_p1_7set"
 OUT = ROOT / "gp_posteriors"
+R3_8_JSON_V2 = W / "dr4std/p1_grid_7set/extracted/r3_8_final_3dsel_v2.json"
 R3_8_JSON = W / "dr4std/p1_grid_final/extracted/r3_8_final_3dsel.json"
+FAST_2D_NPZ = W / "dr4std/p1_grid_7set/extracted/fast_star_2d_table.npz"
 R3_10_JSON = W / "dr4std/p1_grid_7set/extracted/r3_10_p1_7set.json"
 R3_10_FALLBACK = W / "dr4std/p1_grid_final/extracted/r3_10_p1_final.json"
 
@@ -225,17 +228,21 @@ def _bulk_llr_monotone_vec(
         td[lo] = td_3
     hi = ~lo
     if np.any(hi):
-        # Clamp t at 1.0 (5e4 Msun, the highest calibrated mock point) so T_D never shrinks at M > 5e4
+        # Smooth C^1 cubic-Hermite ramp s(t) = 3t^2 - 2t^3 on [3e4, 5e4] (clamped at t=1)
+        # eliminates the derivative kink at M = 3e4 Msun and prevents high-M T_D shrinkage!
         t = np.clip((m[hi] - 3.0e4) / 2.0e4, 0.0, 1.0)
-        mu0 = (1.0 - t) * m0_3 + t * m0_5
-        mum = (1.0 - t) * mm_3 + t * mm_5
-        sd0 = np.maximum((1.0 - t) * s0_3 + t * s0_5, 1e-3)
-        sdm = np.maximum((1.0 - t) * sm_3 + t * sm_5, 1e-3)
+        s = t * t * (3.0 - 2.0 * t)
+        mu0 = (1.0 - s) * m0_3 + s * m0_5
+        mum = (1.0 - s) * mm_3 + s * mm_5
+        sd0 = np.maximum((1.0 - s) * s0_3 + s * s0_5, 1e-3)
+        sdm = np.maximum((1.0 - s) * sm_3 + s * sm_5, 1e-3)
         mu_mid[hi] = 0.5 * (mu0 + mum)
         td[hi] = np.maximum(0.5 * (sd0**2 + sdm**2) / (2.0 * np.maximum(mu0 - mum, 1.0)), min(td_3, td_5))
-    # Never divide negative (D - mu_mid) by a smaller T_D at high M (prevents spurious high-M attractor)
+    # Smooth C^1 transition on negative (D - mu_mid) so high-M T_D never amplifies negative residuals
     diff = d - mu_mid
-    td_eff = np.where(diff >= 0.0, td, np.maximum(td, td_3))
+    td_hi_floor = np.maximum(td, td_3)
+    w_pos = 1.0 / (1.0 + np.exp(-np.clip(diff / 3.0, -30.0, 30.0)))
+    td_eff = w_pos * td + (1.0 - w_pos) * td_hi_floor
     return diff / td_eff
 
 
@@ -377,6 +384,24 @@ def _summarize_samples(samples: np.ndarray, weights: np.ndarray | None = None) -
             "p05": round(q05, 5),
             "p95": round(q95, 5),
         }
+    # Derived MGE-deprojected inclination (q'_min = 0.766) matching DYNAMITE exactly
+    qv = np.clip(samples[:, COLS.index("q")], 0.01, 0.765)
+    cos2_i = np.clip((0.766**2 - qv**2) / (1.0 - qv**2), 0.0, 1.0)
+    inc_deg = np.degrees(np.arccos(np.sqrt(cos2_i)))
+    i025, i05, i16, i50, i84, i95, i975 = _weighted_quantiles(inc_deg, w, (0.025, 0.05, 0.16, 0.50, 0.84, 0.95, 0.975))
+    imean = float(np.sum(w * inc_deg))
+    istd = float(np.sqrt(np.sum(w * (inc_deg - imean) ** 2)))
+    out["inc_deg"] = {
+        "mean": round(imean, 3),
+        "std": round(istd, 3),
+        "median": round(i50, 3),
+        "lo68": round(i16, 3),
+        "hi68": round(i84, 3),
+        "lo95": round(i025, 3),
+        "hi95": round(i975, 3),
+        "p05": round(i05, 3),
+        "p95": round(i95, 3),
+    }
     return out
 
 
@@ -579,11 +604,12 @@ def main() -> None:
         audit["gp_D195_oos_g2_rmse"] = round(float(np.sqrt(np.mean((pd195_2 - d195_g2) ** 2))), 2)
     print("GP Audit:", json.dumps(audit, indent=2), flush=True)
 
-    # 4. Load 7-dataset matched mock calibration + 12 fast stars A-L curves (PURE flat-core + 5D v_esc,cl!)
-    r38 = json.loads(R3_8_JSON.read_text())
+    # 4. Load 7-dataset matched mock calibration + exact 2D fast-star table (exclusive H-L, zero r_eff proxy!)
+    r38_path = R3_8_JSON_V2 if R3_8_JSON_V2.exists() else R3_8_JSON
+    r38 = json.loads(r38_path.read_text())
     r310_path = R3_10_JSON if R3_10_JSON.exists() else R3_10_FALLBACK
     r310 = json.loads(r310_path.read_text())
-    print(f"Using mock calibration: {r310_path.name} (n_mocks={r310.get('n_mocks')})", flush=True)
+    print(f"Using fast-star JSON: {r38_path.name}; mock calibration: {r310_path.name} (n_mocks={r310.get('n_mocks')})", flush=True)
     n_mock = int(r310.get("n_mocks", 10))
     nu_mock = max(n_mock - 1, 1)
     mg = np.asarray(r38["mass_grid_msun"], dtype=np.float64)
@@ -593,16 +619,32 @@ def main() -> None:
     f_floor_cmc0 = float(r38["samples"]["AL"]["fast_cmc_floor"][0])
 
     vesc2_cl_fn = _build_vesc_cl_evaluator()
-    vref2 = V_ESC_CL_REF**2
-    r_eff_pc = 1.0 * PC_PER_ARCSEC  # Effective 3D radius (~1") for central cluster escape-speed offset
+    if FAST_2D_NPZ.exists():
+        fz = np.load(FAST_2D_NPZ)
+        mg_2d = np.asarray(fz["mass_grid"], dtype=np.float64)
+        vg_2d = np.asarray(fz["vesc_cl_grid"], dtype=np.float64)
+        interp_cusp_2d = RegularGridInterpolator((mg_2d, vg_2d), np.asarray(fz["cusp_2d"], dtype=np.float64), method="linear")
+        interp_floor_2d = RegularGridInterpolator((mg_2d, vg_2d), np.asarray(fz["floor_2d"], dtype=np.float64), method="linear")
+        print(f"Loaded exact 2D fast-star table: M in [{mg_2d[0]:.0f},{mg_2d[-1]:.0f}], v_cl(1\") in [{vg_2d[0]:.1f},{vg_2d[-1]:.1f}]", flush=True)
 
-    def _fast_eval_5d(th: np.ndarray, mode: str) -> np.ndarray:
-        """Pure flat-core fast-star Delta(-2 ln L) with exact 5D cluster v_esc,cl(1") shift (no CMC splice!)."""
-        curve = f_cusp if mode == "cusp" else f_floor
-        dv2 = vesc2_cl_fn(th) - vref2
-        dm_cl = (r_eff_pc / (2.0 * G_KMS)) * dv2
-        m_eff = np.clip(th[:, 0] + dm_cl, 0.0, float(mg[-1]))
-        return np.interp(m_eff, mg, curve)
+        def _fast_eval_5d(th: np.ndarray, mode: str) -> np.ndarray:
+            """Exact 2D interpolated Delta(-2 ln L_fast)(M_IMBH, v_esc,cl(1")) with exclusive H-L normalization."""
+            vcl = np.sqrt(np.maximum(vesc2_cl_fn(th), 1.0))
+            pts = np.column_stack([
+                np.clip(th[:, 0], float(mg_2d[0]), float(mg_2d[-1])),
+                np.clip(vcl, float(vg_2d[0]), float(vg_2d[-1])),
+            ])
+            return interp_cusp_2d(pts) if mode == "cusp" else interp_floor_2d(pts)
+    else:
+        vref2 = V_ESC_CL_REF**2
+        r_eff_pc = 1.0 * PC_PER_ARCSEC
+
+        def _fast_eval_5d(th: np.ndarray, mode: str) -> np.ndarray:
+            curve = f_cusp if mode == "cusp" else f_floor
+            dv2 = vesc2_cl_fn(th) - vref2
+            dm_cl = (r_eff_pc / (2.0 * G_KMS)) * dv2
+            m_eff = np.clip(th[:, 0] + dm_cl, 0.0, float(mg[-1]))
+            return np.interp(m_eff, mg, curve)
 
     def _mock_params(cut_key: str) -> tuple[float, ...]:
         mk = r310["cuts"][cut_key]["mocks"]
@@ -814,9 +856,37 @@ def main() -> None:
     npz_out.update(prof_out)
     np.savez_compressed(OUT / "gp_posteriors_7set.npz", **npz_out)
 
+    # 8. T_outer sensitivity audit for joint_cusp_185 across T_outer in (25, 40, t_outer)
+    t_outer_sens: dict[str, Any] = {}
+    th_j = samps_by_name["joint_cusp_185"]
+    q_j = _pred_qout(th_j)
+    for tv in (25.0, 40.0, float(t_outer)):
+        lw = -0.5 * q_j * (1.0 / tv - 1.0 / t_outer)
+        lw -= float(np.max(lw))
+        wt = np.exp(np.clip(lw, -700.0, 0.0))
+        wt /= float(np.sum(wt))
+        ess_t = float(1.0 / np.sum(wt * wt))
+        st = _summarize_samples(th_j, weights=wt)
+        t_outer_sens[f"T_{tv:.1f}"] = {
+            "ess": round(ess_t, 1),
+            "m_bh": st["m_bh"],
+            "q": st["q"],
+            "inc_deg": st["inc_deg"],
+            "ml": st["ml"],
+            "mscale_sbh": st["mscale_sbh"],
+        }
+        print(
+            f"  T_outer={tv:4.1f} (ESS={ess_t:6.1f}): M_BH={st['m_bh']['median']/1e4:.2f} "
+            f"[{st['m_bh']['lo68']/1e4:.2f},{st['m_bh']['hi68']/1e4:.2f}] | "
+            f"q={st['q']['median']:.3f} [{st['q']['lo68']:.3f},{st['q']['hi68']:.3f}] "
+            f"(i={st['inc_deg']['median']:.1f} deg)",
+            flush=True,
+        )
+
     full_summary = {
         "audit": audit,
         "t_outer": t_outer,
+        "t_outer_sensitivity": t_outer_sens,
         "cmc_ref": cmc_ref_info,
         "pocomc_5d": summaries,
         "epistemic_5d": ep_5d_summaries,

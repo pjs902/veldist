@@ -63,8 +63,8 @@ def main() -> None:
     h_fit = [
         Line2D([], [], color=C["relative"], ls="-", label="Relative fit"),
         Line2D([], [], color=C["addback"], ls="-", label="Addback fit"),
-        Line2D([], [], color="0.25", ls="-", label=r"$\Upsilon = 3.08$"),
-        Line2D([], [], color="0.25", ls="--", label=r"$\Upsilon = 2.75$"),
+        Line2D([], [], color="0.25", ls="-", label=r"$\Upsilon_r = 3.08$"),
+        Line2D([], [], color="0.25", ls="--", label=r"$\Upsilon_r = 2.75$"),
     ]
     fs.legend_above(fig, handles=h_data + h_fit, labels=l_data + [h.get_label() for h in h_fit], ncol=4)
     fs.letters(ax)
