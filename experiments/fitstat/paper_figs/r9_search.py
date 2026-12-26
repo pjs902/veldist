@@ -35,10 +35,13 @@ def main() -> None:
         msg = f"No finite kinchi2 entries in {src}"
         raise ValueError(msg)
 
-    kmin = min(float(r["kinchi2"]) for r in rows)
+    kmin_by_grid = {
+        g: min(float(r["kinchi2"]) for r in rows if int(r["grid"]) == g)
+        for g in {int(r["grid"]) for r in rows}
+    }
     for r in rows:
         fam = str(r["family"])
-        r["dchi2"] = float(r["kinchi2"]) - kmin
+        r["dchi2"] = float(r["kinchi2"]) - kmin_by_grid[int(r["grid"])]
         r["m_sbh_1e5"] = float(r["mscale_sbh"]) * UNIT_MASS_1E5[fam]
         r["r_sbh_arc"] = float(r["rscale_sbh"]) * UNIT_RAD_ARC[fam]
 
@@ -82,16 +85,16 @@ def main() -> None:
             )
         a.set_xlabel(xlab)
         a.set_yscale("symlog", linthresh=25.0)
-        a.set_ylim(-2.0, 2200.0)
+        a.set_ylim(-4.5, 2200.0)
 
-    ax[0, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
-    ax[1, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
+    ax[0, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$ (per grid)")
+    ax[1, 0].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$ (per grid)")
     fs.legend_above(fig, ax[0, 0], ncol=5)
     fs.letters(ax_flat)
 
     pdf = fs.save(fig, out_name)
     plt.close(fig)
-    print(f"saved {pdf} ({len(rows)} models, min kinchi2={kmin:.2f})")
+    print(f"saved {pdf} ({len(rows)} models, min kinchi2 by grid={kmin_by_grid})")
 
 
 if __name__ == "__main__":

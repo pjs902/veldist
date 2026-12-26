@@ -3,11 +3,12 @@
 usage: python r6_imbh_profile.py R3_8_SUMMARY.json R3_10_FINAL.json [OUT_NAME] [P1_GRID_SCORES.json]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 Panel (a): central HST binned likelihood contrast D(M_IMBH) for F814W < 18.5 across Grid 1 and Grid 2
-           compared strictly against the matched F814W < 18.5 R3-10 end-to-end refitted mock bands.
-Panel (b): joint Delta(-2 ln L) combining calibrated bulk kinematics (F814W < 18.5 and < 19.5) and
-           the 12 central fast-moving stars (A-L) under both the cusp-DF full likelihood and the
-           DF-free boundness floor in the exact oblate MGE potential (r_t = 2904"), pairing M = 0
-           consistently with the no-IMBH CMC potential.
+           compared strictly against the matched F814W < 18.5 end-to-end refitted mock bands.
+Panel (b): joint Delta(-2 ln L) combining calibrated bulk kinematics (F814W < 18.5 and < 19.5) via
+           the exact unequal-variance Gaussian LLR (with MC propagation of N=10 mock sampling
+           uncertainty and Grid 1/Grid 2 orbit-library scatter) and the 12 central fast-moving stars
+           (A-L) under both the cusp-DF full likelihood and the DF-free boundness floor in the exact
+           oblate MGE potential (r_t = 2904"), pairing M = 0 consistently with the no-IMBH CMC model.
 """
 
 from __future__ import annotations
@@ -19,12 +20,19 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 from scipy.interpolate import PchipInterpolator
+from scipy.special import logsumexp
+from scipy.stats import norm, t as student_t
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
 
+N_MC = 4000
+MC_SEED = 20261225
 
-def _load_obs_series(r310: dict, grid_scores: dict | None, cut_key: str) -> tuple[dict[float, float], dict[float, float], dict[float, float]]:
+
+def _load_obs_series(
+    r310: dict, grid_scores: dict | None, cut_key: str
+) -> tuple[dict[float, float], dict[float, float], dict[float, float]]:
     """Return ({M_BH: D} Grid 1, {M_BH: D} Grid 2, {M_BH: star_err})."""
     if grid_scores is not None and cut_key in grid_scores:
         g1 = {float(k): float(v) for k, v in grid_scores[cut_key].get("grid1", {}).items()}
@@ -42,7 +50,61 @@ def _load_obs_series(r310: dict, grid_scores: dict | None, cut_key: str) -> tupl
     return g1, g2, {}
 
 
-def _joint_curve(
+def _bulk_llr_unequal_var(
+    ms: np.ndarray,
+    d_vals: np.ndarray,
+    mu0_3: float,
+    sd0_3: float,
+    mum_3: float,
+    sdm_3: float,
+    mu0_5: float,
+    sd0_5: float,
+    mum_5: float,
+    sdm_5: float,
+) -> np.ndarray:
+    """Exact unequal-variance Gaussian LLR (Paper Eq. 6) with Fisher-consistent smooth interpolation."""
+    out = np.zeros_like(ms, dtype=np.float64)
+    for i, m in enumerate(ms):
+        if m <= 0.0:
+            out[i] = 0.0
+            continue
+        if m <= 3e4:
+            f = m / 3e4
+            mu0 = (f * f) * mu0_3
+            mum = (f * f) * mum_3
+            sbar = f * 0.5 * (sd0_3 + sdm_3)
+            dlog = f * np.log(max(sdm_3, 1e-6) / max(sd0_3, 1e-6))
+            sd0 = max(sbar * np.exp(-0.5 * dlog), 1e-6)
+            sdm = max(sbar * np.exp(+0.5 * dlog), 1e-6)
+        else:
+            t = (m - 3e4) / 2e4
+            mu0 = (1.0 - t) * mu0_3 + t * mu0_5
+            mum = (1.0 - t) * mum_3 + t * mum_5
+            sd0 = max((1.0 - t) * sd0_3 + t * sd0_5, 1e-6)
+            sdm = max((1.0 - t) * sdm_3 + t * sdm_5, 1e-6)
+        d = d_vals[i]
+        out[i] = ((d - mum) / sdm) ** 2 - ((d - mu0) / sd0) ** 2 + 2.0 * np.log(sdm / sd0)
+    return out
+
+
+def _interval_from_curve(xx: np.ndarray, yy: np.ndarray, level: float) -> tuple[float, float]:
+    """Return (lo, hi) mass interval where curve yy <= level."""
+    inside = np.flatnonzero(yy <= level)
+    if len(inside) == 0:
+        return float("nan"), float("nan")
+    i0, i1 = int(inside[0]), int(inside[-1])
+    if i0 == 0:
+        lo = float(xx[0])
+    else:
+        lo = float(np.interp(level, [yy[i0], yy[i0 - 1]], [xx[i0], xx[i0 - 1]]))
+    if i1 == len(xx) - 1:
+        hi = float(xx[-1])
+    else:
+        hi = float(np.interp(level, [yy[i1], yy[i1 + 1]], [xx[i1], xx[i1 + 1]]))
+    return lo, hi
+
+
+def _joint_curve_mc(
     r38: dict,
     r310: dict,
     grid_scores: dict | None,
@@ -50,40 +112,117 @@ def _joint_curve(
     sample_key: str,
     *,
     mode: str = "full",
-) -> tuple[np.ndarray, np.ndarray]:
-    """Compute (M_BH/1e4, Delta(-2 ln L)_joint) pairing M=0 consistently with CMC fast-star curve."""
-    sample_dict = r38["samples"][sample_key]
-    r38_cut_key = "cut_18_5" if cut_key.startswith("18.5") else "cut_19_5"
-    if grid_scores is None or cut_key not in grid_scores:
-        rows = sample_dict[r38_cut_key]
-        col = "joint_full" if mode == "full" else "joint_floor"
-        return np.array([r["mass_msun"] / 1e4 for r in rows]), np.array([r[col] for r in rows])
+) -> dict:
+    """Compute point-estimate and MC-marginalized joint curves with mock & library uncertainty."""
+    g1, g2, _ = _load_obs_series(r310, grid_scores, cut_key)
+    ms = np.array(sorted(g1), dtype=np.float64)
+    d1 = np.array([g1[m] for m in ms], dtype=np.float64)
+    d2 = np.array([g2.get(m, g1[m]) for m in ms], dtype=np.float64)
+    d_mean = 0.5 * (d1 + d2)
+    half_diff = 0.5 * np.abs(d1 - d2)
+    pos = ms > 0.0
+    lib_rms = float(np.sqrt(np.mean(half_diff[pos] ** 2))) if np.any(pos) else 0.0
+    lib_sig = np.where(pos, np.maximum(half_diff, lib_rms), 0.0)
 
     mocks = r310["cuts"][cut_key]["mocks"]
-    anc_m, anc_b, anc_s = [0.0], [0.0], []
-    for mk in ("30000", "50000"):
-        m0, s0 = mocks[mk]["truth_0"]
-        mm, sm = mocks[mk]["truth_m"]
-        anc_m.append(float(mk))
-        anc_b.append(0.5 * (m0 + mm))
-        anc_s.append(2.0 * (m0 - mm) / (0.5 * (s0**2 + sm**2)))
+    n_mock = int(r310.get("n_mocks", 10))
+    nu = max(n_mock - 1, 1)
+    m0_3, s0_3 = map(float, mocks["30000"]["truth_0"])
+    mm_3, sm_3 = map(float, mocks["30000"]["truth_m"])
+    m0_5, s0_5 = map(float, mocks["50000"]["truth_0"])
+    mm_5, sm_5 = map(float, mocks["50000"]["truth_m"])
 
-    ms = np.array(sorted(float(k) for k in grid_scores[cut_key]["grid1"]), float)
-    d_mean = np.array([0.5 * (grid_scores[cut_key]["grid1"][str(int(m))] + grid_scores[cut_key]["grid2"][str(int(m))]) for m in ms])
-    bias = np.interp(ms, anc_m, anc_b)
-    scale = np.interp(ms, anc_m[1:], anc_s)
-    l_bin = scale * (d_mean - bias)
+    sample_dict = r38["samples"][sample_key]
+    mg = np.asarray(r38["mass_grid_msun"], dtype=np.float64)
+    fast_flat = np.asarray(sample_dict[f"fast_flat_{mode}"], dtype=np.float64)
+    fast_cmc = np.asarray(sample_dict[f"fast_cmc_{mode}"], dtype=np.float64)
 
-    mg = np.asarray(r38["mass_grid_msun"], float)
-    fast_flat = np.asarray(sample_dict[f"fast_flat_{mode}"], float)
-    fast_cmc = np.asarray(sample_dict[f"fast_cmc_{mode}"], float)
-    # Pair M=0 consistently with the no-IMBH CMC reference potential (matching r3_8_joint.py)
-    f_fast = np.interp(ms, mg, fast_flat)
-    f_fast[ms == 0.0] = float(fast_cmc[0])
+    # Fine mass grid [0, 5e4] in steps of 100 Msun
+    m_fine = np.linspace(0.0, 5.0e4, 501)
+    f_fast_nodes = np.interp(ms, mg, fast_flat)
+    f_fast_nodes[ms == 0.0] = float(fast_cmc[0])
 
-    j_tot = l_bin + f_fast
-    j_tot -= j_tot.min()
-    return ms / 1e4, j_tot
+    # Point-estimate curve
+    l_bulk_pt = _bulk_llr_unequal_var(ms, d_mean, m0_3, s0_3, mm_3, sm_3, m0_5, s0_5, mm_5, sm_5)
+    j_pt_nodes = l_bulk_pt + f_fast_nodes
+    j_pt_nodes -= j_pt_nodes.min()
+
+    # Smooth monotone PCHIP interpolation across the exact evaluated mass nodes ms
+    rng = np.random.default_rng(MC_SEED)
+    draws_fine = np.empty((N_MC, len(m_fine)), dtype=np.float64)
+    draws_nodes = np.empty((N_MC, len(ms)), dtype=np.float64)
+    for k in range(N_MC):
+        # Conjugate Jeffreys posterior for (mu, sigma^2) from n_mock independent draws
+        def _draw_ms(mu_hat: float, s_hat: float) -> tuple[float, float]:
+            var = nu * (s_hat**2) / rng.chisquare(nu)
+            sd = float(np.sqrt(var))
+            mu = float(rng.normal(mu_hat, sd / np.sqrt(n_mock)))
+            return mu, sd
+
+        dm0_3, ds0_3 = _draw_ms(m0_3, s0_3)
+        dmm_3, dsm_3 = _draw_ms(mm_3, sm_3)
+        dm0_5, ds0_5 = _draw_ms(m0_5, s0_5)
+        dmm_5, dsm_5 = _draw_ms(mm_5, sm_5)
+        d_obs = d_mean + rng.normal(0.0, lib_sig)
+        lb = _bulk_llr_unequal_var(ms, d_obs, dm0_3, ds0_3, dmm_3, dsm_3, dm0_5, ds0_5, dmm_5, dsm_5)
+        tot_nodes = lb + f_fast_nodes
+        tot_fine = PchipInterpolator(ms, tot_nodes)(m_fine)
+        m_min = min(float(tot_nodes.min()), float(tot_fine.min()))
+        draws_nodes[k] = tot_nodes - m_min
+        draws_fine[k] = tot_fine - m_min
+
+    # Likelihood-averaged (marginalized) effective Delta(-2 ln L)
+    marg_fine = -2.0 * (logsumexp(-0.5 * draws_fine, axis=0) - np.log(N_MC))
+    marg_fine -= marg_fine.min()
+    marg_nodes = -2.0 * (logsumexp(-0.5 * draws_nodes, axis=0) - np.log(N_MC))
+    marg_nodes -= marg_nodes.min()
+
+    i_best = int(np.argmin(marg_fine))
+    m_best = float(m_fine[i_best]) / 1e4
+    lo1, hi1 = _interval_from_curve(m_fine / 1e4, marg_fine, 1.0)
+    lo95, hi95 = _interval_from_curve(m_fine / 1e4, marg_fine, 3.8415)
+    lo2s, hi2s = _interval_from_curve(m_fine / 1e4, marg_fine, 4.0)
+    return {
+        "ms_1e4": ms / 1e4,
+        "m_fine_1e4": m_fine / 1e4,
+        "pt_nodes": j_pt_nodes,
+        "marg_nodes": marg_nodes,
+        "marg_fine": marg_fine,
+        "m_best": m_best,
+        "ci68": (lo1, hi1),
+        "ci95": (lo95, hi95),
+        "ci2s": (lo2s, hi2s),
+        "pen_0": float(marg_fine[0]),
+        "pen_5": float(marg_fine[-1]),
+        "pt_pen_0": float(j_pt_nodes[0]),
+        "pt_pen_5": float(j_pt_nodes[-1]),
+    }
+
+
+def _print_student_t(r310: dict, grid_scores: dict | None) -> None:
+    n_mock = int(r310.get("n_mocks", 10))
+    df = n_mock - 1
+    print("=== One-sided prediction-interval Student-t tests (matched mocks) ===")
+    for ckey in ("18.5_c0", "19.5_c0"):
+        g1, g2, _ = _load_obs_series(r310, grid_scores, ckey)
+        mocks = r310["cuts"][ckey]["mocks"]
+        for mk in ("30000", "50000"):
+            d_obs = 0.5 * (g1[float(mk)] + g2.get(float(mk), g1[float(mk)]))
+            m0, s0 = mocks[mk]["truth_0"]
+            mm, sm = mocks[mk]["truth_m"]
+            t_m = (d_obs - mm) / (sm * np.sqrt(1.0 + 1.0 / n_mock))
+            p_m = float(student_t.sf(t_m, df))
+            z_eq = float(norm.isf(p_m)) if p_m > 0 else float("inf")
+            z_g = (d_obs - mm) / sm
+            vals_m = mocks[mk].get("truth_m_vals", [])
+            n_exc = sum(v >= d_obs for v in vals_m)
+            t_0 = (m0 - d_obs) / (s0 * np.sqrt(1.0 + 1.0 / n_mock))
+            p_0 = float(student_t.sf(t_0, df))
+            print(
+                f"  {ckey} M={mk}: D_obs={d_obs:+.2f} | truth_0={m0:+.2f}+/-{s0:.2f} (t_0={t_0:+.2f}, p={p_0:.4g}) | "
+                f"truth_m={mm:+.2f}+/-{sm:.2f} | n_exc={n_exc}/{len(vals_m)} | "
+                f"t_{df}={t_m:.2f}, p={p_m:.3e} ({z_eq:.2f}sig eq; Gauss {z_g:.2f}sig)"
+            )
 
 
 def main() -> None:
@@ -96,6 +235,8 @@ def main() -> None:
     r38 = json.loads(fs.uses(r38_path).read_text())
     r310 = json.loads(fs.uses(r310_path).read_text())
     grid_scores = json.loads(fs.uses(grid_path).read_text()) if grid_path is not None and grid_path.exists() else None
+
+    _print_student_t(r310, grid_scores)
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.4), layout="constrained")
 
@@ -136,9 +277,10 @@ def main() -> None:
 
     a0.axhline(0.0, color="k", lw=0.9)
     a0.set_xlim(-0.25, 5.35)
-    a0.set_ylim(-32.0, 48.0)
+    ylo = min(-32.0, float(np.min(mum - sdm)) - 6.0)
+    yhi = max(48.0, float(np.max(mu0 + sd0)) + 8.0)
+    a0.set_ylim(ylo, yhi)
     a0.set_xticks([0, 1, 2, 3, 4, 5])
-    a0.set_yticks([-20, 0, 20, 40])
     a0.set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
     a0.set_ylabel(r"Central contrast $D(M_{\rm IMBH})$")
     a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=10.8)
@@ -157,13 +299,48 @@ def main() -> None:
         ("18.5_c0", "AL", "floor", fs.PALETTE["teal"], "-.", "D", r"Joint A--L bound floor ($F814W<18.5$)"),
         ("19.5_c0", "AL", "full", fs.PALETTE["orange"], "-", "s", r"Joint A--L cusp DF ($F814W<19.5$)"),
     )
+    print("\n=== Joint MC-marginalized constraints (Eq. 6 + N=10 mock + Grid1/2 scatter) ===")
     for ckey, skey, mode, col, ls, mk, lab in joint_specs:
-        xm, ym = _joint_curve(r38, r310, grid_scores, ckey, skey, mode=mode)
-        xx = np.linspace(xm.min(), xm.max(), 240)
-        yy = np.maximum(PchipInterpolator(xm, ym)(xx), 0.0)
-        a1.plot(xx, yy, color=col, ls=ls, lw=2.0 if col == fs.PALETTE["blue"] else 1.6, zorder=4)
-        a1.plot(xm, ym, ls="none", marker=mk, color=col, mec="k", mfc=col, ms=6.5, zorder=5, label=lab)
-        print(f"  joint {ckey} {skey} {mode}: " + " ".join(f"{x:.1f}:{y:.1f}" for x, y in zip(xm, ym, strict=True)))
+        res = _joint_curve_mc(r38, r310, grid_scores, ckey, skey, mode=mode)
+        a1.plot(
+            res["m_fine_1e4"],
+            res["marg_fine"],
+            color=col,
+            ls=ls,
+            lw=2.0 if col == fs.PALETTE["blue"] else 1.6,
+            zorder=4,
+        )
+        a1.plot(
+            res["ms_1e4"],
+            res["marg_nodes"],
+            ls="none",
+            marker=mk,
+            color=col,
+            mec="k",
+            mfc=col,
+            ms=6.5,
+            zorder=5,
+            label=lab,
+        )
+        lo1, hi1 = res["ci68"]
+        lo95, hi95 = res["ci95"]
+        lo2s, hi2s = res["ci2s"]
+        print(
+            f"  {ckey} {skey} {mode:5s}: best={res['m_best']:.2f} "
+            f"1sig=[{lo1:.2f}, {hi1:.2f}] (+{hi1-res['m_best']:.2f}/-{res['m_best']-lo1:.2f}) | "
+            f"95%=[{lo95:.2f}, {hi95:.2f}] (2sig=[{lo2s:.2f}, {hi2s:.2f}]) | "
+            f"pen(0)={res['pen_0']:.1f} (pt {res['pt_pen_0']:.1f}), pen(5)={res['pen_5']:.1f} (pt {res['pt_pen_5']:.1f})"
+        )
+
+    # Also print 19.5 floor for manuscript text completeness
+    res_195_fl = _joint_curve_mc(r38, r310, grid_scores, "19.5_c0", "AL", mode="floor")
+    lo1, hi1 = res_195_fl["ci68"]
+    lo95, hi95 = res_195_fl["ci95"]
+    print(
+        f"  19.5_c0 AL floor: best={res_195_fl['m_best']:.2f} "
+        f"1sig=[{lo1:.2f}, {hi1:.2f}] | 95%=[{lo95:.2f}, {hi95:.2f}] | "
+        f"pen(0)={res_195_fl['pen_0']:.1f}, pen(5)={res_195_fl['pen_5']:.1f}"
+    )
 
     for lvl, txt in ((4.0, r"$2\sigma$"), (9.0, r"$3\sigma$")):
         a1.axhline(lvl, color="0.5", ls=":", lw=1.0)

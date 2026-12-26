@@ -45,7 +45,7 @@ def main() -> None:
         ("C", "Action-space grid", fs.TWO[0], "o"),
     ):
         ax[2].plot(lJ, z[f"{key}_fa"], marker=mk, color=col, mec="k", mfc=col, label=lab)
-    ax[2].set_ylim(0.0, 1.15)
+    ax[2].set_ylim(0.0, 1.22)
     ax[2].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax[2].set_xlabel(r"Energy shell median $\log_{10} J_{\rm tot}$ (pc km s$^{-1}$)")
     ax[2].set_ylabel("Covered fraction of action triangle")

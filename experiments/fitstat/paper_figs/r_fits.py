@@ -207,8 +207,8 @@ def main() -> None:
                 transform=a2.transAxes,
                 ha="right",
                 va="top",
-                fontsize=11,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 0.8},
+                fontsize=12.5,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0},
             )
             if j == 0:
                 a2.set_ylabel(f"{ytag} 2D\n" + r"$v_{\rm min}$ (km s$^{-1}$)")

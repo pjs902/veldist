@@ -109,8 +109,8 @@ def main() -> None:
             transform=ax[r, 2].transAxes,
             ha="right",
             va="bottom",
-            fontsize=10.5,
-            bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 1.0},
+            fontsize=11.5,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.6},
             zorder=20,
         )
         ax[r, 0].set_ylabel(r"$y$ North (arcsec)")

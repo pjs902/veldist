@@ -20,7 +20,7 @@ from d3_profiles import annuli, mean_err  # noqa: E402
 
 KMS = 26.0441  # km/s per mas/yr at 5494 pc
 RA0, DEC0 = 201.696833, -47.479569  # AvdM10
-BULK = np.array([-3.2474, -6.7761])  # VB21 members, perspective removed
+BULK = np.array([-3.2490, -6.7217])  # Gaia DR4 bulk PM (consistent with pack_p1_final)
 LIB, ELIB = np.array([-3.341, -6.557]), np.array([0.028, 0.043])  # Libralato+18 F1
 F1 = (201.405500, -47.666722)
 
@@ -81,7 +81,7 @@ def main() -> None:
         seen.add(stem)
     ax.errorbar(
         r * 1.05, lib_T, lib_e, color="k", marker="*", ms=12, mec="k", mfc="w", ls="none", capsize=0,
-        label="Bellini+18 F1 (galaxies)",
+        label="Libralato+18 F1 (galaxies)",
     )
     ax.axvline(287.0, color="0.45", ls=":", lw=1.1)
     ax.set_xscale("log")

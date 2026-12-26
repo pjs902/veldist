@@ -66,6 +66,13 @@ def main() -> None:
                 a.plot(rr, pred, label=lab if (r == 0 and c == 0) else None, **kw)
                 rmse_summary[f"{s}_{tag}_{'aniso' if c == 0 else 'mt'}"] = float(np.sqrt(np.mean((mm - pred) ** 2)))
             a.set_xscale("log")
+            if r == 0:
+                a.set_xticks([40, 60, 100, 200, 300])
+                a.set_xticklabels(["40", "60", "100", "200", "300"])
+            else:
+                a.set_xticks([600, 1000, 1500, 2000])
+                a.set_xticklabels(["600", "1000", "1500", "2000"])
+            a.xaxis.set_minor_formatter(plt.NullFormatter())
             a.set_ylabel(f"{nm} {ql}")
             if r == 1:
                 a.set_xlabel(r"Projected radius $R$ (arcsec)")

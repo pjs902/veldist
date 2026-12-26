@@ -70,11 +70,14 @@ def main() -> None:
     for k, (lab, x, y, col, _, _) in enumerate(order):
         r = np.hypot(x, y)
         ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, solid_capstyle="butt")
-        ax[1].text(r.max() * 1.18, k, f"{lab}: {len(r)} bins", va="center", ha="left", fontsize=12)
+        if r.max() < 500.0:
+            ax[1].text(r.max() * 1.15, k, f"{lab}: {len(r)} bins", va="center", ha="left", fontsize=11.5)
+        else:
+            ax[1].text(r.min() * 0.86, k, f"{lab}: {len(r)} bins", va="center", ha="right", fontsize=11.5)
     ax[1].axvline(287.0, color="0.4", ls=":", lw=1.3)
-    ax[1].text(287.0 * 0.80, len(order) - 1.35, r"$r_{\rm HL} = 287''$", color="0.3", ha="right", va="center")
+    ax[1].text(287.0 * 0.86, 1.55, r"$r_{\rm HL} = 287''$", color="0.3", ha="right", va="center")
     ax[1].set_xscale("log")
-    ax[1].set_xlim(2.5, 4.5e5)
+    ax[1].set_xlim(2.5, 3200.0)
     ax[1].set_ylim(-0.7, len(order) - 0.1)
     ax[1].set_yticks([])
     ax[1].set_xlabel(r"Projected radius of bin centers $R$ (arcsec)")

@@ -93,7 +93,7 @@ def main() -> None:
     ax[2].set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax[2].set_xlabel("Mean orbital radius (arcsec)")
     ax[2].set_ylabel("Orbit weight fraction")
-    ax[2].legend(frameon=False, loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=10.5)
+    ax[2].legend(frameon=True, facecolor="white", framealpha=0.92, edgecolor="none", loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=11.5)
 
     fs.letters([ax[0]])
     fs.letters([ax[1]], on_map=True, start=1)
