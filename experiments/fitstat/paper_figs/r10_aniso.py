@@ -55,14 +55,26 @@ def main() -> None:
             ax.plot(r, qmc, color=fs.PALETTE["rose"], ls="--", lw=1.6, zorder=4, label="No-IMBH CMC" if s == "hst_pm" else None)
 
     if outer_dir is not None and outer_dir.is_dir():
+        outer_map = {
+            "ziliotto": "ziliotto_pm",
+            "scalco_f2f3": "scalco_pm",
+            "bellini_f1": "bellini_pm",
+        }
         for lab, stem, nper, mk, col in OUTER:
             p_out = outer_dir / f"{stem}_veldist_pm_2dhist.npz"
             if not p_out.exists():
                 continue
-            d = pm_moments(fs.uses(p_out))
-            g = annuli(d["R"], nper, min_bins=5)
+            skey = outer_map.get(stem, "")
+            d_arr = z[f"{skey}|data"] if f"{skey}|data" in z.files else None
+            d = pm_moments(fs.uses(p_out), d_arr)
+            g = annuli(d["R"], nper, min_bins=min(5, len(d["R"])))
             r, qd, ed = _ratio_prof(d, g)
-            ax.errorbar(r, qd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=3, label=lab)
+            ax.errorbar(r, qd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab)
+            if f"{skey}|model|{tag}" in z.files:
+                m_out = pm_moments(p_out, z[f"{skey}|model|{tag}"])
+                _, qm_out, _ = _ratio_prof(m_out, g)
+                ax.plot(r, qm_out, color="k", lw=1.4, alpha=0.8, zorder=5)
+                ax.plot(r, qm_out, ls="none", marker=mk, ms=5.5, mfc="none", mec="k", mew=1.4, zorder=6)
 
     ax.axhline(1.0, color="k", lw=0.9)
     ax.axvline(287.0, color="0.45", ls=":", lw=1.1)

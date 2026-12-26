@@ -42,6 +42,7 @@ def main() -> None:
     for r in rows:
         fam = str(r["family"])
         r["dchi2"] = float(r["kinchi2"]) - kmin_by_grid[int(r["grid"])]
+        r["m_bh_1e4"] = float(r["m_bh"]) / 1e4
         r["m_sbh_1e5"] = float(r["mscale_sbh"]) * UNIT_MASS_1E5[fam]
         r["r_sbh_arc"] = float(r["rscale_sbh"]) * UNIT_RAD_ARC[fam]
 

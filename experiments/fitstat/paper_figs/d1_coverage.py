@@ -44,15 +44,15 @@ def main() -> None:
         )
     if outer_dir is not None and outer_dir.is_dir():
         outer_specs = [
-            ("ziliotto", "Ziliotto+26 PM (val.)", fs.PALETTE["ochre"], "v"),
-            ("scalco_f2f3", "Scalco+21 PM (val.)", "#7570b3", "^"),
-            ("bellini_f1", "Bellini+18 PM (val.)", "0.35", "P"),
+            ("ziliotto", "Ziliotto+26 PM", fs.PALETTE["ochre"], "v"),
+            ("scalco_f2f3", "Scalco+21 PM", "#7570b3", "^"),
+            ("bellini_f1", "Bellini+18 PM", "0.35", "P"),
         ]
         for stem, lab, col, mk in outer_specs:
             p_out = outer_dir / f"{stem}_veldist_pm_2dhist.npz"
             if p_out.exists():
                 z = np.load(fs.uses(p_out))
-                sets.insert(2, (lab, np.asarray(z["xbin"], float), np.asarray(z["ybin"], float), col, mk, 32, False))
+                sets.insert(2, (lab, np.asarray(z["xbin"], float), np.asarray(z["ybin"], float), col, mk, 32, True))
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.9), layout="constrained", width_ratios=[1.05, 1.15])
     for lab, x, y, col, mk, sz, fitted in sets:
