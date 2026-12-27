@@ -174,7 +174,7 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 continue
             ax.tick_params(labelsize=11.0, top=True, right=True)
             if i == j:
-                bins = np.linspace(lims[i][0], lims[i][1], 28)
+                bins = np.linspace(lims[i][0], lims[i][1], 22)
                 hg, _, _ = ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color="0.45", ls=":", lw=1.6, label=r"Flat-core outer GP ($R>30''$ only)")
                 hf, _, _ = ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.6, label="Joint: bulk + fast stars (bound floor)")
                 ax.hist(samps_j[:, i], bins=bins, density=True, histtype="stepfilled", color=fs.PALETTE["blue"], alpha=0.25, lw=0)
@@ -211,7 +211,7 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 lvls_g = _contour_levels(H_g, (0.68, 0.95))
                 if len(lvls_g) >= 2:
                     ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.3])
-                ax.scatter(X_tr[:, j], X_tr[:, i], s=10, color="0.35", alpha=0.45, lw=0, zorder=5)
+                ax.scatter(X_tr[:, j], X_tr[:, i], s=8, color="0.40", alpha=0.28, lw=0, zorder=5)
                 flag_pt = [3.0, 1.976, 80.0, 2.30, q_ref]
                 ax.scatter([flag_pt[j]], [flag_pt[i]], s=95, marker="*", color="k", edgecolors="w", linewidths=0.6, zorder=8)
                 ax.set_xlim(lims[j])
@@ -239,10 +239,8 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
     )
     handles, leg_labels = axes[0, 0].get_legend_handles_labels()
     handles.extend([
-        plt.Line2D([], [], marker="o", ls="none", ms=4.5, color="0.35", alpha=0.6, label=f"5D GP training grid ({len(X_tr)} models)"),
-        plt.Line2D([], [], marker="*", ls="none", ms=11.0, color="k", mec="w", mew=0.5, label="Reference grid model"),
-        plt.Line2D([], [], color=fs.PALETTE["blue"], lw=1.6, label=r"Blue: 68\% \& 95\% CI; green/grey: 68\%"),
-        plt.Line2D([], [], color="none", label=r"Headers/lines: blue Joint medians \& 68\% CI"),
+        plt.Line2D([], [], marker="o", ls="none", ms=4.5, color="0.40", alpha=0.45, label=f"5D GP training grid ({len(X_tr)} models)"),
+        plt.Line2D([], [], marker="*", ls="none", ms=11.0, color="k", mec="w", mew=0.5, label="Reference model"),
         plt.Line2D([], [], color="none", label=inc_txt),
     ])
     leg_labels = [h.get_label() for h in handles]

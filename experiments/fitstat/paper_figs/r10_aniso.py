@@ -27,7 +27,6 @@ def main() -> None:
     tag = sys.argv[3]
     out_name = sys.argv[4] if len(sys.argv) > 4 else "r10_aniso"
     outer_dir = Path(sys.argv[5]) if len(sys.argv) > 5 and sys.argv[5] != "-" else None
-    cmc_tag = sys.argv[6] if len(sys.argv) > 6 and sys.argv[6] != "-" else None
 
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
@@ -55,11 +54,7 @@ def main() -> None:
         r, sd, ed = mean_err(d["R"], d["s"], g)
         _, sm, _ = mean_err(m["R"], m["s"], g)
         ax0.errorbar(r, sd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab)
-        ax0.plot(r, sm, color="k", lw=2.0, zorder=5, label=r"Best-fit $\sigma_T, \sigma_{\rm LOS}$" if s == "veldist" else None)
-        if cmc_tag and f"{s}|model|{cmc_tag}" in z.files:
-            mc = los_moments(ecsv, z[f"{s}|model|{cmc_tag}"])
-            _, smc, _ = mean_err(mc["R"], mc["s"], g)
-            ax0.plot(r, smc, color=fs.PALETTE["rose"], ls="--", lw=1.6, zorder=6, label=r"No-IMBH Cluster Monte Carlo ($\sigma_T, \sigma_{\rm LOS}$)" if s == "veldist" else None)
+        ax0.plot(r, sm, color="k", lw=2.0, zorder=5, label=r"Reference model ($\sigma_T, \sigma_{\rm LOS}$)" if s == "veldist" else None)
 
     for s, stem, col, lab_t, lab_r in (
         ("hst_pm", "hst_veldist", fs.DATASET_COLOR["hst_pm"], r"$\sigma_T$ (\textit{HST} $F814W<18.5$)", r"$\sigma_R$ (\textit{HST} $F814W<18.5$)"),
@@ -76,13 +71,7 @@ def main() -> None:
         ax0.errorbar(r, std, etd, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab_t)
         ax0.errorbar(r, srd, erd, ls="none", marker="^", color=col, mec=col, mew=1.4, mfc="w", capsize=0, zorder=4, label=lab_r)
         ax0.plot(r, stm, color="k", lw=1.9, zorder=5)
-        ax0.plot(r, srm, color="k", ls=":", lw=1.8, zorder=5, label=r"Best-fit $\sigma_R$" if s == "hst_pm" else None)
-        if cmc_tag and f"{s}|model|{cmc_tag}" in z.files:
-            mc = pm_moments(npz, z[f"{s}|model|{cmc_tag}"])
-            _, stmc, _ = mean_err(mc["R"], mc["st"], g)
-            _, srmc, _ = mean_err(mc["R"], mc["sr"], g)
-            ax0.plot(r, stmc, color=fs.PALETTE["rose"], ls="--", lw=1.5, zorder=6)
-            ax0.plot(r, srmc, color=fs.PALETTE["rose"], ls=":", lw=1.4, zorder=6)
+        ax0.plot(r, srm, color="k", ls=":", lw=1.8, zorder=5, label=r"Reference model ($\sigma_R$)" if s == "hst_pm" else None)
 
         # --- Panel (b): Projected PM anisotropy ---
         r_a, qd, ed = _ratio_prof(d, g)
@@ -91,11 +80,7 @@ def main() -> None:
             r_a, qd, ed, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4,
             label=r"\textit{HST} PM ($F814W<18.5$)" if s == "hst_pm" else r"\textit{Gaia} DR4 PM",
         )
-        ax1.plot(r_a, qm, color="k", lw=2.3, zorder=5, label="Best-fit model" if s == "hst_pm" else None)
-        if cmc_tag and f"{s}|model|{cmc_tag}" in z.files:
-            mc = pm_moments(npz, z[f"{s}|model|{cmc_tag}"])
-            _, qmc, _ = _ratio_prof(mc, g)
-            ax1.plot(r_a, qmc, color=fs.PALETTE["rose"], ls="--", lw=1.7, zorder=6, label="No-IMBH Cluster Monte Carlo (CMC)" if s == "hst_pm" else None)
+        ax1.plot(r_a, qm, color="k", lw=2.3, zorder=5, label="Reference model" if s == "hst_pm" else None)
 
     outer_mod_labeled = False
     if outer_dir is not None and outer_dir.is_dir():
@@ -119,8 +104,8 @@ def main() -> None:
                 _, qm_out, _ = _ratio_prof(m_out, g)
                 # Slight +4% horizontal dodge so open model markers remain cleanly distinguishable from filled data
                 ax1.plot(
-                    r * 1.04, qm_out, ls="none", marker=mk, ms=7.8 if mk == "P" else 6.4, mfc="w", mec="k", mew=1.6, zorder=8,
-                    label=None if outer_mod_labeled else "Best-fit on outer fields (matching open shapes)",
+                    r * 1.04, qm_out, ls="none", marker=mk, ms=6.8 if mk == "P" else 5.6, mfc="w", mec="k", mew=1.3, zorder=8,
+                    label=None if outer_mod_labeled else "Reference on outer fields (open shapes)",
                 )
                 outer_mod_labeled = True
 

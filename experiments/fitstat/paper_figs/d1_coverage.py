@@ -6,12 +6,15 @@ Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.p
 
 from __future__ import annotations
 
+import math
 import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy.table import Table
+from matplotlib.patches import Patch, Polygon
+from scipy.spatial import ConvexHull
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
@@ -66,28 +69,42 @@ def main() -> None:
                 sets.insert(2, (lab, np.asarray(z["xbin"], float), np.asarray(z["ybin"], float), int(np.asarray(z["nstarbin"]).sum()), col, mk, 32, True))
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 6.2), layout="constrained", width_ratios=[1.10, 1.15])
+    leg_handles = []
     for lab, x, y, _, col, mk, sz, fitted in sets:
         is_hst = "HST" in lab
         is_muse = "MUSE" in lab
         is_lvm = "LVM" in lab
         is_bel = "Bellini" in lab
-        if is_hst:
-            ax[0].scatter(x, y, s=16, c=col, marker="s", alpha=0.92, edgecolors="none", linewidths=0.0, label=lab, zorder=4)
-        elif is_muse:
-            ax[0].scatter(x, y, s=9, facecolors="none", edgecolors=col, marker=mk, linewidths=0.75, alpha=0.88, label=lab, zorder=6)
-        elif is_lvm:
-            ax[0].scatter(x, y, s=24, facecolors="w", edgecolors=col, marker=mk, linewidths=1.2, label=lab, zorder=5)
+        short_lab = lab.replace(" (unfitted)", "")
+        if is_hst or is_muse or is_lvm:
+            pts = np.column_stack([x, y])
+            hull = ConvexHull(pts)
+            verts = pts[hull.vertices]
+            if is_lvm:
+                poly = Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.14, lw=1.4, ls="--", zorder=3)
+                ax[0].add_patch(poly)
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=1.5, ls="--", zorder=4))
+                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.35, ls="--", lw=1.4, label=short_lab))
+            elif is_hst:
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.32, lw=1.4, zorder=5))
+                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.45, lw=1.3, label=short_lab))
+            else:
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=2.0, zorder=6))
+                leg_handles.append(Patch(facecolor="none", edgecolor=col, lw=2.0, label=short_lab))
         elif is_bel:
-            ax[0].scatter(x, y, s=42, c=col, marker=mk, edgecolors="k", linewidths=0.75, label=lab, zorder=10)
+            h = ax[0].scatter(x, y, s=42, c=col, marker=mk, edgecolors="k", linewidths=0.75, label=short_lab, zorder=10)
+            leg_handles.append(h)
         else:
-            ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.7, label=lab, zorder=5 if fitted else 6)
+            h = ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.7, label=short_lab, zorder=5 if fitted else 6)
+            leg_handles.append(h)
 
     # Mark Libralato+18 F1 background-galaxy absolute PM tie field (underneath Bellini+18 '+' so both remain visible)
     ra0, dec0 = 201.696833, -47.479569
     x_f1 = (201.405500 - ra0) * np.cos(np.radians(dec0)) * 3600.0
     y_f1 = (-47.666722 - dec0) * 3600.0
     r_f1 = float(np.hypot(x_f1, y_f1))
-    ax[0].scatter([x_f1], [y_f1], s=170, marker="*", c="w", edgecolors="k", linewidths=1.1, label="Libralato+18 F1 (abs. PM check, unfitted)", zorder=8)
+    h_f1 = ax[0].scatter([x_f1], [y_f1], s=170, marker="*", c="w", edgecolors="k", linewidths=1.1, label="Libralato+18 F1", zorder=8)
+    leg_handles.append(h_f1)
 
     ax[0].set_aspect("equal")
     ax[0].invert_xaxis()
@@ -113,7 +130,8 @@ def main() -> None:
         else:
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, alpha=0.35, solid_capstyle="butt", zorder=4)
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=1.8, ls="--", solid_capstyle="butt", zorder=5)
-        n_txt = f"{len(r):,} bins ({n_st/1e3:.1f}k stars)" if n_st >= 1000 else f"{len(r):,} bins (integrated light)"
+        n_k = math.floor(n_st / 100.0 + 0.5) / 10.0
+        n_txt = f"{len(r):,} bins ({n_k:.1f}k stars)" if n_st >= 1000 else f"{len(r):,} bins (integrated light)"
         if r.max() < 500.0:
             ax[1].text(r.max() * 1.14, k, f"{lab}: {n_txt}", ha="left", **txt_kw)
         else:
@@ -132,16 +150,7 @@ def main() -> None:
     fs.add_pc_top_axis(ax[1], label="Projected radius $R$ (pc)")
 
     fs.letters(ax)
-    handles, labels = ax[0].get_legend_handles_labels()
-    for h, lab in zip(handles, labels, strict=True):
-        if "HST" in lab or "MUSE" in lab:
-            h.set_sizes([44.0])
-            if "MUSE" in lab:
-                h.set_facecolors(fs.DATASET_COLOR["muse"])
-            h.set_edgecolors("k")
-            h.set_linewidths(0.75)
-            h.set_alpha(1.0)
-    fs.legend_above(fig, handles=handles, labels=labels, ncol=4)
+    fs.legend_above(fig, handles=leg_handles, labels=[h.get_label() for h in leg_handles], ncol=5)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print("saved", pdf, {s[0]: len(s[1]) for s in sets})

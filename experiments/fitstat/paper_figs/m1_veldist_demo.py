@@ -123,7 +123,7 @@ def main() -> None:
     )
     ax[1].set_xlim(-75, 75)
     ax[1].set_xticks([-60, -30, 0, 30, 60])
-    ax[1].set_ylim(0.0, 1.24)
+    ax[1].set_ylim(0.0, 1.04)
     ax[1].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax[1].set_xlabel(r"Velocity cell center $v_k$ (km s$^{-1}$)")
     ax[1].set_ylabel(r"Error-kernel weight $M_{ik}$")

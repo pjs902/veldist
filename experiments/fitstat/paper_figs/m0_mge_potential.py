@@ -58,10 +58,8 @@ def main() -> None:
     r = np.asarray(z["r_grid"], float)
     sb_pot = np.asarray(z["sb_pot"], float)
     sb_lum = np.asarray(z["sb_lum"], float)
-    sb_old = np.asarray(z["sb_old"], float)
     ba_pot = np.asarray(z["ba_pot"], float)
     ba_lum = np.asarray(z["ba_lum"], float)
-    ba_old = np.asarray(z["ba_old"], float)
 
     fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE * 1.08, 5.1), layout="constrained")
 
@@ -82,7 +80,6 @@ def main() -> None:
         z["s8_r"][::4], z["s8_sb"][::4], yerr=z["s8_err"][::4], fmt=".", ms=3.5,
         color=fs.PALETTE["grey"], alpha=0.75, elinewidth=0.7, label=r"\textit{Gaia} DR4 outer ($20'\text{--}72'$)", zorder=3,
     )
-    ax[0].plot(r, sb_old, ls="--", lw=1.4, color=fs.PALETTE["rose"], label="Legacy MGE (fixed comp. $q'$)", zorder=6)
     ax[0].plot(r, sb_lum, ls=":", lw=1.7, color=fs.PALETTE["ochre"], label=r"2D tracer ($F814W<18.5$)", zorder=7)
     ax[0].plot(r, sb_pot, ls="-", lw=2.0, color="k", label="Joint 2D MGE", zorder=8)
     fs.mark_rhl(ax[0], y_frac=0.95, ha="left")
@@ -120,7 +117,6 @@ def main() -> None:
         z["shp_geyer_r"], z["shp_geyer_q"], yerr=z["shp_geyer_e"], fmt="s", ms=4.2,
         mfc="none", mec="0.55", mew=0.9, elinewidth=0.8, alpha=0.85, label="Geyer+83 (check-only)", zorder=4,
     )
-    ax[1].plot(r, ba_old, ls="--", lw=1.5, color=fs.PALETTE["rose"], label="Legacy MGE (fixed comp. $q'$)", zorder=6)
     ax[1].plot(r, ba_lum, ls=":", lw=1.7, color=fs.PALETTE["ochre"], label="2D tracer", zorder=7)
     ax[1].plot(r, ba_pot, ls="-", lw=2.0, color="k", label="Joint 2D MGE", zorder=8)
     fs.mark_rhl(ax[1], y_frac=0.96, ha="left")
@@ -147,11 +143,11 @@ def main() -> None:
 
     ax[2].plot(r3, rho_star, color=fs.PALETTE["grey"], lw=2.1, label=r"Stars ($\Upsilon_r=2.30\,M_\odot/L_{\odot,r}$)", zorder=5)
     ax[2].plot(r3, rho_flat, color=fs.PALETTE["blue"], lw=1.9, ls="-", label=r"Flat-core sBHs ($a_{\rm sBH}=80''$)", zorder=6)
-    ax[2].plot(r3, rho_cmc, color=fs.PALETTE["orange"], lw=1.9, ls="--", label="Cuspy Cluster Monte Carlo (CMC)", zorder=7)
-    ax[2].plot(r3, rho_hol, color=fs.PALETTE["teal"], lw=1.9, ls="-.", label=r"Cored-CMC sBHs ($r_c=10''$)", zorder=6)
+    ax[2].plot(r3, rho_cmc, color=fs.PALETTE["orange"], lw=1.9, ls="--", label="Cuspy CMC (unscaled)", zorder=7)
+    ax[2].plot(r3, rho_hol, color=fs.PALETTE["teal"], lw=1.9, ls="-.", label=r"Cored-CMC ($r_c=10''$, unscaled)", zorder=6)
     ax[2].axvline(12.1, color="#9A6300", ls=":", lw=1.5, zorder=1)
     ax[2].text(
-        14.0, 0.14, r"$r_{\rm infl}=12''$ ($3\times 10^4\,M_\odot$ IMBH)",
+        14.0, 0.14, r"$r_{\rm infl}=12.1''$ ($3\times 10^4\,M_\odot$ IMBH)",
         transform=ax[2].get_xaxis_transform(), color="#7D4F00", fontsize=10.2, ha="left",
         bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.2}, zorder=10,
     )

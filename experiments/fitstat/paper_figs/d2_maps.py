@@ -306,13 +306,12 @@ def render_twin_linear_figure(
             draw_power_tessellation(ax_in, pack, "veldist", S["veldist"][q], cmap, vmin, vmax, zorder=4)
         else:
             olim = 2360.0
-            wide_lbl = r"Wide (\textit{Gaia} DR4 + outer \textit{HST})"
+            wide_lbl = r"Wide (\textit{Gaia} DR4 PM)"
             inner_lbl = r"Inner (\textit{HST} PM, $\pm 355''$)"
             im = draw_power_tessellation(
                 ax_out, pack, "gaia_veldist", S["gaia_pm"][q], cmap, vmin, vmax, r_out=2000.0, r_in=300.0, zorder=2
             )
             draw_power_tessellation(ax_out, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
-            add_outer_fields(ax_out, pack, S, q, cmap, vmin, vmax)
             draw_power_tessellation(ax_in, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
 
         for a, lim in ((ax_out, olim), (ax_in, ilim)):
@@ -420,24 +419,12 @@ def render_twin_linear_figure(
                 -215.0, -240.0, r"$R_{\rm HL}=287''$", ha="center", va="center", fontsize=9.8, color="0.2",
                 bbox={"fc": "white", "ec": "none", "alpha": 0.86, "pad": 1.0}, zorder=15,
             )
-        if idx_card == 2:
-            ax_out.annotate(
-                r"outer \textit{HST}",
-                xy=(-760.0, -560.0),
-                xytext=(-1550.0, -1480.0),
-                fontsize=9.4,
-                color="0.15",
-                ha="center",
-                arrowprops={"arrowstyle": "->", "lw": 0.85, "color": "0.25"},
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0},
-                zorder=16,
+        if idx_card == 2 and not notes:
+            ax_in.text(
+                0.97, 0.03, r"$+v_T$: CCW; $+v_R$: out ($d=5.494$ kpc)",
+                transform=ax_in.transAxes, ha="right", va="bottom", fontsize=8.4, color="0.2",
+                bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.0}, zorder=16,
             )
-            if not notes:
-                ax_in.text(
-                    0.97, 0.03, r"$+v_T$: CCW; $+v_R$: out ($d=5.494$ kpc)",
-                    transform=ax_in.transAxes, ha="right", va="bottom", fontsize=8.4, color="0.2",
-                    bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.0}, zorder=16,
-                )
 
         ext = "both" if notes is not None else "neither"
         cb = fig.colorbar(im, ax=[ax_out, ax_in], location="top", pad=0.055, fraction=0.068, ticks=ticks, extend=ext)

@@ -96,17 +96,17 @@ def main() -> None:
     p16, p84 = np.percentile(ep_pdfs, [16, 84], axis=0)
 
     specs = [
-        ("joint_cusp_185", r"Joint: bulk + fast stars ($F814W<18.5$, cusp DF)", fs.PALETTE["blue"], "-", 2.3),
-        ("joint_cusp_195", r"Joint: bulk + fast stars ($F814W<19.5$, cusp DF)", fs.PALETTE["orange"], "-", 1.9),
-        ("joint_floor_185", r"Joint: bulk + fast stars ($v<v_{\rm esc}$ floor)", fs.PALETTE["teal"], "-.", 1.9),
-        ("cal_bulk_185", r"Flat-core bulk only (no fast stars)", fs.PALETTE["grey"], "--", 1.7),
+        ("joint_cusp_185", r"Cusp DF ($F814W<18.5$)", fs.PALETTE["blue"], "-", 2.3),
+        ("joint_cusp_195", r"Cusp DF ($F814W<19.5$)", fs.PALETTE["orange"], "-", 1.9),
+        ("joint_floor_185", r"Boundness floor ($v<v_{\rm esc}$)", fs.PALETTE["teal"], "-.", 1.9),
+        ("cal_bulk_185", r"Bulk only (no fast stars)", fs.PALETTE["grey"], "--", 1.7),
     ]
-    a1.fill_between(m, p16, p84, color="0.72", alpha=0.35, lw=0, zorder=1, label=r"GP + mock epistemic (68\%, blue)")
+    a1.fill_between(m, p16, p84, color="0.72", alpha=0.35, lw=0, zorder=1, label=r"GP + mock epistemic (68\%)")
 
     mb = summ["pocomc_5d"]["joint_cusp_185"]["m_bh"]
     pdf_main = _kde_reflected(np.asarray(z["samples_joint_cusp_185"], float)[:, 0] / 1e4, m, lo=0.0, hi=5.5, bw=0.16)
     in68 = (m >= mb["lo68"] / 1e4) & (m <= mb["hi68"] / 1e4)
-    a1.fill_between(m[in68], 0.0, pdf_main[in68], color=fs.PALETTE["blue"], alpha=0.25, lw=0, zorder=2, label=r"68\% credible interval (blue)")
+    a1.fill_between(m[in68], 0.0, pdf_main[in68], color=fs.PALETTE["blue"], alpha=0.25, lw=0, zorder=2, label=r"68\% CI (blue)")
 
     ymax = float(max(np.max(p84), np.max(pdf_main)))
     for key, lab, col, ls, lw in specs:
@@ -117,15 +117,15 @@ def main() -> None:
         a1.plot(m, y, color=col, ls=ls, lw=lw, label=lab, zorder=4 if key == "joint_cusp_185" else 3)
 
     med_m = mb["median"] / 1e4
-    a1.plot([med_m, med_m], [0.0, ymax * 1.12], color=fs.PALETTE["blue"], ls=":", lw=1.4, zorder=3)
+    a1.plot([med_m, med_m], [0.0, ymax * 1.15], color=fs.PALETTE["blue"], ls=":", lw=1.4, zorder=3)
     a1.text(
-        med_m - 0.14, ymax * 1.16,
+        med_m - 0.16, ymax * 1.24,
         "Median\n" + rf"${med_m:.2f}\times 10^4\,M_\odot$",
         color=fs.PALETTE["blue"], fontsize=10.2, ha="right", va="top",
         bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.2}, zorder=6,
     )
     a1.set_xlim(0.0, 5.5)
-    a1.set_ylim(0.0, ymax * 1.62)
+    a1.set_ylim(0.0, ymax * 1.50)
     a1.set_xticks([0, 1, 2, 3, 4, 5])
     a1.set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
     a1.set_ylabel("Marginal posterior " + r"$p(M_{\rm IMBH}\mid\mathrm{data})$" + "\n" + r"($(10^4\,M_\odot)^{-1}$)")

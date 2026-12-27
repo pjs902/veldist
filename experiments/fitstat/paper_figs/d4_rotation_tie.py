@@ -25,7 +25,7 @@ from d3_profiles import annuli, mean_err  # noqa: E402
 
 KMS = 26.0441  # km/s per mas/yr at 5494 pc
 RA0, DEC0 = 201.696833, -47.479569  # AvdM10
-BULK = np.array([-3.2490, -6.7217])  # Gaia DR4 bulk PM (consistent with pack_p1_final)
+BULK = np.array([-3.2481, -6.7292])  # Gaia DR4 bulk PM (consistent with pack_p1_7set_v2)
 LIB, ELIB = np.array([-3.341, -6.557]), np.array([0.028, 0.043])  # Libralato+18 F1
 F1 = (201.405500, -47.666722)
 PA_MAJ = np.radians(104.3)
@@ -125,23 +125,23 @@ def main() -> None:
         r_mod = np.concatenate([r_m_h, r_m_g])
         mt_mod = np.concatenate([mt_m_h, mt_m_g])
         ord_m = np.argsort(r_mod)
-        ax.plot(r_mod[ord_m], mt_mod[ord_m], color="k", lw=1.8, zorder=3, label="Best-fit model")
+        ax.plot(r_mod[ord_m], mt_mod[ord_m], color="k", lw=1.8, zorder=3, label="Reference model")
 
     ax.errorbar(
         rc, -np.asarray(rows["mu"]), np.asarray(rows["dmu"]),
         color=fs.DATASET_COLOR["hst_pm"], marker="s", mec="k", mfc=fs.DATASET_COLOR["hst_pm"], ls="none", capsize=0,
-        zorder=4, label=r"\textit{HST} PM (\textit{Gaia}-anchored rings, fitted)",
+        zorder=4, label=r"\textit{HST} PM (\textit{Gaia}-anchored rings)",
     )
     ax.errorbar(
         rg, mg, eg,
         color=fs.DATASET_COLOR["gaia_pm"], marker="s", mec="k", mfc=fs.DATASET_COLOR["gaia_pm"], ls="none", capsize=0,
-        zorder=5, label=r"\textit{Gaia} DR4 PM (fitted)",
+        zorder=5, label=r"\textit{Gaia} DR4 PM",
     )
     seen: set[str] = set()
     for stem, _, R_f, mu, e in outer:
         ax.errorbar(
             R_f, mu, e, color=C[stem], marker=MK[stem], mec="k", mfc=C[stem], ls="none", capsize=0, zorder=6,
-            label=None if stem in seen else rf"{LAB[stem]} (\textit{{Gaia}}-anchored, fitted)",
+            label=None if stem in seen else rf"{LAB[stem]} PM (\textit{{Gaia}}-anchored)",
         )
         seen.add(stem)
     ax.errorbar(
@@ -156,8 +156,8 @@ def main() -> None:
     ax.set_xlabel(r"Projected radius $R$ (arcsec)")
     ax.set_ylabel(r"Plane-of-sky rotation $\langle v_T\rangle$ (km s$^{-1}$)")
     ax.text(
-        0.97, 0.04, r"PMs at $d = 5.494$ kpc ($+v_T$: CCW)",
-        transform=ax.transAxes, ha="right", va="bottom", fontsize=11.0, color="0.22",
+        0.52, 0.04, r"$d = 5.494$ kpc ($+v_T$: CCW)",
+        transform=ax.transAxes, ha="center", va="bottom", fontsize=10.5, color="0.22",
         bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4}, zorder=10,
     )
     ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90) if has_los else (0.0, 1.0), fontsize=9.2)
@@ -182,7 +182,7 @@ def main() -> None:
         # Combine model LOS curve (exact MUSE & RVS footprints, evaluated smoothly across fitted rings)
         r_los_m = np.concatenate([r_mm, r_rm])
         v_los_m = np.concatenate([v_mm, v_rm])
-        ax2.plot(r_los_m, v_los_m, color="k", lw=1.8, marker="o", ms=3.5, zorder=3, label="Best-fit model (at fitted rings)")
+        ax2.plot(r_los_m, v_los_m, color="k", lw=1.8, marker="o", ms=3.5, zorder=3, label="Reference model (at fitted rings)")
         ax2.errorbar(
             r_md, v_md, e_md,
             color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], ls="none", capsize=0,

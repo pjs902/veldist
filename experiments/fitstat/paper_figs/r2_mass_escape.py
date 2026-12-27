@@ -169,7 +169,7 @@ def main() -> None:
     a0.plot(r_arc, M_st, color=fs.PALETTE["grey"], lw=1.9, label=rf"Stars ($\Upsilon_r={params['ml_flat']:.2f}\,M_\odot/L_{{\odot,r}}$)")
     a0.plot(r_arc, M_sbh, color=fs.PALETTE["blue"], lw=1.9, label=rf"Flat-core sBHs ($M_{{\rm sBH}}={m_pl.sum()/1e5:.2f}\times 10^5\,M_\odot$, $a_{{\rm sBH}}=80''$)")
     a0.plot(r_arc, M_bh, color=fs.PALETTE["ochre"], lw=1.9, label=rf"IMBH (${params['m_imbh']/1e4:.1f}\times 10^4\,M_\odot$)")
-    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (best-fit IMBH + flat core)")
+    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (reference IMBH + flat core)")
     a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["orange"], ls="--", lw=1.6, label="Cluster Monte Carlo (CMC) sBHs")
     a0.plot(r_arc, M_cmc_tot, color=fs.PALETTE["rose"], ls="--", lw=1.7, label="Total (no-IMBH CMC)")
     fs.mark_rhl(a0, y_frac=0.95, ha="left")
@@ -195,14 +195,14 @@ def main() -> None:
         "B": (0.34, 79.0, False),
         "C": (1.60, 136.0, False),
         "D": (0.58, 96.0, False),
-        "E": (0.45, 52.0, True),
-        "F": (7.5, 86.0, True),
-        "G": (10.5, 62.0, True),
-        "H": (0.72, 34.0, True),
-        "I": (1.50, 20.0, True),
-        "J": (3.2, 30.0, True),
+        "E": (0.34, 46.0, True),
+        "F": (7.8, 92.0, True),
+        "G": (14.0, 62.0, True),
+        "H": (0.68, 30.0, True),
+        "I": (1.65, 22.0, True),
+        "J": (3.8, 28.0, True),
         "K": (3.2, 108.0, False),
-        "L": (6.5, 45.0, True),
+        "L": (8.5, 42.0, True),
     }
     plotted_cats: set[str] = set()
     for lbl, dx, dy, v2_543, e2_543, vl, el in FAST_STARS:

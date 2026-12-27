@@ -29,44 +29,26 @@ def _choose(score: np.ndarray, mask: np.ndarray) -> int:
 
 
 def _demo_los(R: np.ndarray, v: np.ndarray) -> list[tuple[int, str]]:
-    al = np.ones(len(R), bool)
-    picks = {
-        _choose(-R, al): "inner",
-        _choose(v, al): "receding",
-        _choose(-v, al): "approaching",
-        _choose(R, al): "outer",
-    }
+    """Select 3 well-separated radial bins (inner, mid, outer) with strong velocity signal."""
     order = np.argsort(R)
-    for frac in (0.25, 0.5, 0.75, 0.1, 0.9):
-        if len(picks) >= 4:
-            break
-        idx = int(order[int(frac * (len(order) - 1))])
-        picks.setdefault(idx, "mid")
-    return sorted(picks.items(), key=lambda t: R[t[0]])[:4]
+    n = len(order)
+    i_in = int(order[0])
+    i_out = int(order[-1])
+    p35, p70 = np.percentile(R, [35, 70])
+    mid_mask = (p35 <= R) & (p70 >= R)
+    i_mid = _choose(np.abs(v), mid_mask) if np.any(mid_mask) else int(order[n // 2])
+    return sorted([(i_in, "inner"), (i_mid, "mid"), (i_out, "outer")], key=lambda t: R[t[0]])
 
 
 def _demo_pm(m: dict[str, np.ndarray]) -> list[tuple[int, str]]:
+    """Select 3 well-separated radial bins (inner, mid-rotation/anisotropy, outer)."""
     big = m["n"] >= np.median(m["n"])
-    ratio = m["st"] / m["sr"]
     al = (m["R"] > 0) & (m["n"] >= max(50, int(0.75 * np.median(m["n"]))))
-    rot = _choose(m["mt"] * np.sqrt(m["n"]) / np.maximum(m["st"], 1e-3), big)
-    ani = _choose(-ratio, big)
-    cen = _choose(-m["R"], m["R"] > 0)
-    if m["R"][cen] >= 0.8 * m["R"][rot]:
-        cen = int(np.argsort(m["R"])[len(m["R"]) // 2])
-    out = _choose(m["R"], al)
-    seen: list[tuple[int, str]] = []
-    for idx, role in ((cen, "inner"), (rot, "rot"), (ani, "aniso"), (out, "outer")):
-        if idx not in {i for i, _ in seen}:
-            seen.append((idx, role))
-    order = np.argsort(m["R"])
-    for frac in (0.3, 0.6, 0.8):
-        if len(seen) >= 4:
-            break
-        idx = int(order[int(frac * (len(order) - 1))])
-        if idx not in {i for i, _ in seen}:
-            seen.append((idx, "mid"))
-    return sorted(seen[:4], key=lambda t: m["R"][t[0]])
+    i_in = _choose(-m["R"], m["R"] > 0)
+    i_out = _choose(m["R"], al)
+    mid_mask = big & (m["R"] > 0.30 * m["R"][i_out]) & (m["R"] < 0.72 * m["R"][i_out])
+    i_mid = _choose(m["mt"] * np.sqrt(m["n"]) / np.maximum(m["st"], 1e-3), mid_mask)
+    return sorted([(i_in, "inner"), (i_mid, "mid"), (i_out, "outer")], key=lambda t: m["R"][t[0]])
 
 
 def _dirs(S: dict, i: int) -> tuple[np.ndarray, np.ndarray]:
@@ -131,7 +113,7 @@ def main() -> None:
             "cols": _demo_pm(mom),
         }
 
-    fig, ax = plt.subplots(6, 4, figsize=(fs.WIDE, 20.0), layout="constrained")
+    fig, ax = plt.subplots(6, 3, figsize=(fs.WIDE * 0.94, 18.8), layout="constrained")
     fig.get_layout_engine().set(h_pad=0.07, hspace=0.05)
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
@@ -249,12 +231,12 @@ def main() -> None:
             am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
 
     handles = [
-        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE LOS data (points)"),
-        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", ls="none", label=r"\textit{Gaia} DR4 RVS data (points)"),
-        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ (pts: data; line: model / $+v_R$ arrow)"),
-        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ (pts: data; line: model / $+v_T$ arrow)"),
-        plt.Line2D([], [], color="k", lw=1.8, label=r"Best-fit model (curves; 4 contours: $10^{-3},10^{-2},0.1,0.5\times$ peak)"),
-        plt.Rectangle((0, 0), 1, 1, fc=plt.cm.Blues(0.55), ec="none", label=r"Observed 2D PM density (log scale, $10^{-3}\text{--}1\times$ peak)"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE LOS data"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", ls="none", label=r"\textit{Gaia} DR4 RVS data"),
+        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ (data / model / $+v_R$ arrow)"),
+        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ (data / model / $+v_T$ arrow)"),
+        plt.Line2D([], [], color="k", lw=1.8, label=r"Reference model (1D curves; 4 log contours)"),
+        plt.Rectangle((0, 0), 1, 1, fc=plt.cm.Blues(0.55), ec="none", label=r"Observed 2D PM density (log scale)"),
     ]
     fs.legend_above(fig, ncol=2, handles=handles, labels=[h.get_label() for h in handles])
 

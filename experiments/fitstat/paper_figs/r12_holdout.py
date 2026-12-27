@@ -1,8 +1,10 @@
-"""Paper figure r12: proper motions predicted by hold-out fits at fixed potential.
+"""Paper figure r12: proper motions predicted by hold-out fits at fixed reference potential.
 
 usage: python r12_holdout.py PACK_DIR HOLDOUT_HISTS.npz [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
-HOLDOUT_HISTS.npz carries '{set}|data' and '{set}|model|{joint,nohst,nogaia,los}' for hst_pm and gaia_pm.
+Compact 2-panel full-radius layout showing (a) projected anisotropy sigma_T/sigma_R and
+(b) mean tangential velocity <v_T> for Joint (4-set), Without local PM (omitting HST inside
+R_HL and omitting Gaia DR4 outside R_HL), and LOS only (MUSE + Gaia DR4 RVS).
 """
 
 from __future__ import annotations
@@ -12,7 +14,6 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-from matplotlib.ticker import FixedLocator, FormatStrFormatter, NullFormatter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
@@ -28,25 +29,17 @@ def main() -> None:
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-    fig, ax = plt.subplots(2, 2, figsize=(fs.WIDE, 8.2), layout="constrained", sharex="row")
-
-    curve_specs = (
-        ("joint", "Joint (all 4 main sets)", {"color": "k", "lw": 2.4, "ls": "-"}),
-        ("nohst", r"Without \textit{HST} PM", {"color": fs.DATASET_COLOR["hst_pm"], "lw": 1.7, "ls": "-."}),
-        ("nogaia", r"Without \textit{Gaia} DR4 PM", {"color": fs.DATASET_COLOR["gaia_pm"], "lw": 1.9, "ls": ":"}),
-        ("los", "LOS only (MUSE + RVS)", {"color": fs.DATASET_COLOR["muse"], "lw": 1.9, "ls": "--"}),
-    )
+    fig, axes = plt.subplots(1, 2, figsize=(fs.WIDE, 5.1), layout="constrained")
+    ax0, ax1 = axes[0], axes[1]
 
     rmse_summary: dict[str, float] = {}
-    for r, (s, stem, nm) in enumerate(
-        (
-            ("hst_pm", "hst_veldist", r"\textit{HST} PM"),
-            ("gaia_pm", "gaia_veldist", r"\textit{Gaia} DR4 PM"),
-        )
+    for s, stem, n_per, local_tag, mk, d_col, d_lab in (
+        ("hst_pm", "hst_veldist", 75, "nohst", "s", fs.DATASET_COLOR["hst_pm"], r"\textit{HST} PM data"),
+        ("gaia_pm", "gaia_veldist", 14, "nogaia", "o", fs.DATASET_COLOR["gaia_pm"], r"\textit{Gaia} DR4 PM data"),
     ):
         npz = fs.uses(pack / f"{stem}_pm_2dhist.npz")
         d = pm_moments(npz, z[f"{s}|data"])
-        g = annuli(d["R"], 75 if s == "hst_pm" else 14)
+        g = annuli(d["R"], n_per)
 
         def _aniso(
             mom: dict[str, np.ndarray],
@@ -58,57 +51,67 @@ def main() -> None:
             q = st / sr
             return r_a, q, q * np.hypot(et / st, er / sr)
 
-        for c, (is_aniso, ql) in enumerate(((True, r"$\sigma_T / \sigma_R$"), (False, r"$\langle v_T\rangle$ (km s$^{-1}$)"))):
-            a = ax[r, c]
-            rr, mm, ee = _aniso(d) if is_aniso else mean_err(d["R"], d["mt"], g)
-            a.errorbar(rr, mm, ee, ls="none", marker="o", color="k", mec="k", mfc="w", capsize=0, zorder=5, label="Observed data" if (r == 0 and c == 0) else None)
-            for tag, lab, kw in curve_specs:
-                key = f"{s}|model|{tag}"
-                if key not in z.files:
-                    continue
-                m = pm_moments(npz, z[key])
-                _, pred, _ = _aniso(m) if is_aniso else mean_err(d["R"], m["mt"], g)
-                a.plot(rr, pred, label=lab if (r == 0 and c == 0) else None, **kw)
-                rmse_summary[f"{s}_{tag}_{'aniso' if c == 0 else 'mt'}"] = float(np.sqrt(np.mean((mm - pred) ** 2)))
-            a.set_xscale("log")
-            a.set_ylabel(f"{nm} {ql}")
-            a.set_xlabel(r"Projected radius $R$ (arcsec)")
-            a.tick_params(axis="x", which="both", top=False)
-            if r == 0:
-                a.xaxis.set_major_locator(FixedLocator([40, 60, 100, 200, 300]))
-                a.xaxis.set_major_formatter(FormatStrFormatter("%g"))
-                a.xaxis.set_minor_formatter(NullFormatter())
-                sec = fs.add_pc_top_axis(a, label=r"Projected radius $R$ (pc)")
-                sec.xaxis.set_major_locator(FixedLocator([1, 2, 3, 5, 7]))
-                sec.xaxis.set_major_formatter(FormatStrFormatter("%g"))
-                sec.xaxis.set_minor_formatter(NullFormatter())
-            else:
-                a.xaxis.set_major_locator(FixedLocator([500, 700, 1000, 1500, 2000]))
-                a.xaxis.set_major_formatter(FormatStrFormatter("%g"))
-                a.xaxis.set_minor_formatter(NullFormatter())
-                sec = fs.add_pc_top_axis(a, label=r"Projected radius $R$ (pc)")
-                sec.xaxis.set_major_locator(FixedLocator([15, 25, 35, 50]))
-                sec.xaxis.set_major_formatter(FormatStrFormatter("%g"))
-                sec.xaxis.set_minor_formatter(NullFormatter())
-        ax[r, 0].axhline(1.0, color="k", lw=0.9)
-        ax[r, 1].axhline(0.0, color="k", lw=0.9)
-    ax[0, 0].text(
-        0.97, 0.94, "Fixed best-fit potential\n(re-solved orbit weights)",
-        transform=ax[0, 0].transAxes, ha="right", va="top", fontsize=12.0, color="0.20",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.8}, zorder=10,
-    )
-    ax[0, 1].text(
-        0.97, 0.05, r"$+v_T$: CCW ($d = 5.494$ kpc)",
-        transform=ax[0, 1].transAxes, ha="right", va="bottom", fontsize=11.5, color="0.22",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.6}, zorder=10,
-    )
-    ax[0, 0].set_ylim(0.78, 1.12)
-    ax[0, 1].set_ylim(-0.4, 8.8)
-    ax[1, 0].set_ylim(0.76, 1.20)
-    ax[1, 1].set_ylim(-2.0, 7.8)
+        rr_a, qd, qe = _aniso(d)
+        rr_v, vd, ve = mean_err(d["R"], d["mt"], g)
+        ax0.errorbar(rr_a, qd, qe, ls="none", marker=mk, ms=5.5, color=d_col, mec="k", mfc=d_col, capsize=0, zorder=5, label=d_lab)
+        ax1.errorbar(rr_v, vd, ve, ls="none", marker=mk, ms=5.5, color=d_col, mec="k", mfc=d_col, capsize=0, zorder=5)
 
-    fs.legend_above(fig, ax[0, 0], ncol=5)
-    fs.letters(ax.flat, on_map=True)
+        # Compute full RMS summary across all 4 tags (for manuscript text)
+        for tag in ("joint", "nohst", "nogaia", "los"):
+            key = f"{s}|model|{tag}"
+            if key not in z.files:
+                continue
+            m = pm_moments(npz, z[key])
+            _, qm, _ = _aniso(m)
+            _, vm, _ = mean_err(d["R"], m["mt"], g)
+            rmse_summary[f"{s}_{tag}_aniso"] = float(np.sqrt(np.mean((qd - qm) ** 2)))
+            rmse_summary[f"{s}_{tag}_mt"] = float(np.sqrt(np.mean((vd - vm) ** 2)))
+
+        # Plot only the 3 visually distinct curves per radial domain
+        plot_specs = (
+            ("joint", "Reference (4-set joint)", {"color": "k", "lw": 2.2, "ls": "-"}),
+            (local_tag, "Without local PM", {"color": fs.PALETTE["rose"], "lw": 1.8, "ls": "-."}),
+            ("los", "LOS only (MUSE + RVS)", {"color": fs.DATASET_COLOR["muse"], "lw": 1.9, "ls": "--"}),
+        )
+        for tag, lab, kw in plot_specs:
+            key = f"{s}|model|{tag}"
+            if key not in z.files:
+                continue
+            m = pm_moments(npz, z[key])
+            _, qm, _ = _aniso(m)
+            _, vm, _ = mean_err(d["R"], m["mt"], g)
+            ax0.plot(rr_a, qm, label=lab if s == "hst_pm" else None, **kw)
+            ax1.plot(rr_v, vm, **kw)
+
+    ax0.axhline(1.0, color="k", lw=0.9)
+    ax1.axhline(0.0, color="k", lw=0.9)
+    for a in axes:
+        fs.mark_rhl(a, y_frac=0.96, ha="left")
+        a.set_xscale("log")
+        a.set_xlim(32.0, 2200.0)
+        a.set_xlabel(r"Projected radius $R$ (arcsec)")
+        fs.add_pc_top_axis(a, label=r"Projected radius $R$ (pc)")
+
+    ax0.set_ylim(0.76, 1.20)
+    ax0.set_yticks([0.8, 0.9, 1.0, 1.1, 1.2])
+    ax0.set_ylabel(r"Projected PM anisotropy $\sigma_T / \sigma_R$")
+    ax0.text(
+        0.04, 0.05, "Fixed reference potential\n(re-solved orbit weights)",
+        transform=ax0.transAxes, ha="left", va="bottom", fontsize=10.8, color="0.20",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.6}, zorder=10,
+    )
+
+    ax1.set_ylim(-1.6, 8.8)
+    ax1.set_yticks([0, 2, 4, 6, 8])
+    ax1.set_ylabel(r"Plane-of-sky rotation $\langle v_T\rangle$ (km s$^{-1}$)")
+    ax1.text(
+        0.04, 0.05, r"$d = 5.494$ kpc ($+v_T$: CCW)",
+        transform=ax1.transAxes, ha="left", va="bottom", fontsize=10.8, color="0.22",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.6}, zorder=10,
+    )
+
+    fs.legend_above(fig, ax0, ncol=5)
+    fs.letters(axes)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf} | rmse={ {k: round(v, 3) for k, v in rmse_summary.items()} }")

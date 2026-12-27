@@ -11,6 +11,7 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.ticker import FixedLocator, FormatStrFormatter, NullFormatter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
@@ -43,7 +44,7 @@ def main() -> None:
     ax[0].set_ylabel(r"$\beta_r = 1 - (\sigma_\theta^2+\sigma_\phi^2)/(2\sigma_r^2)$")
     ax[0].text(0.96, 0.95, "radial", transform=ax[0].transAxes, ha="right", va="top", color="0.20", fontsize=12.5)
     ax[0].text(0.96, 0.05, "tangential", transform=ax[0].transAxes, ha="right", va="bottom", color="0.20", fontsize=12.5)
-    ax[0].text(0.04, 0.05, "Best-fit model", transform=ax[0].transAxes, ha="left", va="bottom", color="0.20", fontsize=12.0)
+    ax[0].text(0.04, 0.05, "Reference model", transform=ax[0].transAxes, ha="left", va="bottom", color="0.20", fontsize=12.0)
     fs.add_pc_top_axis(ax[0], label="3D radius $r$ (pc)")
 
     # Panel (b): Meridional beta_r(r, latitude) on matching log-r axis
@@ -82,14 +83,14 @@ def main() -> None:
     ax[1].set_ylabel(r"Meridional latitude $|b|$ (deg)")
     ax[1].set_yticks([0, 30, 60, 90])
 
-    # Panel (c): Co-/counter-rotating short-axis tube and box orbit weight fractions
+    # Panel (c): Co-/counter-rotating short-axis tube and box orbit weight fractions (mask < 0.4% mass bins consistently with Panel b)
     edges = np.asarray(o["r_edges"], float)
     rc = np.sqrt(edges[1:] * edges[:-1])
     tot = o["w_co"] + o["w_counter"] + o["w_box"]
-    okb = (tot >= 5e-4) & (rc <= 2600.0)
+    okb = (tot >= 4e-3) & (rc <= 2600.0)
     for key, lab, col, mk in (
-        ("w_co", "Co-rot. short-axis tubes", fs.PALETTE["blue"], "o"),
-        ("w_counter", "Counter-rot. short-axis tubes", fs.PALETTE["orange"], "s"),
+        ("w_co", "Co-rot. tubes", fs.PALETTE["blue"], "o"),
+        ("w_counter", "Counter-rot. tubes", fs.PALETTE["orange"], "s"),
         ("w_box", "Box orbits", fs.PALETTE["grey"], "^"),
     ):
         ax[2].plot(
@@ -105,17 +106,20 @@ def main() -> None:
     ax[2].axvline(fs.R_HL_ARCSEC, color="0.45", ls=":", lw=1.2, zorder=1)
     ax[2].text(fs.R_HL_ARCSEC * 0.88, 0.08, r"$R_{\rm HL}$ (2D)", transform=ax[2].get_xaxis_transform(), ha="right", va="bottom", color="0.22", fontsize=11.5, bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0}, zorder=10)
     ax[2].set_xscale("log")
-    ax[2].set_xlim(22.0, 2600.0)
-    ax[2].set_ylim(-0.04, 1.28)
+    ax[2].set_xlim(55.0, 2600.0)
+    ax[2].set_ylim(-0.04, 1.15)
     ax[2].set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax[2].set_xlabel(r"Mean orbital radius $\bar{r}$ (arcsec)")
     ax[2].set_ylabel("Orbit mass-weight fraction")
     leg2 = ax[2].legend(
-        frameon=True, facecolor="white", framealpha=0.98, edgecolor="none",
-        loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=10.2, handlelength=1.4, handletextpad=0.45,
+        frameon=True, facecolor="white", framealpha=0.96, edgecolor="none",
+        loc="upper right", bbox_to_anchor=(0.99, 1.00), fontsize=9.2, handlelength=1.4, handletextpad=0.4,
     )
     leg2.set_zorder(15)
-    fs.add_pc_top_axis(ax[2], label=r"Mean orbital radius $\bar{r}$ (pc)")
+    sec2 = fs.add_pc_top_axis(ax[2], label=r"Mean orbital radius $\bar{r}$ (pc)")
+    sec2.xaxis.set_major_locator(FixedLocator([2, 5, 10, 20, 50]))
+    sec2.xaxis.set_major_formatter(FormatStrFormatter("%g"))
+    sec2.xaxis.set_minor_formatter(NullFormatter())
 
     fs.letters([ax[0]])
     fs.letters([ax[1]], on_map=True, start=1)
