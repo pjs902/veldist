@@ -52,20 +52,15 @@ def main() -> None:
         ma = fill
     im = a.pcolormesh(xb, yb, ma, cmap="viridis", vmin=0.0, vmax=1.0, rasterized=True)
     im.set_clip_path(tri)
-    a.text(0.95, 0.95, "Default\nDYNAMITE grid", transform=a.transAxes, ha="right", va="top", color="k", linespacing=1.08, fontsize=12.5)
+    a.text(0.96, 0.95, "Default\nDYNAMITE grid", transform=a.transAxes, ha="right", va="top", color="k", linespacing=1.1, fontsize=15.0)
     a.set_xlim(-1.05, 1.05)
     a.set_ylim(-0.02, 1.12)
     a.set_xticks([-1.0, -0.5, 0.0, 0.5, 1.0])
     a.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     a.set_xlabel(r"$J_\phi / J_{\rm tot}$")
     a.set_ylabel(r"$J_r / J_{\rm tot}$")
-    a.text(
-        0.50, 0.04, r"$J_{\rm tot} = |J_\phi| + J_r + J_z$",
-        transform=a.transAxes, ha="center", va="bottom", fontsize=11.8,
-        bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4}, zorder=10,
-    )
-    cb = fig.colorbar(im, ax=ax[0], location="top", pad=0.04, fraction=0.065, ticks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    fs.style_colorbar(cb, "Fraction of energy shells covering cell", labelsize=15.5, ticksize=13.5, labelpad=6.0)
+    cb = fig.colorbar(im, ax=ax[0], location="top", pad=0.04, fraction=0.068, ticks=[0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    fs.style_colorbar(cb, "Fraction of energy shells covering cell", labelsize=16.5, ticksize=14.5, labelpad=6.0)
 
     for key, lab, col, mk in (
         ("A", "Default DYNAMITE grid", fs.TWO[1], "s"),
@@ -76,7 +71,7 @@ def main() -> None:
     ax[1].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax[1].set_xlabel(r"Energy shell median $\log_{10} J_{\rm tot}$ (pc km s$^{-1}$)")
     ax[1].set_ylabel("Covered fraction of action triangle")
-    ax[1].legend(frameon=False, loc="lower left", fontsize=12.0)
+    ax[1].legend(frameon=False, loc="lower left", fontsize=15.0)
 
     fs.letters([ax[0]], on_map=True)
     fs.letters([ax[1]], start=1)

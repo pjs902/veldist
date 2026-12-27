@@ -29,26 +29,17 @@ def _choose(score: np.ndarray, mask: np.ndarray) -> int:
 
 
 def _demo_los(R: np.ndarray, v: np.ndarray) -> list[tuple[int, str]]:
-    """Select 3 well-separated radial bins (inner, mid, outer) with strong velocity signal."""
+    """Select 2 well-separated radial bins (inner and outer)."""
     order = np.argsort(R)
-    n = len(order)
-    i_in = int(order[0])
-    i_out = int(order[-1])
-    p35, p70 = np.percentile(R, [35, 70])
-    mid_mask = (p35 <= R) & (p70 >= R)
-    i_mid = _choose(np.abs(v), mid_mask) if np.any(mid_mask) else int(order[n // 2])
-    return sorted([(i_in, "inner"), (i_mid, "mid"), (i_out, "outer")], key=lambda t: R[t[0]])
+    return [(int(order[0]), "inner"), (int(order[-1]), "outer")]
 
 
 def _demo_pm(m: dict[str, np.ndarray]) -> list[tuple[int, str]]:
-    """Select 3 well-separated radial bins (inner, mid-rotation/anisotropy, outer)."""
-    big = m["n"] >= np.median(m["n"])
+    """Select 2 well-separated radial bins (inner and outer with high S/N)."""
     al = (m["R"] > 0) & (m["n"] >= max(50, int(0.75 * np.median(m["n"]))))
     i_in = _choose(-m["R"], m["R"] > 0)
     i_out = _choose(m["R"], al)
-    mid_mask = big & (m["R"] > 0.30 * m["R"][i_out]) & (m["R"] < 0.72 * m["R"][i_out])
-    i_mid = _choose(m["mt"] * np.sqrt(m["n"]) / np.maximum(m["st"], 1e-3), mid_mask)
-    return sorted([(i_in, "inner"), (i_mid, "mid"), (i_out, "outer")], key=lambda t: m["R"][t[0]])
+    return [(i_in, "inner"), (i_out, "outer")]
 
 
 def _dirs(S: dict, i: int) -> tuple[np.ndarray, np.ndarray]:
@@ -113,46 +104,55 @@ def main() -> None:
             "cols": _demo_pm(mom),
         }
 
-    fig, ax = plt.subplots(6, 3, figsize=(fs.WIDE * 0.94, 18.8), layout="constrained")
-    fig.get_layout_engine().set(h_pad=0.07, hspace=0.05)
+    # Compact 3x4 wide layout: Row 0 = MUSE (2) + RVS (2); Row 1 = HST (2D + 1D) x 2; Row 2 = Gaia (2D + 1D) x 2
+    fig, ax = plt.subplots(3, 4, figsize=(fs.WIDE, 10.2), layout="constrained")
+    fig.get_layout_engine().set(h_pad=0.08, w_pad=0.07, hspace=0.08, wspace=0.06)
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
-    # Rows 0, 1: MUSE & RVS 1D LOSVDs (shared y-limit across each row; suppress zero-bin error bars)
-    for r, (s, ytag, mk_los) in enumerate(
-        (("veldist", "MUSE\nBin prob.", "o"), ("rvs", r"\textit{Gaia} DR4 RVS" + "\nBin prob.", "D"))
-    ):
+    # Row 0: MUSE (cols 0,1) and Gaia DR4 RVS (cols 2,3)
+    los_panels = [
+        ("veldist", "MUSE", "o", 0),
+        ("rvs", r"\textit{Gaia} RVS", "D", 2),
+    ]
+    y_los_max = 0.0
+    for s, _, _, _ in los_panels:
         S = los_data[s]
-        ymax_row = max(
-            max(float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max())) for idx, _ in S["cols"]
-        )
-        ytop = 1.18 * ymax_row
+        for idx, _ in S["cols"]:
+            y_los_max = max(y_los_max, float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max()))
+    ytop_los = 1.18 * y_los_max
+    for s, tag_s, mk_los, c0 in los_panels:
+        S = los_data[s]
         for j, (idx, _) in enumerate(S["cols"]):
-            a = ax[r, j]
+            a = ax[0, c0 + j]
             nz = S["d"][idx] > 1e-4
-            a.errorbar(S["vc"][nz], S["d"][idx][nz], S["e"][idx][nz], fmt=mk_los, color=S["col"], mec="k", mfc=S["col"], ms=4.5, capsize=0, lw=0.9, zorder=4)
-            a.plot(S["vc"], S["m"][idx], color="k", lw=1.8, zorder=5)
+            a.errorbar(
+                S["vc"][nz], S["d"][idx][nz], S["e"][idx][nz],
+                fmt=mk_los, color=S["col"], mec="k", mfc=S["col"], ms=5.0, capsize=0, lw=1.0, zorder=4,
+            )
+            a.plot(S["vc"], S["m"][idx], color="k", lw=2.0, zorder=5)
             a.set_xlim(-65.0, 65.0)
             a.set_xticks([-50, 0, 50])
-            a.set_ylim(0.0, ytop)
-            a.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=13.0)
-            if j == 0:
-                a.set_ylabel(ytag)
+            a.set_ylim(0.0, ytop_los)
+            a.set_yticks([0.0, 0.1, 0.2, 0.3])
+            a.text(0.96, 0.94, rf"{tag_s}, $R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=12.5)
+            a.set_xlabel(r"$v_{\rm LOS}$ (km s$^{-1}$)", fontsize=15.5)
+            a.tick_params(labelsize=14.0)
+            if c0 + j == 0:
+                a.set_ylabel("LOS bin prob.", fontsize=15.5)
             else:
                 a.set_yticklabels([])
-            if r == 1:
-                a.set_xlabel(r"$v_{\rm LOS}$ (km s$^{-1}$)")
-            else:
-                a.set_xticklabels([])
 
-    # Rows 2-3 (HST) and 4-5 (Gaia DR4)
-    for base_r, (s, ytag) in ((2, ("hst_pm", r"\textit{HST}")), (4, ("gaia_pm", r"\textit{Gaia} DR4"))):
+    # Row 1 (HST PM) and Row 2 (Gaia DR4 PM): paired [2D map | 1D v_R, v_T marginal] for inner & outer bins
+    for row_i, (s, ytag) in ((1, ("hst_pm", r"\textit{HST}")), (2, ("gaia_pm", r"\textit{Gaia} DR4"))):
         S = pm_data[s]
         K, half, cc, edges = S["K"], S["half"], S["cc"], S["edges"]
         h_cell = 2.0 * half / K
         sub = (np.arange(5) + 0.5) / 5.0 - 0.5
-        G1, G2 = (np.add.outer(g.ravel(), h_cell * o.ravel()) for g, o in zip(np.meshgrid(cc, cc, indexing="ij"), np.meshgrid(sub, sub, indexing="ij")))
+        G1, G2 = (
+            np.add.outer(g.ravel(), h_cell * o.ravel())
+            for g, o in zip(np.meshgrid(cc, cc, indexing="ij"), np.meshgrid(sub, sub, indexing="ij"))
+        )
 
-        # Precompute projected marginals so all 4 columns share one clean row-wide y-limit
         row_marg_max = 0.0
         cached_margs = []
         for idx, _ in S["cols"]:
@@ -166,79 +166,81 @@ def main() -> None:
                 np.add.at(F, (np.repeat(np.arange(K * K), 25), b_idx.ravel()), 1.0 / 25.0)
                 D_proj = S["d"][idx] @ F
                 M_proj = S["m"][idx] @ F
-                # Finite-sample multinomial 1D marginal uncertainty sqrt(p(1-p)/N) avoids empty-cell quadrature floor explosion
                 p_clip = np.clip(D_proj, 0.0, 1.0)
                 E_proj = np.sqrt(p_clip * (1.0 - p_clip) / n_bin)
                 m_pair.append((D_proj, M_proj, E_proj))
                 row_marg_max = max(row_marg_max, float((D_proj + E_proj).max()), float(M_proj.max()))
             cached_margs.append((idx, rh, th, m_pair))
 
-        ytop_m = 1.18 * row_marg_max
+        ytop_m = 1.22 * row_marg_max
         for j, (idx, rh, th, m_pair) in enumerate(cached_margs):
-            a2 = ax[base_r, j]
+            a2 = ax[row_i, 2 * j]
+            am = ax[row_i, 2 * j + 1]
+
             img_d = S["d"][idx].reshape(K, K).T
             img_m = S["m"][idx].reshape(K, K).T
             vmax = max(float(img_d.max()), 1e-6)
-            a2.imshow(np.maximum(img_d, vmax * 1e-3), origin="lower", extent=[-half, half, -half, half], cmap=BLUES_SOFT, norm=LogNorm(vmax * 1e-3, vmax), rasterized=True)
-            a2.contour(cc, cc, img_m, levels=img_m.max() * np.array([1e-3, 1e-2, 0.1, 0.5]), colors="k", linewidths=0.9)
+            a2.imshow(
+                np.maximum(img_d, vmax * 1e-3),
+                origin="lower",
+                extent=[-half, half, -half, half],
+                cmap=BLUES_SOFT,
+                norm=LogNorm(vmax * 1e-3, vmax),
+                rasterized=True,
+            )
+            a2.contour(cc, cc, img_m, levels=img_m.max() * np.array([1e-3, 1e-2, 0.1, 0.5]), colors="k", linewidths=1.0)
             L_vec = 0.78 * half
             for u, col, ls in ((rh, col_R, "-"), (th, col_T, "--")):
                 pu = np.array([u @ maj, u @ mnr])
-                # Crisp white casing + directional arrowhead showing the positive (+v_R / +v_T) direction
-                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color="w", ls="-", lw=2.6, alpha=0.88, zorder=4)
-                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.4, zorder=5)
+                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color="w", ls="-", lw=2.8, alpha=0.88, zorder=4)
+                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.6, zorder=5)
                 a2.annotate(
                     "",
                     xy=(L_vec * 1.04 * pu[0], L_vec * 1.04 * pu[1]),
                     xytext=(L_vec * 0.72 * pu[0], L_vec * 0.72 * pu[1]),
-                    arrowprops={"arrowstyle": "-|>", "lw": 1.3, "color": col, "mutation_scale": 10},
+                    arrowprops={"arrowstyle": "-|>", "lw": 1.4, "color": col, "mutation_scale": 11},
                     zorder=6,
                 )
             a2.set_xlim(-1.02 * half, 1.02 * half)
             a2.set_ylim(-1.02 * half, 1.02 * half)
             a2.set_aspect("equal")
             a2.text(
-                0.96,
-                0.94,
-                rf"$R={S['R'][idx]:.0f}''$",
-                transform=a2.transAxes,
-                ha="right",
-                va="top",
-                fontsize=13.0,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.4},
-                zorder=20,
+                0.96, 0.95, rf"$R={S['R'][idx]:.0f}''$",
+                transform=a2.transAxes, ha="right", va="top", fontsize=12.5,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.2}, zorder=20,
             )
+            a2.tick_params(labelsize=14.0)
+            a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)", fontsize=15.5)
             if j == 0:
-                a2.set_ylabel(f"{ytag} 2D\n" + r"$v_{\rm min}$ (km s$^{-1}$)")
+                a2.set_ylabel(f"{ytag}\n" + r"$v_{\rm min}$ (km s$^{-1}$)", fontsize=15.5)
             else:
                 a2.set_yticklabels([])
-            a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)")
 
-            am = ax[base_r + 1, j]
             for (D_proj, M_proj, E_proj), mk, col, ls, filled in (
                 (m_pair[0], "o", col_R, "-", True),
                 (m_pair[1], "s", col_T, "--", False),
             ):
-                am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
-                am.plot(cc, M_proj, color=col, ls=ls, lw=1.7, zorder=5)
-            am.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=am.transAxes, ha="right", va="top", fontsize=13.0)
+                am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=4.8, capsize=0, lw=0.9, zorder=4)
+                am.plot(cc, M_proj, color=col, ls=ls, lw=1.9, zorder=5)
+            am.text(0.96, 0.95, rf"$R={S['R'][idx]:.0f}''$", transform=am.transAxes, ha="right", va="top", fontsize=12.5)
             am.set_xlim(-0.84 * half, 0.84 * half)
             am.set_ylim(0.0, ytop_m)
+            am.tick_params(labelsize=14.0)
+            am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)", fontsize=15.5)
             if j == 0:
-                am.set_ylabel(f"{ytag} $R,T$\nBin prob.")
+                am.set_ylabel("Marginal prob.", fontsize=15.0)
             else:
                 am.set_yticklabels([])
-            am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
 
     handles = [
-        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE LOS data"),
-        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", ls="none", label=r"\textit{Gaia} DR4 RVS data"),
-        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ (data / model / $+v_R$ arrow)"),
-        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ (data / model / $+v_T$ arrow)"),
-        plt.Line2D([], [], color="k", lw=1.8, label=r"Reference model (1D curves; 4 log contours)"),
-        plt.Rectangle((0, 0), 1, 1, fc=plt.cm.Blues(0.55), ec="none", label=r"Observed 2D PM density (log scale)"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE LOS"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", ls="none", label=r"\textit{Gaia} RVS"),
+        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ ($+v_R$ arrow)"),
+        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ ($+v_T$ arrow)"),
+        plt.Line2D([], [], color="k", lw=2.0, label="Reference model"),
+        plt.Rectangle((0, 0), 1, 1, fc=plt.cm.Blues(0.55), ec="none", label="2D PM density (log)"),
     ]
-    fs.legend_above(fig, ncol=2, handles=handles, labels=[h.get_label() for h in handles])
+    fs.legend_above(fig, ncol=3, handles=handles, labels=[h.get_label() for h in handles], fontsize=15.0, columnspacing=1.2)
 
     fs.letters(ax.flat, on_map=True)
     pdf = fs.save(fig, out_name)

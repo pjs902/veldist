@@ -130,7 +130,7 @@ def main() -> None:
     ax.errorbar(
         rc, -np.asarray(rows["mu"]), np.asarray(rows["dmu"]),
         color=fs.DATASET_COLOR["hst_pm"], marker="s", mec="k", mfc=fs.DATASET_COLOR["hst_pm"], ls="none", capsize=0,
-        zorder=4, label=r"\textit{HST} PM (\textit{Gaia}-anchored rings)",
+        zorder=4, label=r"\textit{HST} PM",
     )
     ax.errorbar(
         rg, mg, eg,
@@ -141,29 +141,23 @@ def main() -> None:
     for stem, _, R_f, mu, e in outer:
         ax.errorbar(
             R_f, mu, e, color=C[stem], marker=MK[stem], mec="k", mfc=C[stem], ls="none", capsize=0, zorder=6,
-            label=None if stem in seen else rf"{LAB[stem]} PM (\textit{{Gaia}}-anchored)",
+            label=None if stem in seen else rf"{LAB[stem]} PM",
         )
         seen.add(stem)
     ax.errorbar(
         r * 1.05, lib_T, lib_e, color="k", marker="*", ms=12, mec="k", mfc="w", ls="none", capsize=0, zorder=7,
-        label="Libralato+18 (bg. galaxies, unfitted)",
+        label="Libralato+18 (unfitted)",
     )
     fs.mark_rhl(ax, y_frac=0.96, ha="left")
     ax.set_xscale("log")
     ax.set_xlim(10.0, 2200.0)
-    ax.set_ylim(0.0, 10.5)
+    ax.set_ylim(0.0, 10.2)
     ax.set_yticks([0, 2, 4, 6, 8, 10])
     ax.set_xlabel(r"Projected radius $R$ (arcsec)")
     ax.set_ylabel(r"Plane-of-sky rotation $\langle v_T\rangle$ (km s$^{-1}$)")
-    ax.text(
-        0.52, 0.04, r"$d = 5.494$ kpc ($+v_T$: CCW)",
-        transform=ax.transAxes, ha="center", va="bottom", fontsize=10.5, color="0.22",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4}, zorder=10,
-    )
-    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90) if has_los else (0.0, 1.0), fontsize=9.2)
     fs.add_pc_top_axis(ax, label=r"Projected radius $R$ (pc)")
 
-    # --- Panel (b): Line-of-sight rotation curve (MUSE, Gaia DR4 RVS, unfitted SDSS-V LVM, best-fit model) ---
+    # --- Panel (b): Line-of-sight rotation curve (MUSE, Gaia DR4 RVS, unfitted SDSS-V LVM, reference model) ---
     if ax2 is not None:
         xm, ym = _bin_centroids(P, "veldist")
         Dm = los_moments(fs.uses(P / "veldist_kinematics.ecsv"), mh["veldist|data"].astype(float))
@@ -179,19 +173,18 @@ def main() -> None:
         r_rd, v_rd, e_rd = _los_rot_profile(xr, yr, Dr["v"], rvs_edges)
         r_rm, v_rm, _ = _los_rot_profile(xr, yr, Mr["v"], rvs_edges)
 
-        # Combine model LOS curve (exact MUSE & RVS footprints, evaluated smoothly across fitted rings)
         r_los_m = np.concatenate([r_mm, r_rm])
         v_los_m = np.concatenate([v_mm, v_rm])
-        ax2.plot(r_los_m, v_los_m, color="k", lw=1.8, marker="o", ms=3.5, zorder=3, label="Reference model (at fitted rings)")
+        ax2.plot(r_los_m, v_los_m, color="k", lw=2.0, marker="o", ms=4.0, zorder=3)
         ax2.errorbar(
             r_md, v_md, e_md,
             color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], ls="none", capsize=0,
-            zorder=5, label="MUSE LOS (fitted)",
+            zorder=5, label="MUSE LOS",
         )
         ax2.errorbar(
             r_rd, v_rd, e_rd,
             color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", mfc=fs.DATASET_COLOR["rvs"], ls="none", capsize=0,
-            zorder=6, label=r"\textit{Gaia} DR4 RVS (fitted)",
+            zorder=6, label=r"\textit{Gaia} DR4 RVS",
         )
 
         if lvm_npz is not None and lvm_npz.exists():
@@ -201,21 +194,26 @@ def main() -> None:
             )
             ax2.errorbar(
                 r_ld, v_ld, e_ld,
-                color=fs.PALETTE["rose"], marker="o", ms=7.2, mec=fs.PALETTE["rose"], mfc="w", mew=1.5, ls="none",
-                capsize=0, zorder=7, label="SDSS-V LVM LOS (unfitted)",
+                color=fs.PALETTE["rose"], marker="o", ms=8.0, mec=fs.PALETTE["rose"], mfc="w", mew=1.6, ls="none",
+                capsize=0, zorder=7, label="LVM LOS (unfitted)",
             )
             print("  LVM LOS profile:", list(zip(r_ld.round(0), v_ld.round(2), e_ld.round(2))))
 
         fs.mark_rhl(ax2, y_frac=0.96, ha="left")
         ax2.set_xscale("log")
         ax2.set_xlim(10.0, 2200.0)
-        ax2.set_ylim(0.0, 10.5)
+        ax2.set_ylim(0.0, 10.2)
         ax2.set_yticks([0, 2, 4, 6, 8, 10])
         ax2.set_xlabel(r"Projected radius $R$ (arcsec)")
         ax2.set_ylabel(r"LOS rotation $V_{\rm rot,LOS}$ (km s$^{-1}$)")
-        ax2.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=9.8)
         fs.add_pc_top_axis(ax2, label="Projected radius $R$ (pc)")
         fs.letters(axes)
+
+        h1, l1 = ax.get_legend_handles_labels()
+        h2, l2 = ax2.get_legend_handles_labels()
+        fs.legend_above(fig, handles=h1 + h2, labels=l1 + l2, ncol=5, fontsize=14.5, columnspacing=1.0)
+    else:
+        ax.legend(frameon=False, loc="upper left", fontsize=14.0)
 
     pdf = fs.save(fig, out_name)
     plt.close(fig)

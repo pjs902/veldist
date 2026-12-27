@@ -68,89 +68,101 @@ def main() -> None:
                 z = np.load(fs.uses(p_out))
                 sets.insert(2, (lab, np.asarray(z["xbin"], float), np.asarray(z["ybin"], float), int(np.asarray(z["nstarbin"]).sum()), col, mk, 32, True))
 
-    fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 6.2), layout="constrained", width_ratios=[1.10, 1.15])
+    fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.8), layout="constrained", width_ratios=[1.0, 1.32])
     leg_handles = []
     for lab, x, y, _, col, mk, sz, fitted in sets:
         is_hst = "HST" in lab
         is_muse = "MUSE" in lab
         is_lvm = "LVM" in lab
         is_bel = "Bellini" in lab
-        short_lab = lab.replace(" (unfitted)", "")
+        short_lab = lab.replace(" (unfitted)", "").replace("SDSS-V ", "")
         if is_hst or is_muse or is_lvm:
             pts = np.column_stack([x, y])
             hull = ConvexHull(pts)
             verts = pts[hull.vertices]
             if is_lvm:
-                poly = Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.14, lw=1.4, ls="--", zorder=3)
+                poly = Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.14, lw=1.5, ls="--", zorder=3)
                 ax[0].add_patch(poly)
-                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=1.5, ls="--", zorder=4))
-                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.35, ls="--", lw=1.4, label=short_lab))
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=1.6, ls="--", zorder=4))
+                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.35, ls="--", lw=1.4, label="LVM (unfitted)"))
             elif is_hst:
-                ax[0].add_patch(Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.32, lw=1.4, zorder=5))
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.34, lw=1.5, zorder=5))
                 leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.45, lw=1.3, label=short_lab))
             else:
-                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=2.0, zorder=6))
-                leg_handles.append(Patch(facecolor="none", edgecolor=col, lw=2.0, label=short_lab))
+                ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=2.2, zorder=6))
+                leg_handles.append(Patch(facecolor="none", edgecolor=col, lw=2.2, label=short_lab))
         elif is_bel:
-            h = ax[0].scatter(x, y, s=42, c=col, marker=mk, edgecolors="k", linewidths=0.75, label=short_lab, zorder=10)
+            h = ax[0].scatter(x, y, s=48, c=col, marker=mk, edgecolors="k", linewidths=0.8, label=short_lab, zorder=10)
             leg_handles.append(h)
         else:
-            h = ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.7, label=short_lab, zorder=5 if fitted else 6)
+            h = ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.75, label=short_lab, zorder=5 if fitted else 6)
             leg_handles.append(h)
 
-    # Mark Libralato+18 F1 background-galaxy absolute PM tie field (underneath Bellini+18 '+' so both remain visible)
+    # Mark Libralato+18 F1 background-galaxy absolute PM tie field
     ra0, dec0 = 201.696833, -47.479569
     x_f1 = (201.405500 - ra0) * np.cos(np.radians(dec0)) * 3600.0
     y_f1 = (-47.666722 - dec0) * 3600.0
     r_f1 = float(np.hypot(x_f1, y_f1))
-    h_f1 = ax[0].scatter([x_f1], [y_f1], s=170, marker="*", c="w", edgecolors="k", linewidths=1.1, label="Libralato+18 F1", zorder=8)
+    h_f1 = ax[0].scatter([x_f1], [y_f1], s=180, marker="*", c="w", edgecolors="k", linewidths=1.2, label="Libralato+18 F1", zorder=8)
     leg_handles.append(h_f1)
 
     ax[0].set_aspect("equal")
     ax[0].invert_xaxis()
-    ax[0].set_xlim(2350, -2350)
-    ax[0].set_ylim(-2550, 2350)
+    ax[0].set_xlim(2300, -2300)
+    ax[0].set_ylim(-2300, 2300)
     ax[0].set_xticks([-2000, -1000, 0, 1000, 2000])
     ax[0].set_yticks([-2000, -1000, 0, 1000, 2000])
-    ax[0].tick_params(axis="x", labelsize=16.0)
+    ax[0].tick_params(axis="x", labelsize=16.5)
     ax[0].set_xlabel(r"$x$ East (arcsec)")
     ax[0].set_ylabel(r"$y$ North (arcsec)")
-    ax[0].text(
-        0.97, 0.025, r"$\omega$ Cen (NGC 5139), $d = 5.494$ kpc" + "\n" + r"7 fitted sets: 1,768 bins, 183,086 stars",
-        transform=ax[0].transAxes, ha="right", va="bottom", fontsize=11.0,
-        bbox={"fc": "white", "ec": "none", "alpha": 0.95, "pad": 2.0}, zorder=12,
-    )
 
     order = sets[::-1]
-    txt_kw = {"va": "center", "fontsize": 11.0, "bbox": {"fc": "white", "ec": "none", "alpha": 1.0, "pad": 2.0}, "zorder": 15}
+    txt_kw = {"va": "center", "fontsize": 13.5, "bbox": {"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.5}, "zorder": 15}
     for k, (lab, x, y, n_st, col, _, _, fitted) in enumerate(order):
         r = np.hypot(x, y)
         if fitted:
-            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, solid_capstyle="butt", zorder=4)
+            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=9.5, solid_capstyle="butt", zorder=4)
         else:
-            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=8.5, alpha=0.35, solid_capstyle="butt", zorder=4)
-            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=1.8, ls="--", solid_capstyle="butt", zorder=5)
+            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=9.5, alpha=0.35, solid_capstyle="butt", zorder=4)
+            ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=2.0, ls="--", solid_capstyle="butt", zorder=5)
         n_k = math.floor(n_st / 100.0 + 0.5) / 10.0
-        n_txt = f"{len(r):,} bins ({n_k:.1f}k stars)" if n_st >= 1000 else f"{len(r):,} bins (integrated light)"
+        short = lab.replace("SDSS-V ", "").replace(" (unfitted)", " (unfitted)")
+        n_txt = f"{len(r):,} bins, {n_k:.1f}k" if n_st >= 1000 else f"{len(r):,} bins"
         if r.max() < 500.0:
-            ax[1].text(r.max() * 1.14, k, f"{lab}: {n_txt}", ha="left", **txt_kw)
+            ax[1].text(r.max() * 1.15, k, f"{short} ({n_txt})", ha="left", **txt_kw)
         else:
-            ax[1].text(r.min() * 0.86, k, f"{lab}: {n_txt}", ha="right", **txt_kw)
-    # Include Libralato+18 F1 check field explicitly in panel (b) too
+            ax[1].text(r.min() * 0.85, k, f"{short} ({n_txt})", ha="right", **txt_kw)
     k_f1 = len(order)
-    ax[1].scatter([r_f1], [k_f1], s=140, marker="*", c="w", edgecolors="k", linewidths=1.1, zorder=8)
-    ax[1].text(r_f1 * 0.82, k_f1, "Libralato+18 F1: 1 bg.-galaxy PM check (unfitted)", ha="right", **txt_kw)
-    ax[1].axvline(fs.R_HL_ARCSEC, color="0.45", ls=":", lw=1.3, zorder=1)
-    ax[1].text(fs.R_HL_ARCSEC * 1.12, k_f1 + 0.55, r"$R_{\rm HL} = 287''$ ($7.6$ pc)", color="0.25", ha="left", va="center", fontsize=11.5, bbox={"fc": "white", "ec": "none", "alpha": 1.0, "pad": 1.5}, zorder=15)
+    ax[1].scatter([r_f1], [k_f1], s=160, marker="*", c="w", edgecolors="k", linewidths=1.2, zorder=8)
+    ax[1].text(r_f1 * 1.18, k_f1, "Libralato+18 F1 (unfitted)", ha="left", **txt_kw)
+    ax[1].axvline(fs.R_HL_ARCSEC, color="0.45", ls=":", lw=1.4, zorder=1)
+    ax[1].text(
+        fs.R_HL_ARCSEC * 1.14,
+        k_f1 + 0.65,
+        r"$R_{\rm HL} = 287''$",
+        color="0.25",
+        ha="left",
+        va="center",
+        fontsize=fs.NOTE_FS,
+        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.2},
+        zorder=15,
+    )
     ax[1].set_xscale("log")
-    ax[1].set_xlim(2.5, 6800.0)
-    ax[1].set_ylim(-0.7, k_f1 + 1.05)
+    ax[1].set_xlim(2.0, 20000.0)
+    ax[1].set_ylim(-0.8, k_f1 + 1.15)
     ax[1].set_yticks([])
-    ax[1].set_xlabel(r"Projected radius of bin centers $R$ (arcsec)")
+    ax[1].set_xlabel(r"Projected radius $R$ (arcsec)")
     fs.add_pc_top_axis(ax[1], label="Projected radius $R$ (pc)")
 
     fs.letters(ax)
-    fs.legend_above(fig, handles=leg_handles, labels=[h.get_label() for h in leg_handles], ncol=5)
+    fs.legend_above(
+        fig,
+        handles=leg_handles,
+        labels=[h.get_label() for h in leg_handles],
+        ncol=5,
+        fontsize=14.5,
+        columnspacing=1.1,
+    )
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print("saved", pdf, {s[0]: len(s[1]) for s in sets})

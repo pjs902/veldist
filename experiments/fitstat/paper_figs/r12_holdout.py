@@ -95,22 +95,12 @@ def main() -> None:
     ax0.set_ylim(0.76, 1.20)
     ax0.set_yticks([0.8, 0.9, 1.0, 1.1, 1.2])
     ax0.set_ylabel(r"Projected PM anisotropy $\sigma_T / \sigma_R$")
-    ax0.text(
-        0.04, 0.05, "Fixed reference potential\n(re-solved orbit weights)",
-        transform=ax0.transAxes, ha="left", va="bottom", fontsize=10.8, color="0.20",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.6}, zorder=10,
-    )
 
     ax1.set_ylim(-1.6, 8.8)
     ax1.set_yticks([0, 2, 4, 6, 8])
     ax1.set_ylabel(r"Plane-of-sky rotation $\langle v_T\rangle$ (km s$^{-1}$)")
-    ax1.text(
-        0.04, 0.05, r"$d = 5.494$ kpc ($+v_T$: CCW)",
-        transform=ax1.transAxes, ha="left", va="bottom", fontsize=10.8, color="0.22",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.6}, zorder=10,
-    )
 
-    fs.legend_above(fig, ax0, ncol=5)
+    fs.legend_above(fig, ax0, ncol=5, fontsize=15.0, columnspacing=1.0)
     fs.letters(axes)
     pdf = fs.save(fig, out_name)
     plt.close(fig)

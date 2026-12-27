@@ -97,6 +97,10 @@ PC_PER_ARCSEC = DIST_PC / 206264.80624709636
 R_HL_ARCSEC = 287.0
 
 
+LEGEND_FS = 16.0  # readable legend font size at WIDE = 14 in (~8-9 pt in print)
+NOTE_FS = 15.0  # readable annotation font size at WIDE = 14 in (~7.5-8 pt in print)
+
+
 def add_pc_top_axis(ax: Axes, *, label: str = r"Projected radius $R$ (pc)") -> Axes:
     """Attach a secondary top x-axis converting arcsec to parsecs at d = 5.494 kpc."""
     sec = ax.secondary_xaxis("top", functions=(lambda x: x * PC_PER_ARCSEC, lambda x: x / PC_PER_ARCSEC))
@@ -104,7 +108,7 @@ def add_pc_top_axis(ax: Axes, *, label: str = r"Projected radius $R$ (pc)") -> A
     return sec
 
 
-def style_colorbar(cb, label: str, *, labelsize: float = 18.0, ticksize: float = 15.5, labelpad: float = 6.0) -> None:
+def style_colorbar(cb, label: str, *, labelsize: float = 18.0, ticksize: float = 16.0, labelpad: float = 6.0) -> None:
     """Apply cohesive, legible colorbar label and tick typography matching matplotlibrc."""
     cb.set_label(label, fontsize=labelsize, labelpad=labelpad)
     cb.ax.tick_params(labelsize=ticksize, length=5.0, width=1.1)
@@ -112,9 +116,9 @@ def style_colorbar(cb, label: str, *, labelsize: float = 18.0, ticksize: float =
 
 def mark_rhl(ax: Axes, *, y_frac: float = 0.94, label: bool = True, ha: str = "left") -> None:
     """Draw the vertical dotted half-light radius line R_HL = 287\" with optional crisp label."""
-    ax.axvline(R_HL_ARCSEC, color="0.45", ls=":", lw=1.1, zorder=2)
+    ax.axvline(R_HL_ARCSEC, color="0.45", ls=":", lw=1.3, zorder=2)
     if label:
-        x_pos = R_HL_ARCSEC * (1.10 if ha == "left" else 0.90)
+        x_pos = R_HL_ARCSEC * (1.12 if ha == "left" else 0.88)
         ax.text(
             x_pos,
             y_frac,
@@ -122,32 +126,49 @@ def mark_rhl(ax: Axes, *, y_frac: float = 0.94, label: bool = True, ha: str = "l
             transform=ax.get_xaxis_transform(),
             ha=ha,
             va="top",
-            color="0.35",
-            fontsize=10.5,
-            bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 0.8},
+            color="0.30",
+            fontsize=NOTE_FS,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.85, "pad": 1.0},
             zorder=15,
         )
 
 
 def letters(axes: Iterable[Axes], *, on_map: bool = False, start: int = 0) -> None:
     """Write (a), (b), ... in the top-left corner; on_map adds a pale semi-transparent backing."""
-    box = {"boxstyle": "square,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.75} if on_map else None
+    box = {"boxstyle": "square,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.78} if on_map else None
     for i, ax in enumerate(axes, start):
         ax.text(0.03, 0.97, f"({chr(97 + i)})", transform=ax.transAxes, ha="left", va="top", bbox=box, zorder=20)
 
 
-def legend_above(fig: Figure, ax: Axes | None = None, ncol: int = 3, *, handles=None, labels=None) -> None:
+def legend_above(
+    fig: Figure,
+    ax: Axes | None = None,
+    ncol: int = 3,
+    *,
+    handles=None,
+    labels=None,
+    fontsize: float = LEGEND_FS,
+    columnspacing: float = 1.4,
+    handletextpad: float = 0.5,
+) -> None:
     """Place one frameless legend centered above all panels."""
     if handles is None or labels is None:
         if ax is None:
             msg = "Provide ax or both handles and labels"
             raise ValueError(msg)
         handles, labels = ax.get_legend_handles_labels()
+    kw = {
+        "ncol": ncol,
+        "frameon": False,
+        "fontsize": fontsize,
+        "columnspacing": columnspacing,
+        "handletextpad": handletextpad,
+    }
     if fig.get_layout_engine() is not None:
-        fig.legend(handles, labels, loc="outside upper center", ncol=ncol, frameon=False, borderaxespad=0.2)
+        fig.legend(handles, labels, loc="outside upper center", borderaxespad=0.25, **kw)
         return
     top = max(a.get_position().y1 for a in fig.axes)
-    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, top), ncol=ncol, frameon=False)
+    fig.legend(handles, labels, loc="lower center", bbox_to_anchor=(0.5, top + 0.01), **kw)
 
 
 def save(fig: Figure, name: str, out_dir: Path | None = None) -> Path:

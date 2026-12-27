@@ -96,57 +96,55 @@ def main() -> None:
 
     fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 5.0), layout="constrained")
 
-    ax[0].hist(v_raw, bins=edges, density=True, histtype="step", color="0.55", lw=1.6, label="Raw MUSE stars")
-    ax[0].fill_between(vcent, lo, hi, step="mid", color=fs.PALETTE["blue"], alpha=fs.BAND, lw=0, label=r"$68\%$ posterior")
-    ax[0].step(vcent, med, where="mid", color=fs.PALETTE["blue"], label="Deconvolved LOSVD")
-    ax[0].plot(vcent, core, color="k", ls="--", label="Gaussian core")
-    ax[0].text(0.03, 0.84, rf"MUSE bin $R={r_m[idx_m]:.0f}''$" + "\n" + rf"($N={int(in_bin.sum())}$ stars)", transform=ax[0].transAxes, fontsize=11.0, color="0.22", va="top")
+    ax[0].hist(v_raw, bins=edges, density=True, histtype="step", color="0.55", lw=1.7, label="Raw stars")
+    ax[0].fill_between(vcent, lo, hi, step="mid", color=fs.PALETTE["blue"], alpha=fs.BAND, lw=0)
+    ax[0].step(vcent, med, where="mid", color=fs.PALETTE["blue"], lw=2.2, label="Deconvolved")
+    ax[0].plot(vcent, core, color="k", ls="--", lw=2.0, label="Gaussian core")
+    ax[0].text(0.04, 0.84, rf"MUSE ($R={r_m[idx_m]:.0f}''$)", transform=ax[0].transAxes, fontsize=13.5, color="0.25", va="top")
     ax[0].set_xlim(-75, 75)
     ax[0].set_xticks([-60, -30, 0, 30, 60])
     ax[0].set_ylim(0.0, 0.044)
     ax[0].set_yticks([0.0, 0.01, 0.02, 0.03, 0.04])
     ax[0].set_xlabel(r"$v_{\rm LOS} - v_{\rm sys}$ (km s$^{-1}$)")
     ax[0].set_ylabel(r"Probability density (km$^{-1}$ s)")
-    ax[0].legend(frameon=False, loc="upper right", fontsize=10.5)
+    ax[0].legend(frameon=False, loc="upper right", fontsize=13.5, handlelength=1.4, labelspacing=0.35)
 
+    # Pick 3 stars spanning low, intermediate, and high measurement error with separated velocities
     M = _design_matrix_1d(v_raw, e_raw, edges)
-    order = np.argsort(e_raw)
-    pick = [order[0], order[len(e_raw) // 3], order[2 * len(e_raw) // 3], order[-1]]
-    cols_m = [fs.PALETTE["blue"], fs.PALETTE["teal"], fs.PALETTE["ochre"], fs.PALETTE["rose"]]
+    q_lo, q_hi = np.percentile(e_raw, [15, 85])
+    i_small = int(np.argmin(e_raw + 0.08 * np.abs(v_raw + 28.0)))
+    mid_cand = np.flatnonzero((e_raw >= q_lo) & (e_raw <= q_hi))
+    i_mid = int(mid_cand[np.argmin(np.abs(v_raw[mid_cand] - 2.0))])
+    hi_cand = np.flatnonzero(e_raw >= q_hi)
+    i_big = int(hi_cand[np.argmax(e_raw[hi_cand] - 0.12 * np.abs(v_raw[hi_cand] - 26.0))])
+    pick = [i_small, i_mid, i_big]
+    cols_m = [fs.PALETTE["blue"], fs.PALETTE["teal"], fs.PALETTE["rose"]]
     for col, i in zip(cols_m, pick, strict=True):
-        ax[1].step(vcent, M[i], where="mid", color=col, label=rf"$\epsilon_i = {e_raw[i]:.1f}$ km s$^{{-1}}$")
-        ax[1].plot([v_raw[i], v_raw[i]], [0.0, 0.78], color=col, lw=1.0, ls=":")
-    ax[1].text(
-        0.04, 0.84, "Dotted: measured $v_i$\nSteps: cell kernel",
-        transform=ax[1].transAxes, fontsize=11.0, color="0.22", va="top",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.4}, zorder=10,
-    )
+        ax[1].step(vcent, M[i], where="mid", color=col, lw=2.2, label=rf"$\epsilon_i = {e_raw[i]:.1f}$ km s$^{{-1}}$")
+        ax[1].plot([v_raw[i], v_raw[i]], [0.0, min(0.95, float(M[i].max()) + 0.08)], color=col, lw=1.2, ls=":")
     ax[1].set_xlim(-75, 75)
     ax[1].set_xticks([-60, -30, 0, 30, 60])
-    ax[1].set_ylim(0.0, 1.04)
+    ax[1].set_ylim(0.0, 1.05)
     ax[1].set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     ax[1].set_xlabel(r"Velocity cell center $v_k$ (km s$^{-1}$)")
     ax[1].set_ylabel(r"Error-kernel weight $M_{ik}$")
-    ax[1].legend(frameon=True, facecolor="white", framealpha=0.94, edgecolor="none", loc="upper right", fontsize=10.5)
+    ax[1].legend(frameon=False, loc="upper right", fontsize=13.5, handlelength=1.4, labelspacing=0.35)
 
     im = ax[2].pcolormesh(e2d, e2d, w.T, cmap="Blues", shading="flat", rasterized=True)
-    # Smooth high-resolution 1, 2, 3 sigma Gaussian ellipses (no coarse-grid polygon faceting)
     gf = np.linspace(-76.0, 76.0, 240)
     Xf, Yf = np.meshgrid(gf, gf, indexing="ij")
     r2_f = Ci[0, 0] * (Xf - m1) ** 2 + 2.0 * Ci[0, 1] * (Xf - m1) * (Yf - m2) + Ci[1, 1] * (Yf - m2) ** 2
-    ax[2].contour(gf, gf, r2_f.T, levels=[1, 4, 9], colors="k", linewidths=1.15)
+    ax[2].contour(gf, gf, r2_f.T, levels=[1, 4, 9], colors="k", linewidths=1.2)
     cb = fig.colorbar(im, ax=ax[2], location="top", pad=0.04, fraction=0.06, ticks=[0.0, 0.01, 0.02])
-    fs.style_colorbar(cb, "Deconvolved 2D bin prob.", labelsize=16.0, ticksize=14.0, labelpad=6.0)
-    n_h_bin = int(hst_z["nstarbin"][idx_h])
+    fs.style_colorbar(cb, "2D bin probability", labelsize=16.5, ticksize=14.5, labelpad=6.0)
     ax[2].text(
-        0.50, 0.025,
-        rf"\textit{{HST}} PM ($R={r_h[idx_h]:.0f}''$, $N={n_h_bin}$, $d=5.494$ kpc)" + "\n"
-        + r"Contours: $1, 2, 3\sigma$ Gaussian",
-        transform=ax[2].transAxes, ha="center", va="bottom", fontsize=10.2,
-        bbox={"fc": "white", "ec": "none", "alpha": 0.96, "pad": 1.6}, zorder=12,
+        0.50, 0.03,
+        rf"\textit{{HST}} PM ($R={r_h[idx_h]:.0f}''$)",
+        transform=ax[2].transAxes, ha="center", va="bottom", fontsize=14.0,
+        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.5}, zorder=12,
     )
-    ax[2].set_xlim(-78, 78)
-    ax[2].set_ylim(-86, 70)
+    ax[2].set_xlim(-76, 76)
+    ax[2].set_ylim(-82, 70)
     ax[2].set_xticks([-60, -30, 0, 30, 60])
     ax[2].set_yticks([-60, -30, 0, 30, 60])
     ax[2].set_aspect("equal")

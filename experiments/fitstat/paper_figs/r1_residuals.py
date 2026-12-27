@@ -83,22 +83,21 @@ def main() -> None:
     ):
         v_in = R[s_in][pq]
         med_i, rms_i = float(np.nanmedian(v_in)), float(np.sqrt(np.nanmean(v_in**2)))
-        notes_in[zq] = rf"$\Delta$: med ${med_i:+.2f}$, rms ${rms_i:.2f}$ km s$^{{-1}}$"
+        notes_in[zq] = rf"med ${med_i:+.2f}$, rms ${rms_i:.2f}$ km s$^{{-1}}$"
         v_out = R[s_out][pq]
         med_o, rms_o = float(np.nanmedian(v_out)), float(np.sqrt(np.nanmean(v_out**2)))
-        tag_o = r"\textit{Gaia}" if s_out == "gaia_pm" else "RVS"
-        notes_out[zq] = rf"{tag_o} $\Delta$: med ${med_o:+.2f}$, rms ${rms_o:.2f}$ km s$^{{-1}}$"
+        notes_out[zq] = rf"med ${med_o:+.2f}$, rms ${rms_o:.2f}$ km s$^{{-1}}$"
         summary[pq] = (med_i, rms_i)
 
     zlim = 4.0
     zticks = [-4, -2, 0, 2, 4]
     quantities = [
-        ("los", "zv", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{\rm LOS,data} - v_{\rm LOS,mod})/\sigma_{\rm stat}$"),
-        ("pm", "zmt", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{T,\rm data} - v_{T,\rm mod})/\sigma_{\rm stat}$"),
-        ("pm", "zmr", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{R,\rm data} - v_{R,\rm mod})/\sigma_{\rm stat}$"),
-        ("los", "zs", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{\rm LOS,data} - \sigma_{\rm LOS,mod})/\sigma_{\rm stat}$"),
-        ("pm", "zst", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{T,\rm data} - \sigma_{T,\rm mod})/\sigma_{\rm stat}$"),
-        ("pm", "zsr", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{R,\rm data} - \sigma_{R,\rm mod})/\sigma_{\rm stat}$"),
+        ("los", "zv", "coolwarm", -zlim, zlim, zticks, r"$v_{\rm LOS}$ residual"),
+        ("pm", "zmt", "coolwarm", -zlim, zlim, zticks, r"$v_T$ residual"),
+        ("pm", "zmr", "coolwarm", -zlim, zlim, zticks, r"$v_R$ residual"),
+        ("los", "zs", "coolwarm", -zlim, zlim, zticks, r"$\sigma_{\rm LOS}$ residual"),
+        ("pm", "zst", "coolwarm", -zlim, zlim, zticks, r"$\sigma_T$ residual"),
+        ("pm", "zsr", "coolwarm", -zlim, zlim, zticks, r"$\sigma_R$ residual"),
     ]
     pdf = render_twin_linear_figure(
         pack,
@@ -107,7 +106,7 @@ def main() -> None:
         out_name,
         notes=notes_in,
         notes_out=notes_out,
-        suptitle=r"Standardized residuals (color); annotated $\Delta = \mathrm{Data} - \mathrm{Model}$ in km s$^{-1}$ (PMs at $d = 5.494$ kpc; $+v_T$: CCW)",
+        shared_cbar_label=r"Standardized residual $(\mathrm{Data} - \mathrm{Model}) / \sigma_{\rm stat}$",
     )
     print(f"saved {pdf} | {summary}")
 

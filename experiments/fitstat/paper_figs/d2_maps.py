@@ -279,14 +279,17 @@ def render_twin_linear_figure(
     *,
     notes: dict[str, str] | None = None,
     notes_out: dict[str, str] | None = None,
-    suptitle: str | None = None,
+    shared_cbar_label: str | None = None,
+    col_cbar_labels: tuple[str, str] | None = None,
 ) -> Path:
-    """Render 3x2 paired linear [Wide | Inner (+-355")] cards with exact Power-Diagram polygons."""
-    fig = plt.figure(figsize=(fs.WIDE, 12.6))
-    outer_gs = GridSpec(3, 2, figure=fig, hspace=0.40, wspace=0.14, left=0.06, right=0.97, top=0.91 if suptitle else 0.93, bottom=0.05)
+    """Render 3x2 paired linear [Wide | Inner (+-355")] cards with shared top colorbars."""
+    fig = plt.figure(figsize=(fs.WIDE, 11.6))
+    outer_gs = GridSpec(3, 2, figure=fig, hspace=0.28, wspace=0.14, left=0.06, right=0.97, top=0.875, bottom=0.055)
 
-    # Left col: means (v_LOS, mu_T, mu_R); Right col: dispersions (sig_LOS, sig_T, sig_R)
+    # Left col: means (v_LOS, v_T, v_R); Right col: dispersions (sig_LOS, sig_T, sig_R)
     order = [0, 3, 1, 4, 2, 5]
+    col_im: dict[int, object] = {}
+    col_ticks: dict[int, list[float]] = {}
     for idx_card, qi in enumerate(order):
         r, c = divmod(idx_card, 2)
         kind, q, cmap, vmin, vmax, ticks, lab = quantities[qi]
@@ -297,8 +300,8 @@ def render_twin_linear_figure(
         ilim = 355.0
         if kind == "los":
             olim = 1660.0
-            wide_lbl = r"Wide (\textit{Gaia} DR4 RVS)"
-            inner_lbl = r"Inner (MUSE, $\pm 355''$)"
+            wide_lbl = r"\textit{Gaia} RVS"
+            inner_lbl = r"MUSE ($\pm 355''$)"
             im = draw_power_tessellation(
                 ax_out, pack, "rvs_veldist", S["rvs"][q], cmap, vmin, vmax, r_out=1400.0, r_in=340.0, zorder=2
             )
@@ -306,19 +309,22 @@ def render_twin_linear_figure(
             draw_power_tessellation(ax_in, pack, "veldist", S["veldist"][q], cmap, vmin, vmax, zorder=4)
         else:
             olim = 2360.0
-            wide_lbl = r"Wide (\textit{Gaia} DR4 PM)"
-            inner_lbl = r"Inner (\textit{HST} PM, $\pm 355''$)"
+            wide_lbl = r"\textit{Gaia} PM"
+            inner_lbl = r"\textit{HST} PM ($\pm 355''$)"
             im = draw_power_tessellation(
                 ax_out, pack, "gaia_veldist", S["gaia_pm"][q], cmap, vmin, vmax, r_out=2000.0, r_in=300.0, zorder=2
             )
             draw_power_tessellation(ax_out, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
             draw_power_tessellation(ax_in, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
+        if c not in col_im:
+            col_im[c] = im
+            col_ticks[c] = ticks
 
         for a, lim in ((ax_out, olim), (ax_in, ilim)):
             a.set_xlim(lim, -lim)  # East left
             a.set_ylim(-lim, lim)
             a.set_aspect("equal")
-            a.add_patch(Circle((0, 0), 287.0, fill=False, color="0.25", ls=":", lw=0.85, zorder=8))
+            a.add_patch(Circle((0, 0), 287.0, fill=False, color="0.25", ls=":", lw=0.9, zorder=8))
 
         ax_out.add_patch(
             Rectangle((-ilim, -ilim), 2 * ilim, 2 * ilim, fill=False, edgecolor="k", lw=1.0, ls="--", zorder=9)
@@ -333,7 +339,7 @@ def render_twin_linear_figure(
                     color="0.50",
                     lw=0.65,
                     ls="--",
-                    alpha=0.65,
+                    alpha=0.60,
                     zorder=1,
                 )
             )
@@ -344,22 +350,33 @@ def render_twin_linear_figure(
         ax_in.set_xticks([-300, 0, 300])
         ax_in.set_yticks([-300, 0, 300])
         ax_in.yaxis.tick_right()
-        ax_out.tick_params(labelsize=12.5)
-        ax_in.tick_params(labelsize=12.5)
+        ax_out.tick_params(labelsize=13.5)
+        ax_in.tick_params(labelsize=13.5)
         if r == 2:
-            ax_out.set_xlabel(r"$x$ East (arcsec)", fontsize=14.5)
-            ax_in.set_xlabel(r"$x$ East (arcsec)", fontsize=14.5)
+            ax_out.set_xlabel(r"$x$ East (arcsec)", fontsize=15.5)
+            ax_in.set_xlabel(r"$x$ East (arcsec)", fontsize=15.5)
         if c == 0:
-            ax_out.set_ylabel(r"$y$ North (arcsec)", fontsize=14.5)
+            ax_out.set_ylabel(r"$y$ North (arcsec)", fontsize=15.5)
 
+        # Clean card header centered above the [Wide | Inner] pair (zero redundant colorbars!)
+        pos_l = ax_out.get_position()
+        pos_r = ax_in.get_position()
+        fig.text(
+            0.5 * (pos_l.x0 + pos_r.x1),
+            pos_l.y1 + 0.008,
+            f"({chr(97 + idx_card)}) {lab}",
+            ha="center",
+            va="bottom",
+            fontsize=15.5,
+        )
         ax_out.text(
             0.03,
             0.97,
-            f"({chr(97 + idx_card)}) {wide_lbl}",
+            wide_lbl,
             transform=ax_out.transAxes,
             ha="left",
             va="top",
-            fontsize=11.0,
+            fontsize=12.5,
             bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
             zorder=20,
         )
@@ -370,7 +387,7 @@ def render_twin_linear_figure(
             transform=ax_in.transAxes,
             ha="left",
             va="top",
-            fontsize=10.5,
+            fontsize=12.5,
             bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
             zorder=20,
         )
@@ -382,8 +399,8 @@ def render_twin_linear_figure(
                 transform=ax_out.transAxes,
                 ha="right",
                 va="bottom",
-                fontsize=9.6,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4},
+                fontsize=11.0,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.3},
                 zorder=20,
             )
         if notes and q in notes:
@@ -394,44 +411,42 @@ def render_twin_linear_figure(
                 transform=ax_in.transAxes,
                 ha="right",
                 va="bottom",
-                fontsize=9.6,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4},
+                fontsize=11.0,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.3},
                 zorder=20,
             )
 
         if idx_card == 0:
-            # Place compass rose cleanly above bottom-left text when notes_out is shown (r1_residuals)
-            cy0 = 0.19 if (notes_out and q in notes_out) else 0.09
+            cy0 = 0.20 if (notes_out and q in notes_out) else 0.09
             cy1 = cy0 + 0.14
-            cx0 = 0.17 if (notes_out and q in notes_out) else 0.22
+            cx0 = 0.18 if (notes_out and q in notes_out) else 0.22
             cx1 = cx0 - 0.10
             ax_out.annotate(
                 "", xy=(cx0, cy1), xytext=(cx0, cy0), xycoords="axes fraction",
-                arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"}, zorder=15,
+                arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "k"}, zorder=15,
             )
             ax_out.annotate(
                 "", xy=(cx1, cy0), xytext=(cx0, cy0), xycoords="axes fraction",
-                arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"}, zorder=15,
+                arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "k"}, zorder=15,
             )
-            ax_out.text(cx0, cy1 + 0.015, "N", transform=ax_out.transAxes, ha="center", va="bottom", fontsize=11.0, zorder=15)
-            ax_out.text(cx1 - 0.015, cy0, "E", transform=ax_out.transAxes, ha="right", va="center", fontsize=11.0, zorder=15)
-            ax_in.text(
-                -215.0, -240.0, r"$R_{\rm HL}=287''$", ha="center", va="center", fontsize=9.8, color="0.2",
-                bbox={"fc": "white", "ec": "none", "alpha": 0.86, "pad": 1.0}, zorder=15,
-            )
-        if idx_card == 2 and not notes:
-            ax_in.text(
-                0.97, 0.03, r"$+v_T$: CCW; $+v_R$: out ($d=5.494$ kpc)",
-                transform=ax_in.transAxes, ha="right", va="bottom", fontsize=8.4, color="0.2",
-                bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.0}, zorder=16,
-            )
+            ax_out.text(cx0, cy1 + 0.015, "N", transform=ax_out.transAxes, ha="center", va="bottom", fontsize=12.0, zorder=15)
+            ax_out.text(cx1 - 0.015, cy0, "E", transform=ax_out.transAxes, ha="right", va="center", fontsize=12.0, zorder=15)
 
-        ext = "both" if notes is not None else "neither"
-        cb = fig.colorbar(im, ax=[ax_out, ax_in], location="top", pad=0.055, fraction=0.068, ticks=ticks, extend=ext)
-        fs.style_colorbar(cb, lab, labelsize=16.5, ticksize=14.0, labelpad=6.0)
+    ext = "both" if notes is not None else "neither"
+    if shared_cbar_label is not None:
+        cax = fig.add_axes([0.24, 0.925, 0.52, 0.018])
+        cb = fig.colorbar(col_im[0], cax=cax, orientation="horizontal", ticks=col_ticks[0], extend=ext)
+        cax.xaxis.set_ticks_position("top")
+        cax.xaxis.set_label_position("top")
+        fs.style_colorbar(cb, shared_cbar_label, labelsize=17.5, ticksize=15.0, labelpad=6.0)
+    elif col_cbar_labels is not None:
+        for c, (x0, w) in enumerate(((0.08, 0.39), (0.55, 0.39))):
+            cax = fig.add_axes([x0, 0.925, w, 0.018])
+            cb = fig.colorbar(col_im[c], cax=cax, orientation="horizontal", ticks=col_ticks[c], extend=ext)
+            cax.xaxis.set_ticks_position("top")
+            cax.xaxis.set_label_position("top")
+            fs.style_colorbar(cb, col_cbar_labels[c], labelsize=17.5, ticksize=15.0, labelpad=6.0)
 
-    if suptitle:
-        fig.suptitle(suptitle, fontsize=13.5, y=0.985)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     return pdf
@@ -466,14 +481,20 @@ def main() -> None:
     vticks = [-10, -5, 0, 5, 10]
     sticks = [6, 10, 14, 18, 22]
     quantities = [
-        ("los", "v", "coolwarm", -vlim, vlim, vticks, r"$v_{\rm LOS}$ (km s$^{-1}$)"),
-        ("pm", "mt", "coolwarm", -vlim, vlim, vticks, r"$v_T$ (km s$^{-1}$)"),
-        ("pm", "mr", "coolwarm", -vlim, vlim, vticks, r"$v_R$ (km s$^{-1}$)"),
-        ("los", "s", "viridis", slo, shi, sticks, r"$\sigma_{\rm LOS}$ (km s$^{-1}$)"),
-        ("pm", "st", "viridis", slo, shi, sticks, r"$\sigma_T$ (km s$^{-1}$)"),
-        ("pm", "sr", "viridis", slo, shi, sticks, r"$\sigma_R$ (km s$^{-1}$)"),
+        ("los", "v", "coolwarm", -vlim, vlim, vticks, r"Line-of-sight velocity $v_{\rm LOS}$"),
+        ("pm", "mt", "coolwarm", -vlim, vlim, vticks, r"Tangential velocity $v_T$"),
+        ("pm", "mr", "coolwarm", -vlim, vlim, vticks, r"Radial velocity $v_R$"),
+        ("los", "s", "viridis", slo, shi, sticks, r"Line-of-sight dispersion $\sigma_{\rm LOS}$"),
+        ("pm", "st", "viridis", slo, shi, sticks, r"Tangential dispersion $\sigma_T$"),
+        ("pm", "sr", "viridis", slo, shi, sticks, r"Radial dispersion $\sigma_R$"),
     ]
-    pdf = render_twin_linear_figure(P, S, quantities, out_name)
+    pdf = render_twin_linear_figure(
+        P,
+        S,
+        quantities,
+        out_name,
+        col_cbar_labels=(r"Mean velocity (km s$^{-1}$)", r"Velocity dispersion (km s$^{-1}$)"),
+    )
     print(f"saved {pdf} | HST med mu_R={np.nanmedian(S['hst_pm']['mr']):+.2f}, Gaia={np.nanmedian(S['gaia_pm']['mr']):+.2f}")
 
 

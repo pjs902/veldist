@@ -165,55 +165,59 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
     lims = [(0.0, 5.5), (0.6, 5.2), (32.0, 143.0), (2.05, 2.45), q_lim]
     n = 5
     fig, axes = plt.subplots(n, n, figsize=(fs.WIDE * 1.0, fs.WIDE * 0.96), layout="constrained")
-    fig.get_layout_engine().set(h_pad=0.06, w_pad=0.06, hspace=0.05, wspace=0.05)
+    fig.get_layout_engine().set(h_pad=0.06, w_pad=0.06, hspace=0.06, wspace=0.06)
+    bws = [0.16, 0.22, 7.5, 0.022, 0.011]
     for i in range(n):
         for j in range(n):
             ax = axes[i, j]
             if j > i:
                 ax.set_visible(False)
                 continue
-            ax.tick_params(labelsize=11.0, top=True, right=True)
+            ax.tick_params(labelsize=13.0, top=True, right=True)
             if i == j:
-                bins = np.linspace(lims[i][0], lims[i][1], 22)
-                hg, _, _ = ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color="0.45", ls=":", lw=1.6, label=r"Flat-core outer GP ($R>30''$ only)")
-                hf, _, _ = ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.6, label="Joint: bulk + fast stars (bound floor)")
-                ax.hist(samps_j[:, i], bins=bins, density=True, histtype="stepfilled", color=fs.PALETTE["blue"], alpha=0.25, lw=0)
-                hj, _, _ = ax.hist(samps_j[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["blue"], lw=2.0, label="Joint: bulk + fast stars (cusp DF)")
+                grid = np.linspace(lims[i][0], lims[i][1], 180)
+                lo_i, hi_i = lims[i]
+                hg = _kde_reflected(samps_g[:, i], grid, lo=lo_i, hi=hi_i, bw=bws[i])
+                hf = _kde_reflected(samps_f[:, i], grid, lo=lo_i, hi=hi_i, bw=bws[i])
+                hj = _kde_reflected(samps_j[:, i], grid, lo=lo_i, hi=hi_i, bw=bws[i])
+                ax.plot(grid, hg, color="0.45", ls=":", lw=1.9, label=r"Outer GP ($R>30''$ only)")
+                ax.plot(grid, hf, color=fs.PALETTE["teal"], ls="-.", lw=2.0, label="Joint (boundness floor)")
+                ax.fill_between(grid, 0.0, hj, color=fs.PALETTE["blue"], alpha=0.25, lw=0)
+                ax.plot(grid, hj, color=fs.PALETTE["blue"], lw=2.3, label="Joint (cusp DF)")
                 ymax_h = float(max(np.max(hg), np.max(hf), np.max(hj)))
                 ax.set_ylim(0.0, ymax_h * 1.18)
                 q16, q50, q84 = np.percentile(samps_j[:, i], [16, 50, 84])
-                ax.axvline(q50, color=fs.PALETTE["blue"], lw=1.3)
-                ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.1)
-                ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.1)
+                ax.axvline(q50, color=fs.PALETTE["blue"], lw=1.4)
+                ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.2)
+                ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.2)
                 fmt = ".2f" if i != 2 else ".0f"
                 val_tex = rf"{q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}"
-                ax.set_title(rf"${val_tex}{units_hdr[i]}$", fontsize=11.0, pad=9)
+                ax.set_title(rf"${val_tex}{units_hdr[i]}$", fontsize=13.5, pad=10)
                 ax.set_xlim(lims[i])
                 ax.set_yticks([])
                 if i == 2:
                     ax.set_xticks([50, 75, 100, 125])
             else:
                 H_j, xe, ye = np.histogram2d(samps_j[:, j], samps_j[:, i], bins=32, range=[lims[j], lims[i]])
-                H_j = gaussian_filter(H_j.T, sigma=1.1)
+                H_j = gaussian_filter(H_j.T, sigma=1.15)
                 xc = 0.5 * (xe[:-1] + xe[1:])
                 yc = 0.5 * (ye[:-1] + ye[1:])
                 lvls = _contour_levels(H_j, (0.68, 0.95))
                 if len(lvls) >= 2:
                     ax.contourf(xc, yc, H_j, levels=[lvls[0], lvls[1], H_j.max() * 1.1], colors=[fs.PALETTE["blue"], fs.PALETTE["blue"]], alpha=[0.18, 0.36])
-                    ax.contour(xc, yc, H_j, levels=lvls, colors=[fs.PALETTE["blue"]], linewidths=[1.15, 1.9])
+                    ax.contour(xc, yc, H_j, levels=lvls, colors=[fs.PALETTE["blue"]], linewidths=[1.3, 2.1])
                 H_f, _, _ = np.histogram2d(samps_f[:, j], samps_f[:, i], bins=32, range=[lims[j], lims[i]])
-                H_f = gaussian_filter(H_f.T, sigma=1.1)
+                H_f = gaussian_filter(H_f.T, sigma=1.15)
                 lvls_f = _contour_levels(H_f, (0.68, 0.95))
                 if len(lvls_f) >= 2:
-                    ax.contour(xc, yc, H_f, levels=[lvls_f[1]], colors=[fs.PALETTE["teal"]], linestyles=["-."], linewidths=[1.3])
+                    ax.contour(xc, yc, H_f, levels=[lvls_f[1]], colors=[fs.PALETTE["teal"]], linestyles=["-."], linewidths=[1.5])
                 H_g, _, _ = np.histogram2d(samps_g[:, j], samps_g[:, i], bins=32, range=[lims[j], lims[i]])
-                H_g = gaussian_filter(H_g.T, sigma=1.1)
+                H_g = gaussian_filter(H_g.T, sigma=1.15)
                 lvls_g = _contour_levels(H_g, (0.68, 0.95))
                 if len(lvls_g) >= 2:
-                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.3])
-                ax.scatter(X_tr[:, j], X_tr[:, i], s=8, color="0.40", alpha=0.28, lw=0, zorder=5)
+                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.5])
                 flag_pt = [3.0, 1.976, 80.0, 2.30, q_ref]
-                ax.scatter([flag_pt[j]], [flag_pt[i]], s=95, marker="*", color="k", edgecolors="w", linewidths=0.6, zorder=8)
+                ax.scatter([flag_pt[j]], [flag_pt[i]], s=110, marker="*", color="k", edgecolors="w", linewidths=0.7, zorder=8)
                 ax.set_xlim(lims[j])
                 ax.set_ylim(lims[i])
                 if j == 2:
@@ -224,23 +228,22 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
             if i < n - 1:
                 ax.set_xticklabels([])
             else:
-                ax.set_xlabel(labels[j], fontsize=13.0)
+                ax.set_xlabel(labels[j], fontsize=15.0)
             if j > 0 or i == 0:
                 if i != j:
                     ax.set_yticklabels([])
             else:
-                ax.set_ylabel(labels[i], fontsize=13.0)
+                ax.set_ylabel(labels[i], fontsize=15.0)
 
     inc = summ.get("pocomc_5d", {}).get("joint_cusp_185", {}).get("inc_deg")
     inc_txt = (
-        rf"Inferred $i = ({inc['median']:.1f}_{{-{inc['median']-inc['lo68']:.1f}}}^{{+{inc['hi68']-inc['median']:.1f}}})^\circ$ (from $q$ \& MGE)"
+        rf"Inferred $i = ({inc['median']:.1f}_{{-{inc['median']-inc['lo68']:.1f}}}^{{+{inc['hi68']-inc['median']:.1f}}})^\circ$"
         if inc
         else r"Inferred $i \approx 46^\circ$"
     )
-    handles, leg_labels = axes[0, 0].get_legend_handles_labels()
+    handles, _ = axes[0, 0].get_legend_handles_labels()
     handles.extend([
-        plt.Line2D([], [], marker="o", ls="none", ms=4.5, color="0.40", alpha=0.45, label=f"5D GP training grid ({len(X_tr)} models)"),
-        plt.Line2D([], [], marker="*", ls="none", ms=11.0, color="k", mec="w", mew=0.5, label="Reference model"),
+        plt.Line2D([], [], marker="*", ls="none", ms=13.0, color="k", mec="w", mew=0.6, label="Reference model"),
         plt.Line2D([], [], color="none", label=inc_txt),
     ])
     leg_labels = [h.get_label() for h in handles]
@@ -248,9 +251,10 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
         handles,
         leg_labels,
         loc="upper right",
-        bbox_to_anchor=(0.97, 0.96),
+        bbox_to_anchor=(0.97, 0.95),
         frameon=False,
-        fontsize=12.0,
+        fontsize=16.5,
+        labelspacing=0.6,
     )
     pdf = fs.save(fig, out_name)
     plt.close(fig)

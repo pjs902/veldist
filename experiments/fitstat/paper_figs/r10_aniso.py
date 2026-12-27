@@ -42,10 +42,10 @@ def main() -> None:
 
     hst_edges = np.array([0.0, 10.0, 18.0, 28.0, 42.0, 62.0, 88.0, 120.0, 155.0, 195.0, 240.0, 320.0])
 
-    # --- Panel (a): 1D radial velocity dispersion profiles (data vs Flagship IMBH & No-IMBH CMC) ---
+    # --- Panel (a): 1D radial velocity dispersion profiles ---
     for s, fn, col, mk, lab in (
-        ("veldist", "veldist_kinematics.ecsv", fs.DATASET_COLOR["muse"], "o", r"$\sigma_{\rm LOS}$ (MUSE)"),
-        ("rvs", "rvs_veldist_kinematics.ecsv", fs.DATASET_COLOR["rvs"], "D", r"$\sigma_{\rm LOS}$ (\textit{Gaia} DR4 RVS)"),
+        ("veldist", "veldist_kinematics.ecsv", fs.DATASET_COLOR["muse"], "o", "MUSE LOS"),
+        ("rvs", "rvs_veldist_kinematics.ecsv", fs.DATASET_COLOR["rvs"], "D", r"\textit{Gaia} DR4 RVS"),
     ):
         ecsv = fs.uses(pack / fn)
         d = los_moments(ecsv, z[f"{s}|data"])
@@ -54,11 +54,11 @@ def main() -> None:
         r, sd, ed = mean_err(d["R"], d["s"], g)
         _, sm, _ = mean_err(m["R"], m["s"], g)
         ax0.errorbar(r, sd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab)
-        ax0.plot(r, sm, color="k", lw=2.0, zorder=5, label=r"Reference model ($\sigma_T, \sigma_{\rm LOS}$)" if s == "veldist" else None)
+        ax0.plot(r, sm, color="k", lw=2.1, zorder=5, label="Reference model" if s == "veldist" else None)
 
-    for s, stem, col, lab_t, lab_r in (
-        ("hst_pm", "hst_veldist", fs.DATASET_COLOR["hst_pm"], r"$\sigma_T$ (\textit{HST} $F814W<18.5$)", r"$\sigma_R$ (\textit{HST} $F814W<18.5$)"),
-        ("gaia_pm", "gaia_veldist", fs.DATASET_COLOR["gaia_pm"], r"$\sigma_T$ (\textit{Gaia} DR4 PM)", r"$\sigma_R$ (\textit{Gaia} DR4 PM)"),
+    for s, stem, col in (
+        ("hst_pm", "hst_veldist", fs.DATASET_COLOR["hst_pm"]),
+        ("gaia_pm", "gaia_veldist", fs.DATASET_COLOR["gaia_pm"]),
     ):
         npz = fs.uses(pack / f"{stem}_pm_2dhist.npz")
         d = pm_moments(npz, z[f"{s}|data"])
@@ -68,21 +68,20 @@ def main() -> None:
         _, srd, erd = mean_err(d["R"], d["sr"], g)
         _, stm, _ = mean_err(m["R"], m["st"], g)
         _, srm, _ = mean_err(m["R"], m["sr"], g)
-        ax0.errorbar(r, std, etd, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab_t)
-        ax0.errorbar(r, srd, erd, ls="none", marker="^", color=col, mec=col, mew=1.4, mfc="w", capsize=0, zorder=4, label=lab_r)
-        ax0.plot(r, stm, color="k", lw=1.9, zorder=5)
-        ax0.plot(r, srm, color="k", ls=":", lw=1.8, zorder=5, label=r"Reference model ($\sigma_R$)" if s == "hst_pm" else None)
+        ax0.errorbar(r, std, etd, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4)
+        ax0.errorbar(r, srd, erd, ls="none", marker="^", color=col, mec=col, mew=1.5, mfc="w", capsize=0, zorder=4)
+        ax0.plot(r, stm, color="k", lw=2.0, zorder=5)
+        ax0.plot(r, srm, color="k", ls=":", lw=2.0, zorder=5)
 
         # --- Panel (b): Projected PM anisotropy ---
         r_a, qd, ed = _ratio_prof(d, g)
         _, qm, _ = _ratio_prof(m, g)
         ax1.errorbar(
             r_a, qd, ed, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4,
-            label=r"\textit{HST} PM ($F814W<18.5$)" if s == "hst_pm" else r"\textit{Gaia} DR4 PM",
+            label=r"\textit{HST} PM" if s == "hst_pm" else r"\textit{Gaia} DR4 PM",
         )
-        ax1.plot(r_a, qm, color="k", lw=2.3, zorder=5, label="Reference model" if s == "hst_pm" else None)
+        ax1.plot(r_a, qm, color="k", lw=2.3, zorder=5)
 
-    outer_mod_labeled = False
     if outer_dir is not None and outer_dir.is_dir():
         outer_map = {
             "ziliotto": "ziliotto_pm",
@@ -98,27 +97,34 @@ def main() -> None:
             d = pm_moments(fs.uses(p_out), d_arr)
             g = annuli(d["R"], nper, min_bins=min(5, len(d["R"])))
             r, qd, ed = _ratio_prof(d, g)
-            ax1.errorbar(r, qd, ed, ls="none", marker=mk, ms=6.2, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=f"{lab} PM")
+            ax1.errorbar(r, qd, ed, ls="none", marker=mk, ms=6.8, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=f"{lab} PM")
             if f"{skey}|model|{tag}" in z.files:
                 m_out = pm_moments(p_out, z[f"{skey}|model|{tag}"])
                 _, qm_out, _ = _ratio_prof(m_out, g)
-                # Slight +4% horizontal dodge so open model markers remain cleanly distinguishable from filled data
                 ax1.plot(
-                    r * 1.04, qm_out, ls="none", marker=mk, ms=6.8 if mk == "P" else 5.6, mfc="w", mec="k", mew=1.3, zorder=8,
-                    label=None if outer_mod_labeled else "Reference on outer fields (open shapes)",
+                    r * 1.04, qm_out, ls="none", marker=mk, ms=7.2 if mk == "P" else 6.0, mfc="w", mec="k", mew=1.4, zorder=8,
                 )
-                outer_mod_labeled = True
 
     ax0.set_ylim(4.0, 24.5)
     ax0.set_yticks([5, 10, 15, 20])
     ax0.set_ylabel(r"Velocity dispersion (km s$^{-1}$)")
-    ax0.legend(frameon=False, loc="lower left", ncol=2, fontsize=8.4, columnspacing=0.7, handletextpad=0.35)
+    ax0.text(
+        0.04, 0.05,
+        r"Filled / solid: $\sigma_T, \sigma_{\rm LOS}$" + "\n" + r"Open $\triangle$ / dotted: $\sigma_R$",
+        transform=ax0.transAxes, ha="left", va="bottom", fontsize=14.0, color="0.20",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.5}, zorder=10,
+    )
 
     ax1.axhline(1.0, color="k", lw=0.9)
     ax1.set_ylim(0.76, 1.22)
     ax1.set_yticks([0.8, 0.9, 1.0, 1.1, 1.2])
     ax1.set_ylabel(r"Projected PM anisotropy $\sigma_T / \sigma_R$")
-    ax1.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), ncol=2, fontsize=8.4, columnspacing=0.7, handletextpad=0.35)
+    ax1.text(
+        0.04, 0.85,
+        "Open shapes: model\non outer fields",
+        transform=ax1.transAxes, ha="left", va="top", fontsize=13.5, color="0.25",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.2}, zorder=10,
+    )
 
     for a in axes:
         fs.mark_rhl(a, y_frac=0.96, ha="left")
@@ -127,6 +133,9 @@ def main() -> None:
         a.set_xlabel(r"Projected radius $R$ (arcsec)")
         fs.add_pc_top_axis(a, label=r"Projected radius $R$ (pc)")
 
+    h0, l0 = ax0.get_legend_handles_labels()
+    h1, l1 = ax1.get_legend_handles_labels()
+    fs.legend_above(fig, handles=h0 + h1, labels=l0 + l1, ncol=4, fontsize=15.0, columnspacing=1.2)
     fs.letters(axes)
     pdf = fs.save(fig, out_name)
     plt.close(fig)

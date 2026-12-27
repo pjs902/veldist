@@ -61,27 +61,27 @@ def main() -> None:
     ba_pot = np.asarray(z["ba_pot"], float)
     ba_lum = np.asarray(z["ba_lum"], float)
 
-    fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE * 1.08, 5.1), layout="constrained")
+    fig, ax = plt.subplots(1, 3, figsize=(fs.WIDE, 5.4), layout="constrained")
 
     # Panel (a): Surface brightness profile
     ax[0].errorbar(
-        z["jw_r"], z["jw_sb"], yerr=z["jw_err"], fmt="s", ms=4.5,
-        color=fs.PALETTE["teal"], mec="k", mew=0.6, elinewidth=0.9, label=r"JWST ($<20''$)", zorder=4,
+        z["jw_r"], z["jw_sb"], yerr=z["jw_err"], fmt="s", ms=5.2,
+        color=fs.PALETTE["teal"], mec="k", mew=0.65, elinewidth=1.0, label="JWST", zorder=4,
     )
     ax[0].errorbar(
-        z["hst_r"], z["hst_sb"], yerr=z["hst_err"], fmt="o", ms=5.0,
-        color=fs.PALETTE["blue"], mec="k", mew=0.6, elinewidth=0.9, label=r"\textit{HST} ($F814W<22$)", zorder=5,
+        z["hst_r"], z["hst_sb"], yerr=z["hst_err"], fmt="o", ms=5.8,
+        color=fs.PALETTE["blue"], mec="k", mew=0.65, elinewidth=1.0, label=r"\textit{HST}", zorder=5,
     )
     ax[0].errorbar(
-        z["gaia_r"], z["gaia_sb"], yerr=z["gaia_err"], fmt="D", ms=4.8,
-        color=fs.PALETTE["orange"], mec="k", mew=0.6, elinewidth=0.9, label=r"\textit{Gaia} DR4 ($5'\text{--}25'$, $G<19$)", zorder=5,
+        z["gaia_r"], z["gaia_sb"], yerr=z["gaia_err"], fmt="D", ms=5.5,
+        color=fs.PALETTE["orange"], mec="k", mew=0.65, elinewidth=1.0, label=r"\textit{Gaia} DR4", zorder=5,
     )
     ax[0].errorbar(
-        z["s8_r"][::4], z["s8_sb"][::4], yerr=z["s8_err"][::4], fmt=".", ms=3.5,
-        color=fs.PALETTE["grey"], alpha=0.75, elinewidth=0.7, label=r"\textit{Gaia} DR4 outer ($20'\text{--}72'$)", zorder=3,
+        z["s8_r"][::4], z["s8_sb"][::4], yerr=z["s8_err"][::4], fmt="^", ms=4.5,
+        color=fs.PALETTE["grey"], alpha=0.80, elinewidth=0.8, label=r"\textit{Gaia} outer", zorder=3,
     )
-    ax[0].plot(r, sb_lum, ls=":", lw=1.7, color=fs.PALETTE["ochre"], label=r"2D tracer ($F814W<18.5$)", zorder=7)
-    ax[0].plot(r, sb_pot, ls="-", lw=2.0, color="k", label="Joint 2D MGE", zorder=8)
+    ax[0].plot(r, sb_lum, ls=":", lw=2.0, color=fs.PALETTE["ochre"], label="2D tracer", zorder=7)
+    ax[0].plot(r, sb_pot, ls="-", lw=2.2, color="k", label="Joint 2D MGE", zorder=8)
     fs.mark_rhl(ax[0], y_frac=0.95, ha="left")
     ax[0].set_xscale("log")
     ax[0].set_yscale("log")
@@ -89,8 +89,6 @@ def main() -> None:
     ax[0].set_ylim(2e-3, 7e4)
     ax[0].set_xlabel(r"Projected radius $R$ (arcsec)")
     ax[0].set_ylabel(r"$\Sigma_r$ ($L_{\odot,r}\,\mathrm{pc}^{-2}$)")
-    ax[0].text(0.03, 0.72, r"$\omega$ Cen (NGC 5139)", transform=ax[0].transAxes, ha="left", va="top", fontsize=11.0, color="0.22")
-    ax[0].legend(frameon=False, loc="lower left", fontsize=8.8)
     fs.add_pc_top_axis(ax[0], label=r"Projected radius $R$ (pc)")
 
     # Panel (b): 2D isophote axial ratio b/a(R)
@@ -98,38 +96,37 @@ def main() -> None:
     safe = tier == "safe"
     caut = tier == "caution"
     ax[1].errorbar(
-        z["shp_hst_r"][safe], z["shp_hst_q"][safe], yerr=z["shp_hst_e"][safe], fmt="o", ms=5.5,
-        color=fs.PALETTE["blue"], mec="k", mew=0.6, elinewidth=1.0, label=r"\textit{HST} isophotes", zorder=6,
+        z["shp_hst_r"][safe], z["shp_hst_q"][safe], yerr=z["shp_hst_e"][safe], fmt="o", ms=6.2,
+        color=fs.PALETTE["blue"], mec="k", mew=0.65, elinewidth=1.0, zorder=6,
     )
     ax[1].errorbar(
-        z["shp_hst_r"][caut], z["shp_hst_q"][caut], yerr=z["shp_hst_e"][caut], fmt="o", ms=5.2,
-        mfc="w", mec=fs.PALETTE["blue"], mew=1.1, elinewidth=0.9, label=r"\textit{HST} isophotes (edge-affected)", zorder=5,
+        z["shp_hst_r"][caut], z["shp_hst_q"][caut], yerr=z["shp_hst_e"][caut], fmt="o", ms=5.8,
+        mfc="w", mec=fs.PALETTE["blue"], mew=1.2, elinewidth=0.9, label=r"\textit{HST} (edge)", zorder=5,
     )
     ax[1].errorbar(
-        z["shp_sea_r"], z["shp_sea_q"], yerr=z["shp_sea_e"], fmt="D", ms=5.5,
-        color=fs.PALETTE["orange"], mec="k", mew=0.6, elinewidth=1.0, label=r"\textit{Gaia} DR4 ($5'\text{--}20'$, $\mathrm{PA}=104.3^\circ$)", zorder=7,
+        z["shp_sea_r"], z["shp_sea_q"], yerr=z["shp_sea_e"], fmt="D", ms=6.0,
+        color=fs.PALETTE["orange"], mec="k", mew=0.65, elinewidth=1.0, zorder=7,
     )
     ax[1].errorbar(
-        z["shp_s8_r"], z["shp_s8_q"], yerr=z["shp_s8_e"], fmt="^", ms=6.0,
-        color=fs.PALETTE["grey"], mec="k", mew=0.6, elinewidth=1.0, label=r"\textit{Gaia} DR4 outer ($20'\text{--}50'$)", zorder=6,
+        z["shp_s8_r"], z["shp_s8_q"], yerr=z["shp_s8_e"], fmt="^", ms=6.5,
+        color=fs.PALETTE["grey"], mec="k", mew=0.65, elinewidth=1.0, zorder=6,
     )
     ax[1].errorbar(
-        z["shp_geyer_r"], z["shp_geyer_q"], yerr=z["shp_geyer_e"], fmt="s", ms=4.2,
-        mfc="none", mec="0.55", mew=0.9, elinewidth=0.8, alpha=0.85, label="Geyer+83 (check-only)", zorder=4,
+        z["shp_geyer_r"], z["shp_geyer_q"], yerr=z["shp_geyer_e"], fmt="s", ms=4.8,
+        mfc="none", mec="0.50", mew=1.0, elinewidth=0.8, alpha=0.85, label="Geyer+83", zorder=4,
     )
-    ax[1].plot(r, ba_lum, ls=":", lw=1.7, color=fs.PALETTE["ochre"], label="2D tracer", zorder=7)
-    ax[1].plot(r, ba_pot, ls="-", lw=2.0, color="k", label="Joint 2D MGE", zorder=8)
+    ax[1].plot(r, ba_lum, ls=":", lw=2.0, color=fs.PALETTE["ochre"], zorder=7)
+    ax[1].plot(r, ba_pot, ls="-", lw=2.2, color="k", zorder=8)
     fs.mark_rhl(ax[1], y_frac=0.96, ha="left")
     ax[1].set_xscale("log")
     ax[1].set_xlim(18.0, 3500.0)
-    ax[1].set_ylim(0.67, 1.035)
+    ax[1].set_ylim(0.76, 1.035)
+    ax[1].set_yticks([0.80, 0.85, 0.90, 0.95, 1.00])
     ax[1].set_xlabel(r"Semimajor axis $R$ (arcsec)")
     ax[1].set_ylabel(r"Isophote axial ratio $b/a$")
-    leg1 = ax[1].legend(frameon=True, facecolor="white", framealpha=0.98, edgecolor="none", loc="lower right", fontsize=8.0, ncol=1)
-    leg1.set_zorder(15)
     fs.add_pc_top_axis(ax[1], label=r"Semimajor axis $R$ (pc)")
 
-    # Panel (c): 3D mass density profiles of stars vs three dark-remnant families
+    # Panel (c): 3D mass density profiles of stars vs three dark-remnant families (direct color-matched labels)
     r3 = np.geomspace(1.0, 2500.0, 300)
     pot_file = curves_path.parent / "mge_pot_2d_v2.ecsv"
     if not pot_file.exists():
@@ -141,33 +138,34 @@ def main() -> None:
     rho_cmc = _mge_rho_sph(pack / "mge_sbh_cmc5e3.ecsv", r3, target_mass_msun=1.976e5)
     rho_hol = _mge_rho_sph(pack / "mge_cmc_no_centre.ecsv", r3, target_mass_msun=1.976e5)
 
-    ax[2].plot(r3, rho_star, color=fs.PALETTE["grey"], lw=2.1, label=r"Stars ($\Upsilon_r=2.30\,M_\odot/L_{\odot,r}$)", zorder=5)
-    ax[2].plot(r3, rho_flat, color=fs.PALETTE["blue"], lw=1.9, ls="-", label=r"Flat-core sBHs ($a_{\rm sBH}=80''$)", zorder=6)
-    ax[2].plot(r3, rho_cmc, color=fs.PALETTE["orange"], lw=1.9, ls="--", label="Cuspy CMC (unscaled)", zorder=7)
-    ax[2].plot(r3, rho_hol, color=fs.PALETTE["teal"], lw=1.9, ls="-.", label=r"Cored-CMC ($r_c=10''$, unscaled)", zorder=6)
-    ax[2].axvline(12.1, color="#9A6300", ls=":", lw=1.5, zorder=1)
+    ax[2].plot(r3, rho_star, color=fs.PALETTE["grey"], lw=2.4, zorder=5)
+    ax[2].plot(r3, rho_flat, color=fs.PALETTE["blue"], lw=2.2, ls="-", zorder=6)
+    ax[2].plot(r3, rho_cmc, color=fs.PALETTE["orange"], lw=2.2, ls="--", zorder=7)
+    ax[2].plot(r3, rho_hol, color=fs.PALETTE["teal"], lw=2.2, ls="-.", zorder=6)
+    ax[2].axvline(12.1, color="#9A6300", ls=":", lw=1.6, zorder=1)
     ax[2].text(
-        14.0, 0.14, r"$r_{\rm infl}=12.1''$ ($3\times 10^4\,M_\odot$ IMBH)",
-        transform=ax[2].get_xaxis_transform(), color="#7D4F00", fontsize=10.2, ha="left",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.2}, zorder=10,
+        15.0, 0.05, r"$r_{\rm infl}=12.1''$",
+        transform=ax[2].get_xaxis_transform(), color="#7D4F00", fontsize=14.0, ha="left", va="bottom",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0}, zorder=10,
     )
+    # Direct color-matched curve labels in clean open regions
+    ax[2].text(160.0, 8.0e2, "Stars", color=fs.PALETTE["grey"], fontsize=14.0, ha="left", va="bottom")
+    ax[2].text(15.0, 2.2e5, "Cuspy CMC", color=fs.PALETTE["orange"], fontsize=14.0, ha="left", va="bottom")
+    ax[2].text(1.4, 1.8e4, "Cored CMC", color=fs.PALETTE["teal"], fontsize=14.0, ha="left", va="top")
+    ax[2].text(1.4, 4.5e2, "Flat-core\nsBHs", color=fs.PALETTE["blue"], fontsize=14.0, ha="left", va="top")
     fs.mark_rhl(ax[2], y_frac=0.95, ha="left")
     ax[2].set_xscale("log")
     ax[2].set_yscale("log")
     ax[2].set_xlim(1.0, 2500.0)
-    ax[2].set_ylim(1e-3, 3.0e6)
+    ax[2].set_ylim(1e-3, 3.5e6)
     ax[2].set_xlabel(r"3D radius $r$ (arcsec)")
     ax[2].set_ylabel(r"3D density $\rho(r)$ ($M_\odot\,\mathrm{pc}^{-3}$)")
-    ax[2].text(
-        0.50, 0.03, r"Dark templates scaled to $M_{\rm sBH}=1.98\times 10^5\,M_\odot$",
-        transform=ax[2].transAxes, ha="center", va="bottom", fontsize=9.8, color="0.20",
-        bbox={"fc": "white", "ec": "none", "alpha": 0.96, "pad": 1.5}, zorder=15,
-    )
-    leg2 = ax[2].legend(frameon=True, facecolor="white", framealpha=0.98, edgecolor="none", loc="lower left", bbox_to_anchor=(0.01, 0.21), fontsize=8.4)
-    leg2.set_zorder(15)
     fs.add_pc_top_axis(ax[2], label=r"3D radius $r$ (pc)")
 
     fs.letters(ax)
+    h0, l0 = ax[0].get_legend_handles_labels()
+    h1, l1 = ax[1].get_legend_handles_labels()
+    fs.legend_above(fig, handles=h0 + h1, labels=l0 + l1, ncol=4, fontsize=15.0, columnspacing=1.2)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf}")
