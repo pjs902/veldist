@@ -128,7 +128,10 @@ def main() -> None:
     if cfg_path is not None and cfg_path.exists():
         params.update(json.loads(fs.uses(cfg_path).read_text()))
 
-    I_st, s_st, q_st = read_mge(pack / "mge_refit_sea.ecsv")
+    pot_mge = pack / "mge_pot_2d_v2.ecsv"
+    if not pot_mge.exists():
+        pot_mge = pack / "mge_refit_sea.ecsv"
+    I_st, s_st, q_st = read_mge(pot_mge)
     I_pl, s_pl, q_pl = read_mge(pack / "mge_plummer_a92_unit1e5.ecsv")
     I_cm, s_cm, q_cm = read_mge(pack / "mge_sbh_cmc5e3.ecsv")
 
@@ -184,7 +187,7 @@ def main() -> None:
     a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh), 0.0)), color=fs.PALETTE["blue"], lw=1.8, label="+ flat-core sBHs")
     a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh + phi_bh), 0.0)), color="k", lw=2.3, label="+ IMBH (total model)")
     a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_cmc_all, 0.0)), color=fs.PALETTE["rose"], ls="--", lw=1.7, label="Total (no-IMBH CMC)")
-    fs.mark_rhl(a1, y_frac=0.95, ha="left")
+    fs.mark_rhl(a1, y_frac=0.06, ha="right")
 
     # Non-overlapping absolute label target positions (r_arcsec, v_kms) with crisp leader lines for crowded cluster E-L
     label_pos: dict[str, tuple[float, float, bool]] = {

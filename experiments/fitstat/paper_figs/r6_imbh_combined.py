@@ -117,11 +117,11 @@ def main() -> None:
         a1.plot(m, y, color=col, ls=ls, lw=lw, label=lab, zorder=4 if key == "joint_cusp_185" else 3)
 
     med_m = mb["median"] / 1e4
-    a1.plot([med_m, med_m], [0.0, ymax * 1.04], color=fs.PALETTE["blue"], ls=":", lw=1.4, zorder=3)
+    a1.plot([med_m, med_m], [0.0, ymax * 1.12], color=fs.PALETTE["blue"], ls=":", lw=1.4, zorder=3)
     a1.text(
-        med_m - 0.14, ymax * 0.94,
+        med_m - 0.14, ymax * 1.16,
         "Median\n" + rf"${med_m:.2f}\times 10^4\,M_\odot$",
-        color=fs.PALETTE["blue"], fontsize=10.5, ha="right", va="top",
+        color=fs.PALETTE["blue"], fontsize=10.2, ha="right", va="top",
         bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.2}, zorder=6,
     )
     a1.set_xlim(0.0, 5.5)

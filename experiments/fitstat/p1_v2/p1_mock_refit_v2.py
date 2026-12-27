@@ -36,7 +36,7 @@ OUT_JSON = P1V2 / "extracted/r3_10_p1_v2.json"
 FIT_LABELS: dict[str, tuple[str, str]] = {
     "0": ("cmc_g1", "cmc_bh000_m100_ml230"),
     "30000": ("flat_g1", "flat_bh300_ml230"),
-    "50000": ("flat_g1", "flat_bh500_ml230"),
+    "50000": ("flat_g1", "flat_bh500_ml228"),
 }
 
 
@@ -84,9 +84,12 @@ def stage_prep() -> None:
     import dynamite as dyn
 
     MOCK_DIR.mkdir(parents=True, exist_ok=True)
-    # Build v2 h0_hst.npy directly from pack_p1_7set_v2/h0_expansion_model_v2.npz
+    # Build v2 h0_hst.npy directly from pack_p1_7set_v2/h0_expansion_model_v2.npz with 5e-3 uniform floor
     with np.load(PACK / "h0_expansion_model_v2.npz") as hz:
-        h0_v2 = np.asarray(hz["hst_pm"], dtype=np.float64)
+        h0_raw = np.asarray(hz["hst_pm"], dtype=np.float64)
+    h0_raw = np.maximum(h0_raw, 0.0)
+    h0_raw /= np.maximum(h0_raw.sum(axis=1, keepdims=True), 1e-300)
+    h0_v2 = (1.0 - 5e-3) * h0_raw + (5e-3 / h0_raw.shape[1])
     np.save(MOCK_DIR / "h0_hst.npy", h0_v2)
 
     dst_caps = MOCK_DIR / "core_aps.npy"

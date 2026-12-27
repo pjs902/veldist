@@ -501,18 +501,24 @@ def _extract_3d_moments(bdir: Path, row: dict[str, Any]) -> dict[str, Any]:
     with np.errstate(invalid="ignore", divide="ignore"):
         beta_r = 1.0 - 0.5 * (_shellsum(sth) + _shellsum(sph)) / _shellsum(srr)
         r_mass = _shellsum(rr) / mass.sum((1, 2))
-        # Projected central R < 3" LOS dispersion (using inclination from parameters_pot.in)
+        # Projected central R < 3" LOS dispersion symmetrized across all 4 (y, z) octant reflections
         pot_lines = (mod_dir / "infil/parameters_pot.in").read_text().splitlines()
         inc_rad = np.radians(float(pot_lines[int(pot_lines[0].split()[0]) + 2].split()[0]))
-        x_sky = x
-        y_sky = y * np.cos(inc_rad) + z * np.sin(inc_rad)
-        R_sky = np.hypot(x_sky, y_sky)
-        # LOS unit vector in intrinsic (X, Y, Z) is (0, -sin i, cos i)
-        n_los = np.array([0.0, -np.sin(inc_rad), np.cos(inc_rad)])
-        v2_los = np.einsum("...ij,i,j->...", v2, n_los, n_los)
-        v1_los = np.einsum("...i,i->...", v1, n_los)
-        in3 = ok & (R_sky < 3.0)
-        sig_los_3 = float(np.sqrt(max(np.sum(mass[in3] * v2_los[in3]) / max(np.sum(mass[in3]), 1e-30) - (np.sum(mass[in3] * v1_los[in3]) / max(np.sum(mass[in3]), 1e-30)) ** 2, 0.0)))
+        num2, num1, den = 0.0, 0.0, 0.0
+        for sy in (-1.0, 1.0):
+            for sz in (-1.0, 1.0):
+                y_sky = sy * y * np.cos(inc_rad) + sz * z * np.sin(inc_rad)
+                in3 = ok & (np.hypot(x, y_sky) < 3.0)
+                v2_los = (
+                    v2[..., 1, 1] * np.sin(inc_rad) ** 2
+                    + v2[..., 2, 2] * np.cos(inc_rad) ** 2
+                    - 2.0 * (sy * sz) * v2[..., 1, 2] * np.sin(inc_rad) * np.cos(inc_rad)
+                )
+                v1_los = -sy * v1[..., 1] * np.sin(inc_rad) + sz * v1[..., 2] * np.cos(inc_rad)
+                num2 += float(np.sum(mass[in3] * v2_los[in3]))
+                num1 += float(np.sum(mass[in3] * v1_los[in3]))
+                den += float(np.sum(mass[in3]))
+        sig_los_3 = float(np.sqrt(max(num2 / max(den, 1e-30) - (num1 / max(den, 1e-30)) ** 2, 0.0)))
 
     fin = ok & np.isfinite(beta_cell)
     wb = np.where(fin, mass, 0.0)
