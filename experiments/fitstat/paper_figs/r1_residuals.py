@@ -55,7 +55,7 @@ def main() -> None:
         n = np.maximum(np.asarray(D[s]["n"], float), 1.0)
         R[s] = {"x": D[s]["x"], "y": D[s]["y"], "R": D[s]["R"], "n": n}
         if s in ("veldist", "rvs"):
-            sig = np.maximum(M[s]["s"], 1.0)
+            sig = np.hypot(np.maximum(M[s]["s"], 1.0), D[s].get("err_med", 0.0))
             R[s]["v"] = D[s]["v"] - M[s]["v"]
             R[s]["s"] = D[s]["s"] - M[s]["s"]
             R[s]["zv"] = R[s]["v"] / (sig / np.sqrt(n))

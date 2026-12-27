@@ -1,13 +1,13 @@
-"""Paper Appendix figure: zoomed SW-quadrant residual maps and 2D/1D fits for the 3 outer PM fields.
+"""Paper Appendix figure: Observed vs. Model SW-quadrant maps and 2D/1D fits for the 3 outer PM fields.
 
 usage: python r1_outer_fields.py PACK_DIR MODEL_HISTS.npz TAG [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
 Covers Ziliotto+26 JWST (90 bins, 16.6k stars), Scalco+21 HST F2/F3 (14 bins, 4.6k stars), and
 Bellini+18 HST F1 (6 bins, 3.0k stars) in two clean blocks:
-  - Top row (4 square panels): zoomed SW-quadrant standardized residual maps (v_T, v_R, sigma_T, sigma_R)
-    on exact Power-Diagram polygons sharing one top -4..+4 coolwarm colorbar.
-  - Bottom rows (3 columns x 2 rows): representative 2D observed PM distribution + reference-model contours
-    paired directly above its 1D projected v_R, v_T marginals for each of the three outer fields.
+  - Top 2x4 block: Observed (top row) vs. Reference Model (second row) zoomed SW-quadrant maps
+    of v_T, sigma_T, sigma_R, and sigma_T/sigma_R on identical per-column colorbars.
+  - Bottom 2x3 block: Representative 2D observed PM distribution + reference-model contours
+    paired directly above their 1D projected v_R, v_T marginals for each of the three outer fields.
 """
 
 from __future__ import annotations
@@ -55,8 +55,6 @@ def main() -> None:
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-    # Compute standardized residuals for all three outer fields
-    res_map: dict[str, dict[str, np.ndarray]] = {}
     field_data: dict[str, dict[str, object]] = {}
     summary: dict[str, dict[str, tuple[float, float]]] = {}
     for key, fn, stem, title in OUTER_SPECS:
@@ -66,24 +64,14 @@ def main() -> None:
         m_raw = np.asarray(z[f"{key}|model|{tag}"], float)
         dm = pm_moments(p, d_raw)
         mm = pm_moments(p, m_raw)
-        n = np.maximum(np.asarray(dm["n"], float), 1.0)
-        st, sr = np.maximum(mm["st"], 1.0), np.maximum(mm["sr"], 1.0)
-        res_map[key] = {
-            "zmt": (dm["mt"] - mm["mt"]) / (st / np.sqrt(n)),
-            "zmr": (dm["mr"] - mm["mr"]) / (sr / np.sqrt(n)),
-            "zst": (dm["st"] - mm["st"]) / (st / np.sqrt(2.0 * n)),
-            "zsr": (dm["sr"] - mm["sr"]) / (sr / np.sqrt(2.0 * n)),
-        }
         summary[key] = {
             q: (float(np.nanmedian(dm[q] - mm[q])), float(np.sqrt(np.nanmean((dm[q] - mm[q]) ** 2))))
             for q in ("mt", "mr", "st", "sr")
         }
-
         d_u, m_u = _unit(z, key, tag)
         k_bin, half = zf["PM_2dhist"].shape[1], float(zf["vxrange"])
         edges = np.linspace(-half, half, k_bin + 1)
         cc = 0.5 * (edges[1:] + edges[:-1])
-        # Pick representative median-radius well-populated bin
         med_r = float(np.median(dm["R"]))
         good_n = dm["n"] >= np.median(dm["n"])
         cand = np.flatnonzero(good_n) if np.any(good_n) else np.arange(len(dm["R"]))
@@ -97,82 +85,92 @@ def main() -> None:
             "cc": cc,
             "d": d_u,
             "m": m_u,
-            "mom": dm,
+            "dm": dm,
+            "mm": mm,
             "idx": rep_idx,
         }
 
-    fig = plt.figure(figsize=(fs.WIDE, 11.0))
-    gs_top = GridSpec(1, 4, figure=fig, left=0.065, right=0.98, top=0.885, bottom=0.635, wspace=0.10)
-    gs_bot = GridSpec(2, 3, figure=fig, left=0.065, right=0.98, top=0.515, bottom=0.06, hspace=0.28, wspace=0.16, height_ratios=[1.15, 0.90])
+    fig = plt.figure(figsize=(fs.WIDE, 14.2))
+    gs_top = GridSpec(2, 4, figure=fig, left=0.07, right=0.98, top=0.905, bottom=0.505, wspace=0.10, hspace=0.12)
+    gs_bot = GridSpec(2, 3, figure=fig, left=0.07, right=0.98, top=0.405, bottom=0.048, hspace=0.28, wspace=0.16, height_ratios=[1.15, 0.88])
 
-    # --- Top row: 4 zoomed SW-quadrant standardized residual maps ---
-    zlim = 4.0
-    map_specs = (
-        ("zmt", r"$v_T$ residual"),
-        ("zmr", r"$v_R$ residual"),
-        ("zst", r"$\sigma_T$ residual"),
-        ("zsr", r"$\sigma_R$ residual"),
+    # --- Top 2x4 block: Observed vs. Reference Model SW-quadrant kinematic maps ---
+    col_specs = (
+        ("mt", "coolwarm", -10.0, 10.0, [-10, -5, 0, 5, 10], r"$v_T$ (km s$^{-1}$)"),
+        ("st", "viridis", 7.0, 15.0, [8, 10, 12, 14], r"$\sigma_T$ (km s$^{-1}$)"),
+        ("sr", "viridis", 7.0, 15.0, [8, 10, 12, 14], r"$\sigma_R$ (km s$^{-1}$)"),
+        ("aniso", "coolwarm_r", 0.75, 1.15, [0.8, 0.9, 1.0, 1.1], r"$\sigma_T / \sigma_R$"),
     )
-    im_ref = None
-    top_axes = []
-    for c, (zq, hdr) in enumerate(map_specs):
-        ax = fig.add_subplot(gs_top[0, c])
-        top_axes.append(ax)
-        for key, _, stem, _ in OUTER_SPECS:
-            im = draw_power_tessellation(
-                ax,
-                pack,
-                stem,
-                res_map[key][zq],
-                "coolwarm",
-                -zlim,
-                zlim,
-                close_mosaic_holes=True,
-                outline_color="0.15",
-                outline_lw=0.75,
-                zorder=4,
-            )
-            if im_ref is None:
-                im_ref = im
-        ax.plot([0.0], [0.0], marker="+", ms=8, color="k", mew=1.4, zorder=10)
-        ax.add_patch(Circle((0.0, 0.0), fs.R_HL_ARCSEC, fill=False, color="0.30", ls=":", lw=1.0, zorder=8))
-        ax.set_xlim(40.0, -930.0)  # East left
-        ax.set_ylim(-820.0, 150.0)
-        ax.set_aspect("equal")
-        ax.set_xticks([0, -300, -600, -900])
-        ax.set_yticks([-800, -500, -200, 100])
-        ax.tick_params(labelsize=13.0)
-        ax.set_xlabel(r"$x$ East (arcsec)", fontsize=14.5)
-        if c == 0:
-            ax.set_ylabel(r"$y$ North (arcsec)", fontsize=14.5)
-            # Label the three field footprints + R_HL cleanly in panel (a) (note: x East runs left -> right decreasing)
-            ax.text(-325.0, -255.0, "Ziliotto+26", ha="left", va="center", fontsize=11.5, color="0.12")
-            ax.text(-610.0, 55.0, "Scalco+21", ha="right", va="center", fontsize=11.5, color="0.12")
-            ax.text(-605.0, -700.0, "Bellini+18", ha="right", va="center", fontsize=11.5, color="0.12")
-            ax.text(-165.0, -55.0, r"$R_{\rm HL}$", ha="left", va="center", fontsize=11.5, color="0.30")
-        else:
-            ax.set_yticklabels([])
-        ax.set_title(f"({chr(97 + c)}) {hdr}", fontsize=15.0, pad=8)
 
-    cax = fig.add_axes([0.24, 0.935, 0.52, 0.017])
-    cb = fig.colorbar(im_ref, cax=cax, orientation="horizontal", ticks=[-4, -2, 0, 2, 4], extend="both")
-    cax.xaxis.set_ticks_position("top")
-    cax.xaxis.set_label_position("top")
-    fs.style_colorbar(cb, r"Standardized residual $(\mathrm{Data} - \mathrm{Model})/\sigma_{\rm stat}$", labelsize=16.5, ticksize=14.5, labelpad=6.0)
+    for c, (q, cmap, vmin, vmax, ticks, hdr) in enumerate(col_specs):
+        im_top = None
+        top_ax = None
+        for r, (src_key, row_lbl) in enumerate((("dm", "Observed"), ("mm", "Model"))):
+            ax = fig.add_subplot(gs_top[r, c])
+            if r == 0:
+                top_ax = ax
+            # Draw Scalco first so Ziliotto's 90-bin Voronoi mosaic sits cleanly on top where F3 overlaps
+            for key in ("scalco_pm", "bellini_pm", "ziliotto_pm"):
+                S = field_data[key]
+                mom = S[src_key]
+                vals = mom["st"] / np.maximum(mom["sr"], 1e-3) if q == "aniso" else mom[q]
+                im = draw_power_tessellation(
+                    ax,
+                    pack,
+                    str(S["stem"]),
+                    vals,
+                    cmap,
+                    vmin,
+                    vmax,
+                    close_mosaic_holes=True,
+                    outline_color="0.15",
+                    outline_lw=0.75,
+                    zorder=4 if key != "ziliotto_pm" else 5,
+                )
+                if r == 0 and im_top is None:
+                    im_top = im
+            ax.plot([0.0], [0.0], marker="+", ms=8, color="k", mew=1.4, zorder=10)
+            ax.add_patch(Circle((0.0, 0.0), fs.R_HL_ARCSEC, fill=False, color="0.30", ls=":", lw=1.0, zorder=8))
+            ax.set_xlim(40.0, -930.0)  # East left
+            ax.set_ylim(-820.0, 150.0)
+            ax.set_aspect("equal")
+            ax.set_xticks([0, -300, -600, -900])
+            ax.set_yticks([-800, -500, -200, 100])
+            ax.tick_params(labelsize=12.5)
+            if r == 1:
+                ax.set_xlabel(r"$x$ East (arcsec)", fontsize=14.0)
+            else:
+                ax.set_xticklabels([])
+            if c == 0:
+                ax.set_ylabel(f"{row_lbl}\n" + r"$y$ North (arcsec)", fontsize=14.0)
+            else:
+                ax.set_yticklabels([])
+            if r == 0 and c == 0:
+                ax.text(-325.0, -255.0, "Ziliotto+26", ha="left", va="center", fontsize=11.0, color="0.12")
+                ax.text(-610.0, 55.0, "Scalco+21", ha="right", va="center", fontsize=11.0, color="0.12")
+                ax.text(-605.0, -700.0, "Bellini+18", ha="right", va="center", fontsize=11.0, color="0.12")
+                ax.text(-165.0, -55.0, r"$R_{\rm HL}$", ha="left", va="center", fontsize=11.0, color="0.30")
+            ax.text(0.04, 0.96, f"({chr(97 + r * 4 + c)})", transform=ax.transAxes, ha="left", va="top", fontsize=14.0)
 
-    # --- Bottom two rows: 2D PM distribution + 1D v_R, v_T marginal for each outer field ---
+        pos = top_ax.get_position()
+        cax = fig.add_axes([pos.x0, 0.928, pos.width, 0.015])
+        cb = fig.colorbar(im_top, cax=cax, orientation="horizontal", ticks=ticks)
+        cax.xaxis.set_ticks_position("top")
+        cax.xaxis.set_label_position("top")
+        fs.style_colorbar(cb, hdr, labelsize=15.0, ticksize=13.0, labelpad=5.0)
+
+    # --- Bottom 2x3 block: 2D PM distribution + 1D v_R, v_T marginal for each outer field ---
     pa = np.radians(PA_KIN)
     maj, mnr = np.array([np.sin(pa), np.cos(pa)]), np.array([-np.cos(pa), np.sin(pa)])
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
-    # Precompute marginals for shared y-scale across the 3 bottom panels
     cached = []
     ymax_m = 0.0
     for key, _, _, _ in OUTER_SPECS:
         S = field_data[key]
         K, half, cc, edges = int(S["K"]), float(S["half"]), np.asarray(S["cc"]), np.asarray(S["edges"])
         idx = int(S["idx"])
-        mom = S["mom"]
+        mom = S["dm"]
         d_u, m_u = np.asarray(S["d"]), np.asarray(S["m"])
         h_cell = 2.0 * half / K
         sub = (np.arange(5) + 0.5) / 5.0 - 0.5
@@ -194,18 +192,18 @@ def main() -> None:
             E_proj = np.sqrt(p_clip * (1.0 - p_clip) / n_bin)
             m_pair.append((D_proj, M_proj, E_proj))
             ymax_m = max(ymax_m, float((D_proj + E_proj).max()), float(M_proj.max()))
-        cached.append((key, S, idx, rh, th, m_pair))
+        cached.append((S, idx, rh, th, m_pair))
 
     ytop_m = 1.22 * ymax_m
     bot_2d_axes, bot_1d_axes = [], []
-    for j, (_key, S, idx, rh, th, m_pair) in enumerate(cached):
+    for j, (S, idx, rh, th, m_pair) in enumerate(cached):
         a2 = fig.add_subplot(gs_bot[0, j])
         am = fig.add_subplot(gs_bot[1, j])
         bot_2d_axes.append(a2)
         bot_1d_axes.append(am)
 
         K, half, cc = int(S["K"]), float(S["half"]), np.asarray(S["cc"])
-        mom = S["mom"]
+        mom = S["dm"]
         d_u, m_u = np.asarray(S["d"]), np.asarray(S["m"])
         img_d = d_u[idx].reshape(K, K).T
         img_m = m_u[idx].reshape(K, K).T
@@ -256,7 +254,6 @@ def main() -> None:
         else:
             am.set_yticklabels([])
 
-    # Legend cleanly positioned between top residual row and bottom 2D/1D distribution rows
     handles = [
         plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ ($+v_R$ arrow)"),
         plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ ($+v_T$ arrow)"),
@@ -266,15 +263,15 @@ def main() -> None:
     fig.legend(
         handles=handles,
         loc="center",
-        bbox_to_anchor=(0.52, 0.562),
+        bbox_to_anchor=(0.525, 0.443),
         ncol=4,
         frameon=False,
         fontsize=14.5,
         columnspacing=1.2,
     )
 
-    fs.letters(bot_2d_axes, on_map=True, start=4)
-    fs.letters(bot_1d_axes, start=7)
+    fs.letters(bot_2d_axes, on_map=True, start=8)
+    fs.letters(bot_1d_axes, start=11)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf} | summary={summary}")

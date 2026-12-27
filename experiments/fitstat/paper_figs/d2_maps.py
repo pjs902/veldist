@@ -82,8 +82,9 @@ def pm_moments(path: Path | str, H: np.ndarray | None = None) -> dict[str, np.nd
 
 
 def los_moments(path: Path | str, H: np.ndarray | None = None) -> dict[str, np.ndarray]:
-    """Compute Sheppard-corrected 1D LOS mean and dispersion from a BayesLOSVD ECSV pack."""
-    tbl = Table.read(path)
+    """Compute Sheppard-corrected 1D LOS mean, dispersion, real per-bin N, and median star error."""
+    p = Path(path)
+    tbl = Table.read(p)
     vc = np.asarray(tbl.meta["vcent"], dtype=float)
     dv = float(tbl.meta.get("dv", np.median(np.diff(vc))))
     if H is None:
@@ -92,8 +93,19 @@ def los_moments(path: Path | str, H: np.ndarray | None = None) -> dict[str, np.n
     m = w @ vc
     s = np.sqrt(np.maximum((w * (vc[None] - m[:, None]) ** 2).sum(1) - dv**2 / 12.0, 0.0))
     x, y = np.asarray(tbl["xbin"], float), np.asarray(tbl["ybin"], float)
-    n = np.asarray(tbl["nstarbin"], float) if "nstarbin" in tbl.colnames else np.full(len(x), 140.0)
-    return {"x": x, "y": y, "R": np.hypot(x, y), "v": m, "s": s, "n": n}
+    sp = p.with_name(p.stem + "_stars.npz")
+    err_med = np.zeros(len(x), dtype=float)
+    if "nstarbin" in tbl.colnames:
+        n = np.asarray(tbl["nstarbin"], float)
+    elif sp.exists():
+        with np.load(sp) as sz:
+            ap = np.asarray(sz["LOS_star_aperture"], int)
+            er = np.asarray(sz["LOS_star_err"], float)
+        n = np.array([max(int(np.sum(ap == i)), 1) for i in range(len(x))], dtype=float)
+        err_med = np.array([float(np.median(er[ap == i])) if np.any(ap == i) else 0.0 for i in range(len(x))], dtype=float)
+    else:
+        n = np.full(len(x), 140.0)
+    return {"x": x, "y": y, "R": np.hypot(x, y), "v": m, "s": s, "n": n, "err_med": err_med}
 
 
 def binmap(P: Path, stem: str):
