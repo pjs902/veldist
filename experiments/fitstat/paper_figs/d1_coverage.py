@@ -84,10 +84,10 @@ def main() -> None:
                 poly = Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.14, lw=1.5, ls="--", zorder=3)
                 ax[0].add_patch(poly)
                 ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=1.6, ls="--", zorder=4))
-                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.35, ls="--", lw=1.4, label="LVM (unfitted)"))
+                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.35, ls="--", lw=1.4, label="LVM LOS (unfitted)"))
             elif is_hst:
                 ax[0].add_patch(Polygon(verts, closed=True, facecolor=col, edgecolor=col, alpha=0.34, lw=1.5, zorder=5))
-                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.45, lw=1.3, label=short_lab))
+                leg_handles.append(Patch(facecolor=col, edgecolor=col, alpha=0.65, lw=1.3, label=short_lab))
             else:
                 ax[0].add_patch(Polygon(verts, closed=True, facecolor="none", edgecolor=col, lw=2.2, zorder=6))
                 leg_handles.append(Patch(facecolor="none", edgecolor=col, lw=2.2, label=short_lab))
@@ -98,12 +98,12 @@ def main() -> None:
             h = ax[0].scatter(x, y, s=sz, c=col, marker=mk, edgecolors="k", linewidths=0.75, label=short_lab, zorder=5 if fitted else 6)
             leg_handles.append(h)
 
-    # Mark Libralato+18 F1 background-galaxy absolute PM tie field
+    # Mark Libralato+18 F1 background-galaxy absolute PM tie field on top of Bellini+18 so both are clearly visible
     ra0, dec0 = 201.696833, -47.479569
     x_f1 = (201.405500 - ra0) * np.cos(np.radians(dec0)) * 3600.0
     y_f1 = (-47.666722 - dec0) * 3600.0
     r_f1 = float(np.hypot(x_f1, y_f1))
-    h_f1 = ax[0].scatter([x_f1], [y_f1], s=180, marker="*", c="w", edgecolors="k", linewidths=1.2, label="Libralato+18 F1", zorder=8)
+    h_f1 = ax[0].scatter([x_f1], [y_f1], s=210, marker="*", c="w", edgecolors="k", linewidths=1.3, label="Libralato+18 F1 (unfitted)", zorder=14)
     leg_handles.append(h_f1)
 
     ax[0].set_aspect("equal")
@@ -117,7 +117,7 @@ def main() -> None:
     ax[0].set_ylabel(r"$y$ North (arcsec)")
 
     order = sets[::-1]
-    txt_kw = {"va": "center", "fontsize": 13.5, "bbox": {"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.5}, "zorder": 15}
+    txt_kw = {"va": "center", "fontsize": 13.2, "bbox": {"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.4}, "zorder": 15}
     for k, (lab, x, y, n_st, col, _, _, fitted) in enumerate(order):
         r = np.hypot(x, y)
         if fitted:
@@ -126,20 +126,20 @@ def main() -> None:
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=9.5, alpha=0.35, solid_capstyle="butt", zorder=4)
             ax[1].plot([r.min(), r.max()], [k, k], color=col, lw=2.0, ls="--", solid_capstyle="butt", zorder=5)
         n_k = math.floor(n_st / 100.0 + 0.5) / 10.0
-        short = lab.replace("SDSS-V ", "").replace(" (unfitted)", " (unfitted)")
+        short = lab.replace("SDSS-V ", "")
         n_txt = f"{len(r):,} bins, {n_k:.1f}k" if n_st >= 1000 else f"{len(r):,} bins"
         if r.max() < 500.0:
             ax[1].text(r.max() * 1.15, k, f"{short} ({n_txt})", ha="left", **txt_kw)
         else:
-            ax[1].text(r.min() * 0.85, k, f"{short} ({n_txt})", ha="right", **txt_kw)
+            ax[1].text(r.min() * 0.80, k, f"{short} ({n_txt})", ha="right", **txt_kw)
     k_f1 = len(order)
-    ax[1].scatter([r_f1], [k_f1], s=160, marker="*", c="w", edgecolors="k", linewidths=1.2, zorder=8)
-    ax[1].text(r_f1 * 1.18, k_f1, "Libralato+18 F1 (unfitted)", ha="left", **txt_kw)
+    ax[1].scatter([r_f1], [k_f1], s=170, marker="*", c="w", edgecolors="k", linewidths=1.2, zorder=8)
+    ax[1].text(r_f1 * 0.82, k_f1, "Libralato+18 F1 (unfitted)", ha="right", **txt_kw)
     ax[1].axvline(fs.R_HL_ARCSEC, color="0.45", ls=":", lw=1.4, zorder=1)
     ax[1].text(
         fs.R_HL_ARCSEC * 1.14,
         k_f1 + 0.65,
-        r"$R_{\rm HL} = 287''$",
+        r"$r_{\rm HL} = 287''$",
         color="0.25",
         ha="left",
         va="center",
@@ -148,7 +148,7 @@ def main() -> None:
         zorder=15,
     )
     ax[1].set_xscale("log")
-    ax[1].set_xlim(2.0, 20000.0)
+    ax[1].set_xlim(2.0, 5800.0)
     ax[1].set_ylim(-0.8, k_f1 + 1.15)
     ax[1].set_yticks([])
     ax[1].set_xlabel(r"Projected radius $R$ (arcsec)")

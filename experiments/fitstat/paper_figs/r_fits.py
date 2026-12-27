@@ -242,7 +242,7 @@ def main() -> None:
     ]
     fs.legend_above(fig, ncol=3, handles=handles, labels=[h.get_label() for h in handles], fontsize=15.0, columnspacing=1.2)
 
-    fs.letters(ax.flat, on_map=True)
+    fs.letters(ax.flat, on_map=True, x=0.045, y=0.925)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf}")

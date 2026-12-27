@@ -41,8 +41,8 @@ def main() -> None:
     ax[0].set_yticks([-0.5, -0.25, 0.0, 0.25, 0.5])
     ax[0].set_xlabel(r"3D radius $r$ (arcsec)")
     ax[0].set_ylabel(r"$\beta_r = 1 - (\sigma_\theta^2+\sigma_\phi^2)/(2\sigma_r^2)$")
-    ax[0].text(0.96, 0.94, "radial", transform=ax[0].transAxes, ha="right", va="top", color="0.20", fontsize=14.5)
-    ax[0].text(0.96, 0.05, "tangential", transform=ax[0].transAxes, ha="right", va="bottom", color="0.20", fontsize=14.5)
+    ax[0].text(0.04, 0.80, "radial", transform=ax[0].transAxes, ha="left", va="top", color="0.20", fontsize=14.5)
+    ax[0].text(0.04, 0.05, "tangential", transform=ax[0].transAxes, ha="left", va="bottom", color="0.20", fontsize=14.5)
     fs.add_pc_top_axis(ax[0], label="3D radius $r$ (pc)")
 
     # Panel (b): Meridional beta_r(r, latitude) as seamless pcolormesh (no white waffle grid!)
@@ -101,13 +101,17 @@ def main() -> None:
     fs.mark_rhl(ax[2], y_frac=0.22, ha="right")
     ax[2].set_xscale("log")
     ax[2].set_xlim(55.0, 2600.0)
-    ax[2].set_ylim(-0.04, 1.18)
+    ax[2].set_ylim(-0.04, 1.28)
     ax[2].set_yticks([0.0, 0.25, 0.5, 0.75, 1.0])
     ax[2].set_xlabel(r"Mean orbital radius $\bar{r}$ (arcsec)")
     ax[2].set_ylabel("Orbit mass-weight fraction")
     leg2 = ax[2].legend(
-        frameon=False,
+        frameon=True,
+        facecolor="white",
+        framealpha=0.95,
+        edgecolor="none",
         loc="upper right",
+        bbox_to_anchor=(0.99, 0.99),
         fontsize=13.0,
         handlelength=1.4,
         handletextpad=0.4,

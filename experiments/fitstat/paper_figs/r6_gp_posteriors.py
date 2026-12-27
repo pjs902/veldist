@@ -191,15 +191,20 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.2)
                 ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.2)
                 fmt = ".2f" if i != 2 else ".0f"
-                val_tex = rf"{q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}"
-                ax.set_title(rf"${val_tex}{units_hdr[i]}$", fontsize=13.5, pad=10)
+                lo_str = f"{q50 - q16:{fmt}}"
+                hi_str = f"{q84 - q50:{fmt}}"
+                if lo_str == hi_str:
+                    val_tex = rf"{q50:{fmt}}\pm {hi_str}"
+                else:
+                    val_tex = rf"{q50:{fmt}}_{{-{lo_str}}}^{{+{hi_str}}}"
+                ax.set_title(rf"${val_tex}{units_hdr[i]}$", fontsize=16.0, pad=8)
                 ax.set_xlim(lims[i])
                 ax.set_yticks([])
                 if i == 2:
                     ax.set_xticks([50, 75, 100, 125])
             else:
                 H_j, xe, ye = np.histogram2d(samps_j[:, j], samps_j[:, i], bins=32, range=[lims[j], lims[i]])
-                H_j = gaussian_filter(H_j.T, sigma=1.15)
+                H_j = gaussian_filter(H_j.T, sigma=1.35)
                 xc = 0.5 * (xe[:-1] + xe[1:])
                 yc = 0.5 * (ye[:-1] + ye[1:])
                 lvls = _contour_levels(H_j, (0.68, 0.95))
@@ -207,12 +212,12 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                     ax.contourf(xc, yc, H_j, levels=[lvls[0], lvls[1], H_j.max() * 1.1], colors=[fs.PALETTE["blue"], fs.PALETTE["blue"]], alpha=[0.18, 0.36])
                     ax.contour(xc, yc, H_j, levels=lvls, colors=[fs.PALETTE["blue"]], linewidths=[1.3, 2.1])
                 H_f, _, _ = np.histogram2d(samps_f[:, j], samps_f[:, i], bins=32, range=[lims[j], lims[i]])
-                H_f = gaussian_filter(H_f.T, sigma=1.15)
+                H_f = gaussian_filter(H_f.T, sigma=1.35)
                 lvls_f = _contour_levels(H_f, (0.68, 0.95))
                 if len(lvls_f) >= 2:
                     ax.contour(xc, yc, H_f, levels=[lvls_f[1]], colors=[fs.PALETTE["teal"]], linestyles=["-."], linewidths=[1.5])
                 H_g, _, _ = np.histogram2d(samps_g[:, j], samps_g[:, i], bins=32, range=[lims[j], lims[i]])
-                H_g = gaussian_filter(H_g.T, sigma=1.15)
+                H_g = gaussian_filter(H_g.T, sigma=1.35)
                 lvls_g = _contour_levels(H_g, (0.68, 0.95))
                 if len(lvls_g) >= 2:
                     ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.5])
@@ -269,9 +274,13 @@ def main() -> None:
     z = np.load(npz_path, allow_pickle=True)
     summ = json.loads(summ_path.read_text())
 
-    p1 = make_1d_figure(z, summ, f"{prefix}_posterior", npz_path, summ_path)
-    p2 = make_corner_figure(z, summ, f"{prefix}_corner", npz_path, summ_path)
-    print(f"Saved {p1} and {p2}")
+    if prefix.endswith("_corner"):
+        p2 = make_corner_figure(z, summ, prefix, npz_path, summ_path)
+        print(f"Saved {p2}")
+    else:
+        p1 = make_1d_figure(z, summ, f"{prefix}_posterior", npz_path, summ_path)
+        p2 = make_corner_figure(z, summ, f"{prefix}_corner", npz_path, summ_path)
+        print(f"Saved {p1} and {p2}")
 
 
 if __name__ == "__main__":

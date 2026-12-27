@@ -34,8 +34,8 @@ def main() -> None:
 
     rmse_summary: dict[str, float] = {}
     for s, stem, n_per, local_tag, mk, d_col, d_lab in (
-        ("hst_pm", "hst_veldist", 75, "nohst", "s", fs.DATASET_COLOR["hst_pm"], r"\textit{HST} PM data"),
-        ("gaia_pm", "gaia_veldist", 14, "nogaia", "o", fs.DATASET_COLOR["gaia_pm"], r"\textit{Gaia} DR4 PM data"),
+        ("hst_pm", "hst_veldist", 75, "nohst", "s", fs.DATASET_COLOR["hst_pm"], r"\textit{HST} PM"),
+        ("gaia_pm", "gaia_veldist", 14, "nogaia", "s", fs.DATASET_COLOR["gaia_pm"], r"\textit{Gaia} DR4 PM"),
     ):
         npz = fs.uses(pack / f"{stem}_pm_2dhist.npz")
         d = pm_moments(npz, z[f"{s}|data"])
@@ -69,7 +69,7 @@ def main() -> None:
 
         # Plot only the 3 visually distinct curves per radial domain
         plot_specs = (
-            ("joint", "Reference (4-set joint)", {"color": "k", "lw": 2.2, "ls": "-"}),
+            ("joint", "Reference model (4-set)", {"color": "k", "lw": 2.2, "ls": "-"}),
             (local_tag, "Without local PM", {"color": fs.PALETTE["rose"], "lw": 1.8, "ls": "-."}),
             ("los", "LOS only (MUSE + RVS)", {"color": fs.DATASET_COLOR["muse"], "lw": 1.9, "ls": "--"}),
         )

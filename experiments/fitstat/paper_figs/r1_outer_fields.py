@@ -146,11 +146,21 @@ def main() -> None:
             else:
                 ax.set_yticklabels([])
             if r == 0 and c == 0:
-                ax.text(-325.0, -255.0, "Ziliotto+26", ha="left", va="center", fontsize=11.0, color="0.12")
-                ax.text(-610.0, 55.0, "Scalco+21", ha="right", va="center", fontsize=11.0, color="0.12")
-                ax.text(-605.0, -700.0, "Bellini+18", ha="right", va="center", fontsize=11.0, color="0.12")
-                ax.text(-165.0, -55.0, r"$R_{\rm HL}$", ha="left", va="center", fontsize=11.0, color="0.30")
-            ax.text(0.04, 0.96, f"({chr(97 + r * 4 + c)})", transform=ax.transAxes, ha="left", va="top", fontsize=14.0)
+                ax.text(-325.0, -255.0, "Ziliotto+26", ha="left", va="center", fontsize=13.0, color="0.12")
+                ax.text(-595.0, 55.0, "Scalco+21", ha="right", va="center", fontsize=13.0, color="0.12")
+                ax.text(-595.0, -700.0, "Bellini+18", ha="right", va="center", fontsize=13.0, color="0.12")
+                ax.text(-165.0, -65.0, r"$r_{\rm HL}$", ha="left", va="center", fontsize=13.0, color="0.30")
+            ax.text(
+                0.045,
+                0.925,
+                f"({chr(97 + r * 4 + c)})",
+                transform=ax.transAxes,
+                ha="left",
+                va="top",
+                fontsize=14.0,
+                bbox={"boxstyle": "square,pad=0.12", "fc": "white", "ec": "none", "alpha": 0.78},
+                zorder=20,
+            )
 
         pos = top_ax.get_position()
         cax = fig.add_axes([pos.x0, 0.928, pos.width, 0.015])
@@ -245,6 +255,7 @@ def main() -> None:
             am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=5.0, capsize=0, lw=0.95, zorder=4)
             am.plot(cc, M_proj, color=col, ls=ls, lw=2.0, zorder=5)
         am.set_xlim(-0.85 * half, 0.85 * half)
+        am.set_xticks([-20, 0, 20] if half <= 36.0 else [-40, -20, 0, 20, 40])
         am.set_ylim(0.0, ytop_m)
         am.set_yticks([0.0, 0.1, 0.2, 0.3])
         am.tick_params(labelsize=13.0)
@@ -270,8 +281,8 @@ def main() -> None:
         columnspacing=1.2,
     )
 
-    fs.letters(bot_2d_axes, on_map=True, start=8)
-    fs.letters(bot_1d_axes, start=11)
+    fs.letters(bot_2d_axes, on_map=True, start=8, x=0.05, y=0.925)
+    fs.letters(bot_1d_axes, start=11, x=0.05, y=0.925)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf} | summary={summary}")

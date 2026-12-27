@@ -388,8 +388,8 @@ def render_twin_linear_figure(
             transform=ax_out.transAxes,
             ha="left",
             va="top",
-            fontsize=12.5,
-            bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
+            fontsize=14.0,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.5},
             zorder=20,
         )
         ax_in.text(
@@ -399,50 +399,50 @@ def render_twin_linear_figure(
             transform=ax_in.transAxes,
             ha="left",
             va="top",
-            fontsize=12.5,
-            bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
+            fontsize=14.0,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.5},
             zorder=20,
         )
         if notes_out and q in notes_out:
             ax_out.text(
-                0.97,
-                0.03,
+                0.50,
+                0.025,
                 notes_out[q],
                 transform=ax_out.transAxes,
-                ha="right",
+                ha="center",
                 va="bottom",
-                fontsize=11.0,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.3},
+                fontsize=11.5,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.5},
                 zorder=20,
             )
         if notes and q in notes:
             ax_in.text(
-                0.97,
-                0.03,
+                0.50,
+                0.025,
                 notes[q],
                 transform=ax_in.transAxes,
-                ha="right",
+                ha="center",
                 va="bottom",
-                fontsize=11.0,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.3},
+                fontsize=11.5,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.5},
                 zorder=20,
             )
 
         if idx_card == 0:
-            cy0 = 0.20 if (notes_out and q in notes_out) else 0.09
+            cy0 = 0.21 if (notes_out and q in notes_out) else 0.09
             cy1 = cy0 + 0.14
-            cx0 = 0.18 if (notes_out and q in notes_out) else 0.22
+            cx0 = 0.19 if (notes_out and q in notes_out) else 0.22
             cx1 = cx0 - 0.10
             ax_out.annotate(
                 "", xy=(cx0, cy1), xytext=(cx0, cy0), xycoords="axes fraction",
-                arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "k"}, zorder=15,
+                arrowprops={"arrowstyle": "->", "lw": 1.3, "color": "k"}, zorder=15,
             )
             ax_out.annotate(
                 "", xy=(cx1, cy0), xytext=(cx0, cy0), xycoords="axes fraction",
-                arrowprops={"arrowstyle": "->", "lw": 1.2, "color": "k"}, zorder=15,
+                arrowprops={"arrowstyle": "->", "lw": 1.3, "color": "k"}, zorder=15,
             )
-            ax_out.text(cx0, cy1 + 0.015, "N", transform=ax_out.transAxes, ha="center", va="bottom", fontsize=12.0, zorder=15)
-            ax_out.text(cx1 - 0.015, cy0, "E", transform=ax_out.transAxes, ha="right", va="center", fontsize=12.0, zorder=15)
+            ax_out.text(cx0, cy1 + 0.015, "N", transform=ax_out.transAxes, ha="center", va="bottom", fontsize=14.0, zorder=15)
+            ax_out.text(cx1 - 0.015, cy0, "E", transform=ax_out.transAxes, ha="right", va="center", fontsize=14.0, zorder=15)
 
     ext = "both" if notes is not None else "neither"
     if shared_cbar_label is not None:

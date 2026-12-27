@@ -135,7 +135,7 @@ def main() -> None:
     Xf, Yf = np.meshgrid(gf, gf, indexing="ij")
     r2_f = Ci[0, 0] * (Xf - m1) ** 2 + 2.0 * Ci[0, 1] * (Xf - m1) * (Yf - m2) + Ci[1, 1] * (Yf - m2) ** 2
     ax[2].contour(gf, gf, r2_f.T, levels=[1, 4, 9], colors="k", linewidths=1.2)
-    cb = fig.colorbar(im, ax=ax[2], location="top", pad=0.04, fraction=0.06, ticks=[0.0, 0.01, 0.02])
+    cb = fig.colorbar(im, ax=ax[2], location="top", pad=0.04, fraction=0.06, shrink=0.82, ticks=[0.0, 0.01, 0.02])
     fs.style_colorbar(cb, "2D bin probability", labelsize=16.5, ticksize=14.5, labelpad=6.0)
     ax[2].text(
         0.50, 0.03,

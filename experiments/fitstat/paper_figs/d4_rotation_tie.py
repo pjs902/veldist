@@ -146,7 +146,7 @@ def main() -> None:
         seen.add(stem)
     ax.errorbar(
         r * 1.05, lib_T, lib_e, color="k", marker="*", ms=12, mec="k", mfc="w", ls="none", capsize=0, zorder=7,
-        label="Libralato+18 (unfitted)",
+        label="Libralato+18 F1 (unfitted)",
     )
     fs.mark_rhl(ax, y_frac=0.96, ha="left")
     ax.set_xscale("log")
@@ -175,7 +175,7 @@ def main() -> None:
 
         r_los_m = np.concatenate([r_mm, r_rm])
         v_los_m = np.concatenate([v_mm, v_rm])
-        ax2.plot(r_los_m, v_los_m, color="k", lw=2.0, marker="o", ms=4.0, zorder=3)
+        ax2.plot(r_los_m, v_los_m, color="k", lw=2.0, zorder=3)
         ax2.errorbar(
             r_md, v_md, e_md,
             color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], ls="none", capsize=0,
@@ -211,7 +211,14 @@ def main() -> None:
 
         h1, l1 = ax.get_legend_handles_labels()
         h2, l2 = ax2.get_legend_handles_labels()
-        fs.legend_above(fig, handles=h1 + h2, labels=l1 + l2, ncol=5, fontsize=14.5, columnspacing=1.0)
+        # Reorder row-wise (matplotlib fills columns first) so Row 1 = PM datasets & model, Row 2 = outer PM + LOS
+        all_h = h1 + h2
+        all_l = l1 + l2
+        order_idx = [0, 5, 1, 6, 2, 7, 3, 8, 4, 9]
+        if len(all_h) == 10:
+            all_h = [all_h[i] for i in order_idx]
+            all_l = [all_l[i] for i in order_idx]
+        fs.legend_above(fig, handles=all_h, labels=all_l, ncol=5, fontsize=14.0, columnspacing=0.9)
     else:
         ax.legend(frameon=False, loc="upper left", fontsize=14.0)
 

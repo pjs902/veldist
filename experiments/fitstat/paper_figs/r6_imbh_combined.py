@@ -79,7 +79,7 @@ def main() -> None:
     a0.set_ylim(ylo, yhi)
     a0.set_xticks([0, 1, 2, 3, 4, 5])
     a0.set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    a0.set_ylabel(r"Central contrast $D$")
+    a0.set_ylabel(r"Central contrast $D$" + "\n(lower favors IMBH)")
     a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.89), fontsize=13.5, labelspacing=0.35)
 
     # --- Panel (b): 5D GP marginalized posterior p(M_IMBH | data) ---
@@ -99,7 +99,16 @@ def main() -> None:
     mb = summ["pocomc_5d"]["joint_cusp_185"]["m_bh"]
     pdf_main = _kde_reflected(np.asarray(z["samples_joint_cusp_185"], float)[:, 0] / 1e4, m, lo=0.0, hi=5.5, bw=0.16)
     in68 = (m >= mb["lo68"] / 1e4) & (m <= mb["hi68"] / 1e4)
-    a1.fill_between(m[in68], 0.0, pdf_main[in68], color=fs.PALETTE["blue"], alpha=0.25, lw=0, zorder=2)
+    a1.fill_between(
+        m[in68],
+        0.0,
+        pdf_main[in68],
+        color=fs.PALETTE["blue"],
+        alpha=0.25,
+        lw=0,
+        zorder=2,
+        label=r"68\% CI (cusp DF)",
+    )
 
     ymax = float(max(np.max(p84), np.max(pdf_main)))
     for key, lab, col, ls, lw in specs:

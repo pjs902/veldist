@@ -54,7 +54,7 @@ def main() -> None:
         r, sd, ed = mean_err(d["R"], d["s"], g)
         _, sm, _ = mean_err(m["R"], m["s"], g)
         ax0.errorbar(r, sd, ed, ls="none", marker=mk, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=lab)
-        ax0.plot(r, sm, color="k", lw=2.1, zorder=5, label="Reference model" if s == "veldist" else None)
+        ax0.plot(r, sm, color="0.35", ls="--", lw=2.0, zorder=5, label=r"Model ($\sigma_{\rm LOS}$)" if s == "veldist" else None)
 
     for s, stem, col in (
         ("hst_pm", "hst_veldist", fs.DATASET_COLOR["hst_pm"]),
@@ -69,8 +69,8 @@ def main() -> None:
         _, stm, _ = mean_err(m["R"], m["st"], g)
         _, srm, _ = mean_err(m["R"], m["sr"], g)
         ax0.errorbar(r, std, etd, ls="none", marker="s", color=col, mec="k", mfc=col, capsize=0, zorder=4)
-        ax0.errorbar(r, srd, erd, ls="none", marker="^", color=col, mec=col, mew=1.5, mfc="w", capsize=0, zorder=4)
-        ax0.plot(r, stm, color="k", lw=2.0, zorder=5)
+        ax0.errorbar(r, srd, erd, ls="none", marker="s", color=col, mec=col, mew=1.6, mfc="w", capsize=0, zorder=4)
+        ax0.plot(r, stm, color="k", lw=2.1, zorder=5, label="Reference model" if s == "hst_pm" else None)
         ax0.plot(r, srm, color="k", ls=":", lw=2.0, zorder=5)
 
         # --- Panel (b): Projected PM anisotropy ---
@@ -95,7 +95,8 @@ def main() -> None:
             skey = outer_map.get(stem, "")
             d_arr = z[f"{skey}|data"] if f"{skey}|data" in z.files else None
             d = pm_moments(fs.uses(p_out), d_arr)
-            g = annuli(d["R"], nper, min_bins=min(5, len(d["R"])))
+            n_use = 18 if stem == "ziliotto" else nper
+            g = annuli(d["R"], n_use, min_bins=min(5, len(d["R"])))
             r, qd, ed = _ratio_prof(d, g)
             ax1.errorbar(r, qd, ed, ls="none", marker=mk, ms=6.8, color=col, mec="k", mfc=col, capsize=0, zorder=4, label=f"{lab} PM")
             if f"{skey}|model|{tag}" in z.files:
@@ -110,8 +111,8 @@ def main() -> None:
     ax0.set_ylabel(r"Velocity dispersion (km s$^{-1}$)")
     ax0.text(
         0.04, 0.05,
-        r"Filled / solid: $\sigma_T, \sigma_{\rm LOS}$" + "\n" + r"Open $\triangle$ / dotted: $\sigma_R$",
-        transform=ax0.transAxes, ha="left", va="bottom", fontsize=14.0, color="0.20",
+        r"Filled / solid: $\sigma_T$" + "\n" + r"Open squares / dotted: $\sigma_R$" + "\n" + r"Dashed grey: $\sigma_{\rm LOS}$",
+        transform=ax0.transAxes, ha="left", va="bottom", fontsize=13.5, color="0.20",
         bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.5}, zorder=10,
     )
 

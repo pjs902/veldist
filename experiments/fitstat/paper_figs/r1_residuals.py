@@ -83,10 +83,10 @@ def main() -> None:
     ):
         v_in = R[s_in][pq]
         med_i, rms_i = float(np.nanmedian(v_in)), float(np.sqrt(np.nanmean(v_in**2)))
-        notes_in[zq] = rf"med ${med_i:+.2f}$, rms ${rms_i:.2f}$ km s$^{{-1}}$"
+        notes_in[zq] = rf"$\Delta$: med ${med_i:+.2f}$, rms ${rms_i:.2f}$ km s$^{{-1}}$"
         v_out = R[s_out][pq]
         med_o, rms_o = float(np.nanmedian(v_out)), float(np.sqrt(np.nanmean(v_out**2)))
-        notes_out[zq] = rf"med ${med_o:+.2f}$, rms ${rms_o:.2f}$ km s$^{{-1}}$"
+        notes_out[zq] = rf"$\Delta$: med ${med_o:+.2f}$, rms ${rms_o:.2f}$ km s$^{{-1}}$"
         summary[pq] = (med_i, rms_i)
 
     zlim = 4.0

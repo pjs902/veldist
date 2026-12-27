@@ -149,15 +149,15 @@ def main() -> None:
         bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0}, zorder=10,
     )
     # Direct color-matched curve labels in clean open regions
-    ax[2].text(160.0, 8.0e2, "Stars", color=fs.PALETTE["grey"], fontsize=14.0, ha="left", va="bottom")
-    ax[2].text(15.0, 2.2e5, "Cuspy CMC", color=fs.PALETTE["orange"], fontsize=14.0, ha="left", va="bottom")
-    ax[2].text(1.4, 1.8e4, "Cored CMC", color=fs.PALETTE["teal"], fontsize=14.0, ha="left", va="top")
-    ax[2].text(1.4, 4.5e2, "Flat-core\nsBHs", color=fs.PALETTE["blue"], fontsize=14.0, ha="left", va="top")
+    ax[2].text(160.0, 9.0e2, "Stars", color=fs.PALETTE["grey"], fontsize=14.0, ha="left", va="bottom")
+    ax[2].text(15.0, 2.5e5, "Cuspy CMC", color=fs.PALETTE["orange"], fontsize=14.0, ha="left", va="bottom")
+    ax[2].text(1.3, 1.4e4, "Cored CMC", color=fs.PALETTE["teal"], fontsize=14.0, ha="left", va="top")
+    ax[2].text(1.3, 4.5e2, "Flat-core\nsBHs", color=fs.PALETTE["blue"], fontsize=14.0, ha="left", va="top")
     fs.mark_rhl(ax[2], y_frac=0.95, ha="left")
     ax[2].set_xscale("log")
     ax[2].set_yscale("log")
     ax[2].set_xlim(1.0, 2500.0)
-    ax[2].set_ylim(1e-3, 3.5e6)
+    ax[2].set_ylim(1e-3, 1.8e7)
     ax[2].set_xlabel(r"3D radius $r$ (arcsec)")
     ax[2].set_ylabel(r"3D density $\rho(r)$ ($M_\odot\,\mathrm{pc}^{-3}$)")
     fs.add_pc_top_axis(ax[2], label=r"3D radius $r$ (pc)")
@@ -165,7 +165,16 @@ def main() -> None:
     fs.letters(ax)
     h0, l0 = ax[0].get_legend_handles_labels()
     h1, l1 = ax[1].get_legend_handles_labels()
-    fs.legend_above(fig, handles=h0 + h1, labels=l0 + l1, ncol=4, fontsize=15.0, columnspacing=1.2)
+    fig.legend(
+        h0 + h1,
+        l0 + l1,
+        loc="outside upper left",
+        ncol=4,
+        frameon=False,
+        fontsize=14.5,
+        columnspacing=1.1,
+        borderaxespad=0.25,
+    )
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf}")

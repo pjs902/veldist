@@ -170,14 +170,14 @@ def main() -> None:
     a0.plot(r_arc, M_sbh, color=fs.PALETTE["blue"], lw=2.2)
     a0.plot(r_arc, M_bh, color=fs.PALETTE["ochre"], lw=2.0)
     a0.plot(r_arc, M_tot, color="k", lw=2.6)
-    a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["orange"], ls="--", lw=1.9)
+    a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["orange"], ls=":", lw=2.2)
     a0.plot(r_arc, M_cmc_tot, color=fs.PALETTE["rose"], ls="--", lw=1.9)
     a0.text(0.10, 4.6e4, "Total (IMBH + flat core)", color="k", fontsize=13.5, ha="left", va="bottom")
     a0.text(0.10, 1.8e4, r"IMBH ($3\times 10^4\,M_\odot$)", color="#9A6300", fontsize=13.5, ha="left", va="top")
-    a0.text(1.5, 2.2e3, "No-IMBH CMC\n(sBHs / total)", color=fs.PALETTE["rose"], fontsize=13.0, ha="right", va="bottom")
+    a0.text(1.5, 2.2e3, "No-IMBH CMC\n(total)", color=fs.PALETTE["rose"], fontsize=13.0, ha="right", va="bottom")
     a0.text(28.0, 2.2e3, "Stars", color=fs.PALETTE["grey"], fontsize=14.0, ha="left", va="bottom")
-    a0.text(320.0, 1.35e5, "Flat-core sBHs", color=fs.PALETTE["blue"], fontsize=13.5, ha="left", va="top")
-    a0.text(320.0, 4.2e5, "CMC sBHs", color=fs.PALETTE["orange"], fontsize=13.5, ha="left", va="bottom")
+    a0.text(2200.0, 1.35e5, "Flat-core sBHs", color=fs.PALETTE["blue"], fontsize=13.5, ha="right", va="top")
+    a0.text(2200.0, 4.4e5, "CMC sBHs", color=fs.PALETTE["orange"], fontsize=13.5, ha="right", va="bottom")
     fs.mark_rhl(a0, y_frac=0.95, ha="left")
     a0.set_xscale("log")
     a0.set_yscale("log")
@@ -197,12 +197,12 @@ def main() -> None:
     # Direct clean curve labels on left / right open lanes
     a1.text(0.065, 53.0, "Stars only", color=fs.PALETTE["grey"], fontsize=13.0, ha="left", va="top")
     a1.text(10.0, 56.5, "+ flat-core sBHs", color=fs.PALETTE["blue"], fontsize=13.0, ha="left", va="top")
-    a1.text(0.065, 76.5, "No-IMBH CMC", color=fs.PALETTE["rose"], fontsize=13.0, ha="left", va="bottom")
+    a1.text(0.065, 86.0, "No-IMBH CMC", color=fs.PALETTE["rose"], fontsize=13.0, ha="left", va="bottom")
     a1.text(4.8, 92.0, "+ IMBH (total)", color="k", fontsize=13.5, ha="left", va="bottom")
 
     key_pos: dict[str, tuple[float, float]] = {
         "A": (0.14, 134.0),
-        "B": (0.55, 81.5),
+        "B": (0.48, 81.5),
         "C": (1.55, 136.0),
         "D": (0.58, 98.0),
         "K": (2.9, 108.0),
@@ -256,7 +256,7 @@ def main() -> None:
     # Single clean non-tangled callout for the 7 threshold stars near 62-70 km/s
     a1.annotate(
         "E--J, L (7 stars)",
-        xy=(1.55, 64.5),
+        xy=(1.70, 61.5),
         xytext=(3.2, 32.0),
         color="0.22",
         fontsize=13.5,

@@ -122,7 +122,7 @@ def mark_rhl(ax: Axes, *, y_frac: float = 0.94, label: bool = True, ha: str = "l
         ax.text(
             x_pos,
             y_frac,
-            r"$R_{\rm HL}$",
+            r"$r_{\rm HL}$",
             transform=ax.get_xaxis_transform(),
             ha=ha,
             va="top",
@@ -133,11 +133,11 @@ def mark_rhl(ax: Axes, *, y_frac: float = 0.94, label: bool = True, ha: str = "l
         )
 
 
-def letters(axes: Iterable[Axes], *, on_map: bool = False, start: int = 0) -> None:
+def letters(axes: Iterable[Axes], *, on_map: bool = False, start: int = 0, x: float = 0.03, y: float = 0.97) -> None:
     """Write (a), (b), ... in the top-left corner; on_map adds a pale semi-transparent backing."""
     box = {"boxstyle": "square,pad=0.15", "fc": "white", "ec": "none", "alpha": 0.78} if on_map else None
     for i, ax in enumerate(axes, start):
-        ax.text(0.03, 0.97, f"({chr(97 + i)})", transform=ax.transAxes, ha="left", va="top", bbox=box, zorder=20)
+        ax.text(x, y, f"({chr(97 + i)})", transform=ax.transAxes, ha="left", va="top", bbox=box, zorder=20)
 
 
 def legend_above(
