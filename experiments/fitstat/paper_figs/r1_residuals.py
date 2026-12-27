@@ -1,8 +1,10 @@
-"""Paper figure r1: sky-projected kinematic residuals (data minus best-fit model) on the d2_maps projection.
+"""Paper figure r1: sky-projected standardized kinematic residuals (data - model) / sigma_stat on twin linear maps.
 
 usage: python r1_residuals.py PACK_DIR MODEL_HISTS.npz TAG [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
-Uses the four Paper I datasets (MUSE LOS, Gaia DR4 RVS LOS, HST F814W<18.5 PM, Gaia DR4 PM; no LVM).
+Uses all seven fitted Paper I datasets on strictly linear [Wide | Inner (+-355")] paired sky panels
+(zero radial warping), color-coded by uncertainty-normalized residuals Z = (data - model) / sigma_stat
+with exact physical median and rms residuals (in km/s) annotated in each panel.
 """
 
 from __future__ import annotations
@@ -10,12 +12,11 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
-from d2_maps import binmap, los_moments, panel, pm_moments  # noqa: E402
+from d2_maps import OUTER_PM_SPECS, los_moments, pm_moments, render_twin_linear_figure  # noqa: E402
 
 
 def _moments(pack: Path, z: np.lib.npyio.NpzFile, set_name: str, tag: str) -> tuple[dict, dict]:
@@ -27,8 +28,12 @@ def _moments(pack: Path, z: np.lib.npyio.NpzFile, set_name: str, tag: str) -> tu
     if set_name == "rvs":
         p = fs.uses(pack / "rvs_veldist_kinematics.ecsv")
         return los_moments(p, d_hist), los_moments(p, m_hist)
-    stem = "hst_veldist" if set_name == "hst_pm" else "gaia_veldist"
-    p = fs.uses(pack / f"{stem}_pm_2dhist.npz")
+    fname_map = {
+        "hst_pm": "hst_veldist_pm_2dhist.npz",
+        "gaia_pm": "gaia_veldist_pm_2dhist.npz",
+        **{k: fn for k, fn, _ in OUTER_PM_SPECS},
+    }
+    p = fs.uses(pack / fname_map[set_name])
     return pm_moments(p, d_hist), pm_moments(p, m_hist)
 
 
@@ -41,53 +46,69 @@ def main() -> None:
     fs.reset_inputs()
     z = np.load(fs.uses(hists_path), allow_pickle=True)
 
-    G = {k: binmap(pack, k) for k in ("hst_veldist", "gaia_veldist", "veldist", "rvs_veldist")}
-    D, M = {}, {}
-    for s in ("veldist", "rvs", "hst_pm", "gaia_pm"):
-        if f"{s}|model|{tag}" in z.files:
-            D[s], M[s] = _moments(pack, z, s, tag)
+    D, M, R = {}, {}, {}
+    all_sets = ("veldist", "rvs", "hst_pm", "gaia_pm", *(k for k, _, _ in OUTER_PM_SPECS))
+    for s in all_sets:
+        if f"{s}|model|{tag}" not in z.files:
+            continue
+        D[s], M[s] = _moments(pack, z, s, tag)
+        n = np.maximum(np.asarray(D[s]["n"], float), 1.0)
+        R[s] = {"x": D[s]["x"], "y": D[s]["y"], "R": D[s]["R"], "n": n}
+        if s in ("veldist", "rvs"):
+            sig = np.maximum(M[s]["s"], 1.0)
+            R[s]["v"] = D[s]["v"] - M[s]["v"]
+            R[s]["s"] = D[s]["s"] - M[s]["s"]
+            R[s]["zv"] = R[s]["v"] / (sig / np.sqrt(n))
+            R[s]["zs"] = R[s]["s"] / (sig / np.sqrt(2.0 * n))
+        else:
+            st, sr = np.maximum(M[s]["st"], 1.0), np.maximum(M[s]["sr"], 1.0)
+            for q in ("mt", "mr", "st", "sr"):
+                R[s][q] = D[s][q] - M[s][q]
+            R[s]["zmt"] = R[s]["mt"] / (st / np.sqrt(n))
+            R[s]["zmr"] = R[s]["mr"] / (sr / np.sqrt(n))
+            R[s]["zst"] = R[s]["st"] / (st / np.sqrt(2.0 * n))
+            R[s]["zsr"] = R[s]["sr"] / (sr / np.sqrt(2.0 * n))
 
-    def layers(pairs: list[tuple[str, str]], q: str):
-        out = []
-        for stem, s in pairs:
-            if s in D:
-                out.append((*G[stem], D[s][q] - M[s][q]))
-        return out
+    # Exact per-panel physical median / rms (km/s): Inner matches MUSE/HST, Wide matches Gaia RVS/PM bit-for-bit!
+    notes_in: dict[str, str] = {}
+    notes_out: dict[str, str] = {}
+    summary: dict[str, tuple[float, float]] = {}
+    for zq, pq, s_in, s_out in (
+        ("zv", "v", "veldist", "rvs"),
+        ("zs", "s", "veldist", "rvs"),
+        ("zmt", "mt", "hst_pm", "gaia_pm"),
+        ("zmr", "mr", "hst_pm", "gaia_pm"),
+        ("zst", "st", "hst_pm", "gaia_pm"),
+        ("zsr", "sr", "hst_pm", "gaia_pm"),
+    ):
+        v_in = R[s_in][pq]
+        med_i, rms_i = float(np.nanmedian(v_in)), float(np.sqrt(np.nanmean(v_in**2)))
+        notes_in[zq] = rf"$\Delta$: med ${med_i:+.2f}$, rms ${rms_i:.2f}$ km s$^{{-1}}$"
+        v_out = R[s_out][pq]
+        med_o, rms_o = float(np.nanmedian(v_out)), float(np.sqrt(np.nanmean(v_out**2)))
+        tag_o = r"\textit{Gaia}" if s_out == "gaia_pm" else "RVS"
+        notes_out[zq] = rf"{tag_o} $\Delta$: med ${med_o:+.2f}$, rms ${rms_o:.2f}$ km s$^{{-1}}$"
+        summary[pq] = (med_i, rms_i)
 
-    fig, ax = plt.subplots(2, 3, figsize=(fs.WIDE, 9.6), layout="constrained")
-    lim = 3.0
-    ticks = [-2, -1, 0, 1, 2]
-    spec = [
-        (ax[0, 0], [("rvs_veldist", "rvs"), ("veldist", "veldist")], "v", r"$\Delta v_{\rm LOS}$ (km s$^{-1}$)"),
-        (ax[0, 1], [("gaia_veldist", "gaia_pm"), ("hst_veldist", "hst_pm")], "mt", r"$\Delta\mu_T$ (km s$^{-1}$)"),
-        (ax[0, 2], [("gaia_veldist", "gaia_pm"), ("hst_veldist", "hst_pm")], "mr", r"$\Delta\mu_R$ (km s$^{-1}$)"),
-        (ax[1, 0], [("rvs_veldist", "rvs"), ("veldist", "veldist")], "s", r"$\Delta\sigma_{\rm LOS}$ (km s$^{-1}$)"),
-        (ax[1, 1], [("gaia_veldist", "gaia_pm"), ("hst_veldist", "hst_pm")], "st", r"$\Delta\sigma_T$ (km s$^{-1}$)"),
-        (ax[1, 2], [("gaia_veldist", "gaia_pm"), ("hst_veldist", "hst_pm")], "sr", r"$\Delta\sigma_R$ (km s$^{-1}$)"),
+    zlim = 4.0
+    zticks = [-4, -2, 0, 2, 4]
+    quantities = [
+        ("los", "zv", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{\rm LOS,data} - v_{\rm LOS,mod})/\sigma_{\rm stat}$"),
+        ("pm", "zmt", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{T,\rm data} - v_{T,\rm mod})/\sigma_{\rm stat}$"),
+        ("pm", "zmr", "coolwarm", -zlim, zlim, zticks, r"Residual $(v_{R,\rm data} - v_{R,\rm mod})/\sigma_{\rm stat}$"),
+        ("los", "zs", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{\rm LOS,data} - \sigma_{\rm LOS,mod})/\sigma_{\rm stat}$"),
+        ("pm", "zst", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{T,\rm data} - \sigma_{T,\rm mod})/\sigma_{\rm stat}$"),
+        ("pm", "zsr", "coolwarm", -zlim, zlim, zticks, r"Residual $(\sigma_{R,\rm data} - \sigma_{R,\rm mod})/\sigma_{\rm stat}$"),
     ]
-    summary = {}
-    for a, pairs, q, lab in spec:
-        L = layers(pairs, q)
-        panel(a, L, "PuOr_r", -lim, lim, lab, ticks)
-        vals = np.concatenate([lay[3] for lay in L])
-        med = float(np.nanmedian(vals))
-        rms = float(np.sqrt(np.nanmean(vals**2)))
-        summary[q] = (med, rms)
-        a.text(
-            0.97,
-            0.03,
-            rf"med ${med:+.2f}$, rms ${rms:.2f}$",
-            transform=a.transAxes,
-            ha="right",
-            va="bottom",
-            fontsize=10.5,
-            bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 1.0},
-            zorder=20,
-        )
-
-    fs.letters(ax.flat, on_map=True)
-    pdf = fs.save(fig, out_name)
-    plt.close(fig)
+    pdf = render_twin_linear_figure(
+        pack,
+        R,
+        quantities,
+        out_name,
+        notes=notes_in,
+        notes_out=notes_out,
+        suptitle=r"Standardized residuals (color); annotated $\Delta = \mathrm{Data} - \mathrm{Model}$ in km s$^{-1}$ (PMs at $d = 5.494$ kpc; $+v_T$: CCW)",
+    )
     print(f"saved {pdf} | {summary}")
 
 

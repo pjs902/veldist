@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
 from d2_maps import PA_KIN, pm_moments  # noqa: E402
 
-GREY = ListedColormap(plt.cm.Greys(np.linspace(0.0, 0.72, 256)))
+BLUES_SOFT = ListedColormap(plt.cm.Blues(np.linspace(0.0, 0.80, 256)))
 
 
 def _choose(score: np.ndarray, mask: np.ndarray) -> int:
@@ -42,7 +42,7 @@ def _demo_los(R: np.ndarray, v: np.ndarray) -> list[tuple[int, str]]:
             break
         idx = int(order[int(frac * (len(order) - 1))])
         picks.setdefault(idx, "mid")
-    return sorted(list(picks.items()), key=lambda t: R[t[0]])[:4]
+    return sorted(picks.items(), key=lambda t: R[t[0]])[:4]
 
 
 def _demo_pm(m: dict[str, np.ndarray]) -> list[tuple[int, str]]:
@@ -135,8 +135,10 @@ def main() -> None:
     fig.get_layout_engine().set(h_pad=0.07, hspace=0.05)
     col_R, col_T = fs.PALETTE["blue"], fs.PALETTE["orange"]
 
-    # Rows 0, 1: MUSE & RVS 1D LOSVDs (shared y-limit across each row!)
-    for r, (s, ytag) in enumerate((("veldist", "MUSE\n$p(v)$"), ("rvs", r"\textit{Gaia} RVS" + "\n$p(v)$"))):
+    # Rows 0, 1: MUSE & RVS 1D LOSVDs (shared y-limit across each row; suppress zero-bin error bars)
+    for r, (s, ytag, mk_los) in enumerate(
+        (("veldist", "MUSE\nBin prob.", "o"), ("rvs", r"\textit{Gaia} DR4 RVS" + "\nBin prob.", "D"))
+    ):
         S = los_data[s]
         ymax_row = max(
             max(float((S["d"][idx] + S["e"][idx]).max()), float(S["m"][idx].max())) for idx, _ in S["cols"]
@@ -144,21 +146,24 @@ def main() -> None:
         ytop = 1.18 * ymax_row
         for j, (idx, _) in enumerate(S["cols"]):
             a = ax[r, j]
-            a.errorbar(S["vc"], S["d"][idx], S["e"][idx], fmt="o", color=S["col"], mec="k", mfc=S["col"], ms=4.5, capsize=0, lw=0.9, zorder=4)
+            nz = S["d"][idx] > 1e-4
+            a.errorbar(S["vc"][nz], S["d"][idx][nz], S["e"][idx][nz], fmt=mk_los, color=S["col"], mec="k", mfc=S["col"], ms=4.5, capsize=0, lw=0.9, zorder=4)
             a.plot(S["vc"], S["m"][idx], color="k", lw=1.8, zorder=5)
             a.set_xlim(-65.0, 65.0)
             a.set_xticks([-50, 0, 50])
             a.set_ylim(0.0, ytop)
-            a.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=11)
+            a.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=a.transAxes, ha="right", va="top", fontsize=13.0)
             if j == 0:
                 a.set_ylabel(ytag)
             else:
                 a.set_yticklabels([])
             if r == 1:
                 a.set_xlabel(r"$v_{\rm LOS}$ (km s$^{-1}$)")
+            else:
+                a.set_xticklabels([])
 
-    # Rows 2-3 (HST) and 4-5 (Gaia)
-    for base_r, (s, ytag) in ((2, ("hst_pm", r"\textit{HST}")), (4, ("gaia_pm", r"\textit{Gaia}"))):
+    # Rows 2-3 (HST) and 4-5 (Gaia DR4)
+    for base_r, (s, ytag) in ((2, ("hst_pm", r"\textit{HST}")), (4, ("gaia_pm", r"\textit{Gaia} DR4"))):
         S = pm_data[s]
         K, half, cc, edges = S["K"], S["half"], S["cc"], S["edges"]
         h_cell = 2.0 * half / K
@@ -192,14 +197,23 @@ def main() -> None:
             img_d = S["d"][idx].reshape(K, K).T
             img_m = S["m"][idx].reshape(K, K).T
             vmax = max(float(img_d.max()), 1e-6)
-            a2.imshow(np.maximum(img_d, vmax * 1e-3), origin="lower", extent=[-half, half, -half, half], cmap=GREY, norm=LogNorm(vmax * 1e-3, vmax), rasterized=True)
+            a2.imshow(np.maximum(img_d, vmax * 1e-3), origin="lower", extent=[-half, half, -half, half], cmap=BLUES_SOFT, norm=LogNorm(vmax * 1e-3, vmax), rasterized=True)
             a2.contour(cc, cc, img_m, levels=img_m.max() * np.array([1e-3, 1e-2, 0.1, 0.5]), colors="k", linewidths=0.9)
-            L_vec = 0.72 * half
-            for u, col, ls in ((rh, col_R, "--"), (th, col_T, ":")):
+            L_vec = 0.78 * half
+            for u, col, ls in ((rh, col_R, "-"), (th, col_T, "--")):
                 pu = np.array([u @ maj, u @ mnr])
-                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.2)
-            a2.set_xlim(-0.84 * half, 0.84 * half)
-            a2.set_ylim(-0.84 * half, 0.84 * half)
+                # Crisp white casing + directional arrowhead showing the positive (+v_R / +v_T) direction
+                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color="w", ls="-", lw=2.6, alpha=0.88, zorder=4)
+                a2.plot([-L_vec * pu[0], L_vec * pu[0]], [-L_vec * pu[1], L_vec * pu[1]], color=col, ls=ls, lw=1.4, zorder=5)
+                a2.annotate(
+                    "",
+                    xy=(L_vec * 1.04 * pu[0], L_vec * 1.04 * pu[1]),
+                    xytext=(L_vec * 0.72 * pu[0], L_vec * 0.72 * pu[1]),
+                    arrowprops={"arrowstyle": "-|>", "lw": 1.3, "color": col, "mutation_scale": 10},
+                    zorder=6,
+                )
+            a2.set_xlim(-1.02 * half, 1.02 * half)
+            a2.set_ylim(-1.02 * half, 1.02 * half)
             a2.set_aspect("equal")
             a2.text(
                 0.96,
@@ -208,14 +222,15 @@ def main() -> None:
                 transform=a2.transAxes,
                 ha="right",
                 va="top",
-                fontsize=12.0,
-                bbox={"fc": "white", "ec": "none", "alpha": 0.92, "pad": 1.0},
+                fontsize=13.0,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.4},
+                zorder=20,
             )
             if j == 0:
-                a2.set_ylabel(f"{ytag} 2D\n" + r"$\mu_{\rm min}$ (km s$^{-1}$)")
+                a2.set_ylabel(f"{ytag} 2D\n" + r"$v_{\rm min}$ (km s$^{-1}$)")
             else:
                 a2.set_yticklabels([])
-            a2.set_xlabel(r"$\mu_{\rm maj}$ (km s$^{-1}$)")
+            a2.set_xlabel(r"$v_{\rm maj}$ (km s$^{-1}$)")
 
             am = ax[base_r + 1, j]
             for (D_proj, M_proj, E_proj), mk, col, ls, filled in (
@@ -224,22 +239,24 @@ def main() -> None:
             ):
                 am.errorbar(cc, D_proj, E_proj, fmt=mk, color=col, mec="k", mfc=col if filled else "w", ms=4.2, capsize=0, lw=0.8, zorder=4)
                 am.plot(cc, M_proj, color=col, ls=ls, lw=1.7, zorder=5)
+            am.text(0.96, 0.94, rf"$R={S['R'][idx]:.0f}''$", transform=am.transAxes, ha="right", va="top", fontsize=13.0)
             am.set_xlim(-0.84 * half, 0.84 * half)
             am.set_ylim(0.0, ytop_m)
             if j == 0:
-                am.set_ylabel(f"{ytag} $R,T$\n$p(\\mu)$")
+                am.set_ylabel(f"{ytag} $R,T$\nBin prob.")
             else:
                 am.set_yticklabels([])
-            am.set_xlabel(r"$\mu_R, \mu_T$ (km s$^{-1}$)")
+            am.set_xlabel(r"$v_R, v_T$ (km s$^{-1}$)")
 
     handles = [
-        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE data"),
-        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="o", mec="k", ls="none", label=r"\textit{Gaia} RVS data"),
-        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label="PM $R$ (data / model)"),
-        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label="PM $T$ (data / model)"),
-        plt.Line2D([], [], color="k", lw=1.8, label="Model LOSVD / contours"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["muse"], marker="o", mec="k", ls="none", label="MUSE LOS data (points)"),
+        plt.Line2D([], [], color=fs.DATASET_COLOR["rvs"], marker="D", mec="k", ls="none", label=r"\textit{Gaia} DR4 RVS data (points)"),
+        plt.Line2D([], [], color=col_R, marker="o", mec="k", ls="-", label=r"PM $v_R$ (pts: data; line: model / $+v_R$ arrow)"),
+        plt.Line2D([], [], color=col_T, marker="s", mec="k", mfc="w", ls="--", label=r"PM $v_T$ (pts: data; line: model / $+v_T$ arrow)"),
+        plt.Line2D([], [], color="k", lw=1.8, label=r"Best-fit model (curves; 4 contours: $10^{-3},10^{-2},0.1,0.5\times$ peak)"),
+        plt.Rectangle((0, 0), 1, 1, fc=plt.cm.Blues(0.55), ec="none", label=r"Observed 2D PM density (log scale, $10^{-3}\text{--}1\times$ peak)"),
     ]
-    fs.legend_above(fig, ncol=5, handles=handles, labels=[h.get_label() for h in handles])
+    fs.legend_above(fig, ncol=2, handles=handles, labels=[h.get_label() for h in handles])
 
     fs.letters(ax.flat, on_map=True)
     pdf = fs.save(fig, out_name)

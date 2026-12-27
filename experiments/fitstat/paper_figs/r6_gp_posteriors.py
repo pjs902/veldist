@@ -58,17 +58,17 @@ def make_1d_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_path:
     p16, p84 = np.percentile(ep_pdfs, [16, 84], axis=0)
 
     specs = [
-        ("joint_cusp_185", r"Joint 5D GP ($F814W<18.5$, cusp DF)", fs.PALETTE["blue"], "-", 2.3),
-        ("joint_cusp_195", r"Joint 5D GP ($F814W<19.5$, cusp DF)", fs.PALETTE["orange"], "-", 1.9),
-        ("joint_floor_185", r"Joint 5D GP (DF-free bound floor)", fs.PALETTE["teal"], "-.", 1.9),
-        ("cal_bulk_185", r"7-set bulk + central $D$ only", fs.PALETTE["grey"], "--", 1.7),
+        ("joint_cusp_185", r"Flat-core 5D GP + fast stars ($F814W<18.5$, cusp DF)", fs.PALETTE["blue"], "-", 2.3),
+        ("joint_cusp_195", r"Flat-core 5D GP + fast stars ($F814W<19.5$, cusp DF)", fs.PALETTE["orange"], "-", 1.9),
+        ("joint_floor_185", r"Flat-core 5D GP + fast stars ($v<v_{\rm esc}$ floor)", fs.PALETTE["teal"], "-.", 1.9),
+        ("cal_bulk_185", r"Flat-core 5D GP bulk only (no fast stars)", fs.PALETTE["grey"], "--", 1.7),
     ]
-    ax[0].fill_between(m, p16, p84, color=fs.PALETTE["blue"], alpha=0.14, lw=0, zorder=1, label=r"5D GP + mock epistemic (68\%)")
+    ax[0].fill_between(m, p16, p84, color="0.72", alpha=0.35, lw=0, zorder=1, label=r"GP + mock epistemic (68\%, blue curve)")
 
     mb = summ["pocomc_5d"]["joint_cusp_185"]["m_bh"]
     pdf_main = _kde_reflected(np.asarray(z["samples_joint_cusp_185"], float)[:, 0] / 1e4, m, lo=0.0, hi=5.5, bw=0.16)
     in68 = (m >= mb["lo68"] / 1e4) & (m <= mb["hi68"] / 1e4)
-    ax[0].fill_between(m[in68], 0.0, pdf_main[in68], color=fs.PALETTE["blue"], alpha=0.28, lw=0, zorder=2)
+    ax[0].fill_between(m[in68], 0.0, pdf_main[in68], color=fs.PALETTE["blue"], alpha=0.25, lw=0, zorder=2, label=r"68\% credible interval (blue curve)")
 
     ymax = float(max(np.max(p84), np.max(pdf_main)))
     for key, lab, col, ls, lw in specs:
@@ -78,41 +78,57 @@ def make_1d_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_path:
         ymax = max(ymax, float(np.max(y)))
         ax[0].plot(m, y, color=col, ls=ls, lw=lw, label=lab, zorder=4 if key == "joint_cusp_185" else 3)
 
-    ax[0].axvline(mb["median"] / 1e4, color=fs.PALETTE["blue"], ls=":", lw=1.3, zorder=3)
+    med_m = mb["median"] / 1e4
+    y_top0 = ymax * 1.62
+    ax[0].plot([med_m, med_m], [0.0, ymax * 1.04], color=fs.PALETTE["blue"], ls=":", lw=1.4, zorder=3)
+    ax[0].text(
+        med_m - 0.14, ymax * 0.94,
+        "Median\n" + rf"${med_m:.2f}\times 10^4\,M_\odot$",
+        color=fs.PALETTE["blue"], fontsize=10.5, ha="right", va="top",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.2}, zorder=6,
+    )
     ax[0].set_xlim(0.0, 5.5)
-    ax[0].set_ylim(0.0, min(1.25, ymax * 1.18))
+    ax[0].set_ylim(0.0, y_top0)
     ax[0].set_xticks([0, 1, 2, 3, 4, 5])
     ax[0].set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    ax[0].set_ylabel("Posterior density " + r"$p(M_{\rm IMBH}\mid\mathrm{data})$" + "\n" + r"[$(10^4\,M_\odot)^{-1}$]")
-    ax[0].legend(frameon=False, loc="upper right", fontsize=9.8)
+    ax[0].set_ylabel("Marginal posterior " + r"$p(M_{\rm IMBH}\mid\mathrm{data})$" + "\n" + r"($(10^4\,M_\odot)^{-1}$)")
+    leg0 = ax[0].legend(frameon=True, facecolor="white", framealpha=0.96, edgecolor="none", loc="upper right", fontsize=8.4)
+    leg0.set_zorder(15)
 
     # Panel (b): Exact 4D-nuisance-marginalized Delta(-2 ln L)(M) (zero empty-tail KDE artifacts!)
     for key, lab, col, ls, lw in specs:
         dll = np.asarray(z[f"marg_dll_{key}"], float)
         ax[1].plot(m, dll, color=col, ls=ls, lw=lw, label=lab, zorder=4 if key == "joint_cusp_185" else 3)
 
-    # Epistemic 16-84% band on Delta(-2 ln L) where density is well supported (p > 1e-3 * p_max)
+    # Epistemic 16-84% band on Delta(-2 ln L) cleanly extending across the full plotted y <= 22 range
     ep_dll = np.full_like(ep_pdfs, np.nan)
     for k in range(len(ep_pdfs)):
         pk = ep_pdfs[k]
         pmax = max(float(np.max(pk)), 1e-300)
-        ok = pk >= 1e-3 * pmax
+        ok = pk >= 1e-6 * pmax
         ep_dll[k, ok] = -2.0 * np.log(pk[ok] / pmax)
-    valid = np.sum(np.isfinite(ep_dll), axis=0) >= int(0.8 * len(ep_pdfs))
+    valid = np.sum(np.isfinite(ep_dll), axis=0) >= int(0.5 * len(ep_pdfs))
     if np.any(valid):
         d16 = np.nanpercentile(ep_dll[:, valid], 16, axis=0)
         d84 = np.nanpercentile(ep_dll[:, valid], 84, axis=0)
-        ax[1].fill_between(m[valid], d16, d84, color=fs.PALETTE["blue"], alpha=0.16, lw=0, zorder=1)
+        ax[1].fill_between(m[valid], d16, np.minimum(d84, 24.0), color="0.72", alpha=0.35, lw=0, zorder=1)
 
     for lvl, txt in ((1.0, r"$1\sigma$"), (4.0, r"$2\sigma$"), (9.0, r"$3\sigma$")):
         ax[1].axhline(lvl, color="0.55", ls=":", lw=0.9, zorder=1)
-        ax[1].text(5.42, lvl + 0.35, txt, ha="right", va="bottom", color="0.4", fontsize=9.5)
+        ax[1].text(5.42, lvl + 0.35, txt, ha="right", va="bottom", color="0.35", fontsize=10.5)
+    ax[1].text(
+        0.52, 0.96,
+        r"Same 4 flat-core sBH 5D GP models" + "\n"
+        + r"Grey band: 68\% GP + mock epistemic (blue curve)",
+        transform=ax[1].transAxes, ha="center", va="top", fontsize=9.6, color="0.22",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.6}, zorder=10,
+    )
     ax[1].set_xlim(0.0, 5.5)
     ax[1].set_ylim(-0.5, 22.0)
     ax[1].set_xticks([0, 1, 2, 3, 4, 5])
     ax[1].set_yticks([0, 5, 10, 15, 20])
     ax[1].set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    ax[1].set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
+    ax[1].set_ylabel(r"Marginalized $\Delta(-2\ln\mathcal{L})$")
 
     fs.letters(list(ax))
     pdf = fs.save(fig, out_name)
@@ -140,8 +156,9 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
         r"$M_{\rm sBH}$ ($10^5\,M_\odot$)",
         r"$a_{\rm sBH}$ (arcsec)",
         r"$\Upsilon_r$ ($M_\odot/L_{\odot,r}$)",
-        r"$q$",
+        r"Intrinsic flattening $q$",
     ]
+    units_hdr = [r"\times 10^4\,M_\odot", r"\times 10^5\,M_\odot", r"\,\mathrm{arcsec}", r"\,M_\odot/L_{\odot,r}", r""]
     lims = [(0.0, 5.5), (0.6, 5.2), (32.0, 143.0), (2.05, 2.45), (0.34, 0.54)]
     n = 5
     fig, axes = plt.subplots(n, n, figsize=(fs.WIDE * 1.0, fs.WIDE * 0.96), layout="constrained")
@@ -152,21 +169,26 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
             if j > i:
                 ax.set_visible(False)
                 continue
-            ax.tick_params(labelsize=10.5)
+            ax.tick_params(labelsize=11.0, top=True, right=True)
             if i == j:
                 bins = np.linspace(lims[i][0], lims[i][1], 28)
-                ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["grey"], ls="--", lw=1.4, label="7-set outer GP")
-                ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.6, label="Joint (bound floor)")
+                hg, _, _ = ax.hist(samps_g[:, i], bins=bins, density=True, histtype="step", color="0.45", ls=":", lw=1.6, label=r"Flat-core outer GP ($R>30''$ only)")
+                hf, _, _ = ax.hist(samps_f[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["teal"], ls="-.", lw=1.6, label="Joint: bulk + fast stars (bound floor)")
                 ax.hist(samps_j[:, i], bins=bins, density=True, histtype="stepfilled", color=fs.PALETTE["blue"], alpha=0.25, lw=0)
-                ax.hist(samps_j[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["blue"], lw=2.0, label="Joint (cusp DF)")
+                hj, _, _ = ax.hist(samps_j[:, i], bins=bins, density=True, histtype="step", color=fs.PALETTE["blue"], lw=2.0, label="Joint: bulk + fast stars (cusp DF)")
+                ymax_h = float(max(np.max(hg), np.max(hf), np.max(hj)))
+                ax.set_ylim(0.0, ymax_h * 1.18)
                 q16, q50, q84 = np.percentile(samps_j[:, i], [16, 50, 84])
                 ax.axvline(q50, color=fs.PALETTE["blue"], lw=1.3)
                 ax.axvline(q16, color=fs.PALETTE["blue"], ls=":", lw=1.1)
                 ax.axvline(q84, color=fs.PALETTE["blue"], ls=":", lw=1.1)
                 fmt = ".2f" if i != 2 else ".0f"
-                ax.set_title(rf"${q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}$", fontsize=12.0, pad=9)
+                val_tex = rf"{q50:{fmt}}_{{-{q50-q16:{fmt}}}}^{{+{q84-q50:{fmt}}}}"
+                ax.set_title(rf"${val_tex}{units_hdr[i]}$", fontsize=11.0, pad=9)
                 ax.set_xlim(lims[i])
                 ax.set_yticks([])
+                if i == 2:
+                    ax.set_xticks([50, 75, 100, 125])
             else:
                 H_j, xe, ye = np.histogram2d(samps_j[:, j], samps_j[:, i], bins=32, range=[lims[j], lims[i]])
                 H_j = gaussian_filter(H_j.T, sigma=1.1)
@@ -185,29 +207,49 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 H_g = gaussian_filter(H_g.T, sigma=1.1)
                 lvls_g = _contour_levels(H_g, (0.68, 0.95))
                 if len(lvls_g) >= 2:
-                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=[fs.PALETTE["grey"]], linestyles=["--"], linewidths=[1.1])
-                ax.scatter(X_tr[:, j], X_tr[:, i], s=10, color="k", alpha=0.35, lw=0, zorder=5)
+                    ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.3])
+                ax.scatter(X_tr[:, j], X_tr[:, i], s=10, color="0.35", alpha=0.45, lw=0, zorder=5)
+                flag_pt = [3.0, 1.976, 80.0, 2.30, 0.4477]
+                ax.scatter([flag_pt[j]], [flag_pt[i]], s=95, marker="*", color="k", edgecolors="w", linewidths=0.6, zorder=8)
                 ax.set_xlim(lims[j])
                 ax.set_ylim(lims[i])
+                if j == 2:
+                    ax.set_xticks([50, 75, 100, 125])
+                if i == 2:
+                    ax.set_yticks([50, 75, 100, 125])
 
             if i < n - 1:
                 ax.set_xticklabels([])
             else:
-                ax.set_xlabel(labels[j], fontsize=12.5)
+                ax.set_xlabel(labels[j], fontsize=13.0)
             if j > 0 or i == 0:
                 if i != j:
                     ax.set_yticklabels([])
             else:
-                ax.set_ylabel(labels[i], fontsize=12.5)
+                ax.set_ylabel(labels[i], fontsize=13.0)
 
+    inc = summ.get("pocomc_5d", {}).get("joint_cusp_185", {}).get("inc_deg")
+    inc_txt = (
+        rf"Inferred $i = ({inc['median']:.1f}_{{-{inc['median']-inc['lo68']:.1f}}}^{{+{inc['hi68']-inc['median']:.1f}}})^\circ$ (from $q$ \& MGE)"
+        if inc
+        else r"Inferred $i \approx 46^\circ$"
+    )
     handles, leg_labels = axes[0, 0].get_legend_handles_labels()
+    handles.extend([
+        plt.Line2D([], [], marker="o", ls="none", ms=4.5, color="0.35", alpha=0.6, label=f"5D GP training grid ({len(X_tr)} models)"),
+        plt.Line2D([], [], marker="*", ls="none", ms=11.0, color="k", mec="w", mew=0.5, label="Reference grid model"),
+        plt.Line2D([], [], color=fs.PALETTE["blue"], lw=1.6, label=r"Blue: 68\% \& 95\% CI; green/grey: 68\%"),
+        plt.Line2D([], [], color="none", label=r"Headers/lines: blue Joint medians \& 68\% CI"),
+        plt.Line2D([], [], color="none", label=inc_txt),
+    ])
+    leg_labels = [h.get_label() for h in handles]
     fig.legend(
         handles,
         leg_labels,
         loc="upper right",
-        bbox_to_anchor=(0.96, 0.95),
+        bbox_to_anchor=(0.97, 0.96),
         frameon=False,
-        fontsize=13.0,
+        fontsize=12.0,
     )
     pdf = fs.save(fig, out_name)
     plt.close(fig)

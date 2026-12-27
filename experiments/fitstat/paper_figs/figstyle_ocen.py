@@ -34,18 +34,34 @@ PALETTE = {
     "blue": "#4477AA",
     "teal": "#1b9e77",
     "orange": "#d95f02",
+    "purple": "#7570b3",
     "black": "#000000",
-    "grey": "#666666",
+    "grey": "#555555",
 }
 
-# Dataset semantic color map (consistent across every Paper I figure)
+# Dataset semantic color & marker identity (consistent across every Paper I figure)
 DATASET_COLOR = {
     "hst_pm": PALETTE["blue"],
     "gaia_pm": PALETTE["orange"],
     "muse": PALETTE["teal"],
     "rvs": PALETTE["rose"],
+    "ziliotto": PALETTE["ochre"],
+    "scalco": PALETTE["purple"],
+    "bellini": PALETTE["grey"],
+    "lvm": PALETTE["rose"],
     "outer": PALETTE["ochre"],
     "model": PALETTE["black"],
+}
+
+DATASET_MARKER = {
+    "hst_pm": "s",
+    "gaia_pm": "s",
+    "muse": "o",
+    "rvs": "D",
+    "ziliotto": "v",
+    "scalco": "^",
+    "bellini": "P",
+    "lvm": "o",
 }
 
 TWO = (PALETTE["teal"], PALETTE["orange"])
@@ -74,6 +90,43 @@ def uses(path: str | Path) -> Path:
     full = Path(path).resolve()
     _used.add(full)
     return full
+
+
+DIST_PC = 5494.0
+PC_PER_ARCSEC = DIST_PC / 206264.80624709636
+R_HL_ARCSEC = 287.0
+
+
+def add_pc_top_axis(ax: Axes, *, label: str = r"Projected radius $R$ (pc)") -> Axes:
+    """Attach a secondary top x-axis converting arcsec to parsecs at d = 5.494 kpc."""
+    sec = ax.secondary_xaxis("top", functions=(lambda x: x * PC_PER_ARCSEC, lambda x: x / PC_PER_ARCSEC))
+    sec.set_xlabel(label)
+    return sec
+
+
+def style_colorbar(cb, label: str, *, labelsize: float = 18.0, ticksize: float = 15.5, labelpad: float = 6.0) -> None:
+    """Apply cohesive, legible colorbar label and tick typography matching matplotlibrc."""
+    cb.set_label(label, fontsize=labelsize, labelpad=labelpad)
+    cb.ax.tick_params(labelsize=ticksize, length=5.0, width=1.1)
+
+
+def mark_rhl(ax: Axes, *, y_frac: float = 0.94, label: bool = True, ha: str = "left") -> None:
+    """Draw the vertical dotted half-light radius line R_HL = 287\" with optional crisp label."""
+    ax.axvline(R_HL_ARCSEC, color="0.45", ls=":", lw=1.1, zorder=2)
+    if label:
+        x_pos = R_HL_ARCSEC * (1.10 if ha == "left" else 0.90)
+        ax.text(
+            x_pos,
+            y_frac,
+            r"$R_{\rm HL}$",
+            transform=ax.get_xaxis_transform(),
+            ha=ha,
+            va="top",
+            color="0.35",
+            fontsize=10.5,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.78, "pad": 0.8},
+            zorder=15,
+        )
 
 
 def letters(axes: Iterable[Axes], *, on_map: bool = False, start: int = 0) -> None:

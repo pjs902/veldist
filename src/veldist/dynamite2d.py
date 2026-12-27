@@ -15,6 +15,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .binning import build_geometry_payload
 from .veldist import _laplace_export, _write_aperture_and_bins_files, apply_multinomial_floor
 from .veldist2d import precompute_design_matrix_2d
 
@@ -269,9 +270,11 @@ def write_dynamite_kinematics_2d(
     # ------------------------------------------------------------------
     npz_path = output_dir / npz_filename
     extra = {} if star_data is None else _laplace_export("PM", solvers, solved_indices, star_data, _design_2d, sharpen)
+    geom = build_geometry_payload(voronoi_bin_metadata, solved_indices)
     np.savez(
         npz_path,
         **extra,
+        **geom,
         PM_2dhist=PM_2dhist,
         PM_2dhist_sigma=PM_2dhist_sigma,
         binID_dynamite=binID_dynamite,

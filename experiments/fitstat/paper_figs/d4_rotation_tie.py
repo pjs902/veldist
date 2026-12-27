@@ -102,7 +102,7 @@ def main() -> None:
     lib_T = float(-(x * mN - y * mE) / r * KMS)
     lib_e = float(np.hypot(*(ELIB * np.array([-y, x]) / r)) * KMS)
 
-    C = {"ziliotto": fs.PALETTE["ochre"], "scalco_f2f3": "#7570b3", "bellini_f1": "0.35"}
+    C = {"ziliotto": fs.DATASET_COLOR["ziliotto"], "scalco_f2f3": fs.DATASET_COLOR["scalco"], "bellini_f1": fs.DATASET_COLOR["bellini"]}
     MK = {"ziliotto": "v", "scalco_f2f3": "^", "bellini_f1": "P"}
     LAB = {"ziliotto": "Ziliotto+26", "scalco_f2f3": "Scalco+21", "bellini_f1": "Bellini+18"}
 
@@ -119,44 +119,51 @@ def main() -> None:
         mh = np.load(fs.uses(hists_path), allow_pickle=True)
         mh_hst = pm_moments(fs.uses(P / "hst_veldist_pm_2dhist.npz"), mh["hst_pm|model|flat"].astype(float))
         mh_gaia = pm_moments(fs.uses(P / "gaia_veldist_pm_2dhist.npz"), mh["gaia_pm|model|flat"].astype(float))
-        r_m_h, mt_m_h, _ = mean_err(mh_hst["R"], mh_hst["mt"], annuli(mh_hst["R"], 80))
+        hst_edges_m = np.array([0.0, 18.0, 32.0, 52.0, 80.0, 115.0, 155.0, 200.0, 250.0, 320.0])
+        r_m_h, mt_m_h, _ = mean_err(mh_hst["R"], mh_hst["mt"], annuli(mh_hst["R"], edges=hst_edges_m, min_bins=4))
         r_m_g, mt_m_g, _ = mean_err(mh_gaia["R"], mh_gaia["mt"], annuli(mh_gaia["R"], 14))
         r_mod = np.concatenate([r_m_h, r_m_g])
         mt_mod = np.concatenate([mt_m_h, mt_m_g])
         ord_m = np.argsort(r_mod)
-        ax.plot(r_mod[ord_m], mt_mod[ord_m], color="k", lw=1.8, zorder=3, label="Flagship model")
+        ax.plot(r_mod[ord_m], mt_mod[ord_m], color="k", lw=1.8, zorder=3, label="Best-fit model")
 
     ax.errorbar(
         rc, -np.asarray(rows["mu"]), np.asarray(rows["dmu"]),
-        color=fs.DATASET_COLOR["hst_pm"], marker="o", mec="k", mfc=fs.DATASET_COLOR["hst_pm"], ls="none", capsize=0,
-        zorder=4, label=r"\textit{Gaia} $-$ \textit{HST} rings",
+        color=fs.DATASET_COLOR["hst_pm"], marker="s", mec="k", mfc=fs.DATASET_COLOR["hst_pm"], ls="none", capsize=0,
+        zorder=4, label=r"\textit{HST} PM (\textit{Gaia}-anchored rings, fitted)",
     )
     ax.errorbar(
         rg, mg, eg,
         color=fs.DATASET_COLOR["gaia_pm"], marker="s", mec="k", mfc=fs.DATASET_COLOR["gaia_pm"], ls="none", capsize=0,
-        zorder=5, label=r"\textit{Gaia} DR4 PM bins",
+        zorder=5, label=r"\textit{Gaia} DR4 PM (fitted)",
     )
     seen: set[str] = set()
     for stem, _, R_f, mu, e in outer:
         ax.errorbar(
             R_f, mu, e, color=C[stem], marker=MK[stem], mec="k", mfc=C[stem], ls="none", capsize=0, zorder=6,
-            label=None if stem in seen else rf"{LAB[stem]} (\textit{{Gaia}} tie)",
+            label=None if stem in seen else rf"{LAB[stem]} (\textit{{Gaia}}-anchored, fitted)",
         )
         seen.add(stem)
     ax.errorbar(
         r * 1.05, lib_T, lib_e, color="k", marker="*", ms=12, mec="k", mfc="w", ls="none", capsize=0, zorder=7,
-        label="Libralato+18 F1 (galaxies)",
+        label="Libralato+18 (bg. galaxies, unfitted)",
     )
-    ax.axvline(287.0, color="0.45", ls=":", lw=1.1)
+    fs.mark_rhl(ax, y_frac=0.96, ha="left")
     ax.set_xscale("log")
     ax.set_xlim(10.0, 2200.0)
     ax.set_ylim(0.0, 10.5)
     ax.set_yticks([0, 2, 4, 6, 8, 10])
     ax.set_xlabel(r"Projected radius $R$ (arcsec)")
-    ax.set_ylabel(r"Plane-of-sky $\langle\mu_T\rangle$ (km s$^{-1}$)")
-    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90) if has_los else (0.0, 1.0), fontsize=9.8)
+    ax.set_ylabel(r"Plane-of-sky rotation $\langle v_T\rangle$ (km s$^{-1}$)")
+    ax.text(
+        0.97, 0.04, r"PMs at $d = 5.494$ kpc ($+v_T$: CCW)",
+        transform=ax.transAxes, ha="right", va="bottom", fontsize=11.0, color="0.22",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4}, zorder=10,
+    )
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90) if has_los else (0.0, 1.0), fontsize=9.2)
+    fs.add_pc_top_axis(ax, label=r"Projected radius $R$ (pc)")
 
-    # --- Panel (b): Line-of-sight rotation curve (MUSE, Gaia DR4 RVS, unfitted SDSS-V LVM, flagship model) ---
+    # --- Panel (b): Line-of-sight rotation curve (MUSE, Gaia DR4 RVS, unfitted SDSS-V LVM, best-fit model) ---
     if ax2 is not None:
         xm, ym = _bin_centroids(P, "veldist")
         Dm = los_moments(fs.uses(P / "veldist_kinematics.ecsv"), mh["veldist|data"].astype(float))
@@ -172,10 +179,10 @@ def main() -> None:
         r_rd, v_rd, e_rd = _los_rot_profile(xr, yr, Dr["v"], rvs_edges)
         r_rm, v_rm, _ = _los_rot_profile(xr, yr, Mr["v"], rvs_edges)
 
-        # Combine model LOS curve (exact MUSE & RVS footprints)
+        # Combine model LOS curve (exact MUSE & RVS footprints, evaluated smoothly across fitted rings)
         r_los_m = np.concatenate([r_mm, r_rm])
         v_los_m = np.concatenate([v_mm, v_rm])
-        ax2.plot(r_los_m, v_los_m, color="k", lw=1.8, zorder=3, label="Flagship model")
+        ax2.plot(r_los_m, v_los_m, color="k", lw=1.8, marker="o", ms=3.5, zorder=3, label="Best-fit model (at fitted rings)")
         ax2.errorbar(
             r_md, v_md, e_md,
             color=fs.DATASET_COLOR["muse"], marker="o", mec="k", mfc=fs.DATASET_COLOR["muse"], ls="none", capsize=0,
@@ -194,20 +201,20 @@ def main() -> None:
             )
             ax2.errorbar(
                 r_ld, v_ld, e_ld,
-                color=fs.PALETTE["rose"], marker="h", ms=7.5, mec=fs.PALETTE["rose"], mfc="w", mew=1.5, ls="none",
-                capsize=0, zorder=7, label="SDSS-V LVM (unfitted)",
+                color=fs.PALETTE["rose"], marker="o", ms=7.2, mec=fs.PALETTE["rose"], mfc="w", mew=1.5, ls="none",
+                capsize=0, zorder=7, label="SDSS-V LVM LOS (unfitted)",
             )
             print("  LVM LOS profile:", list(zip(r_ld.round(0), v_ld.round(2), e_ld.round(2))))
 
-        ax2.axvline(287.0, color="0.45", ls=":", lw=1.1)
-        ax2.text(287.0 * 0.90, 9.8, r"$r_{\rm HL}$", color="0.35", ha="right", va="top", fontsize=11.0)
+        fs.mark_rhl(ax2, y_frac=0.96, ha="left")
         ax2.set_xscale("log")
         ax2.set_xlim(10.0, 2200.0)
         ax2.set_ylim(0.0, 10.5)
         ax2.set_yticks([0, 2, 4, 6, 8, 10])
         ax2.set_xlabel(r"Projected radius $R$ (arcsec)")
         ax2.set_ylabel(r"LOS rotation $V_{\rm rot,LOS}$ (km s$^{-1}$)")
-        ax2.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=10.2)
+        ax2.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=9.8)
+        fs.add_pc_top_axis(ax2, label="Projected radius $R$ (pc)")
         fs.letters(axes)
 
     pdf = fs.save(fig, out_name)

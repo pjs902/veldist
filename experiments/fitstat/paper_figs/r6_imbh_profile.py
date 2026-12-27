@@ -77,7 +77,6 @@ def _bulk_llr_monotone(
     td_3 = 0.5 * (sd0_3**2 + sdm_3**2) / (2.0 * dmu_3)
     td_5 = 0.5 * (sd0_5**2 + sdm_5**2) / (2.0 * dmu_5)
     mid_3 = 0.5 * (mu0_3 + mum_3)
-    mid_5 = 0.5 * (mu0_5 + mum_5)
     for i, m in enumerate(ms):
         if m <= 0.0:
             out[i] = 0.0
@@ -267,11 +266,11 @@ def main() -> None:
     sdm = np.array([0.0, mocks_185["30000"]["truth_m"][1], mocks_185["50000"]["truth_m"][1]])
 
     a0.fill_between(xm_mock, mu0 - sd0, mu0 + sd0, color=fs.PALETTE["rose"], alpha=fs.BAND, lw=0)
-    a0.plot(xm_mock, mu0, color=fs.PALETTE["rose"], ls="--", lw=1.7, label=r"Mocks: truth $M_{\rm IMBH}=0$ (CMC)")
+    a0.plot(xm_mock, mu0, color=fs.PALETTE["rose"], ls="--", lw=1.7, label=r"Mocks ($\pm 1\sigma$): truth $M_{\rm IMBH}=0$ (Cluster Monte Carlo)")
     a0.fill_between(xm_mock, mum - sdm, mum + sdm, color=fs.PALETTE["teal"], alpha=fs.BAND, lw=0)
-    a0.plot(xm_mock, mum, color=fs.PALETTE["teal"], ls="-.", lw=1.7, label=r"Mocks: truth $=M_{\rm test}$")
+    a0.plot(xm_mock, mum, color=fs.PALETTE["teal"], ls="-.", lw=1.7, label=r"Mocks ($\pm 1\sigma$): truth $=M_{\rm IMBH}$")
 
-    for gdict, filled, tag in ((g1_185, True, "Grid 1"), (g2_185, False, "Grid 2")):
+    for gdict, filled, tag in ((g1_185, True, "Orbit Grid 1"), (g2_185, False, "Orbit Grid 2")):
         xs = np.array(sorted(gdict)) / 1e4
         ys = np.array([gdict[m] for m in sorted(gdict)])
         ye = np.array([err_185.get(m, np.nan) for m in sorted(gdict)]) if filled else None
@@ -291,28 +290,38 @@ def main() -> None:
         )
 
     a0.axhline(0.0, color="k", lw=0.9)
+    a0.text(
+        0.04, 0.035,
+        r"$D = \Delta(-2\ln\mathcal{L})_{R<30''}$ vs.\ no-IMBH CMC (lower = better)" + "\n"
+        + r"Central bulk allows CMC $M=0$, caps $M<4\times 10^4\,M_\odot$ (flat-core $M=0$: $D\approx +50$)",
+        transform=a0.transAxes, ha="left", va="bottom", fontsize=9.8, color="0.18",
+        bbox={"fc": "white", "ec": "none", "alpha": 0.94, "pad": 1.8},
+    )
     a0.set_xlim(-0.25, 5.35)
-    ylo = min(-32.0, float(np.min(mum - sdm)) - 6.0)
+    ylo = min(-34.0, float(np.min(mum - sdm)) - 8.0)
     yhi = max(48.0, float(np.max(mu0 + sd0)) + 8.0)
     a0.set_ylim(ylo, yhi)
     a0.set_xticks([0, 1, 2, 3, 4, 5])
     a0.set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    a0.set_ylabel(r"Central contrast $D(M_{\rm IMBH})$")
-    a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=10.8)
+    a0.set_ylabel(r"Central $R<30''$ $\Delta(-2\ln\mathcal{L})$ contrast $D$")
+    a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=9.0)
 
     # --- Panel (b): Joint bulk + 12 fast-star likelihood (cusp-DF full vs DF-free boundness floor) ---
     a1 = ax[1]
     x_grid = np.asarray(r38["mass_grid_msun"], float) / 1e4
     s_al = r38["samples"]["AL"]
 
-    a1.fill_between(x_grid, s_al["fast_band_lo"], s_al["fast_band_hi"], color=fs.PALETTE["ochre"], alpha=fs.BAND, lw=0)
-    a1.plot(x_grid, s_al["fast_flat_full"], color=fs.PALETTE["ochre"], ls="--", lw=1.7, label="Fast stars A--L (cusp DF)")
-    a1.plot(x_grid, s_al["fast_flat_floor"], color=fs.PALETTE["grey"], ls=":", lw=1.6, label="Fast stars A--L (bound floor)")
+    a1.fill_between(
+        x_grid, s_al["fast_band_lo"], s_al["fast_band_hi"], color=fs.PALETTE["ochre"], alpha=fs.BAND, lw=0,
+        label=r"Fast-star cusp-DF $\pm 1\sigma$ band",
+    )
+    a1.plot(x_grid, s_al["fast_flat_full"], color=fs.PALETTE["ochre"], ls="--", lw=1.7, label="12 fast stars A--L (Bahcall--Wolf cusp DF)")
+    a1.plot(x_grid, s_al["fast_flat_floor"], color=fs.PALETTE["grey"], ls=":", lw=1.6, label=r"12 fast stars A--L (DF-free $v<v_{\rm esc}$ floor)")
 
     joint_specs = (
-        ("18.5_c0", "AL", "full", fs.PALETTE["blue"], "-", "o", r"Joint A--L cusp DF ($F814W<18.5$)"),
-        ("18.5_c0", "AL", "floor", fs.PALETTE["teal"], "-.", "D", r"Joint A--L bound floor ($F814W<18.5$)"),
-        ("19.5_c0", "AL", "full", fs.PALETTE["orange"], "-", "s", r"Joint A--L cusp DF ($F814W<19.5$)"),
+        ("18.5_c0", "AL", "full", fs.PALETTE["blue"], "-", "o", r"Bulk + A--L cusp DF ($F814W<18.5$)"),
+        ("18.5_c0", "AL", "floor", fs.PALETTE["teal"], "-.", "D", r"Bulk + A--L DF-free floor ($F814W<18.5$)"),
+        ("19.5_c0", "AL", "full", fs.PALETTE["orange"], "-", "s", r"Bulk + A--L cusp DF ($F814W<19.5$)"),
     )
     print("\n=== Joint MC-marginalized constraints (Eq. 6 + N=10 mock + Grid1/2 scatter) ===")
     for ckey, skey, mode, col, ls, mk, lab in joint_specs:
@@ -328,15 +337,16 @@ def main() -> None:
         a1.plot(
             res["ms_1e4"],
             res["marg_nodes"],
-            ls="none",
+            ls=ls,
+            lw=0.0,
             marker=mk,
             color=col,
             mec="k",
             mfc=col,
             ms=6.5,
             zorder=5,
-            label=lab,
         )
+        a1.plot([], [], color=col, ls=ls, lw=1.8, marker=mk, mec="k", mfc=col, ms=6.2, label=lab)
         lo1, hi1 = res["ci68"]
         lo95, hi95 = res["ci95"]
         lo2s, hi2s = res["ci2s"]
@@ -357,20 +367,20 @@ def main() -> None:
         f"pen(0)={res_195_fl['pen_0']:.1f}, pen(5)={res_195_fl['pen_5']:.1f}"
     )
 
-    for lvl, txt in ((4.0, r"$2\sigma$"), (9.0, r"$3\sigma$")):
-        a1.axhline(lvl, color="0.5", ls=":", lw=1.0)
-        a1.text(5.85, lvl + 0.7, txt, ha="right", va="bottom", color="0.35", fontsize=11.5)
+    for lvl, txt in ((1.0, r"$1\sigma$"), (4.0, r"$2\sigma$"), (9.0, r"$3\sigma$")):
+        a1.axhline(lvl, color="0.5", ls=":", lw=0.95)
+        a1.text(5.40, lvl + 0.55, txt, ha="right", va="bottom", color="0.35", fontsize=10.0)
 
-    a1.set_xlim(-0.35, 6.0)
+    a1.set_xlim(-0.62, 5.5)
     a1.set_ylim(-1.8, 44.0)
-    a1.set_xticks([0, 1, 2, 3, 4, 5, 6])
+    a1.set_xticks([0, 1, 2, 3, 4, 5])
     a1.set_yticks([0, 10, 20, 30, 40])
     a1.set_xlabel(r"$M_{\rm IMBH}$ ($10^4\,M_\odot$)")
-    a1.set_ylabel(r"$\Delta(-2\ln\mathcal{L})$")
-    a1.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.45, 0.99), fontsize=9.8)
+    a1.set_ylabel(r"Profile $\Delta(-2\ln\mathcal{L})$")
+    a1.legend(frameon=False, loc="upper right", fontsize=8.8)
 
     fs.letters([ax[0]])
-    a1.text(0.03, 0.04, "(b)", transform=a1.transAxes, ha="left", va="bottom", zorder=20)
+    fs.letters([a1], start=1)
     pdf = fs.save(fig, out_name)
     plt.close(fig)
     print(f"saved {pdf}")

@@ -1,28 +1,44 @@
-"""Paper figure d2: the binned kinematics that enter the fit, every dataset on one map per quantity.
+"""Paper figure d2: the binned kinematics that enter the fit, strictly linear wide + inner zoom maps.
 
 usage: python d2_maps.py PACK_DIR [OUT_NAME]
 Matches specphot-models/scripts/figstyle.py personal styling via figstyle_ocen.py.
-Uses the four Paper I datasets (MUSE LOS, Gaia DR4 RVS LOS, HST F814W<18.5 PM, Gaia DR4 PM; no LVM).
+Uses the seven fitted Paper I datasets:
+  - LOS: MUSE (inner) + Gaia DR4 RVS (wide)
+  - PM:  HST F814W<18.5 (inner) + Gaia DR4 PM (wide) + Ziliotto+26, Scalco+21, Bellini+18 outer fields
+Every panel uses strictly linear sky coordinates (x East, y North in arcsec) with zero radial warping:
+each of the six kinematic moments is shown as a paired [Wide | Inner (+-355")] card with zoom connectors.
 """
 
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
 from astropy.table import Table
-from matplotlib.collections import LineCollection
-from matplotlib.patches import Circle
+from matplotlib.collections import PolyCollection
+from matplotlib.gridspec import GridSpec, GridSpecFromSubplotSpec
+from matplotlib.patches import Circle, ConnectionPatch, PathPatch, Rectangle
+from matplotlib.path import Path as MplPath
+from scipy.ndimage import binary_closing, binary_fill_holes
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import figstyle_ocen as fs  # noqa: E402
+from veldist.binning import (  # noqa: E402
+    extract_footprint_path_arrays,
+    load_bin_geometry,
+    recover_power_diagram,
+    save_bin_geometry,
+)
 
 PA_KIN = 104.3  # deg, N through E (omegaCen dynamite_frame.PA_KIN)
-STRETCH = os.environ.get("D2_STRETCH", "asinh100")
-EDGES = os.environ.get("D2_EDGES", "none")
+OUTER_PM_SPECS: tuple[tuple[str, str, str], ...] = (
+    ("ziliotto_pm", "ziliotto_veldist_pm_2dhist.npz", "ziliotto_veldist"),
+    ("scalco_pm", "scalco_f2f3_veldist_pm_2dhist.npz", "scalco_f2f3_veldist"),
+    ("bellini_pm", "bellini_f1_veldist_pm_2dhist.npz", "bellini_f1_veldist"),
+)
+_GEOM_CACHE: dict[tuple[str, str], dict[str, object]] = {}
 
 
 def pm_moments(path: Path | str, H: np.ndarray | None = None) -> dict[str, np.ndarray]:
@@ -76,29 +92,8 @@ def los_moments(path: Path | str, H: np.ndarray | None = None) -> dict[str, np.n
     m = w @ vc
     s = np.sqrt(np.maximum((w * (vc[None] - m[:, None]) ** 2).sum(1) - dv**2 / 12.0, 0.0))
     x, y = np.asarray(tbl["xbin"], float), np.asarray(tbl["ybin"], float)
-    return {"x": x, "y": y, "R": np.hypot(x, y), "v": m, "s": s}
-
-
-def load(P: Path) -> tuple[dict, dict, dict, dict]:
-    """Load the four Paper I kinematic datasets (HST, Gaia PM, MUSE LOS, Gaia RVS LOS)."""
-    hst = pm_moments(fs.uses(P / "hst_veldist_pm_2dhist.npz"))
-    gaia = pm_moments(fs.uses(P / "gaia_veldist_pm_2dhist.npz"))
-    muse = los_moments(fs.uses(P / "veldist_kinematics.ecsv"))
-    rvs = los_moments(fs.uses(P / "rvs_veldist_kinematics.ecsv"))
-    return hst, gaia, muse, rvs
-
-
-def srad(R):
-    if STRETCH.startswith("pow"):
-        return np.asarray(R, float) ** float(STRETCH[3:])
-    r0 = float(STRETCH[5:])
-    return r0 * np.arcsinh(np.asarray(R, float) / r0)
-
-
-def stretch(x, y):
-    R = np.hypot(x, y)
-    f = srad(R) / np.where(R > 0, R, 1.0)
-    return x * f, y * f
+    n = np.asarray(tbl["nstarbin"], float) if "nstarbin" in tbl.colnames else np.full(len(x), 140.0)
+    return {"x": x, "y": y, "R": np.hypot(x, y), "v": m, "s": s, "n": n}
 
 
 def binmap(P: Path, stem: str):
@@ -117,89 +112,382 @@ def fill_holes(b: np.ndarray) -> np.ndarray:
     return np.where(hole, nb[0], b)
 
 
-def _edges(xe, ye, b):
-    segs = []
-    bp = np.pad(b, 1)
-    for i, j in zip(*np.nonzero(bp[1:, 1:-1] != bp[:-1, 1:-1])):
-        if bp[i + 1, j + 1] or bp[i, j + 1]:
-            segs.append([(xe[i], ye[j]), (xe[i], ye[j + 1])])
-    for i, j in zip(*np.nonzero(bp[1:-1, 1:] != bp[1:-1, :-1])):
-        if bp[i + 1, j + 1] or bp[i + 1, j]:
-            segs.append([(xe[i], ye[j]), (xe[i + 1], ye[j])])
-    out = []
-    for a, c in segs:
-        t = np.linspace(0, 1, 6)[:, None]
-        p = np.array(a) + t * (np.array(c) - np.array(a))
-        out.append(np.stack(stretch(p[:, 0], p[:, 1]), 1))
-    return out
+def _annulus_path(r_out: float, r_in: float | None = None, n_pts: int = 180) -> MplPath:
+    """Build a smooth circular disk or annular clipping Path (CCW outer, CW inner)."""
+    th = np.linspace(0.0, 2.0 * np.pi, n_pts, endpoint=False)
+    v_out = np.column_stack([r_out * np.cos(th), r_out * np.sin(th)])
+    v_out = np.vstack([v_out, v_out[0]])
+    c_out = np.full(len(v_out), MplPath.LINETO, dtype=np.uint8)
+    c_out[0] = MplPath.MOVETO
+    c_out[-1] = MplPath.CLOSEPOLY
+    if r_in is None or r_in <= 0.0:
+        return MplPath(v_out, c_out)
+    v_in = np.column_stack([r_in * np.cos(th[::-1]), r_in * np.sin(th[::-1])])
+    v_in = np.vstack([v_in, v_in[0]])
+    c_in = np.full(len(v_in), MplPath.LINETO, dtype=np.uint8)
+    c_in[0] = MplPath.MOVETO
+    c_in[-1] = MplPath.CLOSEPOLY
+    return MplPath(np.vstack([v_out, v_in]), np.concatenate([c_out, c_in]))
 
 
-def panel(ax, layers, cmap: str, vmin: float, vmax: float, label: str, ticks: list[float]):
-    for xe, ye, b, val in layers:
-        X, Y = np.meshgrid(xe, ye, indexing="ij")
-        SX, SY = stretch(X, Y)
+def load_or_build_geometry(
+    pack: Path,
+    stem: str,
+    *,
+    close_mosaic_holes: bool = True,
+    r_max: float | None = None,
+) -> dict[str, object]:
+    """Load saved Power-Diagram polygon geometry, or recover and persist it cleanly."""
+    key = (str(pack), stem)
+    if key in _GEOM_CACHE:
+        return _GEOM_CACHE[key]
+
+    geom_path = pack / f"{stem}_geometry.npz"
+    pm_npz = pack / f"{stem}_pm_2dhist.npz"
+    geom: dict[str, object] | None = None
+    if geom_path.exists():
+        geom = load_bin_geometry(geom_path)
+    elif pm_npz.exists():
+        with np.load(pm_npz, allow_pickle=True) as z:
+            if "poly_indptr" in z.files and "poly_xy" in z.files:
+                geom = load_bin_geometry(pm_npz)
+
+    if geom is None:
+        xe, ye, b = binmap(pack, stem)
         b_fill = fill_holes(b)
-        v = np.full(b_fill.shape, np.nan)
-        v[b_fill > 0] = val[b_fill[b_fill > 0] - 1]
-        im = ax.pcolormesh(SX, SY, np.ma.masked_invalid(v), cmap=cmap, vmin=vmin, vmax=vmax, shading="flat", rasterized=True)
-        if EDGES == "bins":
-            ax.add_collection(LineCollection(_edges(xe, ye, b_fill), colors="k", linewidths=0.15, alpha=0.5))
-    smax = float(srad(1950))
-    for r in (100, 300, 1000):
-        ax.add_patch(Circle((0, 0), float(srad(r)), fill=False, color="0.35", lw=0.7, ls=":"))
-        ax.text(
-            float(srad(r)) * np.cos(2.35),
-            float(srad(r)) * np.sin(2.35),
-            rf"{r}$''$",
-            color="0.15",
-            fontsize=11,
-            ha="center",
-            va="center",
-            bbox={"fc": "white", "ec": "none", "alpha": 0.72, "pad": 0.6},
+        rec = recover_power_diagram(xe, ye, b_fill, r_max=r_max, maxiter=100)
+        fp_v, fp_c = rec["footprint_verts"], rec["footprint_codes"]
+        if close_mosaic_holes:
+            mask = binary_fill_holes(binary_closing(b_fill > 0, iterations=1))
+            fp_v, fp_c = extract_footprint_path_arrays(xe, ye, mask)
+        save_bin_geometry(
+            geom_path,
+            rec["polygons"],
+            bin_ids=np.arange(1, int(b_fill.max()) + 1),
+            gen_xy=rec["gen_xy"],
+            rbin=rec["rbin"],
+            footprint_verts=fp_v,
+            footprint_codes=fp_c,
         )
-    ax.set_xlim(smax, -smax)
-    ax.set_ylim(-smax, smax)
-    ax.set_aspect("equal")
-    ax.set_xticks([])
-    ax.set_yticks([])
-    cb = plt.colorbar(im, ax=ax, location="top", pad=0.03, fraction=0.055, ticks=ticks)
-    cb.set_label(label)
+        geom = load_bin_geometry(geom_path)
+    elif close_mosaic_holes and (pack / f"{stem}_aperture.dat").exists():
+        # Ensure clean closed outer footprint for mosaic datasets (no sparse internal pixel specks)
+        xe, ye, b = binmap(pack, stem)
+        mask = binary_fill_holes(binary_closing(fill_holes(b) > 0, iterations=1))
+        geom["footprint_verts"], geom["footprint_codes"] = extract_footprint_path_arrays(xe, ye, mask)
+
+    _GEOM_CACHE[key] = geom
+    return geom
+
+
+def draw_power_tessellation(
+    ax,
+    pack: Path,
+    stem: str,
+    vals: np.ndarray,
+    cmap: str,
+    vmin: float,
+    vmax: float,
+    *,
+    r_out: float | None = None,
+    r_in: float | None = None,
+    close_mosaic_holes: bool = True,
+    outline_color: str | None = None,
+    outline_lw: float = 0.75,
+    zorder: int = 3,
+):
+    """Draw exact vector Power-Diagram polygons clipped cleanly to the survey footprint."""
+    geom = load_or_build_geometry(pack, stem, close_mosaic_holes=close_mosaic_holes, r_max=r_out)
+    raw_polys: list[np.ndarray] = geom["polygons"]  # type: ignore[assignment]
+    polys, cv = [], []
+    for p, v in zip(raw_polys, vals, strict=True):
+        if len(p) >= 3 and np.isfinite(v):
+            polys.append(p)
+            cv.append(float(v))
+
+    pc = PolyCollection(
+        polys,
+        array=np.asarray(cv, dtype=float),
+        cmap=cmap,
+        edgecolor="face",
+        linewidths=0.22,
+        zorder=zorder,
+    )
+    pc.set_clim(vmin, vmax)
+    ax.add_collection(pc)
+
+    clip_path: MplPath | None = None
+    if r_out is not None:
+        clip_path = _annulus_path(r_out, r_in=r_in)
+    elif "footprint_verts" in geom and "footprint_codes" in geom:
+        fv = np.asarray(geom["footprint_verts"], dtype=float)
+        fc = np.asarray(geom["footprint_codes"], dtype=np.uint8)
+        if len(fv) > 0:
+            clip_path = MplPath(fv, fc)
+
+    if clip_path is not None:
+        clip_patch = PathPatch(clip_path, transform=ax.transData, facecolor="none", edgecolor="none")
+        ax.add_patch(clip_patch)
+        pc.set_clip_path(clip_patch)
+        if outline_color is not None:
+            ax.add_patch(
+                PathPatch(
+                    clip_path,
+                    transform=ax.transData,
+                    facecolor="none",
+                    edgecolor=outline_color,
+                    lw=outline_lw,
+                    zorder=zorder + 1,
+                )
+            )
+    return pc
+
+
+def add_outer_fields(
+    ax,
+    pack: Path,
+    S: dict[str, dict[str, np.ndarray]],
+    q: str,
+    cmap: str,
+    vmin: float,
+    vmax: float,
+) -> None:
+    """Overlay the 3 fitted outer JWST/HST fields using exact Power-Diagram polygons & footprint outlines."""
+    for key, _, stem in OUTER_PM_SPECS:
+        if key not in S or q not in S[key]:
+            continue
+        draw_power_tessellation(
+            ax,
+            pack,
+            stem,
+            S[key][q],
+            cmap,
+            vmin,
+            vmax,
+            close_mosaic_holes=True,
+            outline_color="k",
+            outline_lw=0.75,
+            zorder=5,
+        )
+
+
+def render_twin_linear_figure(
+    pack: Path,
+    S: dict[str, dict[str, np.ndarray]],
+    quantities: list[tuple[str, str, str, float, float, list[float], str]],
+    out_name: str,
+    *,
+    notes: dict[str, str] | None = None,
+    notes_out: dict[str, str] | None = None,
+    suptitle: str | None = None,
+) -> Path:
+    """Render 3x2 paired linear [Wide | Inner (+-355")] cards with exact Power-Diagram polygons."""
+    fig = plt.figure(figsize=(fs.WIDE, 12.6))
+    outer_gs = GridSpec(3, 2, figure=fig, hspace=0.40, wspace=0.14, left=0.06, right=0.97, top=0.91 if suptitle else 0.93, bottom=0.05)
+
+    # Left col: means (v_LOS, mu_T, mu_R); Right col: dispersions (sig_LOS, sig_T, sig_R)
+    order = [0, 3, 1, 4, 2, 5]
+    for idx_card, qi in enumerate(order):
+        r, c = divmod(idx_card, 2)
+        kind, q, cmap, vmin, vmax, ticks, lab = quantities[qi]
+        sub = GridSpecFromSubplotSpec(1, 2, subplot_spec=outer_gs[r, c], wspace=0.09)
+        ax_out = fig.add_subplot(sub[0, 0])
+        ax_in = fig.add_subplot(sub[0, 1])
+
+        ilim = 355.0
+        if kind == "los":
+            olim = 1660.0
+            wide_lbl = r"Wide (\textit{Gaia} DR4 RVS)"
+            inner_lbl = r"Inner (MUSE, $\pm 355''$)"
+            im = draw_power_tessellation(
+                ax_out, pack, "rvs_veldist", S["rvs"][q], cmap, vmin, vmax, r_out=1400.0, r_in=340.0, zorder=2
+            )
+            draw_power_tessellation(ax_out, pack, "veldist", S["veldist"][q], cmap, vmin, vmax, zorder=4)
+            draw_power_tessellation(ax_in, pack, "veldist", S["veldist"][q], cmap, vmin, vmax, zorder=4)
+        else:
+            olim = 2360.0
+            wide_lbl = r"Wide (\textit{Gaia} DR4 + outer \textit{HST})"
+            inner_lbl = r"Inner (\textit{HST} PM, $\pm 355''$)"
+            im = draw_power_tessellation(
+                ax_out, pack, "gaia_veldist", S["gaia_pm"][q], cmap, vmin, vmax, r_out=2000.0, r_in=300.0, zorder=2
+            )
+            draw_power_tessellation(ax_out, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
+            add_outer_fields(ax_out, pack, S, q, cmap, vmin, vmax)
+            draw_power_tessellation(ax_in, pack, "hst_veldist", S["hst_pm"][q], cmap, vmin, vmax, zorder=4)
+
+        for a, lim in ((ax_out, olim), (ax_in, ilim)):
+            a.set_xlim(lim, -lim)  # East left
+            a.set_ylim(-lim, lim)
+            a.set_aspect("equal")
+            a.add_patch(Circle((0, 0), 287.0, fill=False, color="0.25", ls=":", lw=0.85, zorder=8))
+
+        ax_out.add_patch(
+            Rectangle((-ilim, -ilim), 2 * ilim, 2 * ilim, fill=False, edgecolor="k", lw=1.0, ls="--", zorder=9)
+        )
+        for sy in (-1, 1):
+            fig.add_artist(
+                ConnectionPatch(
+                    xyA=(-ilim, sy * ilim),
+                    coordsA=ax_out.transData,
+                    xyB=(ilim, sy * ilim),
+                    coordsB=ax_in.transData,
+                    color="0.50",
+                    lw=0.65,
+                    ls="--",
+                    alpha=0.65,
+                    zorder=1,
+                )
+            )
+
+        otk = [-1500, 0, 1500] if olim > 1800 else [-1000, 0, 1000]
+        ax_out.set_xticks(otk)
+        ax_out.set_yticks(otk)
+        ax_in.set_xticks([-300, 0, 300])
+        ax_in.set_yticks([-300, 0, 300])
+        ax_in.yaxis.tick_right()
+        ax_out.tick_params(labelsize=12.5)
+        ax_in.tick_params(labelsize=12.5)
+        if r == 2:
+            ax_out.set_xlabel(r"$x$ East (arcsec)", fontsize=14.5)
+            ax_in.set_xlabel(r"$x$ East (arcsec)", fontsize=14.5)
+        if c == 0:
+            ax_out.set_ylabel(r"$y$ North (arcsec)", fontsize=14.5)
+
+        ax_out.text(
+            0.03,
+            0.97,
+            f"({chr(97 + idx_card)}) {wide_lbl}",
+            transform=ax_out.transAxes,
+            ha="left",
+            va="top",
+            fontsize=11.0,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
+            zorder=20,
+        )
+        ax_in.text(
+            0.03,
+            0.97,
+            inner_lbl,
+            transform=ax_in.transAxes,
+            ha="left",
+            va="top",
+            fontsize=10.5,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.4},
+            zorder=20,
+        )
+        if notes_out and q in notes_out:
+            ax_out.text(
+                0.97,
+                0.03,
+                notes_out[q],
+                transform=ax_out.transAxes,
+                ha="right",
+                va="bottom",
+                fontsize=9.6,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4},
+                zorder=20,
+            )
+        if notes and q in notes:
+            ax_in.text(
+                0.97,
+                0.03,
+                notes[q],
+                transform=ax_in.transAxes,
+                ha="right",
+                va="bottom",
+                fontsize=9.6,
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.4},
+                zorder=20,
+            )
+
+        if idx_card == 0:
+            # Place compass rose cleanly above bottom-left text when notes_out is shown (r1_residuals)
+            cy0 = 0.19 if (notes_out and q in notes_out) else 0.09
+            cy1 = cy0 + 0.14
+            cx0 = 0.17 if (notes_out and q in notes_out) else 0.22
+            cx1 = cx0 - 0.10
+            ax_out.annotate(
+                "", xy=(cx0, cy1), xytext=(cx0, cy0), xycoords="axes fraction",
+                arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"}, zorder=15,
+            )
+            ax_out.annotate(
+                "", xy=(cx1, cy0), xytext=(cx0, cy0), xycoords="axes fraction",
+                arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"}, zorder=15,
+            )
+            ax_out.text(cx0, cy1 + 0.015, "N", transform=ax_out.transAxes, ha="center", va="bottom", fontsize=11.0, zorder=15)
+            ax_out.text(cx1 - 0.015, cy0, "E", transform=ax_out.transAxes, ha="right", va="center", fontsize=11.0, zorder=15)
+            ax_in.text(
+                -215.0, -240.0, r"$R_{\rm HL}=287''$", ha="center", va="center", fontsize=9.8, color="0.2",
+                bbox={"fc": "white", "ec": "none", "alpha": 0.86, "pad": 1.0}, zorder=15,
+            )
+        if idx_card == 2:
+            ax_out.annotate(
+                r"outer \textit{HST}",
+                xy=(-760.0, -560.0),
+                xytext=(-1550.0, -1480.0),
+                fontsize=9.4,
+                color="0.15",
+                ha="center",
+                arrowprops={"arrowstyle": "->", "lw": 0.85, "color": "0.25"},
+                bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 1.0},
+                zorder=16,
+            )
+            if not notes:
+                ax_in.text(
+                    0.97, 0.03, r"$+v_T$: CCW; $+v_R$: out ($d=5.494$ kpc)",
+                    transform=ax_in.transAxes, ha="right", va="bottom", fontsize=8.4, color="0.2",
+                    bbox={"fc": "white", "ec": "none", "alpha": 0.88, "pad": 1.0}, zorder=16,
+                )
+
+        ext = "both" if notes is not None else "neither"
+        cb = fig.colorbar(im, ax=[ax_out, ax_in], location="top", pad=0.055, fraction=0.068, ticks=ticks, extend=ext)
+        fs.style_colorbar(cb, lab, labelsize=16.5, ticksize=14.0, labelpad=6.0)
+
+    if suptitle:
+        fig.suptitle(suptitle, fontsize=13.5, y=0.985)
+    pdf = fs.save(fig, out_name)
+    plt.close(fig)
+    return pdf
+
+
+def load(pack: Path) -> tuple[dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray], dict[str, np.ndarray]]:
+    """Load (hst_pm, gaia_pm, muse, rvs) kinematic moment dicts from a datapack directory."""
+    return (
+        pm_moments(fs.uses(pack / "hst_veldist_pm_2dhist.npz")),
+        pm_moments(fs.uses(pack / "gaia_veldist_pm_2dhist.npz")),
+        los_moments(fs.uses(pack / "veldist_kinematics.ecsv")),
+        los_moments(fs.uses(pack / "rvs_veldist_kinematics.ecsv")),
+    )
 
 
 def main() -> None:
     P = Path(sys.argv[1])
     out_name = sys.argv[2] if len(sys.argv) > 2 else "d2_maps"
     fs.reset_inputs()
-    hst, gaia, muse, rvs = load(P)
-
-    fig, ax = plt.subplots(2, 3, figsize=(fs.WIDE, 9.6), layout="constrained")
-    G = {k: binmap(P, k) for k in ("hst_veldist", "gaia_veldist", "veldist", "rvs_veldist")}
-
-    def lay(key: str, d: dict, q: str):
-        return (*G[key], d[q])
+    S: dict[str, dict[str, np.ndarray]] = {
+        "hst_pm": pm_moments(fs.uses(P / "hst_veldist_pm_2dhist.npz")),
+        "gaia_pm": pm_moments(fs.uses(P / "gaia_veldist_pm_2dhist.npz")),
+        "veldist": los_moments(fs.uses(P / "veldist_kinematics.ecsv")),
+        "rvs": los_moments(fs.uses(P / "rvs_veldist_kinematics.ecsv")),
+    }
+    for key, fn, _ in OUTER_PM_SPECS:
+        pf = P / fn
+        if pf.exists():
+            S[key] = pm_moments(fs.uses(pf))
 
     vlim, slo, shi = 10.0, 5.0, 22.0
     vticks = [-10, -5, 0, 5, 10]
     sticks = [6, 10, 14, 18, 22]
-
-    panel(ax[0, 0], [lay("rvs_veldist", rvs, "v"), lay("veldist", muse, "v")], "PuOr_r", -vlim, vlim, r"$v_{\rm LOS}$ (km s$^{-1}$)", vticks)
-    panel(ax[0, 1], [lay("gaia_veldist", gaia, "mt"), lay("hst_veldist", hst, "mt")], "PuOr_r", -vlim, vlim, r"$\mu_T$ (km s$^{-1}$)", vticks)
-    panel(ax[0, 2], [lay("gaia_veldist", gaia, "mr"), lay("hst_veldist", hst, "mr")], "PuOr_r", -vlim, vlim, r"$\mu_R$ (km s$^{-1}$)", vticks)
-
-    panel(ax[1, 0], [lay("rvs_veldist", rvs, "s"), lay("veldist", muse, "s")], "viridis", slo, shi, r"$\sigma_{\rm LOS}$ (km s$^{-1}$)", sticks)
-    panel(ax[1, 1], [lay("gaia_veldist", gaia, "st"), lay("hst_veldist", hst, "st")], "viridis", slo, shi, r"$\sigma_T$ (km s$^{-1}$)", sticks)
-    panel(ax[1, 2], [lay("gaia_veldist", gaia, "sr"), lay("hst_veldist", hst, "sr")], "viridis", slo, shi, r"$\sigma_R$ (km s$^{-1}$)", sticks)
-
-    # Compass in panel (a) bottom-left (kept well inside left spine)
-    ax[0, 0].annotate("", xy=(0.18, 0.22), xytext=(0.18, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
-    ax[0, 0].annotate("", xy=(0.08, 0.08), xytext=(0.18, 0.08), xycoords="axes fraction", arrowprops={"arrowstyle": "->", "lw": 1.1, "color": "k"})
-    ax[0, 0].text(0.18, 0.24, "N", transform=ax[0, 0].transAxes, ha="center", va="bottom", fontsize=12)
-    ax[0, 0].text(0.065, 0.08, "E", transform=ax[0, 0].transAxes, ha="right", va="center", fontsize=12)
-
-    fs.letters(ax.flat, on_map=True)
-    pdf = fs.save(fig, out_name)
-    plt.close(fig)
-    print(f"saved {pdf} | HST med mu_R={np.nanmedian(hst['mr']):+.2f}, Gaia={np.nanmedian(gaia['mr']):+.2f}")
+    quantities = [
+        ("los", "v", "coolwarm", -vlim, vlim, vticks, r"$v_{\rm LOS}$ (km s$^{-1}$)"),
+        ("pm", "mt", "coolwarm", -vlim, vlim, vticks, r"$v_T$ (km s$^{-1}$)"),
+        ("pm", "mr", "coolwarm", -vlim, vlim, vticks, r"$v_R$ (km s$^{-1}$)"),
+        ("los", "s", "viridis", slo, shi, sticks, r"$\sigma_{\rm LOS}$ (km s$^{-1}$)"),
+        ("pm", "st", "viridis", slo, shi, sticks, r"$\sigma_T$ (km s$^{-1}$)"),
+        ("pm", "sr", "viridis", slo, shi, sticks, r"$\sigma_R$ (km s$^{-1}$)"),
+    ]
+    pdf = render_twin_linear_figure(P, S, quantities, out_name)
+    print(f"saved {pdf} | HST med mu_R={np.nanmedian(S['hst_pm']['mr']):+.2f}, Gaia={np.nanmedian(S['gaia_pm']['mr']):+.2f}")
 
 
 if __name__ == "__main__":

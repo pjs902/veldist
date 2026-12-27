@@ -1,0 +1,35 @@
+{
+  "version": "p1_7set_v2",
+  "description": "Single source of truth for omega Centauri (NGC 5139) astrometric frame, constants, and 2D MGE + 7-dataset Schwarzschild pipeline.",
+  "center": {
+    "name": "Anderson & van der Marel (2010) kinematic/adopted center",
+    "ra_deg": 201.696833,
+    "dec_deg": -47.479569
+  },
+  "distance_kpc": 5.494,
+  "distance_mpc": 0.005494,
+  "distance_ref": "Haeberle et al. (2025)",
+  "v_sys_los_kms": 232.9,
+  "pa_kin_deg": 104.3,
+  "aperture_angle_xeast_deg": 14.3,
+  "gaia_dr4_bulk_pm_masyr": {
+    "mu_ra_cosdec": -3.24807,
+    "mu_ra_cosdec_err": 0.00222,
+    "mu_dec": -6.72920,
+    "mu_dec_err": 0.00222,
+    "delta_vs_dr3_uas_yr": {
+      "d_mu_ra_cosdec": 0.93,
+      "d_mu_dec": -7.50
+    },
+    "derivation": "Rotation-marginalized (m=1,2), perspective-corrected inverse-variance fit to 30,186 Gaia DR4 members in 300-2400 arcsec (veldist_input_dr4.csv)."
+  },
+  "r_hl_arcsec": 287.0,
+  "r_tidal_arcsec": 2904.0,
+  "mge_files": {
+    "mge_pot": "mge_pot_2d_v2.ecsv",
+    "mge_lum": "mge_lum_2d_v2.ecsv",
+    "sbh_flat": "mge_plummer_a92_unit1e5.ecsv",
+    "sbh_cmc": "mge_sbh_cmc5e3.ecsv",
+    "sbh_hollow": "mge_cmc_no_centre.ecsv"
+  }
+}

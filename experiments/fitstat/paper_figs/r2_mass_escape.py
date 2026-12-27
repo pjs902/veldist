@@ -53,10 +53,10 @@ def read_mge(path: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 
 
 def mge_masses_and_sig_pc(
-    I: np.ndarray, sig_arc: np.ndarray, q: np.ndarray, scale_m: float = 1.0, scale_r: float = 1.0
+    i0: np.ndarray, sig_arc: np.ndarray, q: np.ndarray, scale_m: float = 1.0, scale_r: float = 1.0
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     sig_pc = sig_arc * scale_r * PC_PER_ARCSEC
-    mass = 2.0 * np.pi * I * scale_m * q * (sig_arc * PC_PER_ARCSEC) ** 2
+    mass = 2.0 * np.pi * i0 * scale_m * q * (sig_arc * PC_PER_ARCSEC) ** 2
     return mass, sig_pc, q
 
 
@@ -161,29 +161,46 @@ def main() -> None:
 
     fig, ax = plt.subplots(1, 2, figsize=(fs.WIDE, 5.4), layout="constrained")
 
-    # Panel (a): Exact oblate cumulative 3D enclosed mass
+    # Panel (a): Exact oblate cumulative 3D enclosed mass (unified Master Spec colors matching m0!)
     a0 = ax[0]
-    a0.plot(r_arc, M_st, color=fs.PALETTE["blue"], lw=1.8, label=rf"Stars ($\Upsilon_r={params['ml_flat']:.2f}$)")
-    a0.plot(r_arc, M_sbh, color=fs.PALETTE["ochre"], lw=1.8, label=rf"Flat-core sBHs ($M_{{\rm tot}}={m_pl.sum()/1e5:.2f}\times 10^5\,M_\odot$)")
-    a0.plot(r_arc, M_bh, color=fs.PALETTE["orange"], lw=1.8, label=rf"IMBH (${params['m_imbh']/1e4:.1f}\times 10^4\,M_\odot$)")
-    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (flagship IMBH + flat core)")
-    a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["rose"], ls="--", lw=1.5, label="No-IMBH CMC remnants")
-    a0.plot(r_arc, M_cmc_tot, color="0.45", ls=":", lw=1.5, label="Total (no-IMBH CMC)")
+    a0.plot(r_arc, M_st, color=fs.PALETTE["grey"], lw=1.9, label=rf"Stars ($\Upsilon_r={params['ml_flat']:.2f}\,M_\odot/L_{{\odot,r}}$)")
+    a0.plot(r_arc, M_sbh, color=fs.PALETTE["blue"], lw=1.9, label=rf"Flat-core sBHs ($M_{{\rm sBH}}={m_pl.sum()/1e5:.2f}\times 10^5\,M_\odot$, $a_{{\rm sBH}}=80''$)")
+    a0.plot(r_arc, M_bh, color=fs.PALETTE["ochre"], lw=1.9, label=rf"IMBH (${params['m_imbh']/1e4:.1f}\times 10^4\,M_\odot$)")
+    a0.plot(r_arc, M_tot, color="k", lw=2.3, label="Total (best-fit IMBH + flat core)")
+    a0.plot(r_arc, M_cmc_rem, color=fs.PALETTE["orange"], ls="--", lw=1.6, label="Cluster Monte Carlo (CMC) sBHs")
+    a0.plot(r_arc, M_cmc_tot, color=fs.PALETTE["rose"], ls="--", lw=1.7, label="Total (no-IMBH CMC)")
+    fs.mark_rhl(a0, y_frac=0.95, ha="left")
     a0.set_xscale("log")
     a0.set_yscale("log")
     a0.set_xlim(0.05, R_TIDAL_ARCSEC)
     a0.set_ylim(1e3, 7e6)
     a0.set_xlabel(r"3D radius $r$ (arcsec)")
     a0.set_ylabel(r"Enclosed mass $M(<r)$ ($M_\odot$)")
-    a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=10.2)
+    a0.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.01, 0.90), fontsize=8.8)
 
-    # Panel (b): Tidally truncated oblate escape velocity + 12 fast stars
+    # Panel (b): Tidally truncated oblate escape velocity + all 12 labeled fast stars (A-L)
     a1 = ax[1]
-    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_st, 0.0)), color=fs.PALETTE["blue"], lw=1.7, label="Stars only")
-    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh), 0.0)), color=fs.PALETTE["ochre"], lw=1.7, label="+ flat-core sBHs")
-    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh + phi_bh), 0.0)), color="k", lw=2.3, label="+ IMBH (total)")
-    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_cmc_all, 0.0)), color=fs.PALETTE["rose"], ls="--", lw=1.6, label="No-IMBH CMC (total)")
+    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_st, 0.0)), color=fs.PALETTE["grey"], lw=1.8, label="Stars only")
+    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh), 0.0)), color=fs.PALETTE["blue"], lw=1.8, label="+ flat-core sBHs")
+    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * (phi_st + phi_sbh + phi_bh), 0.0)), color="k", lw=2.3, label="+ IMBH (total model)")
+    a1.plot(r_arc, np.sqrt(np.maximum(2.0 * phi_cmc_all, 0.0)), color=fs.PALETTE["rose"], ls="--", lw=1.7, label="Total (no-IMBH CMC)")
+    fs.mark_rhl(a1, y_frac=0.95, ha="left")
 
+    # Non-overlapping absolute label target positions (r_arcsec, v_kms) with crisp leader lines for crowded cluster E-L
+    label_pos: dict[str, tuple[float, float, bool]] = {
+        "A": (0.14, 134.0, False),
+        "B": (0.34, 79.0, False),
+        "C": (1.60, 136.0, False),
+        "D": (0.58, 96.0, False),
+        "E": (0.45, 52.0, True),
+        "F": (7.5, 86.0, True),
+        "G": (10.5, 62.0, True),
+        "H": (0.72, 34.0, True),
+        "I": (1.50, 20.0, True),
+        "J": (3.2, 30.0, True),
+        "K": (3.2, 108.0, False),
+        "L": (6.5, 45.0, True),
+    }
     plotted_cats: set[str] = set()
     for lbl, dx, dy, v2_543, e2_543, vl, el in FAST_STARS:
         R_p = float(np.hypot(dx, dy))
@@ -198,14 +215,14 @@ def main() -> None:
             col = fs.PALETTE["orange"] if pm_fast else fs.PALETTE["teal"]
             mk = "o" if pm_fast else "D"
             mfc = col
-            leg_lbl = "Fast in PM (3D)" if pm_fast else "Fast with RV (3D)"
+            leg_lbl = "PM-selected (3D $v$, A--E)" if pm_fast else "RV-selected (3D $v$, H--L)"
         else:
             v3, e3 = v2, e2
             cat = "pm2d"
             col = fs.PALETTE["orange"]
             mk = "o"
             mfc = "w"
-            leg_lbl = "PM only (F, G)"
+            leg_lbl = "PM-only (2D $v$, F, G)"
         a1.errorbar(
             R_p,
             v3,
@@ -214,26 +231,39 @@ def main() -> None:
             color=col,
             mec="k",
             mfc=mfc,
-            ms=6.5,
+            ms=4.8,
             capsize=0,
-            lw=1.1,
+            lw=0.95,
             zorder=6,
             label=leg_lbl if cat not in plotted_cats else None,
         )
         plotted_cats.add(cat)
-        a1.annotate("", xy=(R_p * 1.55, v3), xytext=(R_p, v3), arrowprops={"arrowstyle": "->", "lw": 0.9, "color": col}, zorder=5)
-        if lbl in ("A", "C", "D", "K"):
-            dx_off = 0.72 if lbl in ("A", "D") else 1.70
-            dy_off = 3.0 if lbl != "D" else 0.0
-            a1.text(R_p * dx_off, v3 + dy_off, lbl, color=col, fontsize=11, ha="center", va="bottom" if dy_off else "center")
+        arr_fac = 1.95 if lbl in ("A", "B", "C", "D", "K") else 1.75
+        a1.annotate("", xy=(R_p * arr_fac, v3), xytext=(R_p, v3), arrowprops={"arrowstyle": "->", "lw": 0.95, "color": col}, zorder=5)
+        tx, ty, draw_leader = label_pos[lbl]
+        txt_col = "0.18" if not has_rv else col
+        a1.annotate(
+            lbl,
+            xy=(R_p, v3),
+            xytext=(tx, ty),
+            color=txt_col,
+            fontsize=10.2,
+            ha="center",
+            va="center",
+            arrowprops={"arrowstyle": "-", "lw": 0.7, "color": "0.45", "shrinkA": 2, "shrinkB": 4} if draw_leader else None,
+            bbox={"fc": "white", "ec": "none", "alpha": 0.90, "pad": 0.6},
+            zorder=9,
+        )
 
+    a1.text(0.04, 0.04, r"Right arrows: $r \ge R_{\rm proj}$ lower limits (stars A--L)", transform=a1.transAxes, fontsize=10.2, color="0.22")
     a1.set_xscale("log")
     a1.set_xlim(0.05, 1000.0)
     a1.set_ylim(0.0, 175.0)
     a1.set_yticks([0, 40, 80, 120, 160])
     a1.set_xlabel(r"3D radius $r$ (arcsec)")
-    a1.set_ylabel(r"Escape velocity $v_{\rm esc}$ (km s$^{-1}$)")
-    a1.legend(frameon=False, loc="upper right", fontsize=10.0)
+    a1.set_ylabel(r"Velocity or escape speed (km s$^{-1}$)")
+    leg1 = a1.legend(frameon=True, facecolor="white", framealpha=0.98, edgecolor="none", loc="upper right", fontsize=8.8)
+    leg1.set_zorder(15)
 
     for a in ax:
         sec = a.secondary_xaxis("top", functions=(lambda x: x * PC_PER_ARCSEC, lambda x: x / PC_PER_ARCSEC))

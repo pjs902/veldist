@@ -1900,6 +1900,14 @@ def write_dynamite_kinematics(
         np.savez(stars_path, **_laplace_export("LOS", solvers, solved_indices, star_data, _design_1d, sharpen))
         print(f"Written per-star Laplace rows: {stars_path}")
 
+    from .binning import build_geometry_payload
+
+    geom = build_geometry_payload(voronoi_bin_metadata, solved_indices)
+    if "poly_indptr" in geom:
+        geom_path = kin_path.with_name(kin_path.stem + "_geometry.npz")
+        np.savez(geom_path, binID_dynamite=data["binID_dynamite"], **geom)
+        print(f"Written geometric bin polygons: {geom_path}")
+
     _write_aperture_and_bins_files(solvers, output_dir, voronoi_bin_metadata, aperture_filename, bins_filename)
 
 

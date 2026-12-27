@@ -30,9 +30,9 @@ def main() -> None:
     rng = np.random.default_rng(0)
 
     specs = (
-        ("strict", "Strict", fs.PALETTE["blue"], "o"),
-        ("pechetti_like", "Intermediate", fs.PALETTE["orange"], "s"),
-        ("magacc", "Magnitude only", fs.PALETTE["teal"], "D"),
+        ("strict", "Strict HQ cut", fs.DATASET_COLOR["muse"], "o"),
+        ("pechetti_like", "Intermediate (Pechetti-like)", fs.PALETTE["grey"], "s"),
+        ("magacc", "Magnitude-only cut", fs.PALETTE["ochre"], "D"),
     )
     for k, (cut, lab, col, mk) in enumerate(specs):
         x, y, v, e = xyv(t, CUTS[cut](t))
@@ -50,7 +50,12 @@ def main() -> None:
             sig.append(np.std(null))
         rc_a, amp_a, sig_a = map(np.array, (rc, amp, sig))
         if cut == "pechetti_like":
-            ax.fill_between(rc_a, -2 * sig_a, 2 * sig_a, color="0.86", lw=0, zorder=0)
+            r_band = np.concatenate([[rc_a[0] * 0.85], rc_a, [rc_a[-1] * 1.12]])
+            s_band = np.concatenate([[sig_a[0]], sig_a, [sig_a[-1]]])
+            ax.fill_between(
+                r_band, -2 * s_band, 2 * s_band, color="0.86", lw=0, zorder=0,
+                label=r"Null $2\sigma$ permutation band (Intermediate cut)",
+            )
         n20 = int((r < 20.0).sum())
         ax.errorbar(
             rc_a * (1.0 + 0.05 * (k - 1)),
@@ -69,14 +74,15 @@ def main() -> None:
 
     ax.axhline(0.0, color="k", lw=1.0, zorder=1)
     ax.axvspan(1.5, 20.0, color=fs.PALETTE["ochre"], alpha=0.14, lw=0, zorder=0)
-    ax.text(6.0, -4.15, r"Pechetti+24 ($R < 20''$)", color="0.3", ha="left", va="bottom")
+    ax.text(18.8, -4.3, r"Pechetti+24 ($R < 20''$)", color="0.3", ha="right", va="bottom", fontsize=9.8)
     ax.set_xscale("log")
     ax.set_xlim(1.8, 280.0)
-    ax.set_ylim(-4.6, 9.5)
+    ax.set_ylim(-4.6, 9.8)
     ax.set_yticks([-4, -2, 0, 2, 4, 6, 8])
     ax.set_xlabel(r"Projected radius $R$ (arcsec)")
-    ax.set_ylabel(r"Rotation along bulk axis (km s$^{-1}$)")
-    ax.legend(frameon=False, loc="upper left")
+    ax.set_ylabel(r"MUSE $V_{\rm rot,LOS}$ along $\mathrm{PA}=104.3^\circ$ (km s$^{-1}$)")
+    ax.legend(frameon=False, loc="upper left", fontsize=9.2)
+    fs.add_pc_top_axis(ax, label="Projected radius $R$ (pc)")
 
     out_name = sys.argv[1] if len(sys.argv) > 1 else "r7_core_rotation"
     pdf = fs.save(fig, out_name)
