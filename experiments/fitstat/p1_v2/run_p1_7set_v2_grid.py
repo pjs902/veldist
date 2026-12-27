@@ -13,6 +13,7 @@ Usage:
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import sys
@@ -33,12 +34,17 @@ H0_CFG = P1V2 / "h0_flagship_run/config.yaml"
 
 Q_MIN_OLD = 0.76621
 BATCH_SPECS: dict[str, dict[str, Any]] = {
-    "flat_g1": {"src": "flat_g1", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv"},
-    "flat_g2": {"src": "flat_g2", "grid": 2, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv"},
-    "flat_gp_sobol": {"src": "flat_gp_sobol", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv"},
-    "cmc_g1": {"src": "cmc_g1", "grid": 1, "sbh_mge": "mge_sbh_cmc5e3.ecsv"},
-    "cmc_g2": {"src": "cmc_g2", "grid": 2, "sbh_mge": "mge_sbh_cmc5e3.ecsv"},
-    "cored_cmc_g1": {"src": "hollow_g1", "grid": 1, "sbh_mge": "mge_cmc_no_centre.ecsv"},
+    "flat_g1": {"src": "flat_g1", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "flat_g2": {"src": "flat_g2", "grid": 2, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "flat_gp_sobol": {"src": "flat_gp_sobol", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "flat_gp_basin_a": {"src": "flat_gp_basin_a", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "flat_gp_basin_b": {"src": "flat_gp_basin_b", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "flat_gp_infill": {"src": None, "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": True},
+    "cmc_g1": {"src": "cmc_g1", "grid": 1, "sbh_mge": "mge_sbh_cmc5e3.ecsv", "light_only": True},
+    "cmc_g2": {"src": "cmc_g2", "grid": 2, "sbh_mge": "mge_sbh_cmc5e3.ecsv", "light_only": True},
+    "cored_cmc_g1": {"src": "hollow_g1", "grid": 1, "sbh_mge": "mge_cmc_no_centre.ecsv", "light_only": True},
+    "ref_flat_3d": {"src": "flagship_flat", "grid": 1, "sbh_mge": "mge_plummer_a92_unit1e5.ecsv", "light_only": False},
+    "ref_cmc_3d": {"src": "flagship_cmc", "grid": 1, "sbh_mge": "mge_sbh_cmc5e3.ecsv", "light_only": False},
 }
 
 BOOK: dict[str, Any] = {
@@ -118,9 +124,19 @@ def run_batch(batch: str, cores: int) -> None:
     m_pot = Table.read(PACK_V2 / "mge_pot_2d_v2.ecsv")
     q_min_new = float(np.min(m_pot["q"]))
 
-    # Load source parameter table from p1_grid_7set
-    src_tbl = Table.read(GRID_V1 / spec["src"] / "NGC5139_output/all_models.ecsv")
-    n_mods = len(src_tbl)
+    # Load source parameter table (from p1_grid_7set or infill_rows.json)
+    src_name = spec["src"]
+    infill_json = bdir / "infill_rows.json"
+    rows_out: list[dict[str, Any]] = []
+    if src_name is not None:
+        src_tbl = Table.read(GRID_V1 / src_name / "NGC5139_output/all_models.ecsv")
+        src_rows_f = GRID_V1 / src_name / "rows.json"
+        src_recs = json.loads(src_rows_f.read_text()) if src_rows_f.exists() else []
+        n_mods = len(src_tbl)
+    else:
+        src_tbl = None
+        src_recs = json.loads(infill_json.read_text())
+        n_mods = len(src_recs)
 
     cfg = yaml.safe_load(H0_CFG.read_text())
     cfg["io_settings"]["input_directory"] = str(PACK_V2) + "/"
@@ -162,7 +178,7 @@ def run_batch(batch: str, cores: int) -> None:
     cfg["multiprocessing_settings"]["orblib_mkl_threads"] = min(16, int(cores))
     cfg["multiprocessing_settings"]["ncpus"] = 1
     cfg["multiprocessing_settings"]["ncpus_weights"] = 1
-    cfg["multiprocessing_settings"]["qgrid_light_only"] = True
+    cfg["multiprocessing_settings"]["qgrid_light_only"] = bool(spec.get("light_only", True))
 
     cfg_path = bdir / "config.yaml"
     cfg_path.write_text(yaml.safe_dump(cfg, sort_keys=False))
@@ -174,13 +190,21 @@ def run_batch(batch: str, cores: int) -> None:
     tbl = c.all_models.table
     if len(tbl) == 0:
         for i in range(n_mods):
-            q_new = remap_q_stars(float(src_tbl["q-stars"][i]), q_min_new)
-            row = {col: src_tbl[col][i] for col in tbl.colnames if col in src_tbl.colnames}
-            row["q-stars"] = q_new
+            if src_tbl is not None:
+                q_new = remap_q_stars(float(src_tbl["q-stars"][i]), q_min_new)
+                row = {col: src_tbl[col][i] for col in tbl.colnames if col in src_tbl.colnames}
+                row["q-stars"] = q_new
+                lbl = src_recs[i]["label"] if i < len(src_recs) else f"{batch}_{i:02d}"
+            else:
+                rec = src_recs[i]
+                row = {col: rec["params"][col] for col in tbl.colnames if col in rec["params"]}
+                lbl = rec["label"]
+            rows_out.append({"label": lbl, "params": {k: float(v) for k, v in row.items() if isinstance(v, (int, float, np.number))}})
             row.update(BOOK)
             tbl.add_row(row)
         c.all_models.save()
-        print(f"[{batch}] Seeded {n_mods} models (q_stars remapped for q_min={q_min_new:.5f})", flush=True)
+        (bdir / "rows.json").write_text(json.dumps(rows_out, indent=1) + "\n")
+        print(f"[{batch}] Seeded {n_mods} models (q_min={q_min_new:.5f}, light_only={spec.get('light_only', True)})", flush=True)
     else:
         done = int(np.sum(np.asarray(tbl["all_done"], bool)))
         print(f"[{batch}] Resuming: {done}/{len(tbl)} models already done", flush=True)

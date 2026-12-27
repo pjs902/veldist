@@ -159,7 +159,10 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
         r"Intrinsic flattening $q$",
     ]
     units_hdr = [r"\times 10^4\,M_\odot", r"\times 10^5\,M_\odot", r"\,\mathrm{arcsec}", r"\,M_\odot/L_{\odot,r}", r""]
-    lims = [(0.0, 5.5), (0.6, 5.2), (32.0, 143.0), (2.05, 2.45), (0.34, 0.54)]
+    q_min_mge = float(z["q_min_mge"]) if "q_min_mge" in z.files else float(summ.get("q_min_mge", 0.76621))
+    q_lim = (0.485, 0.630) if q_min_mge > 0.79 else (0.34, 0.54)
+    q_ref = 0.5600 if q_min_mge > 0.79 else 0.4477
+    lims = [(0.0, 5.5), (0.6, 5.2), (32.0, 143.0), (2.05, 2.45), q_lim]
     n = 5
     fig, axes = plt.subplots(n, n, figsize=(fs.WIDE * 1.0, fs.WIDE * 0.96), layout="constrained")
     fig.get_layout_engine().set(h_pad=0.06, w_pad=0.06, hspace=0.05, wspace=0.05)
@@ -209,7 +212,7 @@ def make_corner_figure(z: np.lib.npyio.NpzFile, summ: dict, out_name: str, npz_p
                 if len(lvls_g) >= 2:
                     ax.contour(xc, yc, H_g, levels=[lvls_g[1]], colors=["0.45"], linestyles=[":"], linewidths=[1.3])
                 ax.scatter(X_tr[:, j], X_tr[:, i], s=10, color="0.35", alpha=0.45, lw=0, zorder=5)
-                flag_pt = [3.0, 1.976, 80.0, 2.30, 0.4477]
+                flag_pt = [3.0, 1.976, 80.0, 2.30, q_ref]
                 ax.scatter([flag_pt[j]], [flag_pt[i]], s=95, marker="*", color="k", edgecolors="w", linewidths=0.6, zorder=8)
                 ax.set_xlim(lims[j])
                 ax.set_ylim(lims[i])
